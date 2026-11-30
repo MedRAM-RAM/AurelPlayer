@@ -29,13 +29,12 @@
 ```bash
 # JDK 17 + Android SDK + Gradle 8.9
 export ANDROID_HOME=/opt/android-sdk
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # app/build/outputs/apk/release/app-release.apk (unsigned)
+./gradlew assembleRelease      # app/build/outputs/apk/release/ (signed with the committed debug.keystore)
 ```
 
 ### على GitHub
-مستودع يحتوي workflow `.github/workflows/build-apk.yml`.
-`Actions` → `Build APK` → `Run workflow` (أو push إلى `main`) → نزّل `stremio-player-debug-apk` من Artifacts.
+`.github/workflows/release.yml` يبني APK (release) وينشره في **Releases** تلقائيًا عند كل push إلى `main`، أو يدويًا من `Actions` → `Build and Release APK` → `Run workflow`.
+التوقيع بمفتاح ثابت `app/debug.keystore` (مناسب للتثبيت المباشر وليس لـ Play Store).
 
 ## استخدام التطبيق
 

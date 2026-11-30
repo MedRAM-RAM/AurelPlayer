@@ -19,8 +19,19 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // Fixed keystore committed to the repo so every build has the same signature (sideload use, not Play Store).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
