@@ -21,7 +21,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDK"/cmdline-tools/*/bin/sdkmanager --licenses >/dev/null 2>&1 || true
 
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
