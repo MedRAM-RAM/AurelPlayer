@@ -214,8 +214,12 @@ private constructor(
         mpvLib =
             MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
 
-        // mpv messages can contain authenticated media URLs. Do not forward them to logcat.
-        mpvLib.requestLogMessages("no")
+        // mpv messages can contain authenticated media URLs. Fail before loading media if logging
+        // cannot be disabled.
+        if (mpvLib.requestLogMessages("no") < 0) {
+            mpvLib.destroy()
+            throw IllegalStateException("Unable to disable mpv logging")
+        }
 
         // General
         mpvLib.setOptionString("config", "yes")
