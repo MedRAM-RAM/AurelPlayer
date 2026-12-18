@@ -33,6 +33,7 @@ android {
 room3 { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(projects.settings)
     implementation(libs.androidx.paging)
     implementation(libs.androidx.room3.runtime)
