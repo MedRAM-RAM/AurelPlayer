@@ -20,7 +20,7 @@ android {
     buildToolsVersion = Versions.BUILD_TOOLS
 
     defaultConfig {
-        applicationId = "dev.jdtech.jellyfin"
+        applicationId = "com.medram.aurelplayer"
         minSdk = Versions.MIN_SDK
         targetSdk = Versions.TARGET_SDK
 
