@@ -1,69 +1,76 @@
-# Stremio Player (Android APK)
+![Findroid banner](images/findroid-banner.png)
 
-تطبيق Android احترافي مبني بـ **Kotlin + Jetpack Compose** يعمل كعميل لـ **إضافات Stremio (Stremio addons)**.
-يمكنك تثبيت أي إضافة Stremio متوافقة من رابطها، تصفّح الكتالوجات، عرض التفاصيل، جلب البثوث والترجمات، وتشغيل البث المباشر بمشغّل **ExoPlayer (Media3)** مدمج، أو فتحه في مشغّل خارجي.
+# Findroid
+![GitHub release (with filter)](https://img.shields.io/github/v/release/jarnedemeulemeester/findroid?style=for-the-badge)
+![GitHub repo stars](https://img.shields.io/github/stars/jarnedemeulemeester/findroid?style=for-the-badge)
+![GitHub issues](https://img.shields.io/github/issues/jarnedemeulemeester/findroid?style=for-the-badge)
+![GitHub pull requests](https://img.shields.io/github/issues-pr/jarnedemeulemeester/findroid?style=for-the-badge)
+![GitHub all releases](https://img.shields.io/github/downloads/jarnedemeulemeester/findroid/total?style=for-the-badge)
+![GitHub](https://img.shields.io/github/license/jarnedemeulemeester/findroid?style=for-the-badge)
 
-## الميزات
+Findroid is third-party Android application for Jellyfin that provides a native user interface to browse and play movies and series.
 
-- **مدير إضافات**: إضافة/إزالة/تفعيل/تعطيل/تحديث أي إضافة Stremio من رابط `manifest.json` أو `stremio://`.
-- **دعم بروتوكول Stremio الكامل**: `catalog`, `meta`, `stream`, `subtitles`, `addon_catalog`.
-- **كتالوجات** مع بحث وصفحات (paging) وفلترة حسب نوع المحتوى.
-- **بثوث من عدة إضافات** بالتوازي، مع احترام `idPrefixes`.
-- **أنواع البث**: رابط مباشر (`url`)، YouTube (`ytId`)، تورنت (`infoHash` -> magnet)، خارجي (`externalUrl`).
-- **ترجمات**: ترجمات من إضافات `subtitles` + ترجمات مدمجة داخل البث، مع تحميل تلقائي في المشغّل.
-- **مشغّل فيديو** ExoPlayer يدعم MP4/HLS/DASH وترجمات SRT/VTT/ASS/TTML وتمرير headers.
-- **الحلقات** للمسلسلات (videos) مع اختيار الموسم/الحلقة.
-- **Deep link**: تثبيت الإضافة عبر `stremio://...`.
-- **تخزين محلي** عبر Jetpack DataStore، بدون حساب أو خادم.
-- تصميم Material 3 داكن، دعم RTL، متعدد اللغات (واجهة عربية).
+Findroid requires Jellyfin server version 12.0 or higher.
 
-## تشغيل التطبيق
+I am developing this application in my spare time.
 
-### من Android Studio
-1. افتح المجلد `StremioPlayer` في Android Studio (Ladybug+).
-2. انتظر Gradle sync.
-3. `Run` → اختر جهازًا/محاكيًا (API 24+).
-4. أو `Build` → `Build Bundle(s)/APK(s)` → `Build APK(s)`. الملف في `app/build/outputs/apk/debug/`.
+**This project is in its early stages so expect bugs.**
 
-### بناء APK من الطرفية
-```bash
-# JDK 17 + Android SDK + Gradle 8.9
-export ANDROID_HOME=/opt/android-sdk
-./gradlew assembleRelease      # app/build/outputs/apk/release/ (signed with the committed debug.keystore)
-```
+[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80">](https://play.google.com/store/apps/details?id=dev.jdtech.jellyfin)
+[<img src="https://user-images.githubusercontent.com/32322857/219019331-027a6775-7362-44bb-a026-281f71e9b37b.png" alt="Available at Amazon Appstore" height="80">](https://www.amazon.com/gp/product/B0BTWC8DNZ)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/dev.jdtech.jellyfin)
+[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height="80">](https://apt.izzysoft.de/fdroid/index/apk/dev.jdtech.jellyfin)
 
-### على GitHub
-`.github/workflows/release.yml` يبني APK (release) وينشره في **Releases** تلقائيًا عند كل push إلى `main`، أو يدويًا من `Actions` → `Build and Release APK` → `Run workflow`.
-التوقيع بمفتاح ثابت `app/debug.keystore` (مناسب للتثبيت المباشر وليس لـ Play Store).
+## Screenshots
+| Home                                | Library                             | Movie                           | Season                            | Episode                             |
+|-------------------------------------|-------------------------------------|---------------------------------|-----------------------------------|-------------------------------------|
+| ![Home](fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png) | ![Library](fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png) | ![Movie](fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png) | ![Season](fastlane/metadata/android/en-US/images/phoneScreenshots/4_en-US.png) | ![Episode](fastlane/metadata/android/en-US/images/phoneScreenshots/5_en-US.png) |
 
-## استخدام التطبيق
+## Features
+- Completely native interface
+- Supported media items: movies, series, seasons, episodes 
+  - Direct play only, (no transcoding)
+- Offline playback / downloads
+- ExoPlayer
+  - Video codecs: H.263, H.264, H.265, VP8, VP9, AV1 
+    - Support depends on Android device
+  - Audio codecs: Vorbis, Opus, FLAC, ALAC, PCM, MP3, AAC, AC-3, E-AC-3, DTS, DTS-HD, TrueHD 
+    - Support provided by ExoPlayer FFmpeg extension
+  - Subtitle codecs: SRT, VTT, SSA/ASS, PGSSUB
+    - SSA/ASS has limited styling support see [this issue](https://github.com/google/ExoPlayer/issues/8435)
+- mpv
+  - Container formats: mkv, mov, mp4, avi
+  - Video codecs: H.264, H.265, H.266, VP8, VP9, AV1
+  - Audio codecs: Opus, FLAC, MP3, AAC, AC-3, E-AC-3, TrueHD, DTS, DTS-HD
+  - Subtitle codecs: SRT, VTT, SSA/ASS, DVDSUB
+  - Optionally force software decoding when hardware decoding has issues.
+- Picture-in-picture mode
+- Media chapters
+  - Timeline markers
+  - Chapter navigation gestures
+- Trickplay
+- Media segments
+  - Skip button
+  - Auto skip
 
-1. اضغط **إضافة إضافة** وأدخل رابط `https://example.com/manifest.json` (أو `stremio://...`).
-2. افتح الإضافة → اختر **كتالوج** → تصفّح/ابحث.
-3. افتح عنصرًا → **البثوث** → **تشغيل** (مدمج) أو **فتح خارجيًا**.
+## Planned features
+- Android TV
+- Websocket connection (Syncplay)
+- Chromecast support
 
-## ملاحظة حول التورنت
-بثوث `infoHash` تُحوّل إلى روابط `magnet:`. لتشغيلها داخل التطبيق يلزم محرّك تورنت أو خادم Stremio streaming؛
-حاليًا تُفتح في مشغّل خارجي يدعم التورنت. البث المباشر عبر رابط مباشر (`url`) يُشغّل مباشرة في ExoPlayer.
+## Translating
+[JDTech Weblate](https://weblate.jdtech.dev) is a self-hosted instance of Weblate where you can translate this project and future projects of mine.
 
-## البنية
-```
-app/src/main/java/com/stremio/player/
-├── data/
-│   ├── model/        # نماذج بروتوكول Stremio (kotlinx.serialization)
-│   ├── remote/       # StremioAddonClient (OkHttp) - عميل البروتوكول
-│   ├── local/        # AddonStore (Jetpack DataStore)
-│   └── repository/   # AddonRepository (تجميع عبر الإضافات)
-├── di/               # AppContainer (DI يدوي)
-├── ui/
-│   ├── screens/      # شاشات Compose
-│   ├── components/   # مكوّنات مشتركة
-│   ├── player/       # مشغّل ExoPlayer
-│   ├── viewmodel/    # ViewModels + StateFlow
-│   └── theme/        # Material 3
-└── MainActivity.kt
-```
+## Questions?
+We have a [Discord server](https://discord.gg/tg5VvTFwTV) to discuss future development or ask general questions.
 
-## التقنيات
-Kotlin 1.9.24 • Jetpack Compose (BOM 2024.06.00) • Material3 • OkHttp • kotlinx.serialization •
-Coroutines/Flow • ViewModel • Jetpack DataStore • Coil • AndroidX Media3 ExoPlayer • Gradle KTS.
+## License
+This project is licensed under [GPLv3](LICENSE).
+
+The logo is a combination of the Jellyfin logo and the Android robot.
+
+The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+
+Android is a trademark of Google LLC.
+
+Google Play and the Google Play logo are trademarks of Google LLC.
