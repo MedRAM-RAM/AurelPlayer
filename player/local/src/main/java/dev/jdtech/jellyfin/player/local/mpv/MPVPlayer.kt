@@ -34,7 +34,6 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.Util
-import dev.jdtech.jellyfin.player.local.BuildConfig
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEvent
 import dev.jdtech.mpv.MPVLib.MpvFormat
@@ -75,19 +74,19 @@ private constructor(
             calls.post("command ${command.firstOrNull()}") { mpvLib.command(command) }
 
         fun setOptionString(name: String, value: String) =
-            calls.post("setOptionString $name=$value") { mpvLib.setOptionString(name, value) }
+            calls.post("setOptionString $name") { mpvLib.setOptionString(name, value) }
 
         fun setPropertyBoolean(name: String, value: Boolean) =
-            calls.post("set $name=$value") { mpvLib.setPropertyBoolean(name, value) }
+            calls.post("set $name") { mpvLib.setPropertyBoolean(name, value) }
 
         fun setPropertyString(name: String, value: String) =
-            calls.post("set $name=$value") { mpvLib.setPropertyString(name, value) }
+            calls.post("set $name") { mpvLib.setPropertyString(name, value) }
 
         fun setPropertyDouble(name: String, value: Double) =
-            calls.post("set $name=$value") { mpvLib.setPropertyDouble(name, value) }
+            calls.post("set $name") { mpvLib.setPropertyDouble(name, value) }
 
         fun setPropertyInt(name: String, value: Int) =
-            calls.post("set $name=$value") { mpvLib.setPropertyInt(name, value) }
+            calls.post("set $name") { mpvLib.setPropertyInt(name, value) }
 
         fun attachSurface(surface: Surface) =
             calls.post("attachSurface") { mpvLib.attachSurface(surface) }
@@ -215,11 +214,8 @@ private constructor(
         mpvLib =
             MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
 
-        // Only forward info, warning and error messages to logcat on release builds. Debug builds
-        // keep mpv's verbose default.
-        if (!BuildConfig.DEBUG) {
-            mpvLib.requestLogMessages("info")
-        }
+        // mpv messages can contain authenticated media URLs. Do not forward them to logcat.
+        mpvLib.requestLogMessages("no")
 
         // General
         mpvLib.setOptionString("config", "yes")
