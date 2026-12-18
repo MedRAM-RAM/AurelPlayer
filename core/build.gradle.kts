@@ -50,5 +50,5 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.timber)
     implementation(libs.slf4j.api)
-    implementation(libs.slf4j.android)
+    implementation("org.slf4j:slf4j-nop:2.0.20")
 }
