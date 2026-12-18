@@ -1,24 +1,21 @@
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+rootProject.name = "findroid"
+
+include(":app:phone")
+include(":app:tv")
+include(":core")
+include(":data")
+include(":player:core")
+include(":player:local")
+include(":setup")
+include(":modes:film")
+include(":settings")
+
 pluginManagement {
     repositories {
-        google {
-            content {
-                includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("com\\.google.*")
-                includeGroupByRegex("androidx.*")
-            }
-        }
-        mavenCentral()
         gradlePluginPortal()
-    }
-}
-
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
         mavenCentral()
+        google()
     }
 }
-
-rootProject.name = "StremioPlayer"
-include(":app")
