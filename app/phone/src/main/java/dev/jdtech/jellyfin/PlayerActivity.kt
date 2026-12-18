@@ -25,6 +25,7 @@ import android.widget.ImageView
 import android.widget.Space
 import android.widget.TextView
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -227,7 +228,7 @@ class PlayerActivity : BasePlayerActivity() {
                                     )
                                 }
 
-                                if (appPreferences.getValue(appPreferences.playerPipGesture)) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appPreferences.getValue(appPreferences.playerPipGesture)) {
                                     try {
                                         setPictureInPictureParams(pipParams(event.isPlaying))
                                     } catch (_: IllegalArgumentException) {}
@@ -371,6 +372,7 @@ class PlayerActivity : BasePlayerActivity() {
         finish()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun pipParams(
         enableAutoEnter: Boolean = viewModel.player.isPlaying,
     ): PictureInPictureParams {
@@ -422,7 +424,7 @@ class PlayerActivity : BasePlayerActivity() {
     }
 
     private fun pictureInPicture() {
-        if (!isPipSupported) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isPipSupported) {
             return
         }
 

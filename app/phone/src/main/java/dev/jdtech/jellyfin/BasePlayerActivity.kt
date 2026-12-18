@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin
 
 import android.os.Bundle
+import android.os.Build
 import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
@@ -68,11 +69,14 @@ abstract class BasePlayerActivity : AppCompatActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
 
-        window.attributes.layoutInDisplayCutoutMode =
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 
     protected fun configureInsets(playerControls: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         playerControls.setOnApplyWindowInsetsListener { _, windowInsets ->
             val cutout = windowInsets.displayCutout
             playerControls.updatePadding(
