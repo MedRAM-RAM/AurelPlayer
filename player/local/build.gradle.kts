@@ -24,6 +24,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(projects.player.core)
     implementation(projects.data)
     implementation(projects.settings)

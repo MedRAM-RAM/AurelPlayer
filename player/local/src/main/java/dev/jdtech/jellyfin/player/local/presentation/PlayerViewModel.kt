@@ -3,6 +3,7 @@ package dev.jdtech.jellyfin.player.local.presentation
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.widget.Toast
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -24,6 +25,7 @@ import dev.jdtech.jellyfin.player.core.domain.models.PlayerItem
 import dev.jdtech.jellyfin.player.core.domain.models.Trickplay
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.PlaylistManager
+import dev.jdtech.jellyfin.player.local.domain.compatibleBackend
 import dev.jdtech.jellyfin.player.local.mpv.MPVPlayer
 import dev.jdtech.jellyfin.repository.JellyfinRepository
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
@@ -132,7 +134,11 @@ constructor(
                 ),
         )
 
-        val playerBackend = appPreferences.getValue(appPreferences.playerBackend)
+        val requestedBackend = appPreferences.getValue(appPreferences.playerBackend)
+        val playerBackend = compatibleBackend(requestedBackend, Build.VERSION.SDK_INT)
+        if (playerBackend != requestedBackend) {
+            Toast.makeText(application, R.string.mpv_requires_android_8, Toast.LENGTH_LONG).show()
+        }
         player =
             when (playerBackend) {
                 "exoplayer" -> {
