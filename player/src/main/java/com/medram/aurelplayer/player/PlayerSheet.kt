@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.medram.aurelplayer.core.EngineChoice
 
-internal enum class SheetPage { AUDIO, SUBTITLES, SUB_SEARCH, SPEED, ASPECT, SLEEP, CHAPTERS, EPISODES, SUB_DELAY, AUDIO_DELAY, BOOST, PICTURE, SHADERS, ENGINE, SETTINGS, CUSTOMIZE }
+internal enum class SheetPage { AUDIO, SUBTITLES, SUB_SEARCH, SPEED, ASPECT, SLEEP, CHAPTERS, EPISODES, SUB_DELAY, AUDIO_DELAY, BOOST, EQUALIZER, CROP, PICTURE, SHADERS, ENGINE, SETTINGS, CUSTOMIZE }
 
 private val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f)
 private val ratios = listOf("16:9", "4:3", "21:9", "2.35:1", "1:1")
@@ -156,6 +156,8 @@ internal fun PlayerSheet(
                     Slider(value = state.boost.toFloat(), onValueChange = { vm.setBoost(it.toInt() / 5 * 5) }, valueRange = 100f..300f)
                     TextButton(onClick = { vm.setBoost(100) }) { Text(stringResource(R.string.player_reset)) }
                 }
+                SheetPage.EQUALIZER -> EqualizerPage(vm, state.eq)
+                SheetPage.CROP -> CropPage(vm, state)
                 SheetPage.PICTURE -> {
                     val a = state.adjust
                     Section(stringResource(R.string.player_picture))
@@ -364,4 +366,47 @@ private fun SubSearchPage(vm: PlayerViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun EqualizerPage(vm: PlayerViewModel, eq: List<Int>?) {
+    val gains = eq ?: List(Eq.freqs.size) { 0 }
+    Section(stringResource(R.string.player_equalizer))
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        items(Eq.presets.size) { i ->
+            val (key, g) = Eq.presets[i]
+            androidx.compose.material3.FilterChip(
+                selected = gains == g && (eq != null || key == "flat"),
+                onClick = { vm.setEqualizer(if (key == "flat") null else g) },
+                label = { Text(stringResource(when (key) { "bass" -> R.string.eq_bass; "treble" -> R.string.eq_treble; "voice" -> R.string.eq_voice; "movie" -> R.string.eq_movie; "night" -> R.string.eq_night; else -> R.string.eq_flat })) },
+            )
+        }
+    }
+    Eq.freqs.forEachIndexed { i, hz ->
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (hz >= 1000) "${hz / 1000.0}k".replace(".0k", "k") else "$hz", Modifier.width(48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(
+                value = gains[i].toFloat(),
+                onValueChange = { v -> vm.setEqualizer(gains.toMutableList().also { it[i] = v.toInt() }.takeIf { l -> l.any { it != 0 } }) },
+                valueRange = -Eq.RANGE_DB.toFloat()..Eq.RANGE_DB.toFloat(),
+                steps = Eq.RANGE_DB * 2 - 1,
+                modifier = Modifier.weight(1f),
+            )
+            Text("${gains[i]} dB", Modifier.width(56.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    TextButton(onClick = { vm.setEqualizer(null) }) { Text(stringResource(R.string.player_reset)) }
+}
+
+@Composable
+private fun CropPage(vm: PlayerViewModel, state: PlayerUiState) {
+    Section(stringResource(R.string.player_crop))
+    ChoiceRow(stringResource(R.string.crop_none), selected = state.crop == null) { vm.setCrop(null) }
+    ChoiceRow(
+        stringResource(R.string.crop_auto), selected = state.cropLabel == "auto",
+        trailing = if (state.detecting) "…" else null,
+    ) { vm.detectBars() }
+    if (state.detectFailed) Text(stringResource(R.string.crop_auto_failed), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+    Crop.presets.forEach { (label, r) -> ChoiceRow(label, selected = state.cropLabel == label) { vm.cropToRatio(label, r) } }
+    Text(stringResource(R.string.crop_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
 }

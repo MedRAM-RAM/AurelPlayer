@@ -1,4 +1,4 @@
-What's new in 1.3.0
+What's new in 1.4.0
 
-- Mini player: the new Minimize button in the player (the arrow) takes you back to the library while the sound keeps playing. A strip above the tab bar shows the title, play/pause, progress and a cross to stop; tap it to return to the video. Picture-in-picture still works when you leave the app.
-- Subtitle search from the server: Subtitles > Search online asks the server's subtitle plugin (SubDL, OpenSubtitles, SubSource) for the language you pick, lists the results with their source, and one tap downloads the file to the server and turns it on in the player. Needs the Jellyfin subtitle plugin installed on the server.
+- Equalizer: five bands (60 Hz to 14 kHz, plus or minus 12 dB) with presets Flat, Bass, Treble, Voice, Movie and Night. Works with both ExoPlayer and mpv and is remembered between films. Find it in the player's button row.
+- Crop black bars: removes the bars baked into a file and zooms the picture to fill the screen. Pick a ratio (2.76, 2.39, 2.35, 2, 1.85, 16:9, 4:3) or let the app detect the bars from the server's preview thumbnails. Works in Fit mode.

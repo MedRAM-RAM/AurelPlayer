@@ -75,7 +75,7 @@ interface EngineListener {
 }
 
 /** What an engine can do beyond the basics; the screen only offers the buttons an engine supports. */
-enum class Cap { SUBTITLE_DELAY, AUDIO_DELAY, VIDEO_ADJUST, SHADERS, ASPECT_OVERRIDE, SCREENSHOT, FRAME_STEP, VOLUME_BOOST, DEINTERLACE }
+enum class Cap { SUBTITLE_DELAY, AUDIO_DELAY, VIDEO_ADJUST, SHADERS, ASPECT_OVERRIDE, SCREENSHOT, FRAME_STEP, VOLUME_BOOST, DEINTERLACE, EQUALIZER, CROP }
 
 /** Picture adjustments, each -100..100 (0 = unchanged). */
 data class VideoAdjust(val brightness: Int = 0, val contrast: Int = 0, val saturation: Int = 0, val gamma: Int = 0, val hue: Int = 0)
@@ -117,6 +117,10 @@ interface PlaybackEngine {
     fun setAspect(ratio: String?) {}
     fun setVolumeBoost(percent: Int) {}
     fun setDeinterlace(on: Boolean) {}
+    /** dB per [Eq.freqs] band; null = off. */
+    fun setEqualizer(gains: List<Int>?) {}
+    /** Cuts the black bars; null = the whole picture. */
+    fun setCrop(crop: Crop?) {}
 
     /** Off while only the sound is wanted (background playback, audio-only mode). */
     fun setVideoEnabled(enabled: Boolean) {}

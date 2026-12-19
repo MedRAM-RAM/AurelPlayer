@@ -40,3 +40,9 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - Minimize from the player: sound continues, the strip appears above the tabs, play/pause, progress, tap returns to the video, the cross stops playback and closes the player.
 - Minimize with "Keep playing in the background" turned off: it still keeps playing (minimize is explicit).
 - Subtitles > Search online: pick a language, results list from the server plugin; tap one: it appears as a subtitle on the picture within a few seconds, with ExoPlayer and with mpv. With no plugin installed the page says the search failed.
+
+## 1.4.0
+
+- Equalizer with ExoPlayer: a preset changes the sound; Flat returns to normal; the setting survives restarting the app and switching engine. Check a device whose equalizer has only a few bands.
+- Equalizer with mpv: same checks (the filter is applied through mpv's `af`).
+- Crop: pick 2.39:1 on a file with baked bars; the picture fills the screen with ExoPlayer (subtitles also scale) and mpv (`video-crop`; needs mpv 0.33+). Auto detect needs a title with trickplay on the server.

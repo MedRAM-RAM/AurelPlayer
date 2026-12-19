@@ -107,4 +107,16 @@
     <string name="player_sub_failed">Search failed. Check that the subtitle plugin is installed on the server.</string>
     <string name="player_sub_none">No subtitles found.</string>
     <string name="player_minimize">Minimize (mini player)</string>
+    <string name="player_equalizer">Equalizer</string>
+    <string name="player_crop">Crop black bars</string>
+    <string name="eq_flat">Flat</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_treble">Treble</string>
+    <string name="eq_voice">Voice</string>
+    <string name="eq_movie">Movie</string>
+    <string name="eq_night">Night</string>
+    <string name="crop_none">Off</string>
+    <string name="crop_auto">Detect automatically</string>
+    <string name="crop_auto_failed">No bars found, or the server has no preview thumbnails for this title.</string>
+    <string name="crop_hint">Cuts the bars and zooms in. Works in Fit mode.</string>
 </resources>

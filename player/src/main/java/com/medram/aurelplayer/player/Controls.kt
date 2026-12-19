@@ -208,6 +208,8 @@ private fun ButtonRow(state: PlayerUiState, head: Playhead, actions: List<Player
                 PlayerAction.SUB_DELAY -> state.subtitleDelayMs != 0L
                 PlayerAction.AUDIO_DELAY -> state.audioDelayMs != 0L
                 PlayerAction.BOOST -> state.boost != 100
+                PlayerAction.EQUALIZER -> state.eq != null
+                PlayerAction.CROP -> state.crop != null
                 PlayerAction.SHADERS -> state.shader != Shader.NONE
                 PlayerAction.PICTURE -> state.adjust != VideoAdjust()
                 PlayerAction.ASPECT -> state.aspect != null

@@ -44,6 +44,8 @@ data class PlayerSettings(
     val backgroundPlayback: Boolean = true,
     /** Ids of the buttons shown in the player, in order; empty = the default set. */
     val buttons: String = "",
+    /** Equalizer gains in dB for the five bands, comma separated; empty = off. */
+    val equalizer: String = "",
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -73,6 +75,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val engine = stringPreferencesKey("engine")
         val background = booleanPreferencesKey("background_playback")
         val buttons = stringPreferencesKey("player_buttons")
+        val equalizer = stringPreferencesKey("player_equalizer")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -104,6 +107,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             doviFallback = p[K.dovi] ?: d.doviFallback,
             engine = p[K.engine]?.let { runCatching { EngineChoice.valueOf(it) }.getOrNull() } ?: d.engine,
             buttons = p[K.buttons] ?: d.buttons,
+            equalizer = p[K.equalizer] ?: d.equalizer,
             backgroundPlayback = p[K.background] ?: d.backgroundPlayback,
         )
     }
@@ -154,6 +158,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.dovi] = next.doviFallback
             p[K.engine] = next.engine.name
             p[K.buttons] = next.buttons
+            p[K.equalizer] = next.equalizer
             p[K.background] = next.backgroundPlayback
         }
     }
