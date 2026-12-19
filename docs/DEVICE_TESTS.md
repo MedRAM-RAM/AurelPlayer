@@ -1,14 +1,20 @@
-# قائمة فحص الأجهزة
+# Device tests (manual)
 
-هذه الاختبارات يدوية ولم تُنفذ بعد. سجّل طراز الجهاز وإصدار Android وإصدار التطبيق ونوع الاتصال ونتيجة كل اختبار، دون إدراج روابط الوصول أو التوكنات أو بيانات الحساب.
+Run on a real phone with an Aurel server. Mark each line pass / fail with the phone model.
 
-- [ ] تشغيل HEVC 10-bit مباشرةً: الصورة والصوت والاستقرار والاستئناف.
-- [ ] تشغيل AV1 على جهاز يدعمه وآخر لا يدعمه، وتسجيل طريقة التشغيل وأي انتقال للمحرك الآخر.
-- [ ] تشغيل مسار DTS والتحقق من الصوت عند تشغيل التمرير وإيقافه.
-- [ ] ترجمة ASS: الموضع والتنسيق والتوقيت، لكل محرك متاح.
-- [ ] ترجمة PGS: الظهور والتوقيت لكل محرك متاح.
-- [ ] تمرير Dolby Digital وDolby Digital Plus وTrueHD وDTS عند توفر عتاد ومستقبل متوافقين؛ تسجيل ما يدعمه كل جهاز.
-- [ ] PiP: الدخول والخروج والعودة للتطبيق واستمرار الصوت واستجابة عناصر التحكم.
-- [ ] اختبار الاتصال العادي وQuick Connect ورابط Aurel، بما في ذلك الصور والبث والاستئناف، دون كشف المفتاح في السجل.
-- [ ] اختبار شبكة بطيئة وانقطاع الاتصال واستعادة التشغيل مع حفظ موضع المشاهدة.
-- [ ] اختبار API 24 و28 والإصدارات الأحدث، وعلى معماريتي `arm64-v8a` و`armeabi-v7a` عند توفر أجهزة.
+- [ ] Sign in with an Aurel link; the address shows masked in Settings.
+- [ ] Sign in with address + user + password; with Quick Connect (code approved from another device).
+- [ ] Home loads continue watching, next up, libraries, latest. Pull to refresh.
+- [ ] Library sort and filters; series page with seasons and episodes; search; favourite; mark watched.
+- [ ] HEVC 10-bit (direct play or transcode fallback, no black screen).
+- [ ] AV1 file on a phone without an AV1 decoder falls back to transcode.
+- [ ] DTS and TrueHD audio play (FFmpeg); passthrough Off vs Default on a soundbar.
+- [ ] ASS subtitles, PGS subtitles, external SRT, own subtitle file from the phone.
+- [ ] Subtitle size, colour, background and position apply.
+- [ ] Gestures: double tap seek, drag seek, volume (right), brightness (left), pinch, hold speed, lock.
+- [ ] Skip intro button and auto skip; next episode countdown; "still watching?" after 3 episodes.
+- [ ] Resume position is kept after closing the player.
+- [ ] Picture in picture (home button while playing), back to full screen.
+- [ ] Dolby Vision file on a phone without DV plays (HDR10 fallback).
+- [ ] External player (VLC / MX) with an Aurel link.
+- [ ] Arabic: layout right-to-left, player controls left-to-right.

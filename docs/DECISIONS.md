@@ -1,32 +1,26 @@
-# قرارات Aurel Player
+# Decisions
 
-## القاعدة والترخيص
+- **Written from scratch.** The old Findroid-based code was removed. Kotlin, Jetpack Compose (Material 3),
+  Media3 ExoPlayer and the Jellyfin Kotlin SDK. Modules: `core` (server, settings, rules), `player`, `app` (screens).
+- **Content comes only from the Aurel / Jellyfin library.** No Stremio addons and no torrents.
+- **One engine: ExoPlayer + FFmpeg audio decoder** (`org.jellyfin.media3:media3-ffmpeg-decoder`). No mpv. The
+  APK is about 24 MB per ABI instead of ~60 MB.
+- **Engine choice** (`core/StreamDecision`): direct play when the server says the file can play, else transcode (HLS).
+  A playback error switches to transcoding once; in "Direct only" mode the error is shown with a retry button.
+- **No token in a URL or a log.** Requests carry the `Authorization` header (OkHttp interceptor, only for the signed-in
+  server). `api_key` is stripped from every URL the server returns (`Urls.stripCredentials`). The SDK's logger is
+  `slf4j-nop`. The Aurel link itself is shown masked (`…/k/•••`).
+- **Aurel link** `http://<ip>:8097/k/<key>`: signs in with the placeholder token `aurel-link`; the gateway adds the real
+  token. The external player option is offered only with an Aurel link (other players cannot send a header).
+- **Device id** is a random id kept in app storage, not ANDROID_ID.
+- **Signing:** a public debug key committed in `app/aurel-debug.keystore`, so every build installs over the last one.
+  Moving to a private release key later means one uninstall.
+- **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
+  Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
 
-استُوردت شيفرة [Findroid](https://github.com/jarnedemeulemeester/findroid) عند `4d46fa4f955ea573f09b4682468f7c41e77591a8` إلى `main` المحلي. الأصل يتطلب `minSdk 29`، ويستخدم Jellyfin Kotlin SDK وMedia3 وlibmpv. يحتفظ المستودع بترخيصه `GPL-3.0`؛ يجب الامتثال لشروطه عند توزيع النسخ المشتقة. الاستيراد نقطة بداية، وليس تطبيق Aurel مكتملاً.
-
-## Android API 24 وlibmpv
-
-يعلن `dev.jdtech.mpv:libmpv:1.1.0` الحد `minSdkVersion=26`، ويتضمن `arm64-v8a` و`armeabi-v7a`. دعم mpv على API 24–25 يتطلب مكتبة أصلية متوافقة. كحل مؤقت يتيح بناء APK بحد API 24، يتجاوز التطبيق فحص Manifest الخاص بهذه المكتبة ويختار ExoPlayer مع رسالة للمستخدم إذا طُلب mpv على API 24 أو 25. يبقى mpv متاحاً من API 26. لا يحقق هذا البديل مطلب المحركين على Android 7، ولا يثبت سلامة التشغيل على جهاز.
-
-فُعّل desugaring لواجهات Java، وحُميت استدعاءات PiP وdisplay cutout حسب مستوى API، وأضيفت موارد أيقونة للإصدارات القديمة. نجح `lintLibreDebug` وأربعة اختبارات وحدة، بينها حالتا اختيار المحرك، لكن لم يُختبر التثبيت أو فك الترميز على جهاز API 24–28. لا يكفي نجاح البناء أو تجاوز Manifest لإثبات توافق المكتبة الأصلية.
-
-## رابط Aurel والسجلات
-
-المفتاح جزء من مسار الإدخال `/k/<key>`، لذلك لا يمكن منع ظهوره في كل URL حرفياً مع بروتوكول البوابة الموصوف. يجب التعامل مع المسار كاملاً كسر وحمايته عند التخزين وعدم طباعته أو إرساله إلى التحليلات. لا يزال دخول Aurel غير منفذ؛ يلزم اختبار الصور والبث والتحويل وإعادة التوجيه مع البوابة الفعلية.
-
-يفيد تنفيذ `UrlBuilder.buildUrl` في Jellyfin SDK 1.9.4 بأنه يلحق مسار الطلب بمسار `baseUrl`. نجح اختبارا وحدة على SDK الفعلي لبادئة البوابة والمسار المشفّر، ولم يُختبر خادم فعلي.
-
-يسجل `jellyfin-api-okhttp-jvm` عنوان الطلب ويحجب `accessToken` فقط، ما قد يكشف مفتاح Aurel في المسار. استُبدل موفّر SLF4J المستخدم من SDK بموفّر صامت، وعُطلت رسائل mpv وأزيلت قيم استدعاءاته من التشخيص. يظل فحص سجلات الاستثناءات وبقية مسارات الشبكة واجباً قبل إتاحة رابط حقيقي؛ لا تثبت هذه التغييرات وحدها عدم التسريب.
-
-## البناء والنشر
-
-نجحت مهام `:app:phone:assembleLibreDebug` و`:app:phone:lintLibreDebug` واختبارات `:data:testDebugUnitTest` و`:player:local:testDebugUnitTest` في البيئة المحلية. أكد `aapt` حد API 24 واسمي معماريتي ARM، وتحقق `apksigner` من توقيع Debug. لم يُختبر التثبيت أو التشغيل على هاتف، ومفتاح Debug ليس مفتاح إصدار. أُعدّ إجراء GitHub لبناء Release موقّع من أسرار المستودع ونشره كإصدار تجريبي؛ يُشغّل `gitleaks` قبل كل دفع. لا يشكل نجاح البناء المحلي بمفتاح اختبار إثباتاً لوجود أسرار التوقيع أو نجاح نشر GitHub.
-
-الانتقال التلقائي بين المحركين وميزات Aurel وتصميمه لم تُنفذ بعد. انظر `DEVICE_TESTS.md` للاختبارات اليدوية المطلوبة.
-
-## دخول رابط Aurel والمحرك التلقائي والمظهر
-
-- رابط Aurel (`http://<ip>:8097/k/<مفتاح>`): يُكتشف في شاشة إضافة الخادم (`AurelLink`)، ويُستخدم عنواناً للخادم مع التوكن البديل `aurel-link`، ثم يُقرأ المستخدم من `/Users/Me` ويُحفظ، ويُنتقل مباشرة إلى التطبيق. لم يُختبر مع بوابة فعلية، وحفظ الرابط (يتضمن المفتاح) في قاعدة البيانات المحلية قرار ضروري لأن المفتاح جزء من العنوان.
-- المحرك: خيار جديد `auto` (الافتراضي). يبدأ بـ ExoPlayer، وعند `onPlayerError` يُعاد فتح المشغّل بـ mpv (من API 26). مع محرك ثابت يعرض التطبيق حوار «إعادة المحاولة بالمحرك الآخر». لم يُختبر على جهاز، وإعادة الفتح تستأنف من آخر موضع محفوظ (يُحدَّث كل 5 ثوانٍ).
-- المظهر: `aurelScheme` داكن دائماً، بلا ألوان ديناميكية. أُخذ `#07081a` و`#9d88ff` من التكليف؛ بقية الألوان تقديرية لأن ملفات CSS في مستودعي Aurel/Aurel-Dashboard لم تُقرأ. خطا Inter وIBM Plex Sans Arabic لم يُضمّنا بعد.
-- لم تُنفّذ: صفحتا الاكتشاف والتنزيلات (`/aurel/api/`)، ومعظم المرحلة 1 المتقدمة (إيماءات إضافية، إحصائيات، تمرير الصوت، إلخ).
+## Not done yet
+- Subtitle delay (ExoPlayer has no offset for sideloaded or embedded text tracks), passthrough "always".
+- Background playback, mini player and media notification service (a MediaSession exists while the player is open).
+- Playlists, collections page, trailers, card preview, blur of unwatched episodes.
+- Aurel pages for requests and downloads (`/aurel/api/discover`, `/aurel/api/request`, `/aurel/api/downloads`).
+- Android TV, report a problem, remote control, anime upscaling shaders, frame-rate matching.
