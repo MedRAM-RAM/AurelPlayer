@@ -1,8 +1,8 @@
-name: Build beta release
+name: Build debug beta
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   workflow_dispatch:
 
 permissions:
@@ -23,35 +23,19 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" 'platforms;android-37.1' 'build-tools;37.0.0'
-      - name: Prepare signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.AUREL_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.AUREL_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.AUREL_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.AUREL_KEY_PASSWORD }}
-        run: |
-          set -eu
-          test -n "$KEYSTORE_BASE64" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || { echo 'Aurel signing secrets are missing' >&2; exit 1; }
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurel-release.keystore"
-          chmod 600 "$RUNNER_TEMP/aurel-release.keystore"
       - name: Build and test
-        env:
-          AUREL_KEYSTORE_PATH: ${{ runner.temp }}/aurel-release.keystore
-          AUREL_KEYSTORE_PASSWORD: ${{ secrets.AUREL_KEYSTORE_PASSWORD }}
-          AUREL_KEY_ALIAS: ${{ secrets.AUREL_KEY_ALIAS }}
-          AUREL_KEY_PASSWORD: ${{ secrets.AUREL_KEY_PASSWORD }}
-        run: ./gradlew :app:phone:assembleLibreRelease :app:phone:lintLibreDebug :data:testDebugUnitTest :player:local:testDebugUnitTest --no-daemon
+        run: ./gradlew :app:phone:assembleLibreDebug :app:phone:lintLibreDebug :data:testDebugUnitTest :player:local:testDebugUnitTest --no-daemon
       - name: Verify and publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          cd app/phone/build/outputs/apk/libre/release
+          cd app/phone/build/outputs/apk/libre/debug
           for apk in *.apk; do
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
             sha256sum "$apk" > "$apk.sha256"
           done
           gh release create "beta-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" ./*.apk ./*.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Aurel Player Beta ${GITHUB_RUN_NUMBER}" \
-            --notes 'Early Findroid-based beta. Aurel link login, automatic engine fallback and the final Aurel design are not implemented. mpv is unavailable on Android API 24–25. Playback and device compatibility require testing.'
+            --title "Aurel Player Debug Beta ${GITHUB_RUN_NUMBER}" \
+            --notes 'Early Findroid-based debug build (debug-signed, not a release key). Aurel link login, automatic engine fallback and the final Aurel design are not implemented. mpv is unavailable on Android API 24–25. Playback and device compatibility require testing.'
