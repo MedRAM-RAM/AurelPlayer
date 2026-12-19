@@ -1,10 +1,7 @@
 package com.medram.aurelplayer.player
 
 import android.content.Context
-import android.graphics.Color as AColor
 import android.media.AudioManager
-import android.view.ViewGroup
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,7 +41,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,13 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.CaptionStyleCompat
-import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
@@ -94,18 +84,17 @@ interface PlayerHost {
 
 private enum class Sheet { TRACKS, OPTIONS }
 
-@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val player = vm.player
+    val player = vm.engine
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var controls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var showStats by remember { mutableStateOf(false) }
-    var resize by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    var resize by remember { mutableStateOf(ResizeMode.FIT) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
@@ -124,9 +113,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     LaunchedEffect(player) {
         while (true) {
             player?.let { p ->
-                position = p.currentPosition
-                duration = p.duration.coerceAtLeast(0)
-                playing = p.isPlaying
+                val snap = p.snapshot()
+                position = snap.positionMs
+                duration = snap.durationMs
+                playing = snap.isPlaying
             }
             delay(250)
         }
@@ -135,21 +125,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     LaunchedEffect(controls, playing) { if (controls) bump() }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            factory = { c ->
-                PlayerView(c).apply {
-                    useController = false
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                    setKeepContentOnPlayerReset(true)
-                }
-            },
-            update = { view ->
-                view.player = player
-                view.resizeMode = resize
-                view.subtitleView?.let { applySubtitleStyle(it, state.settings) }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+        player?.Surface(Modifier.fillMaxSize(), resize, state.settings)
 
         if (!inPip) {
             GestureLayer(
@@ -161,12 +137,12 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     when (zone) {
                         -1 -> { p.seekBack(); hint = "−${state.settings.seekStepSec}s" }
                         1 -> { p.seekForward(); hint = "+${state.settings.seekStepSec}s" }
-                        else -> if (p.isPlaying) p.pause() else p.play()
+                        else -> if (p.snapshot().isPlaying) p.pause() else p.play()
                     }
                 },
                 onHorizontal = { fraction, done ->
                     val p = player ?: return@GestureLayer
-                    val target = PlaybackRules.dragSeek(p.currentPosition, duration, fraction)
+                    val target = PlaybackRules.dragSeek(p.snapshot().positionMs, duration, fraction)
                     if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
                 },
                 onVertical = { rightSide, delta ->
@@ -184,18 +160,18 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     }
                 },
                 onPinch = { zoomIn ->
-                    resize = if (zoomIn) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    resize = if (zoomIn) ResizeMode.FILL else ResizeMode.FIT
                     hint = ctx.getString(if (zoomIn) R.string.player_fill else R.string.player_fit)
                 },
                 onLongPress = { down ->
                     val p = player ?: return@GestureLayer
                     if (down && !speedBoost) {
-                        normalSpeed = p.playbackParameters.speed
+                        normalSpeed = p.snapshot().speed
                         speedBoost = true
-                        p.setPlaybackSpeed(state.settings.longPressSpeed)
+                        p.setSpeed(state.settings.longPressSpeed)
                     } else if (!down && speedBoost) {
                         speedBoost = false
-                        p.setPlaybackSpeed(normalSpeed)
+                        p.setSpeed(normalSpeed)
                     }
                 },
             )
@@ -224,7 +200,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     duration = duration,
                     pip = host.pipSupported,
                     onBack = host::close,
-                    onPlayPause = { player?.let { if (it.isPlaying) it.pause() else it.play() }; bump() },
+                    onPlayPause = { player?.let { if (it.snapshot().isPlaying) it.pause() else it.play() }; bump() },
                     onSeekBack = { player?.seekBack(); bump() },
                     onSeekForward = { player?.seekForward(); bump() },
                     onSeek = { player?.seekTo(it); bump() },
@@ -315,23 +291,6 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             )
         }
     }
-}
-
-@OptIn(UnstableApi::class)
-private fun applySubtitleStyle(view: SubtitleView, s: PlayerSettings) {
-    view.setApplyEmbeddedStyles(true)
-    view.setStyle(
-        CaptionStyleCompat(
-            s.subtitleColor.toInt(),
-            if (s.subtitleBackground) AColor.argb(170, 0, 0, 0) else AColor.TRANSPARENT,
-            AColor.TRANSPARENT,
-            if (s.subtitleBackground) CaptionStyleCompat.EDGE_TYPE_NONE else CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-            AColor.BLACK,
-            null,
-        ),
-    )
-    view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subtitleSize)
-    view.setBottomPaddingFraction(s.subtitleBottomPercent / 100f)
 }
 
 @Composable

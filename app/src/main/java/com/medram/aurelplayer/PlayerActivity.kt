@@ -65,8 +65,9 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             AurelTheme {
                 LaunchedEffect(Unit) {
                     // The player is built after the settings load; attach the media session once it exists.
-                    while (vm.player == null) delay(100)
-                    if (session == null) session = MediaSession.Builder(this@PlayerActivity, vm.player!!).build()
+                    while (vm.engine == null) delay(100)
+                    val sp = vm.engine?.sessionPlayer
+                    if (session == null && sp != null) session = MediaSession.Builder(this@PlayerActivity, sp).build()
                 }
                 PlayerScreen(vm, this, inPip)
             }
@@ -85,8 +86,8 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun enterPip() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val v = vm.player?.videoSize
-        val ratio = if (v != null && v.width > 0 && v.height > 0) Rational(v.width, v.height).coerceRatio() else Rational(16, 9)
+        val v = vm.engine?.snapshot()
+        val ratio = if (v != null && v.videoWidth > 0 && v.videoHeight > 0) Rational(v.videoWidth, v.videoHeight).coerceRatio() else Rational(16, 9)
         runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(ratio).build()) }
     }
 
@@ -101,7 +102,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (vm.player?.isPlaying == true && pipSupported) enterPip()
+        if (vm.engine?.snapshot()?.isPlaying == true && pipSupported) enterPip()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -112,7 +113,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     override fun onStop() {
         super.onStop()
         // Leaving the app (not into picture in picture) pauses, so audio never plays from a hidden screen.
-        if (!inPip) vm.player?.pause()
+        if (!inPip) vm.engine?.pause()
     }
 
     override fun close() = finish()
@@ -133,10 +134,10 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         get() = if (app.client.session?.isAurelLink == true) vm.state.value.stream?.url else null
 
     override fun openExternal(url: String) {
-        vm.player?.pause()
+        vm.engine?.pause()
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*")
             .putExtra("title", vm.state.value.title)
-            .putExtra("position", vm.player?.currentPosition?.toInt() ?: 0)
+            .putExtra("position", vm.engine?.snapshot()?.positionMs?.toInt() ?: 0)
         runCatching { startActivity(Intent.createChooser(view, null)) }
     }
 

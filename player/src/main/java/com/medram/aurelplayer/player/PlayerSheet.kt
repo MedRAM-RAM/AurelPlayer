@@ -1,6 +1,5 @@
 package com.medram.aurelplayer.player
 
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,46 +37,39 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.C
-import androidx.media3.common.Format
-import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.Tracks
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
 
 private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private val subtitleColors = listOf(0xFFFFFFFF, 0xFFFFEB3B, 0xFF9D88FF, 0xFF34D399, 0xFF5DD8FF)
 
-@OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun PlayerSheet(
     sheet: String,
     vm: PlayerViewModel,
-    resize: Int,
+    resize: ResizeMode,
     showStats: Boolean,
     externalUrl: String?,
-    onResize: (Int) -> Unit,
+    onResize: (ResizeMode) -> Unit,
     onStats: (Boolean) -> Unit,
     onAddSubtitle: () -> Unit,
     onExternal: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val player = vm.player ?: return
+    val engine = vm.engine ?: return
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             if (sheet == "TRACKS") {
                 var tick by remember { mutableStateOf(0) }
-                val tracks = remember(tick) { player.currentTracks }
+                val tracks = remember(tick) { engine.tracks() }
                 Section(stringResource(R.string.player_audio))
-                TrackList(tracks, C.TRACK_TYPE_AUDIO, allowOff = false) { group, index ->
-                    select(player, C.TRACK_TYPE_AUDIO, group, index); tick++
+                TrackList(tracks, TrackType.AUDIO, allowOff = false) { id ->
+                    engine.selectTrack(TrackType.AUDIO, id); tick++
                 }
                 Section(stringResource(R.string.player_subtitles))
-                TrackList(tracks, C.TRACK_TYPE_TEXT, allowOff = true) { group, index ->
-                    select(player, C.TRACK_TYPE_TEXT, group, index); tick++
+                TrackList(tracks, TrackType.SUBTITLE, allowOff = true) { id ->
+                    engine.selectTrack(TrackType.SUBTITLE, id); tick++
                 }
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onAddSubtitle).padding(vertical = 8.dp),
@@ -90,16 +82,16 @@ internal fun PlayerSheet(
             } else {
                 Section(stringResource(R.string.player_speed))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    var speed by remember { mutableStateOf(player.playbackParameters.speed) }
+                    var speed by remember { mutableStateOf(engine.snapshot().speed) }
                     speeds.forEach { v ->
-                        FilterChip(selected = speed == v, onClick = { player.setPlaybackSpeed(v); speed = v }, label = { Text("${v}×") })
+                        FilterChip(selected = speed == v, onClick = { engine.setSpeed(v); speed = v }, label = { Text("${v}×") })
                     }
                 }
                 Section(stringResource(R.string.player_display))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = resize == AspectRatioFrameLayout.RESIZE_MODE_FIT, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }, label = { Text(stringResource(R.string.player_fit)) })
-                    FilterChip(selected = resize == AspectRatioFrameLayout.RESIZE_MODE_ZOOM, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_ZOOM) }, label = { Text(stringResource(R.string.player_fill)) })
-                    FilterChip(selected = resize == AspectRatioFrameLayout.RESIZE_MODE_FILL, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FILL) }, label = { Text(stringResource(R.string.player_stretch)) })
+                    FilterChip(selected = resize == ResizeMode.FIT, onClick = { onResize(ResizeMode.FIT) }, label = { Text(stringResource(R.string.player_fit)) })
+                    FilterChip(selected = resize == ResizeMode.FILL, onClick = { onResize(ResizeMode.FILL) }, label = { Text(stringResource(R.string.player_fill)) })
+                    FilterChip(selected = resize == ResizeMode.STRETCH, onClick = { onResize(ResizeMode.STRETCH) }, label = { Text(stringResource(R.string.player_stretch)) })
                 }
                 SwitchRow(stringResource(R.string.player_stats), showStats, onStats)
                 Section(stringResource(R.string.player_subtitle_style))
@@ -145,19 +137,20 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-@OptIn(UnstableApi::class)
 @Composable
-private fun TrackList(tracks: Tracks, type: Int, allowOff: Boolean, onSelect: (Tracks.Group?, Int) -> Unit) {
-    val groups = tracks.groups.filter { it.type == type }
-    val anySelected = groups.any { it.isSelected }
-    if (allowOff) TrackRow(stringResource(R.string.player_off), emptyList(), selected = !anySelected) { onSelect(null, -1) }
-    if (groups.isEmpty() && !allowOff) Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    groups.forEach { g ->
-        for (i in 0 until g.length) {
-            if (!g.isTrackSupported(i)) continue
-            val f = g.getTrackFormat(i)
-            TrackRow(label(f, i), tags(f), selected = g.isTrackSelected(i)) { onSelect(g, i) }
+private fun TrackList(tracks: List<TrackInfo>, type: TrackType, allowOff: Boolean, onSelect: (String?) -> Unit) {
+    val list = tracks.filter { it.type == type }
+    if (allowOff) TrackRow(stringResource(R.string.player_off), emptyList(), selected = list.none { it.selected }) { onSelect(null) }
+    if (list.isEmpty() && !allowOff) Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    list.forEach { t ->
+        val title = listOfNotNull(t.title, t.channels?.let { "${it}ch" }, t.codec).joinToString(" · ")
+        val tags = buildList {
+            if (t.forced) add(R.string.tag_forced)
+            if (t.sdh) add(R.string.tag_sdh)
+            if (t.signs) add(R.string.tag_signs)
+            if (t.default) add(R.string.tag_default)
         }
+        TrackRow(title, tags, selected = t.selected) { onSelect(t.id) }
     }
 }
 
@@ -175,32 +168,4 @@ private fun TrackRow(title: String, tags: List<Int>, selected: Boolean, onClick:
             }
         }
     }
-}
-
-@OptIn(UnstableApi::class)
-private fun label(f: Format, i: Int): String {
-    val lang = f.language?.takeIf { it != "und" && it != C.LANGUAGE_UNDETERMINED }?.let { java.util.Locale.forLanguageTag(it).displayLanguage }
-    val ch = f.channelCount.takeIf { it > 0 }?.let { "${it}ch" }
-    val codec = f.codecs ?: f.sampleMimeType?.substringAfter('/')
-    return listOfNotNull(f.label ?: lang ?: "#${i + 1}", ch, codec?.uppercase()).joinToString(" · ")
-}
-
-/** Subtitle kinds: forced, SDH (hearing impaired), signs & songs, default. */
-@OptIn(UnstableApi::class)
-private fun tags(f: Format): List<Int> = buildList {
-    if (f.selectionFlags and C.SELECTION_FLAG_FORCED != 0) add(R.string.tag_forced)
-    if (f.roleFlags and (C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND or C.ROLE_FLAG_TRANSCRIBES_DIALOG) != 0 || f.label?.contains("SDH", true) == true) add(R.string.tag_sdh)
-    if (f.label?.let { it.contains("sign", true) || it.contains("song", true) } == true) add(R.string.tag_signs)
-    if (f.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0) add(R.string.tag_default)
-}
-
-@OptIn(UnstableApi::class)
-private fun select(player: androidx.media3.common.Player, type: Int, group: Tracks.Group?, index: Int) {
-    val b = player.trackSelectionParameters.buildUpon()
-    if (group == null) {
-        b.setTrackTypeDisabled(type, true)
-    } else {
-        b.setTrackTypeDisabled(type, false).setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
-    }
-    player.trackSelectionParameters = b.build()
 }
