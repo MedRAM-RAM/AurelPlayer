@@ -1,4 +1,0 @@
-<resources>
-    <item name="ic_launcher" type="mipmap">@drawable/ic_launcher_foreground</item>
-    <item name="ic_banner" type="mipmap">@drawable/ic_banner_foreground</item>
-</resources>

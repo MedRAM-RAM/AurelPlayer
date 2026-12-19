@@ -1,0 +1,50 @@
+package com.medram.aurelplayer.core
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsStoreTest {
+    private fun store(scope: TestScope): SettingsStore {
+        val file = File.createTempFile("settings", ".preferences_pb").also { it.delete() }
+        return SettingsStore(PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { file })
+    }
+
+    @Test
+    fun defaultsWhenEmpty() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(PlayerSettings(), s.currentPlayer())
+        assertNull(s.currentSession())
+    }
+
+    @Test
+    fun playerSettingsRoundTrip() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.updatePlayer { it.copy(maxBitrateMbps = 8, passthrough = Passthrough.OFF, subtitleSize = 1.4f, playbackMode = PlaybackMode.TRANSCODE) }
+        val p = s.currentPlayer()
+        assertEquals(8, p.maxBitrateMbps)
+        assertEquals(Passthrough.OFF, p.passthrough)
+        assertEquals(1.4f, p.subtitleSize)
+        assertEquals(PlaybackMode.TRANSCODE, p.playbackMode)
+    }
+
+    @Test
+    fun sessionSaveAndClear() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        val session = Session("http://h:8097/k/abc", "Home", UUID.randomUUID(), "me", AurelLink.PLACEHOLDER_TOKEN)
+        s.saveSession(session)
+        assertEquals(session, s.currentSession())
+        assertTrue(s.currentSession()!!.isAurelLink)
+        s.clearSession()
+        assertNull(s.currentSession())
+    }
+}
