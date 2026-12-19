@@ -20,6 +20,6 @@
 
 ## البناء والنشر
 
-نجحت مهام `:app:phone:assembleLibreDebug` و`:app:phone:lintLibreDebug` واختبارات `:data:testDebugUnitTest` و`:player:local:testDebugUnitTest` في البيئة المحلية. أكد `aapt` حد API 24 واسمي معماريتي ARM، وتحقق `apksigner` من توقيع Debug. لم يُختبر التثبيت أو التشغيل على هاتف، ومفتاح Debug ليس مفتاح إصدار. لم يُدفع العمل أو يُنشر إصدار؛ حُذفت إجراءات النشر الموروثة إلى حين إعداد النشر الموقّع المطلوب. يجب تشغيل `gitleaks` قبل كل دفع.
+نجحت مهام `:app:phone:assembleLibreDebug` و`:app:phone:lintLibreDebug` واختبارات `:data:testDebugUnitTest` و`:player:local:testDebugUnitTest` في البيئة المحلية. أكد `aapt` حد API 24 واسمي معماريتي ARM، وتحقق `apksigner` من توقيع Debug. لم يُختبر التثبيت أو التشغيل على هاتف، ومفتاح Debug ليس مفتاح إصدار. أُعدّ إجراء GitHub لبناء Release موقّع من أسرار المستودع ونشره كإصدار تجريبي؛ يُشغّل `gitleaks` قبل كل دفع. لا يشكل نجاح البناء المحلي بمفتاح اختبار إثباتاً لوجود أسرار التوقيع أو نجاح نشر GitHub.
 
-الانتقال التلقائي بين المحركين وميزات Aurel وتصميمه وإجراءات إصدار GitHub لم تُنفذ بعد. انظر `DEVICE_TESTS.md` للاختبارات اليدوية المطلوبة.
+الانتقال التلقائي بين المحركين وميزات Aurel وتصميمه لم تُنفذ بعد. انظر `DEVICE_TESTS.md` للاختبارات اليدوية المطلوبة.

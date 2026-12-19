@@ -30,9 +30,21 @@ android {
         testInstrumentationRunner = "dev.jdtech.jellyfin.HiltTestRunner"
     }
 
+    val releaseStore = providers.environmentVariable("AUREL_KEYSTORE_PATH").orNull
+    val releaseStorePassword = providers.environmentVariable("AUREL_KEYSTORE_PASSWORD").orNull
+    val releaseKeyAlias = providers.environmentVariable("AUREL_KEY_ALIAS").orNull
+    val releaseKeyPassword = providers.environmentVariable("AUREL_KEY_PASSWORD").orNull
+    val releaseSigning = signingConfigs.create("aurelRelease") {
+        if (releaseStore != null) storeFile = file(releaseStore)
+        storePassword = releaseStorePassword
+        keyAlias = releaseKeyAlias
+        keyPassword = releaseKeyPassword
+    }
+
     buildTypes {
         named("debug") { applicationIdSuffix = ".debug" }
         named("release") {
+            signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -97,7 +109,7 @@ androidComponents {
                     .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                     ?.identifier
             output.outputFileName.set(
-                "findroid-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",
+                "AurelPlayer-${output.versionName.get()}-$abi.apk",
             )
         }
     }
