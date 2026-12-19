@@ -1,0 +1,9 @@
+What's new in 1.2.0
+
+- Automatic app updates: the app checks GitHub releases, downloads the new APK in the background (resumable, verified with SHA-256 and the signing key) and shows a bar at the top with Install. Settings > Software update has the check interval, Wi-Fi-only download, beta builds and a switch to stop updates.
+- libmpv as an optional player engine (Settings > Playback > Player engine): Automatic, ExoPlayer or mpv. Automatic uses ExoPlayer, switches to mpv for styled (ASS) or image (PGS) subtitles, and tries mpv once after an ExoPlayer error before asking the server to convert. You can switch engine from the player and the position is kept. mpv needs Android 8 or newer.
+- mpv extras: subtitle and audio delay, picture settings, scaling presets, aspect ratios, screenshot, frame by frame.
+- New player controls: repeat, sleep timer, A-B loop, chapters, episode list, volume boost, rotate screen, audio only, speed from 0.25x to 4x, and a customizable button row.
+- Seek bar with a thumbnail preview, buffered part, skippable segments and the time the film ends.
+- Background playback with a media notification (can be turned off in Settings).
+- The APK is about 10 MB larger because libmpv is included.

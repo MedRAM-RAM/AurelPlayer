@@ -40,6 +40,11 @@ import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.update.LocalUpdates
+import com.medram.aurelplayer.update.UpdateNotifier
+import com.medram.aurelplayer.update.updateAction
+import com.medram.aurelplayer.update.updateStatus
+import androidx.compose.material3.Button
 import kotlinx.coroutines.launch
 
 private class Choice<T>(val value: T, val label: String)
@@ -153,6 +158,30 @@ fun SettingsScreen() {
         item {
             Clickable(t.still, if (p.stillWatchingAfter == 0) never else stringResource(R.string.after_episodes, p.stillWatchingAfter)) {
                 pick(t.still, listOf(0, 2, 3, 5).map { Choice(it, if (it == 0) never else ctx.getString(R.string.after_episodes, it)) }, p.stillWatchingAfter) { v -> save { it.copy(stillWatchingAfter = v) } }
+            }
+        }
+
+        item {
+            val upd = LocalUpdates.current
+            if (upd != null) {
+                Header(stringResource(R.string.upd_section))
+                val status = updateStatus(upd)
+                val act = updateAction(upd)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
+                    act?.let { (label, run) -> Button(onClick = run) { Text(label) } }
+                }
+                upd.revision
+                Clickable(stringResource(R.string.upd_whats_new), null) { upd.showWhatsNew() }
+                Toggle(stringResource(R.string.upd_stop), stringResource(R.string.upd_stop_hint), upd.mgr.isUpdatesStopped) { upd.setStopped(it) }
+                if (!upd.mgr.isUpdatesStopped) {
+                    val h = UpdateNotifier.intervalHours(ctx)
+                    Clickable(stringResource(R.string.upd_interval), stringResource(R.string.upd_every_hours, h)) {
+                        pick(ctx.getString(R.string.upd_interval), listOf(6, 12, 24).map { Choice(it, ctx.getString(R.string.upd_every_hours, it)) }, h) { v -> upd.setInterval(v) }
+                    }
+                    Toggle(stringResource(R.string.upd_beta), stringResource(R.string.upd_beta_hint), upd.mgr.isBetaEnabled) { upd.setBeta(it) }
+                    Toggle(stringResource(R.string.upd_wifi), null, upd.mgr.isAutoDownloadWifiOnly) { upd.setWifiOnly(it) }
+                }
             }
         }
 

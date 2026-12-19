@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 1.1.0 — libmpv engine and a fuller player screen.
+**Latest release:** 1.2.0 — in-app updates, libmpv engine and a fuller player screen.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
@@ -20,7 +20,7 @@ APKs: `app/build/outputs/apk/debug/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, 
 
 CI (`.github/workflows/build.yml`) tests and builds every push; on `main` it publishes the release `v<version>` with
 the APKs and their `.sha256`. Bump `versionCode` / `versionName` in `app/build.gradle.kts` for a new release and
-replace `docs/release_notes.txt`.
+replace `app/src/main/assets/release_notes.txt`.
 
 Docs: `docs/DECISIONS.md`, `docs/DEVICE_TESTS.md`.
 
