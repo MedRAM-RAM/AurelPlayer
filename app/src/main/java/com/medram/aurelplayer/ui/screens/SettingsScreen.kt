@@ -35,6 +35,7 @@ import com.medram.aurelplayer.BuildConfig
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Passthrough
+import com.medram.aurelplayer.core.EngineChoice
 import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
@@ -82,6 +83,7 @@ fun SettingsScreen() {
     }
 
     val modeLabels = mapOf(PlaybackMode.AUTO to stringResource(R.string.mode_auto), PlaybackMode.DIRECT to stringResource(R.string.mode_direct), PlaybackMode.TRANSCODE to stringResource(R.string.mode_transcode))
+    val engineLabels = mapOf(EngineChoice.AUTO to stringResource(R.string.engine_auto), EngineChoice.EXO to "ExoPlayer", EngineChoice.MPV to "mpv")
     val passLabels = mapOf(Passthrough.DEFAULT to stringResource(R.string.passthrough_default), Passthrough.OFF to stringResource(R.string.passthrough_off))
     val t = object {
         val mode = stringResource(R.string.set_playback_mode)
@@ -92,6 +94,7 @@ fun SettingsScreen() {
         val audio = stringResource(R.string.set_audio_language)
         val subs = stringResource(R.string.set_subtitle_language)
         val pass = stringResource(R.string.set_passthrough)
+        val engine = stringResource(R.string.set_engine)
         val still = stringResource(R.string.set_still_watching)
     }
 
@@ -118,6 +121,10 @@ fun SettingsScreen() {
             Clickable(t.cache, if (p.cacheMb == 0) auto else "${p.cacheMb} MB") {
                 pick(t.cache, listOf(0, 64, 128, 256, 512).map { Choice(it, if (it == 0) auto else "$it MB") }, p.cacheMb) { v -> save { it.copy(cacheMb = v) } }
             }
+        }
+        item {
+            val choices = if (android.os.Build.VERSION.SDK_INT >= 26) EngineChoice.entries else listOf(EngineChoice.EXO)
+            Clickable(t.engine, engineLabels[p.engine]) { pick(t.engine, choices.map { Choice(it, engineLabels.getValue(it)) }, p.engine) { v -> save { it.copy(engine = v) } } }
         }
         item { Clickable(t.pass, passLabels[p.passthrough]) { pick(t.pass, Passthrough.entries.map { Choice(it, passLabels.getValue(it)) }, p.passthrough) { v -> save { it.copy(passthrough = v) } } } }
         item { Toggle(stringResource(R.string.set_dovi_fallback), stringResource(R.string.set_dovi_fallback_hint), p.doviFallback) { v -> save { it.copy(doviFallback = v) } } }

@@ -63,11 +63,12 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         vm.start(id, intent.getBooleanExtra(EXTRA_FROM_START, false))
         setContent {
             AurelTheme {
-                LaunchedEffect(Unit) {
-                    // The player is built after the settings load; attach the media session once it exists.
-                    while (vm.engine == null) delay(100)
+                LaunchedEffect(vm.engine) {
+                    // The engine is built after the stream is known, and replaced when the engine changes.
+                    session?.release()
+                    session = null
                     val sp = vm.engine?.sessionPlayer
-                    if (session == null && sp != null) session = MediaSession.Builder(this@PlayerActivity, sp).build()
+                    if (sp != null) session = MediaSession.Builder(this@PlayerActivity, sp).build()
                 }
                 PlayerScreen(vm, this, inPip)
             }

@@ -63,7 +63,11 @@ android {
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // libmpv and the FFmpeg decoder both ship the C++ runtime.
+        jniLibs.pickFirsts += "**/libc++_shared.so"
+    }
 }
 
 kotlin { jvmToolchain(17) }

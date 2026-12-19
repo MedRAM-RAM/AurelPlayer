@@ -25,6 +25,7 @@ dependencies {
     api(libs.media3.session)
     implementation(libs.media3.okhttp)
     implementation(libs.media3.ffmpeg)
+    implementation(libs.mpv)
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)

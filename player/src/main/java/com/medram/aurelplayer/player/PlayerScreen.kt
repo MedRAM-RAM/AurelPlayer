@@ -127,7 +127,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             PlayerAction.PIP -> host.enterPip()
             PlayerAction.LOCK -> { locked = true; controls = false }
             PlayerAction.SCREENSHOT -> scope.launch {
-                val file = withContext(Dispatchers.IO) { e.screenshot(ctx.cacheDir) }
+                val dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: ctx.cacheDir
+                val file = withContext(Dispatchers.IO) { e.screenshot(dir) }
                 hint = ctx.getString(if (file != null) R.string.player_screenshot_saved else R.string.player_screenshot_failed)
             }
             PlayerAction.STATS -> showStats = !showStats
@@ -138,7 +139,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        engine?.Surface(Modifier.fillMaxSize(), resize, state.settings)
+        // One view per engine: a new engine must not reuse the old engine's surface.
+        androidx.compose.runtime.key(engine) { engine?.Surface(Modifier.fillMaxSize(), resize, state.settings) }
 
         if (!inPip) {
             GestureLayer(

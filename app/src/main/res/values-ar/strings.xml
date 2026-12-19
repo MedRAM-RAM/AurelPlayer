@@ -90,4 +90,6 @@
     <string name="set_about">حول التطبيق</string>
     <string name="set_version">الإصدار</string>
     <string name="set_license">الترخيص</string>
+    <string name="set_engine">محرّك التشغيل</string>
+    <string name="engine_auto">تلقائي (ExoPlayer، وmpv للترجمات المنسّقة أو المصوّرة وبعد حدوث خطأ)</string>
 </resources>

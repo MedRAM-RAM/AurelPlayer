@@ -92,7 +92,7 @@
     <string name="player_ends_at">Ends at %1$s</string>
     <string name="player_aspect_auto">Original</string>
     <string name="player_shader_none">None</string>
-    <string name="player_shader_anime">Anime upscaling</string>
+    <string name="player_shader_anime">Anime-tuned scaling</string>
     <string name="player_shader_sharp">Sharper image</string>
     <string name="player_brightness">Brightness</string>
     <string name="player_contrast">Contrast</string>

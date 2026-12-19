@@ -92,7 +92,7 @@
     <string name="player_ends_at">ينتهي عند %1$s</string>
     <string name="player_aspect_auto">الأصلية</string>
     <string name="player_shader_none">بدون</string>
-    <string name="player_shader_anime">تكبير الأنمي</string>
+    <string name="player_shader_anime">تكبير مضبوط للأنمي</string>
     <string name="player_shader_sharp">صورة أحدّ</string>
     <string name="player_brightness">السطوع</string>
     <string name="player_contrast">التباين</string>
