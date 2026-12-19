@@ -57,6 +57,7 @@ import dev.jdtech.jellyfin.utils.ObserveAsEvents
 @Composable
 fun AddServerScreen(
     onSuccess: () -> Unit,
+    onLoggedIn: () -> Unit,
     onBackClick: () -> Unit,
     viewModel: AddServerViewModel = hiltViewModel(),
 ) {
@@ -67,6 +68,7 @@ fun AddServerScreen(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is AddServerEvent.Success -> onSuccess()
+            is AddServerEvent.LoggedIn -> onLoggedIn()
         }
     }
 

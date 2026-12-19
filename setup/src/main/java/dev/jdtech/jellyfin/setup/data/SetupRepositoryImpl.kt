@@ -12,6 +12,7 @@ import dev.jdtech.jellyfin.models.UiText
 import dev.jdtech.jellyfin.models.User
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import dev.jdtech.jellyfin.setup.R as SetupR
+import dev.jdtech.jellyfin.setup.domain.AurelLink
 import dev.jdtech.jellyfin.setup.domain.SetupRepository
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +118,57 @@ class SetupRepositoryImpl(
             }
         }
     }
+
+    override suspend fun loginWithAurelLink(link: String): Server =
+        withContext(Dispatchers.IO) {
+            val address = AurelLink.normalize(link)
+            // The gateway adds the real token; the SDK appends request paths to this base URL.
+            jellyfinApi.api.update(baseUrl = address, accessToken = AurelLink.PLACEHOLDER_TOKEN)
+            val info = jellyfinApi.systemApi.getPublicSystemInfo().content
+            val serverId =
+                info.id
+                    ?: throw ExceptionUiText(
+                        UiText.StringResource(SetupR.string.add_server_error_no_id),
+                    )
+            val jfUser = jellyfinApi.userApi.getCurrentUser().content
+
+            val existing = database.getServer(serverId)
+            val addressId = UUID.randomUUID()
+            val server =
+                if (existing != null) {
+                    val known =
+                        database.getServerWithAddresses(serverId).addresses.firstOrNull {
+                            it.address == address
+                        }
+                    if (known == null) {
+                        database.insertServerAddress(ServerAddress(addressId, serverId, address))
+                    }
+                    existing
+                } else {
+                    val created =
+                        Server(
+                            id = serverId,
+                            name = info.serverName ?: "Aurel",
+                            currentServerAddressId = addressId,
+                            currentUserId = null,
+                        )
+                    database.insertServer(created)
+                    database.insertServerAddress(ServerAddress(addressId, serverId, address))
+                    created
+                }
+
+            val user =
+                User(
+                    id = jfUser.id,
+                    name = jfUser.name ?: "Aurel",
+                    serverId = serverId,
+                    accessToken = AurelLink.PLACEHOLDER_TOKEN,
+                )
+            database.insertUser(user)
+            database.updateServerCurrentUser(serverId, user.id)
+            jellyfinApi.userId = user.id
+            server
+        }
 
     private suspend fun saveServerInDatabase(recommendedServerInfo: RecommendedServerInfo): Server {
         val serverInfo =

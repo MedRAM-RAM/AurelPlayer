@@ -385,6 +385,7 @@ private fun EntryProviderScope<NavKey>.setupEntries(
     entry<AddServerRoute> {
         AddServerScreen(
             onSuccess = dropUnlessResumed { navigateOrReuse(UsersRoute) },
+            onLoggedIn = dropUnlessResumed { onSetupComplete() },
             onBackClick = dropUnlessResumed { goBack() },
         )
     }

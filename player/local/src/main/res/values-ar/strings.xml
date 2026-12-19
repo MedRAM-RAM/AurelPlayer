@@ -23,5 +23,7 @@
     <string name="player_controls_skip_preview">تخطي المعاينة</string>
     <string name="player_controls_skip_commercial">تخطي الإعلانات</string>
     <string name="player_controls_skip_unknown">تخطي</string>
+    <string name="player_error_retry_engine">فشل التشغيل. إعادة المحاولة بمحرك %1$s؟</string>
+    <string name="player_retry">إعادة المحاولة</string>
     <string name="mpv_requires_android_8">يتطلب mpv نظام Android 8 أو أحدث. سيُستخدم ExoPlayer على هذا الجهاز.</string>
 </resources>

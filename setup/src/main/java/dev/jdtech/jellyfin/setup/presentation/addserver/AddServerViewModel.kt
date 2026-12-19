@@ -9,6 +9,7 @@ import dev.jdtech.jellyfin.models.ExceptionUiText
 import dev.jdtech.jellyfin.models.ExceptionUiTexts
 import dev.jdtech.jellyfin.models.UiText
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
+import dev.jdtech.jellyfin.setup.domain.AurelLink
 import dev.jdtech.jellyfin.setup.domain.SetupRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -51,10 +52,15 @@ constructor(private val repository: SetupRepository, private val appPreferences:
             _state.emit(_state.value.copy(isLoading = true, error = null))
 
             try {
-                val server = repository.addServer(address)
+                val isLink = AurelLink.isAurelLink(address)
+                val server =
+                    if (isLink) repository.loginWithAurelLink(address)
+                    else repository.addServer(address)
                 appPreferences.setValue(appPreferences.currentServer, server.id)
                 _state.emit(_state.value.copy(isLoading = false, error = null))
-                eventsChannel.send(AddServerEvent.Success)
+                eventsChannel.send(
+                    if (isLink) AddServerEvent.LoggedIn else AddServerEvent.Success,
+                )
             } catch (_: CancellationException) {} catch (e: ExceptionUiText) {
                 _state.emit(_state.value.copy(isLoading = false, error = listOf(e.uiText)))
             } catch (e: ExceptionUiTexts) {
