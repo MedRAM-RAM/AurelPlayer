@@ -104,6 +104,8 @@ class PlayerViewModel(
     private var countdownJob: Job? = null
     private var nextDismissed = false
     private var started = false
+    private var forcedKind: EngineKind? = null
+    private var triedMpv = false
 
     fun start(itemId: UUID, fromStart: Boolean) {
         if (started) return
@@ -111,8 +113,6 @@ class PlayerViewModel(
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
-            engine = ExoEngine(getApplication(), okHttp, client.authHeader(), settings).also { it.listener = this@PlayerViewModel }
-            _state.update { it.copy(engineKind = engine?.kind, caps = engine?.caps.orEmpty()) }
             load(itemId, if (fromStart) 0 else null, forceTranscode = false)
             tick()
         }
@@ -120,22 +120,15 @@ class PlayerViewModel(
     }
 
     private suspend fun load(itemId: UUID, startMs: Long?, forceTranscode: Boolean) {
-        val p = engine ?: return
         _state.update { it.copy(loading = true, error = null, canRetryTranscode = false, nextEpisode = null, countdown = null, activeSegment = null) }
         try {
             val s = client.stream(itemId, settings, forceTranscode)
             current = s
             nextDismissed = false
-            previewCache.evictAll()
+            triedMpv = false
+            val start = startMs ?: s.item.positionMs
+            begin(s, start, newFile = true)
             val item = s.item
-            val start = startMs ?: item.positionMs
-            p.load(mediaSpec(s, start))
-            val st = _state.value
-            if (st.boost != 100) p.setVolumeBoost(st.boost)
-            if (Cap.VIDEO_ADJUST in p.caps) p.setVideoAdjust(st.adjust)
-            if (Cap.SHADERS in p.caps) p.setShader(st.shader)
-            if (Cap.ASPECT_OVERRIDE in p.caps) p.setAspect(st.aspect)
-            _state.update { it.copy(ab = AbLoop(), subtitleDelayMs = 0, audioDelayMs = 0) }
             _state.update {
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
@@ -153,6 +146,45 @@ class PlayerViewModel(
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
     }
+
+    /** Picks the engine for [s] (or [forcedKind]) and starts it at [start]. */
+    private fun begin(s: StreamInfo, start: Long, newFile: Boolean) {
+        val kind = forcedKind ?: EngineRules.pick(settings.engine, mpvAvailable, s.method, s.subtitles.map { it.codec })
+        forcedKind = null
+        val keepSpeed = engine?.snapshot()?.speed ?: 1f
+        if (engine?.kind != kind) {
+            engine?.release()
+            engine = null
+            engine = createEngine(kind)
+        }
+        val p = engine ?: return
+        previewCache.evictAll()
+        p.load(mediaSpec(s, start))
+        if (keepSpeed != 1f) p.setSpeed(keepSpeed)
+        val st = _state.value
+        if (st.boost != 100 && Cap.VOLUME_BOOST in p.caps) p.setVolumeBoost(st.boost)
+        if (Cap.VIDEO_ADJUST in p.caps) p.setVideoAdjust(st.adjust)
+        if (Cap.SHADERS in p.caps) p.setShader(st.shader)
+        if (Cap.ASPECT_OVERRIDE in p.caps) p.setAspect(st.aspect)
+        if (!newFile) {
+            if (Cap.SUBTITLE_DELAY in p.caps && st.subtitleDelayMs != 0L) p.setSubtitleDelay(st.subtitleDelayMs)
+            if (Cap.AUDIO_DELAY in p.caps && st.audioDelayMs != 0L) p.setAudioDelay(st.audioDelayMs)
+        }
+        _state.update {
+            it.copy(
+                engineKind = p.kind,
+                caps = p.caps,
+                ab = if (newFile) AbLoop() else it.ab,
+                subtitleDelayMs = if (newFile) 0 else it.subtitleDelayMs,
+                audioDelayMs = if (newFile) 0 else it.audioDelayMs,
+            )
+        }
+    }
+
+    private fun createEngine(kind: EngineKind): PlaybackEngine = when (kind) {
+        EngineKind.MPV -> MpvEngine(getApplication(), client.authHeader(), settings)
+        EngineKind.EXO -> ExoEngine(getApplication(), okHttp, client.authHeader(), settings)
+    }.also { it.listener = this }
 
     private fun mediaSpec(s: StreamInfo, startMs: Long) = MediaSpec(
         id = s.item.id.toString(),
@@ -275,6 +307,16 @@ class PlayerViewModel(
 
     override fun onError(code: String) {
         val s = current ?: return
+        // Automatic mode: libmpv gets one try on the same stream before the server is asked to convert it.
+        val failed = engine?.kind
+        if (failed != null) {
+            val next = EngineRules.afterError(settings.engine, mpvAvailable, failed, triedMpv)
+            if (next != null) {
+                triedMpv = true
+                switchEngine(next)
+                return
+            }
+        }
         val fallback = StreamDecision.fallbackAfterError(s.method, settings.playbackMode, s.support)
         if (fallback != null && !_state.value.fallbackNotice) {
             // Automatic: a decoder or container failure is retried once with server transcoding.
@@ -396,10 +438,18 @@ class PlayerViewModel(
         return Bitmap.createBitmap(sheet, x, y, t.width, t.height)
     }
 
-    /** True when the libmpv engine is part of this build. */
-    val mpvAvailable: Boolean get() = false
+    /** libmpv is in the build but needs Android 8 or newer. */
+    val mpvAvailable: Boolean get() = android.os.Build.VERSION.SDK_INT >= 26
 
-    fun switchEngine(kind: EngineKind) {}
+    /** Moves the playback to another engine at the same position, without asking the server again. */
+    fun switchEngine(kind: EngineKind) {
+        val s = current ?: return
+        if (engine?.kind == kind) return
+        val pos = engine?.snapshot()?.positionMs ?: 0
+        forcedKind = kind
+        _state.update { it.copy(error = null) }
+        begin(s, pos, newFile = false)
+    }
 
     fun savePlayer(change: (PlayerSettings) -> PlayerSettings) {
         viewModelScope.launch { settingsStore.updatePlayer(change) }
