@@ -1,0 +1,57 @@
+package com.medram.aurelplayer
+
+import android.app.Application
+import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.SettingsStore
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+
+private val Context.dataStore by preferencesDataStore("aurel")
+
+/** Manual dependency graph: one client, one settings store, one HTTP client for video and images. */
+class AurelApp : Application(), SingletonImageLoader.Factory {
+    lateinit var settings: SettingsStore
+        private set
+    lateinit var client: JellyfinClient
+        private set
+    lateinit var http: OkHttpClient
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        settings = SettingsStore(dataStore)
+        client = JellyfinClient(this, getString(R.string.app_name), BuildConfig.VERSION_NAME)
+        // Restore the session before the first screen draws, so a signed-in user never sees the login page.
+        client.use(runBlocking { settings.currentSession() })
+        http = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val base = client.session?.serverUrl
+                // Only our own server gets the credential header.
+                if (base != null && req.url.toString().startsWith(base) && req.header("Authorization") == null) {
+                    chain.proceed(req.newBuilder().header("Authorization", client.authHeader()).build())
+                } else {
+                    chain.proceed(req)
+                }
+            }
+            .build()
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
+            .crossfade(true)
+            .build()
+}
+
+val Context.app: AurelApp get() = applicationContext as AurelApp
