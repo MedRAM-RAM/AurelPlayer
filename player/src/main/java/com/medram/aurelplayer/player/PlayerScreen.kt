@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,12 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
@@ -47,12 +46,30 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,9 +88,11 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
+import com.medram.aurelplayer.core.ControlsMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,6 +109,8 @@ interface PlayerHost {
     /** Null when the stream may not leave the app (its URL would need a credential). */
     val externalPlayerUrl: String?
     fun openExternal(url: String)
+    /** Switches between landscape and portrait. */
+    fun rotate() {}
 }
 
 private enum class Sheet { TRACKS, OPTIONS }
@@ -114,6 +135,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     var speedBoost by remember { mutableStateOf(false) }
     var normalSpeed by remember { mutableFloatStateOf(1f) }
     var hideJob by remember { mutableStateOf<Job?>(null) }
+    var buffered by remember { mutableLongStateOf(0L) }
+    var level by remember { mutableStateOf<LevelHud?>(null) }
+    var levelStart by remember { mutableFloatStateOf(0f) }
+    var levelJob by remember { mutableStateOf<Job?>(null) }
+    val haptics = LocalHapticFeedback.current
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
     fun bump() {
@@ -127,6 +153,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 position = p.currentPosition
                 duration = p.duration.coerceAtLeast(0)
                 playing = p.isPlaying
+                buffered = p.bufferedPosition
             }
             delay(250)
         }
@@ -169,20 +196,29 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     val target = PlaybackRules.dragSeek(p.currentPosition, duration, fraction)
                     if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
                 },
-                onVertical = { rightSide, delta ->
+                onVerticalStart = { rightSide ->
+                    levelJob?.cancel()
+                    levelStart = if (rightSide) {
+                        audio.getStreamVolume(AudioManager.STREAM_MUSIC) / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1).toFloat()
+                    } else {
+                        host.brightness().let { if (it < 0) 0.5f else it }
+                    }
+                    level = LevelHud(volume = rightSide, value = levelStart)
+                },
+                onVertical = { rightSide, dragUp, height ->
+                    val next = PlaybackRules.dragLevel(levelStart, dragUp, height)
+                    val before = level?.value
                     if (rightSide) {
                         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                        val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        val next = (now + (delta * max).toInt().let { if (it == 0) (if (delta > 0) 1 else -1) else it }).coerceIn(0, max)
-                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                        hint = "🔊 ${next * 100 / max.coerceAtLeast(1)}%"
+                        val step = PlaybackRules.volumeStep(next, max)
+                        if (step != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) audio.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
                     } else {
-                        val cur = host.brightness().let { if (it < 0) 0.5f else it }
-                        val next = (cur + delta).coerceIn(0.01f, 1f)
-                        host.setBrightness(next)
-                        hint = "☀ ${(next * 100).toInt()}%"
+                        host.setBrightness(next.coerceAtLeast(0.01f))
                     }
+                    if ((next == 0f || next == 1f) && before != next) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    level = LevelHud(volume = rightSide, value = next)
                 },
+                onVerticalEnd = { levelJob = scope.launch { delay(800); level = null } },
                 onPinch = { zoomIn ->
                     resize = if (zoomIn) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
                     hint = ctx.getString(if (zoomIn) R.string.player_fill else R.string.player_fit)
@@ -213,14 +249,27 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             )
         }
 
+        if (!inPip) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                AnimatedVisibility(level?.volume == false, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = 28.dp)) {
+                    LevelIndicator(volume = false, value = level?.value ?: 0f)
+                }
+                AnimatedVisibility(level?.volume == true, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = 28.dp)) {
+                    LevelIndicator(volume = true, value = level?.value ?: 0f)
+                }
+            }
+        }
+
         if (showStats && !inPip) StatsPanel(state, Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(top = 64.dp, start = 12.dp))
 
         if (!inPip && !locked) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
                 Controls(
                     state = state,
+                    mode = state.settings.controlsMode,
                     playing = playing,
                     position = seekPreview ?: position,
+                    buffered = buffered,
                     duration = duration,
                     pip = host.pipSupported,
                     onBack = host::close,
@@ -233,15 +282,33 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     onLock = { locked = true; controls = false },
                     onPip = host::enterPip,
                     onNext = { vm.playNext() },
+                    onFit = {
+                        resize = when (resize) {
+                            AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        }
+                        hint = ctx.getString(
+                            when (resize) {
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> R.string.player_fill
+                                AspectRatioFrameLayout.RESIZE_MODE_FILL -> R.string.player_stretch
+                                else -> R.string.player_fit
+                            },
+                        )
+                        bump()
+                    },
+                    onStats = { showStats = !showStats; bump() },
+                    onRotate = { host.rotate(); bump() },
                 )
             }
         }
         if (locked && !inPip) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-                FilledTonalButton(onClick = { locked = false; controls = true }, modifier = Modifier.safeDrawingPadding().padding(24.dp)) {
-                    Icon(AurelIcons.LockOpen, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.player_unlock))
+                IconButton(
+                    onClick = { locked = false; controls = true },
+                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(56.dp).clip(CircleShape).background(Color(0x66000000)),
+                ) {
+                    Icon(AurelIcons.LockOpen, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
         }
@@ -341,7 +408,9 @@ private fun GestureLayer(
     onTap: () -> Unit,
     onDoubleTap: (zone: Int) -> Unit,
     onHorizontal: (fraction: Float, done: Boolean) -> Unit,
-    onVertical: (rightSide: Boolean, delta: Float) -> Unit,
+    onVerticalStart: (rightSide: Boolean) -> Unit,
+    onVertical: (rightSide: Boolean, dragUp: Float, height: Float) -> Unit,
+    onVerticalEnd: () -> Unit,
     onPinch: (zoomIn: Boolean) -> Unit,
     onLongPress: (down: Boolean) -> Unit,
 ) {
@@ -372,18 +441,31 @@ private fun GestureLayer(
                     var axis = 0 // 1 horizontal, 2 vertical
                     var total = 0f
                     var startX = 0f
+                    var dx = 0f
+                    var dy = 0f
+                    val slop = 12.dp.toPx() // no axis is chosen before the finger has moved this far
                     detectDragGestures(
-                        onDragStart = { o -> axis = 0; total = 0f; startX = o.x },
-                        onDragEnd = { if (axis == 1) onHorizontal(total / size.width, true) },
-                        onDragCancel = { if (axis == 1) onHorizontal(0f, true) },
+                        onDragStart = { o -> axis = 0; total = 0f; dx = 0f; dy = 0f; startX = o.x },
+                        onDragEnd = { if (axis == 1) onHorizontal(total / size.width, true) else if (axis == 2) onVerticalEnd() },
+                        onDragCancel = { if (axis == 1) onHorizontal(0f, true) else if (axis == 2) onVerticalEnd() },
                     ) { change, drag ->
-                        if (axis == 0) axis = if (abs(drag.x) > abs(drag.y)) 1 else 2
                         change.consume()
+                        dx += drag.x
+                        dy -= drag.y
+                        if (axis == 0) {
+                            if (abs(dx) < slop && abs(dy) < slop) return@detectDragGestures
+                            axis = if (abs(dx) > abs(dy)) 1 else 2
+                            // The slop is not counted, so the value starts moving from where it was.
+                            dx = 0f
+                            dy = 0f
+                            if (axis == 2) onVerticalStart(startX > size.width / 2f)
+                            return@detectDragGestures
+                        }
                         if (axis == 1) {
-                            total += drag.x
+                            total = dx
                             onHorizontal(total / size.width, false)
                         } else {
-                            onVertical(startX > size.width / 2f, -drag.y / size.height)
+                            onVertical(startX > size.width / 2f, dy, size.height.toFloat())
                         }
                     }
                 }
@@ -409,11 +491,24 @@ private fun GestureLayer(
     }
 }
 
+private class Ctl(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+private data class LevelHud(val volume: Boolean, val value: Float)
+
+private val Ink = Color(0xFF07081A)
+private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
+
+/**
+ * The floating dock: gradient shades at the top and bottom, the seek bar and one row of icons at the bottom.
+ * No button sits in a container. [mode] decides which buttons are on screen; the rest stay in the two sheets.
+ */
 @Composable
 private fun Controls(
     state: PlayerUiState,
+    mode: ControlsMode,
     playing: Boolean,
     position: Long,
+    buffered: Long,
     duration: Long,
     pip: Boolean,
     onBack: () -> Unit,
@@ -426,58 +521,98 @@ private fun Controls(
     onLock: () -> Unit,
     onPip: () -> Unit,
     onNext: () -> Unit,
+    onFit: () -> Unit,
+    onStats: () -> Unit,
+    onRotate: () -> Unit,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
-    Box(Modifier.fillMaxSize().background(Color(0x66000000))) {
+    val hasNext = state.nextEpisode != null
+    val lock = Ctl(AurelIcons.Lock, stringResource(R.string.player_lock), onLock)
+    val pipCtl = Ctl(AurelIcons.Pip, stringResource(R.string.player_pip), onPip)
+    val fit = Ctl(AurelIcons.AspectRatio, stringResource(R.string.player_display), onFit)
+    val next = Ctl(AurelIcons.SkipNext, stringResource(R.string.player_next), onNext)
+    val tracks = Ctl(AurelIcons.Subtitles, stringResource(R.string.player_tracks), onTracks)
+    val options = Ctl(AurelIcons.Tune, stringResource(R.string.player_options), onOptions)
+    val top = when (mode) {
+        ControlsMode.SIMPLE -> listOf(lock)
+        ControlsMode.BALANCED -> listOfNotNull(pipCtl.takeIf { pip }, lock)
+        ControlsMode.ADVANCED -> listOfNotNull(
+            Ctl(AurelIcons.Info, stringResource(R.string.player_stats), onStats),
+            Ctl(AurelIcons.Rotate, stringResource(R.string.player_rotate), onRotate),
+            pipCtl.takeIf { pip },
+            lock,
+        )
+    }
+    val left = when (mode) {
+        ControlsMode.SIMPLE -> emptyList()
+        ControlsMode.BALANCED -> listOf(fit)
+        ControlsMode.ADVANCED -> listOf(Ctl(AurelIcons.Speed, stringResource(R.string.player_speed), onOptions), fit)
+    }
+    val right = when (mode) {
+        ControlsMode.SIMPLE -> listOf(tracks, options)
+        ControlsMode.BALANCED -> listOfNotNull(next.takeIf { hasNext }, tracks, options)
+        ControlsMode.ADVANCED -> listOfNotNull(
+            next.takeIf { hasNext },
+            Ctl(AurelIcons.Subtitles, stringResource(R.string.player_subtitles), onTracks),
+            Ctl(AurelIcons.Audio, stringResource(R.string.player_audio), onTracks),
+            Ctl(AurelIcons.Quality, stringResource(R.string.player_quality), onOptions),
+            options,
+        )
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(96.dp).align(Alignment.TopCenter).background(Brush.verticalGradient(listOf(Color(0xA8040510), Color.Transparent))))
+        Box(Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB8040510)))))
+
         Row(
             Modifier.fillMaxWidth().align(Alignment.TopCenter).safeDrawingPadding().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CtlButton(AurelIcons.Back, stringResource(R.string.player_back), onBack)
+            CtlButton(Ctl(AurelIcons.Back, stringResource(R.string.player_back), onBack))
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                Text(state.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                state.subtitle?.let { Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(state.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
+                state.subtitle?.let { Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow)) }
             }
-            CtlButton(AurelIcons.Subtitles, stringResource(R.string.player_tracks), onTracks)
-            CtlButton(AurelIcons.Tune, stringResource(R.string.player_options), onOptions)
-            CtlButton(AurelIcons.Lock, stringResource(R.string.player_lock), onLock)
-            if (pip) CtlButton(AurelIcons.Pip, stringResource(R.string.player_pip), onPip)
+            top.forEach { CtlButton(it) }
         }
 
+        // Media controls read left to right in every language.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                CtlButton(AurelIcons.Rewind, stringResource(R.string.player_seek_back), onSeekBack, big = true)
-                IconButton(
-                    onClick = onPlayPause,
-                    modifier = Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                ) {
-                    Icon(
-                        if (playing) AurelIcons.Pause else AurelIcons.Play,
-                        stringResource(if (playing) R.string.player_pause else R.string.player_play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(40.dp),
-                    )
+            Column(
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val shown = dragging?.let { (it * duration).toLong() } ?: position
+                Row(Modifier.fillMaxWidth()) {
+                    Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 12.sp, style = TextStyle(shadow = TextShadow))
+                    Spacer(Modifier.weight(1f))
+                    Text("−" + PlaybackRules.formatTime(duration - shown), color = Color(0xD9FFFFFF), fontSize = 12.sp, style = TextStyle(shadow = TextShadow))
                 }
-                CtlButton(AurelIcons.Forward, stringResource(R.string.player_seek_forward), onSeekForward, big = true)
-            }
-
-            Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SeekBar(
+                    fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    buffered = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onChange = { dragging = it },
+                    onDone = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val shown = dragging?.let { (it * duration).toLong() } ?: position
-                    Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 13.sp)
-                    Slider(
-                        value = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                        onValueChange = { dragging = it },
-                        onValueChangeFinished = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = Color(0x55FFFFFF),
-                        ),
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                    )
-                    Text(PlaybackRules.formatTime(duration), color = Color.White, fontSize = 13.sp)
-                    if (state.nextEpisode != null) CtlButton(AurelIcons.SkipNext, stringResource(R.string.player_next), onNext)
+                    left.forEach { CtlButton(it) }
+                    if (left.isNotEmpty()) DockDivider()
+                    SeekButton(forward = false, label = stringResource(R.string.player_seek_back), onClick = onSeekBack)
+                    IconButton(
+                        onClick = onPlayPause,
+                        modifier = Modifier.padding(horizontal = 6.dp).size(52.dp).clip(CircleShape).background(Color.White),
+                    ) {
+                        Icon(
+                            if (playing) AurelIcons.Pause else AurelIcons.Play,
+                            stringResource(if (playing) R.string.player_pause else R.string.player_play),
+                            tint = Ink,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                    SeekButton(forward = true, label = stringResource(R.string.player_seek_forward), onClick = onSeekForward)
+                    if (right.isNotEmpty()) DockDivider()
+                    right.forEach { CtlButton(it) }
                 }
             }
         }
@@ -485,9 +620,86 @@ private fun Controls(
 }
 
 @Composable
-private fun CtlButton(icon: ImageVector, label: String, onClick: () -> Unit, big: Boolean = false) {
-    IconButton(onClick = onClick, modifier = Modifier.size(if (big) 56.dp else 48.dp)) {
-        Icon(icon, label, tint = Color.White, modifier = Modifier.size(if (big) 34.dp else 24.dp))
+private fun CtlButton(c: Ctl) {
+    IconButton(onClick = c.onClick, modifier = Modifier.size(48.dp)) {
+        Icon(c.icon, c.label, tint = Color.White, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** The replay arrow with "10" inside; mirrored for forward. */
+@Composable
+private fun SeekButton(forward: Boolean, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
+        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            Icon(AurelIcons.Replay, null, tint = Color.White, modifier = Modifier.size(30.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
+            Text("10", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun DockDivider() {
+    Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(24.dp).background(Color(0x2EFFFFFF)))
+}
+
+/** A thin seek bar: tap or drag anywhere on it. */
+@Composable
+private fun SeekBar(fraction: Float, buffered: Float, onChange: (Float) -> Unit, onDone: () -> Unit, modifier: Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    val change by rememberUpdatedState(onChange)
+    val done by rememberUpdatedState(onDone)
+    var width by remember { mutableIntStateOf(1) }
+    val label = stringResource(R.string.player_seek_bar)
+    Box(
+        modifier
+            .height(28.dp)
+            .onSizeChanged { width = it.width.coerceAtLeast(1) }
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                setProgress { v -> change(v.coerceIn(0f, 1f)); done(); true }
+            }
+            .pointerInput(Unit) { detectTapGestures { o -> change((o.x / width).coerceIn(0f, 1f)); done() } }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(onDragEnd = { done() }, onDragCancel = { done() }) { c, _ ->
+                    c.consume()
+                    change((c.position.x / width).coerceIn(0f, 1f))
+                }
+            }
+            .drawBehind {
+                val h = 4.dp.toPx()
+                val y = size.height / 2
+                val r = CornerRadius(h / 2)
+                drawRoundRect(Color(0x3DFFFFFF), Offset(0f, y - h / 2), Size(size.width, h), r)
+                drawRoundRect(Color(0x66FFFFFF), Offset(0f, y - h / 2), Size(size.width * buffered, h), r)
+                drawRoundRect(accent, Offset(0f, y - h / 2), Size(size.width * fraction, h), r)
+                drawCircle(Color.White, 7.dp.toPx(), Offset(size.width * fraction, y))
+            },
+    )
+}
+
+/** Brightness or volume while dragging: a figure, a thin bar and an icon, with no box around them. */
+@Composable
+private fun LevelIndicator(volume: Boolean, value: Float) {
+    val pct = (value * 100).roundToInt()
+    Column(
+        Modifier.width(48.dp).clearAndSetSemantics {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("$pct%", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = TextShadow))
+        Box(Modifier.width(4.dp).height(160.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x47FFFFFF))) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(value.coerceIn(0f, 1f))
+                    .background(if (volume) MaterialTheme.colorScheme.primary else Color.White),
+            )
+        }
+        Icon(
+            if (!volume) AurelIcons.Brightness else if (pct == 0) AurelIcons.VolumeOff else AurelIcons.Volume,
+            stringResource(if (volume) R.string.player_volume else R.string.player_brightness),
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 

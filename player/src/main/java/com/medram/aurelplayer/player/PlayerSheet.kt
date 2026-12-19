@@ -44,8 +44,11 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import com.medram.aurelplayer.core.ControlsMode
 
 private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+/** Bitrate limit in Mbps (0 = original file) and its label. */
+private val qualities = listOf(0 to null, 20 to "1080p", 8 to "720p", 3 to "480p")
 private val subtitleColors = listOf(0xFFFFFFFF, 0xFFFFEB3B, 0xFF9D88FF, 0xFF34D399, 0xFF5DD8FF)
 
 @OptIn(UnstableApi::class)
@@ -88,11 +91,42 @@ internal fun PlayerSheet(
                     Text(stringResource(R.string.player_add_subtitle_file), color = MaterialTheme.colorScheme.primary)
                 }
             } else {
+                Section(stringResource(R.string.player_interface))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ControlsMode.SIMPLE to R.string.player_mode_simple,
+                        ControlsMode.BALANCED to R.string.player_mode_balanced,
+                        ControlsMode.ADVANCED to R.string.player_mode_advanced,
+                    ).forEach { (m, label) ->
+                        FilterChip(selected = s.controlsMode == m, onClick = { vm.savePlayer { it.copy(controlsMode = m) } }, label = { Text(stringResource(label)) })
+                    }
+                }
+                Text(
+                    stringResource(
+                        when (s.controlsMode) {
+                            ControlsMode.SIMPLE -> R.string.player_mode_simple_note
+                            ControlsMode.BALANCED -> R.string.player_mode_balanced_note
+                            ControlsMode.ADVANCED -> R.string.player_mode_advanced_note
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Section(stringResource(R.string.player_speed))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     var speed by remember { mutableStateOf(player.playbackParameters.speed) }
                     speeds.forEach { v ->
                         FilterChip(selected = speed == v, onClick = { player.setPlaybackSpeed(v); speed = v }, label = { Text("${v}×") })
+                    }
+                }
+                Section(stringResource(R.string.player_quality))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    qualities.forEach { (mbps, label) ->
+                        FilterChip(
+                            selected = s.maxBitrateMbps == mbps,
+                            onClick = { vm.setQuality(mbps) },
+                            label = { Text(label ?: stringResource(R.string.player_quality_original)) },
+                        )
                     }
                 }
                 Section(stringResource(R.string.player_display))

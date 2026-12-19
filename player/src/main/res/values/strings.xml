@@ -56,4 +56,17 @@
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Signs &amp; songs</string>
     <string name="tag_default">Default</string>
+    <string name="player_rotate">Rotate screen</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_quality_original">Original</string>
+    <string name="player_interface">Player buttons</string>
+    <string name="player_mode_simple">Simple</string>
+    <string name="player_mode_balanced">Balanced</string>
+    <string name="player_mode_advanced">Advanced</string>
+    <string name="player_mode_simple_note">Play, seek, subtitles and lock only.</string>
+    <string name="player_mode_balanced_note">The basics plus next episode, fit and picture in picture.</string>
+    <string name="player_mode_advanced_note">Every button on screen, each track on its own button.</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_seek_bar">Playback position</string>
 </resources>

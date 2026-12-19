@@ -39,4 +39,20 @@ class PlaybackRulesTest {
         assertEquals("12:03", PlaybackRules.formatTime(723_000))
         assertEquals("1:02:03", PlaybackRules.formatTime(3_723_000))
     }
+
+    @Test
+    fun dragLevelIsSmoothAndBounded() {
+        // A small 10 px move on a 1000 px tall screen changes the level by about 1.4 %, not a whole step.
+        assertEquals(0.5143f, PlaybackRules.dragLevel(0.5f, 10f, 1000f), 0.001f)
+        assertEquals(1f, PlaybackRules.dragLevel(0.5f, 5000f, 1000f), 0f)
+        assertEquals(0f, PlaybackRules.dragLevel(0.5f, -5000f, 1000f), 0f)
+        assertEquals(1f, PlaybackRules.dragLevel(0f, 700f, 1000f), 0.0001f)
+    }
+
+    @Test
+    fun volumeStepWaitsForAWholeStep() {
+        assertEquals(7, PlaybackRules.volumeStep(0.45f, 15))
+        assertEquals(8, PlaybackRules.volumeStep(0.52f, 15))
+        assertEquals(15, PlaybackRules.volumeStep(1f, 15))
+    }
 }
