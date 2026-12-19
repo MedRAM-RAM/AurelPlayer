@@ -1,0 +1,34 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.medram.aurelplayer.player"
+    compileSdk = 37
+    compileSdkMinor = 1
+    defaultConfig { minSdk = 24 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin { jvmToolchain(17) }
+
+dependencies {
+    api(project(":core"))
+    api(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    api(libs.media3.ui)
+    api(libs.media3.session)
+    implementation(libs.media3.okhttp)
+    implementation(libs.media3.ffmpeg)
+    api(libs.compose.ui)
+    api(libs.compose.foundation)
+    api(libs.compose.material3)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    testImplementation(libs.junit)
+}
