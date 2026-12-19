@@ -326,6 +326,19 @@ class PlayerViewModel(
         viewModelScope.launch { load(s.item.id, pos, forceTranscode = true) }
     }
 
+    /** Changes the bitrate limit (0 = original quality) and reloads the stream where it is. */
+    fun setQuality(maxMbps: Int) {
+        val s = current ?: return
+        if (settings.maxBitrateMbps == maxMbps) return
+        val pos = player?.currentPosition ?: 0
+        settings = settings.copy(maxBitrateMbps = maxMbps)
+        _state.update { it.copy(settings = settings) }
+        viewModelScope.launch {
+            settingsStore.updatePlayer { it.copy(maxBitrateMbps = maxMbps) }
+            load(s.item.id, pos, forceTranscode = false)
+        }
+    }
+
     fun dismissError() = _state.update { it.copy(error = null) }
 
     override fun onPlayerError(error: PlaybackException) {
