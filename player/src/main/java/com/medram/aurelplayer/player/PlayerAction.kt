@@ -27,6 +27,7 @@ enum class PlayerAction(
     SHADERS("shaders", AurelIcons.Sparkle, R.string.player_shaders, Cap.SHADERS),
     FRAME("frame", AurelIcons.SkipNext, R.string.player_frame_step, Cap.FRAME_STEP, defaultOn = false),
     ROTATE("rotate", AurelIcons.Rotate, R.string.player_rotate),
+    MINIMIZE("mini", AurelIcons.Down, R.string.player_minimize),
     PIP("pip", AurelIcons.Pip, R.string.player_pip),
     LOCK("lock", AurelIcons.Lock, R.string.player_lock),
     SCREENSHOT("shot", AurelIcons.Camera, R.string.player_screenshot, Cap.SCREENSHOT),

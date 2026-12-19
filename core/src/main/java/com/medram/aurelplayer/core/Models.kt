@@ -87,3 +87,16 @@ data class StreamInfo(
     val support: SourceSupport,
     val trickplay: Trickplay? = null,
 )
+
+/** One subtitle the server's providers (the Jellyarr plugin: SubDL, OpenSubtitles, SubSource) offer for an item. */
+data class RemoteSubtitle(
+    val id: String,
+    val name: String,
+    val provider: String,
+    val language: String?,
+    val format: String?,
+    val rating: Float?,
+    val downloads: Int?,
+    val hashMatch: Boolean,
+    val hearingImpaired: Boolean,
+)

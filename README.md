@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 1.2.0 — in-app updates, libmpv engine and a fuller player screen.
+**Latest release:** 1.3.0 — mini player and subtitle search from the server.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،

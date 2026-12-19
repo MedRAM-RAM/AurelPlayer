@@ -63,12 +63,15 @@ fun AurelRoot() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
+          androidx.compose.foundation.layout.Column {
+            com.medram.aurelplayer.MiniPlayer()
             NavigationBar(containerColor = Aurel.bg2, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
                 Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                 Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
                 Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
                 Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
             }
+          }
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {

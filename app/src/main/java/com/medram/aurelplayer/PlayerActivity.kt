@@ -33,7 +33,12 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     companion object {
         const val EXTRA_ID = "item_id"
         const val EXTRA_FROM_START = "from_start"
+
+        /** The running player screen, so the mini player can bring it back or close it. */
+        @Volatile var live: java.lang.ref.WeakReference<PlayerActivity>? = null
     }
+
+    private var minimized = false
 
     private val vm: PlayerViewModel by viewModels {
         viewModelFactory { initializer { PlayerViewModel(application, app.client, app.settings, app.http) } }
@@ -48,6 +53,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        live = java.lang.ref.WeakReference(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -73,6 +79,8 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // The mini player brought this screen back: nothing to restart.
+        if (!intent.hasExtra(EXTRA_ID)) return
         // Another title was opened while the player is running: start over with it.
         finish()
         startActivity(intent)
@@ -97,8 +105,14 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         }
     }
 
+    override fun minimize() {
+        minimized = true
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        if (minimized) return
         if (vm.engine?.snapshot()?.isPlaying == true && pipSupported) enterPip()
     }
 
@@ -127,7 +141,9 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         super.onStop()
         if (inPip) return
         // Leaving the app: keep the sound with a notification when the setting is on, otherwise pause.
-        if (!isFinishing && vm.enterBackground()) {
+        val wasMinimized = minimized
+        minimized = false
+        if (!isFinishing && vm.enterBackground(force = wasMinimized)) {
             inBackground = true
             session?.release()
             session = null
@@ -178,6 +194,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     }.getOrNull()
 
     override fun onDestroy() {
+        if (live?.get() === this) live = null
         if (inBackground) stopService(Intent(this, PlaybackService::class.java))
         session?.release()
         session = null
