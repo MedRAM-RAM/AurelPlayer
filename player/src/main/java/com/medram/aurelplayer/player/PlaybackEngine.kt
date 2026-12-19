@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.Player
 import com.medram.aurelplayer.core.PlayerSettings
 
+enum class EngineKind { EXO, MPV }
+
 enum class TrackType { AUDIO, SUBTITLE }
 
 /** How the picture fills the screen. */
@@ -72,9 +74,21 @@ interface EngineListener {
     fun onEnded()
 }
 
-/** The player the screen talks to. ExoPlayer today, libmpv next. */
+/** What an engine can do beyond the basics; the screen only offers the buttons an engine supports. */
+enum class Cap { SUBTITLE_DELAY, AUDIO_DELAY, VIDEO_ADJUST, SHADERS, ASPECT_OVERRIDE, SCREENSHOT, FRAME_STEP, VOLUME_BOOST, DEINTERLACE }
+
+/** Picture adjustments, each -100..100 (0 = unchanged). */
+data class VideoAdjust(val brightness: Int = 0, val contrast: Int = 0, val saturation: Int = 0, val gamma: Int = 0, val hue: Int = 0)
+
+/** Upscaling and tone-mapping presets of the mpv engine. */
+enum class Shader { NONE, ANIME, SHARP }
+
+/** The player the screen talks to. ExoPlayer or libmpv. */
 interface PlaybackEngine {
     var listener: EngineListener?
+
+    val kind: EngineKind
+    val caps: Set<Cap>
 
     /** A Media3 player for the media session and notification, or null when the engine has none. */
     val sessionPlayer: Player?
@@ -93,6 +107,19 @@ interface PlaybackEngine {
     /** [id] null turns the type off. Audio cannot be turned off. */
     fun selectTrack(type: TrackType, id: String?)
     fun release()
+
+    // Optional features: only called when the matching [Cap] is in [caps].
+    fun setSubtitleDelay(ms: Long) {}
+    fun setAudioDelay(ms: Long) {}
+    fun setVideoAdjust(a: VideoAdjust) {}
+    fun setShader(shader: Shader) {}
+    /** "16:9", "4:3", "2.35:1"... or null for the file's own ratio. */
+    fun setAspect(ratio: String?) {}
+    fun setVolumeBoost(percent: Int) {}
+    fun setDeinterlace(on: Boolean) {}
+    fun frameStep(forward: Boolean) {}
+    /** Saves the current frame as a JPEG and returns it, or null. */
+    fun screenshot(dir: java.io.File): java.io.File? = null
 
     /** The video and the subtitles. */
     @Composable

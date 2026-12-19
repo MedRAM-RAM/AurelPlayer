@@ -42,6 +42,9 @@ class ExoEngine(
     s: PlayerSettings,
 ) : PlaybackEngine, Player.Listener {
     override var listener: EngineListener? = null
+    override val kind = EngineKind.EXO
+    override val caps = setOf(Cap.FRAME_STEP, Cap.VOLUME_BOOST)
+    private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var dropped = 0
 
     private val player: ExoPlayer = run {
@@ -209,7 +212,25 @@ class ExoEngine(
         player.trackSelectionParameters = b.build()
     }
 
+    override fun setVolumeBoost(percent: Int) {
+        // LoudnessEnhancer adds gain in millibels; 100 % = no change, 200 % = +6 dB.
+        val gain = (2000 * Math.log10(percent.coerceIn(100, 300) / 100.0)).toInt()
+        runCatching {
+            val e = enhancer ?: android.media.audiofx.LoudnessEnhancer(player.audioSessionId).also { enhancer = it }
+            e.setTargetGain(gain)
+            e.enabled = percent > 100
+        }
+    }
+
+    override fun frameStep(forward: Boolean) {
+        player.pause()
+        val fps = player.videoFormat?.frameRate?.takeIf { it > 0 } ?: 24f
+        val step = (1000 / fps).toLong().coerceAtLeast(1)
+        player.seekTo((player.currentPosition + if (forward) step else -step).coerceAtLeast(0))
+    }
+
     override fun release() {
+        enhancer?.release()
         player.release()
     }
 

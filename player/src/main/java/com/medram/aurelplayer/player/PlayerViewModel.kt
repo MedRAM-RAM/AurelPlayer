@@ -17,7 +17,12 @@ import com.medram.aurelplayer.core.Segments
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.StreamDecision
 import com.medram.aurelplayer.core.StreamInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.util.UUID
+import android.util.LruCache
+import kotlinx.coroutines.withContext
+import okhttp3.Request
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +50,11 @@ data class PlayerStats(
     val bufferedSec: Int = 0,
 )
 
+enum class Repeat { OFF, ONE }
+
+/** Loop between two points: A set, then B set → looping. */
+data class AbLoop(val a: Long? = null, val b: Long? = null)
+
 data class PlayerUiState(
     val title: String = "",
     val subtitle: String? = null,
@@ -59,6 +69,20 @@ data class PlayerUiState(
     val fallbackNotice: Boolean = false,
     val settings: PlayerSettings = PlayerSettings(),
     val stats: PlayerStats = PlayerStats(),
+    val repeat: Repeat = Repeat.OFF,
+    /** Seconds left on the sleep timer, null = off. */
+    val sleepSec: Int? = null,
+    val sleepAtEnd: Boolean = false,
+    val ab: AbLoop = AbLoop(),
+    val episodes: List<Item> = emptyList(),
+    val engineKind: EngineKind? = null,
+    val caps: Set<Cap> = emptySet(),
+    val subtitleDelayMs: Long = 0,
+    val audioDelayMs: Long = 0,
+    val adjust: VideoAdjust = VideoAdjust(),
+    val shader: Shader = Shader.NONE,
+    val aspect: String? = null,
+    val boost: Int = 100,
 )
 
 class PlayerViewModel(
@@ -88,6 +112,7 @@ class PlayerViewModel(
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
             engine = ExoEngine(getApplication(), okHttp, client.authHeader(), settings).also { it.listener = this@PlayerViewModel }
+            _state.update { it.copy(engineKind = engine?.kind, caps = engine?.caps.orEmpty()) }
             load(itemId, if (fromStart) 0 else null, forceTranscode = false)
             tick()
         }
@@ -101,9 +126,16 @@ class PlayerViewModel(
             val s = client.stream(itemId, settings, forceTranscode)
             current = s
             nextDismissed = false
+            previewCache.evictAll()
             val item = s.item
             val start = startMs ?: item.positionMs
             p.load(mediaSpec(s, start))
+            val st = _state.value
+            if (st.boost != 100) p.setVolumeBoost(st.boost)
+            if (Cap.VIDEO_ADJUST in p.caps) p.setVideoAdjust(st.adjust)
+            if (Cap.SHADERS in p.caps) p.setShader(st.shader)
+            if (Cap.ASPECT_OVERRIDE in p.caps) p.setAspect(st.aspect)
+            _state.update { it.copy(ab = AbLoop(), subtitleDelayMs = 0, audioDelayMs = 0) }
             _state.update {
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
@@ -142,7 +174,7 @@ class PlayerViewModel(
     private suspend fun tick() {
         var sinceReport = 0
         while (viewModelScope.isActive) {
-            delay(500)
+            delay(250)
             val p = engine ?: continue
             val s = current ?: continue
             val snap = p.snapshot()
@@ -170,7 +202,9 @@ class PlayerViewModel(
                 )
             }
             checkNext(snap, s)
-            if (++sinceReport >= 20) {
+            abLoop(p, pos)
+            sleepTick(p)
+            if (++sinceReport >= 40) {
                 sinceReport = 0
                 client.reportProgress(s, pos, !snap.isPlaying)
             }
@@ -257,9 +291,115 @@ class PlayerViewModel(
     }
 
     override fun onEnded() {
+        val st = _state.value
+        if (st.repeat == Repeat.ONE) { engine?.seekTo(0); engine?.play(); return }
+        if (st.sleepAtEnd) { sleepDeadline = null; _state.update { it.copy(sleepSec = null, sleepAtEnd = false) }; return }
         val next = _state.value.nextEpisode
         if (next != null && settings.autoNextEpisode && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
     }
+
+    // ---- Extra controls ----
+
+    private var sleepDeadline: Long? = null
+    private val previewCache = LruCache<Int, Bitmap>(6)
+
+    fun cycleRepeat() = _state.update { it.copy(repeat = if (it.repeat == Repeat.OFF) Repeat.ONE else Repeat.OFF) }
+
+    /** First tap sets A, second sets B and starts looping, third clears. */
+    fun toggleAb() {
+        val pos = engine?.snapshot()?.positionMs ?: return
+        _state.update {
+            val ab = it.ab
+            it.copy(ab = when {
+                ab.a == null -> AbLoop(a = pos)
+                ab.b == null && pos > ab.a -> AbLoop(ab.a, pos)
+                else -> AbLoop()
+            })
+        }
+    }
+
+    private fun abLoop(p: PlaybackEngine, pos: Long) {
+        val ab = _state.value.ab
+        val a = ab.a ?: return
+        val b = ab.b ?: return
+        if (pos >= b || pos < a - 1000) p.seekTo(a)
+    }
+
+    /** [minutes] null cancels; [atEnd] stops when the current episode or film ends. */
+    fun setSleep(minutes: Int?, atEnd: Boolean = false) {
+        sleepDeadline = minutes?.let { System.currentTimeMillis() + it * 60_000L }
+        _state.update { it.copy(sleepSec = minutes?.let { m -> m * 60 }, sleepAtEnd = atEnd) }
+    }
+
+    private fun sleepTick(p: PlaybackEngine) {
+        val at = sleepDeadline ?: return
+        val left = ((at - System.currentTimeMillis()) / 1000).toInt()
+        if (left <= 0) {
+            sleepDeadline = null
+            p.pause()
+            _state.update { it.copy(sleepSec = null) }
+        } else {
+            _state.update { it.copy(sleepSec = left) }
+        }
+    }
+
+    fun loadEpisodes() {
+        val item = current?.item ?: return
+        val series = item.seriesId ?: return
+        if (_state.value.episodes.isNotEmpty()) return
+        viewModelScope.launch {
+            runCatching { client.episodes(series, null) }.onSuccess { list -> _state.update { it.copy(episodes = list) } }
+        }
+    }
+
+    fun playEpisode(item: Item) = playNext(auto = false, item = item)
+
+    fun previousChapter() {
+        val e = engine ?: return
+        val pos = e.snapshot().positionMs
+        val starts = current?.item?.chapters.orEmpty().map { it.startMs }
+        val target = starts.lastOrNull { it < pos - 3000 } ?: 0L
+        e.seekTo(target)
+    }
+
+    fun nextChapter() {
+        val e = engine ?: return
+        val pos = e.snapshot().positionMs
+        current?.item?.chapters.orEmpty().map { it.startMs }.firstOrNull { it > pos + 500 }?.let(e::seekTo)
+    }
+
+    fun setSubtitleDelay(ms: Long) { engine?.setSubtitleDelay(ms); _state.update { it.copy(subtitleDelayMs = ms) } }
+    fun setAudioDelay(ms: Long) { engine?.setAudioDelay(ms); _state.update { it.copy(audioDelayMs = ms) } }
+    fun setAdjust(a: VideoAdjust) { engine?.setVideoAdjust(a); _state.update { it.copy(adjust = a) } }
+    fun setShader(sh: Shader) { engine?.setShader(sh); _state.update { it.copy(shader = sh) } }
+    fun setAspect(r: String?) { engine?.setAspect(r); _state.update { it.copy(aspect = r) } }
+    fun setBoost(percent: Int) { engine?.setVolumeBoost(percent); _state.update { it.copy(boost = percent) } }
+
+    /** The seek-bar preview picture for [positionMs], or null when the server has none. */
+    suspend fun preview(positionMs: Long): Bitmap? {
+        val s = current ?: return null
+        val t = s.trickplay ?: return null
+        if (t.intervalMs <= 0) return null
+        val index = (positionMs / t.intervalMs).toInt().coerceIn(0, (t.count - 1).coerceAtLeast(0))
+        val tile = index / t.perTile
+        val sheet = previewCache.get(tile) ?: withContext(Dispatchers.IO) {
+            runCatching {
+                val req = Request.Builder().url(client.trickplayUrl(s.item.id, t.width, tile, s.mediaSourceId))
+                    .header("Authorization", client.authHeader()).build()
+                okHttp.newCall(req).execute().use { r -> r.body?.byteStream()?.let(BitmapFactory::decodeStream) }
+            }.getOrNull()
+        }?.also { previewCache.put(tile, it) } ?: return null
+        val within = index % t.perTile
+        val x = (within % t.tileW) * t.width
+        val y = (within / t.tileW) * t.height
+        if (x + t.width > sheet.width || y + t.height > sheet.height) return null
+        return Bitmap.createBitmap(sheet, x, y, t.width, t.height)
+    }
+
+    /** True when the libmpv engine is part of this build. */
+    val mpvAvailable: Boolean get() = false
+
+    fun switchEngine(kind: EngineKind) {}
 
     fun savePlayer(change: (PlayerSettings) -> PlayerSettings) {
         viewModelScope.launch { settingsStore.updatePlayer(change) }
