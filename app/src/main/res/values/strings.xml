@@ -92,4 +92,6 @@
     <string name="set_license">Licence</string>
     <string name="set_engine">Player engine</string>
     <string name="engine_auto">Automatic (ExoPlayer, mpv for styled or image subtitles and after an error)</string>
+    <string name="set_background">Keep playing in the background</string>
+    <string name="set_background_hint">Sound continues with a notification when you leave the app.</string>
 </resources>

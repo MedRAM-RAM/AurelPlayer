@@ -38,6 +38,18 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun engineButtonsAndBackgroundRoundTrip() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(EngineChoice.AUTO, s.currentPlayer().engine)
+        assertTrue(s.currentPlayer().backgroundPlayback)
+        s.updatePlayer { it.copy(engine = EngineChoice.MPV, buttons = "audio,subs,speed", backgroundPlayback = false) }
+        val p = s.currentPlayer()
+        assertEquals(EngineChoice.MPV, p.engine)
+        assertEquals("audio,subs,speed", p.buttons)
+        assertEquals(false, p.backgroundPlayback)
+    }
+
+    @Test
     fun sessionSaveAndClear() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         val session = Session("http://h:8097/k/abc", "Home", UUID.randomUUID(), "me", AurelLink.PLACEHOLDER_TOKEN)

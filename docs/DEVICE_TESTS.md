@@ -18,3 +18,19 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Dolby Vision file on a phone without DV plays (HDR10 fallback).
 - [ ] External player (VLC / MX) with an Aurel link.
 - [ ] Arabic: layout right-to-left, player controls left-to-right.
+
+## 1.1.0: engines and player controls
+- [ ] Settings > Player engine: Automatic / ExoPlayer / mpv are saved and used on the next film.
+- [ ] mpv plays: H.264, HEVC 10-bit, AV1, a file with DTS/TrueHD. Image appears (surface), seek, pause, speed, resume position.
+- [ ] mpv: ASS (styled) and PGS subtitles show; subtitle size, colour, position apply; external SRT and own file work.
+- [ ] mpv: subtitle delay and audio delay change the sync; picture sliders change the image; Anime-tuned and Sharper presets; aspect ratios; screenshot saved; frame step.
+- [ ] mpv over HTTPS server (valid certificate) and over the Aurel link (HTTP).
+- [ ] Automatic: a file with ASS subtitles starts in mpv (badge "mpv" in the top bar); a plain SRT file starts in ExoPlayer.
+- [ ] Automatic: a file ExoPlayer cannot decode switches to mpv once, at the same position, then to server conversion if mpv fails too.
+- [ ] Switch engine from the player: position kept, speed kept, no sound from the old engine.
+- [ ] Seek bar: drag shows a thumbnail preview and time; chapter ticks; skippable segment highlighted; "ends at" time.
+- [ ] Buttons: repeat one, sleep timer (minutes and end of episode), A-B loop (3 taps), chapters list, episodes list (plays the chosen one), volume boost, rotate, audio only, previous/next chapter.
+- [ ] Customize buttons: hide, show and reorder; reset; survives closing the player.
+- [ ] Background: press Home while playing: sound continues with a notification (play/pause, seek); return to the app: video is back. Setting off: pauses instead.
+- [ ] Notification permission (Android 13+) asked once; playback works if refused.
+- [ ] Android 7 phone: no mpv option, the app and ExoPlayer work.

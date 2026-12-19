@@ -292,6 +292,8 @@ class MpvEngine(
     override fun setVolumeBoost(percent: Int) = prop("volume", percent.coerceIn(100, 300).toString())
     override fun setDeinterlace(on: Boolean) = prop("deinterlace", if (on) "yes" else "no")
 
+    override fun setVideoEnabled(enabled: Boolean) = prop("vid", if (enabled) "auto" else "no")
+
     override fun frameStep(forward: Boolean) {
         pause()
         cmd(if (forward) "frame-step" else "frame-back-step")
