@@ -27,6 +27,9 @@ interface SetupRepository {
 
     suspend fun addServer(address: String): Server
 
+    /** Sign in with an Aurel watch link (`http://<ip>:8097/k/<key>`); needs no password. */
+    suspend fun loginWithAurelLink(link: String): Server
+
     suspend fun loadDisclaimer(): String?
 
     suspend fun login(username: String, password: String)

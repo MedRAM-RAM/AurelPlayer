@@ -62,6 +62,7 @@ fun AddServerScreen(onSuccess: () -> Unit, viewModel: AddServerViewModel = hiltV
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is AddServerEvent.Success -> onSuccess()
+            is AddServerEvent.LoggedIn -> onSuccess()
         }
     }
 

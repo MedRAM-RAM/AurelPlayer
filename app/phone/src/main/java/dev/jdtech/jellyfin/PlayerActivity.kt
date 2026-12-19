@@ -36,6 +36,8 @@ import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.databinding.ActivityPlayerBinding
+import dev.jdtech.jellyfin.player.local.R as PlayerR
+import dev.jdtech.jellyfin.player.local.domain.EngineOverride
 import dev.jdtech.jellyfin.player.local.presentation.PlayerEvents
 import dev.jdtech.jellyfin.player.local.presentation.PlayerViewModel
 import dev.jdtech.jellyfin.presentation.player.SpeedSelectionDialogFragment
@@ -219,6 +221,19 @@ class PlayerActivity : BasePlayerActivity() {
                     viewModel.eventsChannelFlow.collect { event ->
                         when (event) {
                             is PlayerEvents.NavigateBack -> finishPlayback()
+                            is PlayerEvents.SwitchEngine -> restartPlayback()
+                            is PlayerEvents.OfferEngineRetry -> {
+                                androidx.appcompat.app.AlertDialog.Builder(this@PlayerActivity)
+                                    .setMessage(
+                                        getString(PlayerR.string.player_error_retry_engine, event.engine),
+                                    )
+                                    .setPositiveButton(PlayerR.string.player_retry) { _, _ ->
+                                        EngineOverride.value = event.engine
+                                        restartPlayback()
+                                    }
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show()
+                            }
                             is PlayerEvents.IsPlayingChanged -> {
                                 if (event.isPlaying) {
                                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -358,6 +373,13 @@ class PlayerActivity : BasePlayerActivity() {
         ) {
             pictureInPicture()
         }
+    }
+
+    /** New activity (and view model) so the player is rebuilt with the engine in [EngineOverride]. */
+    private fun restartPlayback() {
+        handler.removeCallbacks(skipButtonTimeout)
+        startActivity(Intent(intent))
+        finish()
     }
 
     private fun finishPlayback() {

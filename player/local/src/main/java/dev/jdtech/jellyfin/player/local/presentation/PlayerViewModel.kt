@@ -12,6 +12,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -25,7 +26,9 @@ import dev.jdtech.jellyfin.player.core.domain.models.PlayerItem
 import dev.jdtech.jellyfin.player.core.domain.models.Trickplay
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.PlaylistManager
-import dev.jdtech.jellyfin.player.local.domain.compatibleBackend
+import dev.jdtech.jellyfin.player.local.domain.EngineOverride
+import dev.jdtech.jellyfin.player.local.domain.otherEngine
+import dev.jdtech.jellyfin.player.local.domain.resolveBackend
 import dev.jdtech.jellyfin.player.local.mpv.MPVPlayer
 import dev.jdtech.jellyfin.repository.JellyfinRepository
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
@@ -71,6 +74,9 @@ constructor(
             ),
         )
     val uiState = _uiState.asStateFlow()
+
+    private var currentEngine = "exoplayer"
+    private var autoMode = false
 
     private val eventsChannel = Channel<PlayerEvents>()
     val eventsChannelFlow = eventsChannel.receiveAsFlow()
@@ -135,8 +141,11 @@ constructor(
         )
 
         val requestedBackend = appPreferences.getValue(appPreferences.playerBackend)
-        val playerBackend = compatibleBackend(requestedBackend, Build.VERSION.SDK_INT)
-        if (playerBackend != requestedBackend) {
+        val override = EngineOverride.take()
+        val playerBackend = resolveBackend(requestedBackend, override, Build.VERSION.SDK_INT)
+        currentEngine = playerBackend
+        autoMode = requestedBackend == "auto" && override == null
+        if (requestedBackend == "mpv" && playerBackend != requestedBackend) {
             Toast.makeText(application, R.string.mpv_requires_android_8, Toast.LENGTH_LONG).show()
         }
         player =
@@ -437,6 +446,17 @@ constructor(
         }
     }
 
+    override fun onPlayerError(error: PlaybackException) {
+        Timber.e(error, "Playback failed on $currentEngine")
+        val other = otherEngine(currentEngine, Build.VERSION.SDK_INT) ?: return
+        if (autoMode) {
+            EngineOverride.value = other
+            eventsChannel.trySend(PlayerEvents.SwitchEngine(other))
+        } else {
+            eventsChannel.trySend(PlayerEvents.OfferEngineRetry(other))
+        }
+    }
+
     override fun onPlaybackStateChanged(state: Int) {
         var stateString = "UNKNOWN_STATE             -"
         when (state) {
@@ -685,4 +705,10 @@ sealed interface PlayerEvents {
     data object NavigateBack : PlayerEvents
 
     data class IsPlayingChanged(val isPlaying: Boolean) : PlayerEvents
+
+    /** Auto mode: the first engine failed, restart playback with [engine]. */
+    data class SwitchEngine(val engine: String) : PlayerEvents
+
+    /** Fixed engine failed: ask the user whether to retry with [engine]. */
+    data class OfferEngineRetry(val engine: String) : PlayerEvents
 }

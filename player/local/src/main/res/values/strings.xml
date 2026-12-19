@@ -22,5 +22,7 @@
     <string name="player_controls_skip_preview">Skip preview</string>
     <string name="player_controls_skip_commercial">Skip commercial</string>
     <string name="player_controls_skip_unknown">Skip</string>
+    <string name="player_error_retry_engine">Playback failed. Retry with %1$s?</string>
+    <string name="player_retry">Retry</string>
     <string name="mpv_requires_android_8">mpv requires Android 8 or newer. Using ExoPlayer on this device.</string>
 </resources>
