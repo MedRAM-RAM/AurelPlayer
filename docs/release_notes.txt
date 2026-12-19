@@ -1,12 +1,8 @@
-What's new in 1.0.0
+What's new in 1.5.0
 
-First release of the new Aurel Player, written from scratch.
-- Sign in with your Aurel link, with a server address and password, or with Quick Connect.
-- Home: continue watching, next up, your libraries and the latest additions.
-- Libraries with sort and filters, movie and series pages, search and favourites.
-- Player built on ExoPlayer with the FFmpeg audio decoder: tries direct play first and switches to transcoding once if the phone cannot play the file.
-- Gestures: double tap to seek, drag to seek, volume and brightness, pinch to fill, hold for faster speed, screen lock.
-- Audio and subtitle choice, your own subtitle file, subtitle size, colour, background and position.
-- Skip intro, recap and credits, next episode countdown and "still watching?".
-- Picture in picture, playback stats, external player for Aurel links.
-- Arabic and English.
+A new player screen.
+- Floating dock: icon-only buttons with no boxes, soft shades at the top and bottom, and the picture left clear.
+- Three layouts for the player buttons: simple, balanced and advanced. Choose in the player options.
+- Quality choice in the player options; the video reloads from the same spot.
+- Smoother brightness and volume: a drag measures from where it started, and a small move no longer jumps the volume.
+- Rotate screen button (advanced layout), unlock button without text.

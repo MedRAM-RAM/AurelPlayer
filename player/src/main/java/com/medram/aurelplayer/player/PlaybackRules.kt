@@ -22,6 +22,19 @@ object PlaybackRules {
     fun dragSeek(positionMs: Long, durationMs: Long, fraction: Float): Long =
         (positionMs + (fraction * 90_000).toLong()).coerceIn(0, durationMs.coerceAtLeast(0))
 
+    /** Share of the screen height a drag must cover to go from 0 to 100 % brightness or volume. */
+    const val LEVEL_DRAG_SPAN = 0.7f
+
+    /**
+     * Brightness or volume (0..1) after a vertical drag of [dragPx] (up is positive) that started at [start].
+     * The whole drag is measured from its start, so small moves add up instead of each one jumping a step.
+     */
+    fun dragLevel(start: Float, dragPx: Float, heightPx: Float): Float =
+        if (heightPx <= 0f) start else (start + dragPx / (heightPx * LEVEL_DRAG_SPAN)).coerceIn(0f, 1f)
+
+    /** Volume step (0..max) for a level; changes only when the level reaches the next step. */
+    fun volumeStep(level: Float, max: Int): Int = Math.round(level.coerceIn(0f, 1f) * max)
+
     fun formatTime(ms: Long): String {
         val total = (ms.coerceAtLeast(0) / 1000)
         val h = total / 3600
