@@ -22,6 +22,8 @@
   layouts (`ControlsMode`: simple, balanced, advanced) choose which buttons are on screen; the rest live in the two
   sheets (audio and subtitles, options). Brightness and volume follow the whole drag: 70 % of the screen height is the
   full range, the volume changes only when a whole step is reached, and a 12 dp slop comes before the axis is chosen.
+- **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
+  the newest release or beta tag (beta tags such as `build-9-1.4.0` count too), then `main` builds the stable release.
 
 ## Not done yet
 - Subtitle delay (ExoPlayer has no offset for sideloaded or embedded text tracks), passthrough "always".
