@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aurel_bg">#07081A</color>
+    <color name="aurel_accent">#9D88FF</color>
+
+    <style name="Theme.Aurel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/aurel_bg</item>
+        <item name="android:colorAccent">@color/aurel_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Aurel.Player">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
