@@ -13,6 +13,7 @@ import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
+import org.jellyfin.sdk.api.client.extensions.subtitleApi
 import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.api.client.extensions.systemApi
 import org.jellyfin.sdk.api.client.extensions.userApi
@@ -314,6 +315,45 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     /** One tile image of the seek preview. The request carries the Authorization header, never a token in the URL. */
     fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
         api.baseUrl!!.trimEnd('/') + "/Videos/$itemId/Trickplay/$width/$tile.jpg?mediaSourceId=$sourceId"
+
+    // ---- Subtitles from the server's providers ----
+
+    /** Asks the server's subtitle providers (Settings > Plugins on the server) for [language], a three-letter code. */
+    suspend fun searchSubtitles(itemId: UUID, language: String): List<RemoteSubtitle> = io {
+        api.subtitleApi.searchRemoteSubtitles(itemId, language, false).content.mapNotNull { r ->
+            RemoteSubtitle(
+                id = r.id ?: return@mapNotNull null,
+                name = r.name ?: r.id.orEmpty(),
+                provider = r.providerName.orEmpty(),
+                language = r.threeLetterIsoLanguageName,
+                format = r.format,
+                rating = r.communityRating,
+                downloads = r.downloadCount,
+                hashMatch = r.isHashMatch == true,
+                hearingImpaired = r.hearingImpaired == true,
+            )
+        }
+    }
+
+    /**
+     * Has the server fetch and store the subtitle, then returns the new external track (the one not in [known]) and its
+     * file URL; the request must carry the Authorization header.
+     */
+    suspend fun downloadSubtitle(itemId: UUID, subtitleId: String, sourceId: String, known: Set<Int>): Pair<TrackInfo, String>? = io {
+        api.subtitleApi.downloadRemoteSubtitles(itemId, subtitleId)
+        repeat(6) {
+            val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
+            val src = item.mediaSources.orEmpty().firstOrNull { it.id == sourceId } ?: item.mediaSources?.firstOrNull()
+            val fresh = src?.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE && it.isExternal && it.index !in known }
+                .maxByOrNull { it.index }
+            if (fresh != null) {
+                val ext = if (fresh.codec.equals("ass", true) || fresh.codec.equals("ssa", true)) "ass" else "srt"
+                return@io track(fresh) to api.baseUrl!!.trimEnd('/') + "/Videos/$itemId/$sourceId/Subtitles/${fresh.index}/0/Stream.$ext"
+            }
+            kotlinx.coroutines.delay(700)
+        }
+        null
+    }
 
     private fun track(s: org.jellyfin.sdk.model.api.MediaStream) = TrackInfo(
         index = s.index,

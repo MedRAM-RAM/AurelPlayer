@@ -34,3 +34,9 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Background: press Home while playing: sound continues with a notification (play/pause, seek); return to the app: video is back. Setting off: pauses instead.
 - [ ] Notification permission (Android 13+) asked once; playback works if refused.
 - [ ] Android 7 phone: no mpv option, the app and ExoPlayer work.
+
+## 1.3.0
+
+- Minimize from the player: sound continues, the strip appears above the tabs, play/pause, progress, tap returns to the video, the cross stops playback and closes the player.
+- Minimize with "Keep playing in the background" turned off: it still keeps playing (minimize is explicit).
+- Subtitles > Search online: pick a language, results list from the server plugin; tap one: it appears as a subtitle on the picture within a few seconds, with ExoPlayer and with mpv. With no plugin installed the page says the search failed.

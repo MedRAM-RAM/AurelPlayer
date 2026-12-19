@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.medram.aurelplayer.core.EngineChoice
 
-internal enum class SheetPage { AUDIO, SUBTITLES, SPEED, ASPECT, SLEEP, CHAPTERS, EPISODES, SUB_DELAY, AUDIO_DELAY, BOOST, PICTURE, SHADERS, ENGINE, SETTINGS, CUSTOMIZE }
+internal enum class SheetPage { AUDIO, SUBTITLES, SUB_SEARCH, SPEED, ASPECT, SLEEP, CHAPTERS, EPISODES, SUB_DELAY, AUDIO_DELAY, BOOST, PICTURE, SHADERS, ENGINE, SETTINGS, CUSTOMIZE }
 
 private val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f)
 private val ratios = listOf("16:9", "4:3", "21:9", "2.35:1", "1:1")
@@ -87,8 +87,10 @@ internal fun PlayerSheet(
                     Section(stringResource(R.string.player_subtitles))
                     TrackList(tracks, TrackType.SUBTITLE, allowOff = true) { id -> engine.selectTrack(TrackType.SUBTITLE, id); tick++ }
                     LinkRow(AurelIcons.Add, stringResource(R.string.player_add_subtitle_file), onAddSubtitle)
+                    LinkRow(AurelIcons.Search, stringResource(R.string.player_sub_search)) { vm.searchSubtitles(vm.subtitleLanguage); onPage(SheetPage.SUB_SEARCH) }
                     if (Cap.SUBTITLE_DELAY in state.caps) LinkRow(AurelIcons.Subtitles, stringResource(R.string.player_sub_delay)) { onPage(SheetPage.SUB_DELAY) }
                 }
+                SheetPage.SUB_SEARCH -> SubSearchPage(vm)
                 SheetPage.SPEED -> {
                     Section(stringResource(R.string.player_speed))
                     var speed by remember { mutableStateOf(engine.snapshot().speed) }
@@ -326,6 +328,39 @@ private fun TrackRow(title: String, tags: List<Int>, selected: Boolean, onClick:
             Text(title, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             if (tags.isNotEmpty()) {
                 Text(tags.map { stringResource(it) }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private val searchLanguages = listOf("ara", "eng", "fre", "spa", "ger", "ita", "por", "tur", "rus", "jpn", "kor", "chi", "hin", "per")
+
+/** Subtitles the server's providers offer; one tap downloads, stores on the server and turns the file on here. */
+@Composable
+private fun SubSearchPage(vm: PlayerViewModel) {
+    var lang by remember { mutableStateOf(vm.subtitleLanguage) }
+    Section(stringResource(R.string.player_sub_search))
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        items(searchLanguages.size) { i ->
+            val code = searchLanguages[i]
+            androidx.compose.material3.FilterChip(
+                selected = code == lang,
+                onClick = { lang = code; vm.searchSubtitles(code) },
+                label = { Text(java.util.Locale(when (code) { "ara" -> "ar"; "fre" -> "fr"; "ger" -> "de"; "chi" -> "zh"; "per" -> "fa"; "jpn" -> "ja"; "kor" -> "ko"; "spa" -> "es"; "ita" -> "it"; "por" -> "pt"; "tur" -> "tr"; "rus" -> "ru"; "hin" -> "hi"; else -> "en" }).displayName) },
+            )
+        }
+    }
+    if (vm.subDownloaded) Text(stringResource(R.string.player_sub_added), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp))
+    when (val r = vm.subSearch) {
+        PlayerViewModel.SubSearch.Idle -> {}
+        PlayerViewModel.SubSearch.Loading -> androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
+        is PlayerViewModel.SubSearch.Failed -> Text(stringResource(R.string.player_sub_failed), modifier = Modifier.padding(vertical = 12.dp))
+        is PlayerViewModel.SubSearch.Done -> {
+            if (r.results.isEmpty()) Text(stringResource(R.string.player_sub_none), modifier = Modifier.padding(vertical = 12.dp))
+            r.results.forEach { sub ->
+                val tags = listOfNotNull(sub.provider.ifBlank { null }, sub.format?.uppercase(), if (sub.hashMatch) "✓" else null, if (sub.hearingImpaired) "HI" else null,
+                    sub.downloads?.let { "↓$it" }).joinToString(" · ")
+                ChoiceRow(sub.name, selected = false, trailing = if (vm.subDownloading == sub.id) "…" else tags) { vm.downloadSubtitle(sub) }
             }
         }
     }

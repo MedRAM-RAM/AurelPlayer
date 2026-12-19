@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.player
 
 import android.app.Application
+import com.medram.aurelplayer.core.RemoteSubtitle
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -215,6 +216,58 @@ class PlayerViewModel(
     fun addSubtitle(uri: Uri, name: String?) {
         engine?.addSubtitle(uri, name)
     }
+
+    /** Result of the server-side subtitle search shown in the sheet. */
+    sealed interface SubSearch {
+        data object Idle : SubSearch
+        data object Loading : SubSearch
+        data class Done(val results: List<RemoteSubtitle>) : SubSearch
+        data class Failed(val message: String?) : SubSearch
+    }
+
+    var subSearch by mutableStateOf<SubSearch>(SubSearch.Idle)
+        private set
+    var subDownloading by mutableStateOf<String?>(null)
+        private set
+    var subDownloaded by mutableStateOf(false)
+        private set
+    val subtitleLanguage: String get() = settings.subtitleLanguage.ifBlank { "eng" }
+
+    fun searchSubtitles(language: String) {
+        val s = current ?: return
+        subSearch = SubSearch.Loading
+        subDownloaded = false
+        viewModelScope.launch {
+            subSearch = runCatching { client.searchSubtitles(s.item.id, language) }
+                .fold({ SubSearch.Done(it) }, { SubSearch.Failed(it.message) })
+        }
+    }
+
+    /** The server fetches the file; it is then pulled to the phone and attached to the running engine. */
+    fun downloadSubtitle(r: RemoteSubtitle) {
+        val s = current ?: return
+        if (subDownloading != null) return
+        subDownloading = r.id
+        viewModelScope.launch {
+            val ok = runCatching {
+                val known = s.subtitles.map { it.index }.toSet() + knownSubIndexes
+                val (track, url) = client.downloadSubtitle(s.item.id, r.id, s.mediaSourceId, known) ?: error("not stored")
+                knownSubIndexes += track.index
+                val file = withContext(Dispatchers.IO) {
+                    val req = Request.Builder().url(url).header("Authorization", client.authHeader()).build()
+                    val bytes = okHttp.newCall(req).execute().use { resp -> check(resp.isSuccessful); resp.body!!.bytes() }
+                    java.io.File(getApplication<Application>().cacheDir, "sub-${s.item.id}-${track.index}.${if (url.endsWith("ass")) "ass" else "srt"}")
+                        .also { it.writeBytes(bytes) }
+                }
+                engine?.addSubtitle(Uri.fromFile(file), "${r.language.orEmpty()} · ${r.provider}".trim(' ', '·'))
+            }.isSuccess
+            subDownloading = null
+            subDownloaded = ok
+            if (!ok) subSearch = SubSearch.Failed(null)
+        }
+    }
+
+    private val knownSubIndexes = mutableSetOf<Int>()
 
     private suspend fun tick() {
         var sinceReport = 0
@@ -472,9 +525,9 @@ class PlayerViewModel(
     }
 
     /** The screen was left. Returns true when the sound keeps playing (a service shows the notification). */
-    fun enterBackground(): Boolean {
+    fun enterBackground(force: Boolean = false): Boolean {
         val e = engine ?: return false
-        if (!settings.backgroundPlayback || !e.snapshot().isPlaying) return false
+        if (!(force || settings.backgroundPlayback) || !e.snapshot().isPlaying) return false
         e.setVideoEnabled(false)
         return true
     }

@@ -102,4 +102,9 @@
     <string name="player_deinterlace">Deinterlace</string>
     <string name="player_audio_only">Audio only</string>
     <string name="player_speed_value">Speed %1$s×</string>
+    <string name="player_sub_search">Search online</string>
+    <string name="player_sub_added">Subtitle added.</string>
+    <string name="player_sub_failed">Search failed. Check that the subtitle plugin is installed on the server.</string>
+    <string name="player_sub_none">No subtitles found.</string>
+    <string name="player_minimize">Minimize (mini player)</string>
 </resources>

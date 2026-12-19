@@ -102,4 +102,9 @@
     <string name="player_deinterlace">إزالة التشابك</string>
     <string name="player_audio_only">صوت فقط</string>
     <string name="player_speed_value">السرعة %1$s×</string>
+    <string name="player_sub_search">بحث عن ترجمة</string>
+    <string name="player_sub_added">تمت إضافة الترجمة.</string>
+    <string name="player_sub_failed">فشل البحث. تأكد من تثبيت إضافة الترجمة على الخادم.</string>
+    <string name="player_sub_none">لا توجد ترجمات.</string>
+    <string name="player_minimize">تصغير (مشغل مصغّر)</string>
 </resources>

@@ -52,6 +52,8 @@ interface PlayerHost {
     val pipSupported: Boolean
     fun close()
     fun enterPip()
+    /** Leaves the player screen but keeps playing; the app shows a mini player. */
+    fun minimize()
     fun pickSubtitleFile()
     /** 0..1, or a negative value for the system brightness. */
     fun setBrightness(value: Float)
@@ -125,6 +127,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             PlayerAction.SHADERS -> page = SheetPage.SHADERS
             PlayerAction.FRAME -> { e.frameStep(true); bump() }
             PlayerAction.ROTATE -> host.toggleOrientation()
+            PlayerAction.MINIMIZE -> host.minimize()
             PlayerAction.PIP -> host.enterPip()
             PlayerAction.LOCK -> { locked = true; controls = false }
             PlayerAction.SCREENSHOT -> scope.launch {
