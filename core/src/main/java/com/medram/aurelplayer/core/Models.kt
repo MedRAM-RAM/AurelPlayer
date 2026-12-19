@@ -63,6 +63,11 @@ data class TrackInfo(
     val deliveryUrl: String? = null,
 )
 
+/** Preview thumbnails the server cuts from the video: [count] images of [width]x[height] in tiles of [tileW]x[tileH]. */
+data class Trickplay(val width: Int, val height: Int, val tileW: Int, val tileH: Int, val count: Int, val intervalMs: Long) {
+    val perTile: Int get() = (tileW * tileH).coerceAtLeast(1)
+}
+
 /** Everything the player needs to start one item. */
 data class StreamInfo(
     val item: Item,
@@ -80,4 +85,5 @@ data class StreamInfo(
     val subtitles: List<TrackInfo>,
     val segments: List<Segment>,
     val support: SourceSupport,
+    val trickplay: Trickplay? = null,
 )
