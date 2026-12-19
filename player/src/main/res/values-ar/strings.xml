@@ -56,4 +56,17 @@
     <string name="tag_sdh">لضعاف السمع</string>
     <string name="tag_signs">لافتات وأغانٍ</string>
     <string name="tag_default">افتراضية</string>
+    <string name="player_rotate">تدوير الشاشة</string>
+    <string name="player_quality">الجودة</string>
+    <string name="player_quality_original">الأصلية</string>
+    <string name="player_interface">واجهة المشغّل</string>
+    <string name="player_mode_simple">بسيط</string>
+    <string name="player_mode_balanced">متوازن</string>
+    <string name="player_mode_advanced">متقدم</string>
+    <string name="player_mode_simple_note">التشغيل والتقديم والترجمة والقفل فقط.</string>
+    <string name="player_mode_balanced_note">الأساسيات مع الحلقة التالية والملاءمة والصورة داخل صورة.</string>
+    <string name="player_mode_advanced_note">كل الأزرار ظاهرة، وكل مسار في زرّ مستقل.</string>
+    <string name="player_brightness">السطوع</string>
+    <string name="player_volume">الصوت</string>
+    <string name="player_seek_bar">موضع التشغيل</string>
 </resources>
