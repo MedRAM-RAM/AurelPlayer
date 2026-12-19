@@ -123,6 +123,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             PlayerAction.SUB_DELAY -> page = SheetPage.SUB_DELAY
             PlayerAction.AUDIO_DELAY -> page = SheetPage.AUDIO_DELAY
             PlayerAction.BOOST -> page = SheetPage.BOOST
+            PlayerAction.EQUALIZER -> page = SheetPage.EQUALIZER
+            PlayerAction.CROP -> page = SheetPage.CROP
             PlayerAction.PICTURE -> page = SheetPage.PICTURE
             PlayerAction.SHADERS -> page = SheetPage.SHADERS
             PlayerAction.FRAME -> { e.frameStep(true); bump() }

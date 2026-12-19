@@ -84,6 +84,11 @@ data class PlayerUiState(
     val shader: Shader = Shader.NONE,
     val aspect: String? = null,
     val boost: Int = 100,
+    val eq: List<Int>? = null,
+    val crop: Crop? = null,
+    val cropLabel: String? = null,
+    val detecting: Boolean = false,
+    val detectFailed: Boolean = false,
     val audioOnly: Boolean = false,
 )
 
@@ -121,7 +126,7 @@ class PlayerViewModel(
         started = true
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
-            _state.update { it.copy(settings = settings) }
+            _state.update { it.copy(settings = settings, eq = Eq.parse(settings.equalizer)?.takeIf { g -> g.any { it != 0 } }) }
             load(itemId, if (fromStart) 0 else null, forceTranscode = false)
             tick()
         }
@@ -180,6 +185,8 @@ class PlayerViewModel(
         if (Cap.VIDEO_ADJUST in p.caps) p.setVideoAdjust(st.adjust)
         if (Cap.SHADERS in p.caps) p.setShader(st.shader)
         if (Cap.ASPECT_OVERRIDE in p.caps) p.setAspect(st.aspect)
+        if (Cap.EQUALIZER in p.caps) p.setEqualizer(st.eq)
+        if (Cap.CROP in p.caps) p.setCrop(st.crop)
         if (!newFile) {
             if (Cap.SUBTITLE_DELAY in p.caps && st.subtitleDelayMs != 0L) p.setSubtitleDelay(st.subtitleDelayMs)
             if (Cap.AUDIO_DELAY in p.caps && st.audioDelayMs != 0L) p.setAudioDelay(st.audioDelayMs)
@@ -482,6 +489,47 @@ class PlayerViewModel(
     fun setAdjust(a: VideoAdjust) { engine?.setVideoAdjust(a); _state.update { it.copy(adjust = a) } }
     fun setShader(sh: Shader) { engine?.setShader(sh); _state.update { it.copy(shader = sh) } }
     fun setAspect(r: String?) { engine?.setAspect(r); _state.update { it.copy(aspect = r) } }
+    fun setEqualizer(gains: List<Int>?) {
+        engine?.setEqualizer(gains)
+        _state.update { it.copy(eq = gains) }
+        savePlayer { s -> s.copy(equalizer = gains?.let { Eq.serialize(it) }.orEmpty()) }
+    }
+
+    fun setCrop(crop: Crop?, label: String? = null) {
+        val c = crop?.takeUnless { it.isNone }
+        engine?.setCrop(c)
+        _state.update { it.copy(crop = c, cropLabel = if (c == null) null else label, detectFailed = false) }
+    }
+
+    /** Crops to a content ratio such as 2.39:1. */
+    fun cropToRatio(label: String, ratio: Float) {
+        val snap = engine?.snapshot() ?: return
+        setCrop(Crop.forRatio(ratio, snap.videoWidth, snap.videoHeight), label)
+    }
+
+    /** Looks for black bars in the server's preview thumbnails across the film. */
+    fun detectBars() {
+        val s = current ?: return
+        if (_state.value.detecting) return
+        _state.update { it.copy(detecting = true, detectFailed = false) }
+        viewModelScope.launch {
+            val dur = engine?.snapshot()?.durationMs?.takeIf { it > 0 } ?: s.item.runtimeMs ?: 0L
+            val found = withContext(Dispatchers.Default) {
+                val frames = mutableListOf<Crop>()
+                if (dur > 0) for (i in 1..14) {
+                    val bmp = preview(dur * i / 15) ?: continue
+                    val px = IntArray(bmp.width * bmp.height)
+                    bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                    val luma = IntArray(px.size) { k -> val c = px[k]; ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000 }
+                    BarDetector.frame(luma, bmp.width, bmp.height)?.let { frames += it }
+                }
+                BarDetector.combine(frames)
+            }
+            _state.update { it.copy(detecting = false) }
+            if (found != null) setCrop(found, "auto") else _state.update { it.copy(detectFailed = true) }
+        }
+    }
+
     fun setBoost(percent: Int) { engine?.setVolumeBoost(percent); _state.update { it.copy(boost = percent) } }
 
     /** The seek-bar preview picture for [positionMs], or null when the server has none. */

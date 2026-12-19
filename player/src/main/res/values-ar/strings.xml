@@ -107,4 +107,16 @@
     <string name="player_sub_failed">فشل البحث. تأكد من تثبيت إضافة الترجمة على الخادم.</string>
     <string name="player_sub_none">لا توجد ترجمات.</string>
     <string name="player_minimize">تصغير (مشغل مصغّر)</string>
+    <string name="player_equalizer">الإكوالايزر</string>
+    <string name="player_crop">قص الأشرطة السوداء</string>
+    <string name="eq_flat">مسطّح</string>
+    <string name="eq_bass">جهير</string>
+    <string name="eq_treble">حدّة</string>
+    <string name="eq_voice">صوت</string>
+    <string name="eq_movie">فيلم</string>
+    <string name="eq_night">ليلي</string>
+    <string name="crop_none">إيقاف</string>
+    <string name="crop_auto">كشف تلقائي</string>
+    <string name="crop_auto_failed">لم أجد أشرطة، أو لا توجد صور معاينة على الخادم لهذا العنوان.</string>
+    <string name="crop_hint">يقصّ الأشرطة ويكبّر الصورة. يعمل في وضع الاحتواء.</string>
 </resources>

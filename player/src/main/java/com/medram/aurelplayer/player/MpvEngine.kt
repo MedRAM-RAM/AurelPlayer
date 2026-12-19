@@ -164,7 +164,7 @@ class MpvEngine(
     override fun eventProperty(property: String, value: Long) {
         when (property) {
             "video-params/w" -> width = value.toInt()
-            "video-params/h" -> height = value.toInt()
+            "video-params/h" -> { height = value.toInt(); applyCrop() }
             "audio-params/channel-count" -> channels = value.toInt()
             "frame-drop-count" -> dropped = value
         }
@@ -290,6 +290,22 @@ class MpvEngine(
 
     override fun setAspect(ratio: String?) = prop("video-aspect-override", ratio ?: "-1")
     override fun setVolumeBoost(percent: Int) = prop("volume", percent.coerceIn(100, 300).toString())
+    override fun setEqualizer(gains: List<Int>?) = prop("af", gains?.let { Eq.mpvFilter(it) }.orEmpty())
+
+    private var crop: Crop? = null
+    private var appliedCrop = ""
+
+    override fun setCrop(crop: Crop?) { this.crop = crop?.takeUnless { it.isNone }; appliedCrop = "?"; applyCrop() }
+
+    /** Needs the video's size, so it runs again once mpv reports it. */
+    private fun applyCrop() {
+        val c = crop
+        val value = if (c == null) "" else if (width > 0 && height > 0) c.rect(width, height).let { "${it[2]}x${it[3]}+${it[0]}+${it[1]}" } else return
+        if (value == appliedCrop) return
+        appliedCrop = value
+        prop("video-crop", value)
+    }
+
     override fun setDeinterlace(on: Boolean) = prop("deinterlace", if (on) "yes" else "no")
 
     override fun setVideoEnabled(enabled: Boolean) = prop("vid", if (enabled) "auto" else "no")

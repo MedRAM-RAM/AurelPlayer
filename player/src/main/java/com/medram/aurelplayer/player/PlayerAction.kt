@@ -24,6 +24,8 @@ enum class PlayerAction(
     AUDIO_DELAY("audiodelay", AurelIcons.Audio, R.string.player_audio_delay, Cap.AUDIO_DELAY),
     BOOST("boost", AurelIcons.Volume, R.string.player_boost, Cap.VOLUME_BOOST),
     PICTURE("picture", AurelIcons.Tune, R.string.player_picture, Cap.VIDEO_ADJUST),
+    EQUALIZER("eq", AurelIcons.Equalizer, R.string.player_equalizer, Cap.EQUALIZER),
+    CROP("crop", AurelIcons.Crop, R.string.player_crop, Cap.CROP),
     SHADERS("shaders", AurelIcons.Sparkle, R.string.player_shaders, Cap.SHADERS),
     FRAME("frame", AurelIcons.SkipNext, R.string.player_frame_step, Cap.FRAME_STEP, defaultOn = false),
     ROTATE("rotate", AurelIcons.Rotate, R.string.player_rotate),

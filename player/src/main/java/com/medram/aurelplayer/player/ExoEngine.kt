@@ -25,6 +25,10 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
@@ -43,9 +47,13 @@ class ExoEngine(
 ) : PlaybackEngine, Player.Listener {
     override var listener: EngineListener? = null
     override val kind = EngineKind.EXO
-    override val caps = setOf(Cap.FRAME_STEP, Cap.VOLUME_BOOST)
+    override val caps = setOf(Cap.FRAME_STEP, Cap.VOLUME_BOOST, Cap.EQUALIZER, Cap.CROP)
     private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var dropped = 0
+    private var eq: android.media.audiofx.Equalizer? = null
+    private var eqGains: List<Int>? = null
+    private var cropState by androidx.compose.runtime.mutableStateOf<Crop?>(null)
+    private var videoPx by androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)
 
     private val player: ExoPlayer = run {
         val renderers = DefaultRenderersFactory(context)
@@ -222,6 +230,38 @@ class ExoEngine(
         }
     }
 
+    override fun setEqualizer(gains: List<Int>?) {
+        eqGains = gains
+        applyEqualizer()
+    }
+
+    private fun applyEqualizer() {
+        runCatching {
+            val g = eqGains
+            if (g == null || g.all { it == 0 }) { eq?.enabled = false; return }
+            val e = eq ?: android.media.audiofx.Equalizer(0, player.audioSessionId).also { eq = it }
+            val range = e.bandLevelRange
+            for (b in 0 until e.numberOfBands) {
+                val hz = e.getCenterFreq(b.toShort()) / 1000.0
+                val mb = (Eq.levelAt(hz, g) * 100).toInt().coerceIn(range[0].toInt(), range[1].toInt())
+                e.setBandLevel(b.toShort(), mb.toShort())
+            }
+            e.enabled = true
+        }
+    }
+
+    override fun onAudioSessionIdChanged(audioSessionId: Int) {
+        runCatching { eq?.release() }
+        eq = null
+        applyEqualizer()
+    }
+
+    override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+        videoPx = androidx.compose.ui.unit.IntSize(videoSize.width, videoSize.height)
+    }
+
+    override fun setCrop(crop: Crop?) { cropState = crop?.takeUnless { it.isNone } }
+
     override fun setVideoEnabled(enabled: Boolean) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled).build()
     }
@@ -235,6 +275,7 @@ class ExoEngine(
 
     override fun release() {
         enhancer?.release()
+        runCatching { eq?.release() }
         player.release()
     }
 
@@ -248,6 +289,8 @@ class ExoEngine(
 
     @Composable
     override fun Surface(modifier: Modifier, resize: ResizeMode, settings: PlayerSettings) {
+        var box by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+        val layout = if (resize == ResizeMode.FIT) cropState?.layout(videoPx.width, videoPx.height, box.width.toFloat(), box.height.toFloat()) else null
         AndroidView(
             factory = { c ->
                 PlayerView(c).apply {
@@ -265,7 +308,9 @@ class ExoEngine(
                 }
                 view.subtitleView?.let { applySubtitleStyle(it, settings) }
             },
-            modifier = modifier,
+            modifier = modifier.onSizeChanged { box = it }.graphicsLayer {
+                if (layout != null) { scaleX = layout[0]; scaleY = layout[0]; translationX = layout[1]; translationY = layout[2] }
+            },
         )
     }
 
