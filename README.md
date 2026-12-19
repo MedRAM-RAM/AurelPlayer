@@ -1,7 +1,28 @@
 # Aurel Player
 
-عميل Android أصلي قيد التطوير لخادم Aurel وJellyfin. المشروع مبني على [Findroid](https://github.com/jarnedemeulemeester/findroid) عند المراجعة `4d46fa4f955ea573f09b4682468f7c41e77591a8`، وتبقى شيفرته وترخيصه [GPL-3.0](LICENSE) جزءاً من هذا المستودع.
+**Latest release:** 1.0.0 — first version of the new player, written from scratch.
+[Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
-**الحالة:** استيراد تأسيسي غير جاهز للإصدار. لم تُنفّذ بعد جميع وظائف Aurel أو آلية تسجيل الدخول بالرابط أو الرجوع التلقائي للمحرك؛ ولم يُثبت دعم Android API 24–28. راجع [القرارات](docs/DECISIONS.md) و[اختبارات الأجهزة](docs/DEVICE_TESTS.md) لمعرفة القيود والاختبارات المطلوبة.
+مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
+ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
 
-تستخدم قاعدة Findroid وحدات Kotlin وJetpack Compose وMedia3 وlibmpv وJellyfin Kotlin SDK. يتطلب البناء Android SDK وJDK كما هو محدد في إعدادات Gradle. لا تستخدم هذا الاستيراد كإصدار إنتاجي أو تفترض أنه اختُبر على جهازك.
+An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
+browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.
+
+Companion app: [Aurel Server](https://github.com/MedRAM-RAM/Aurel).
+
+## Build
+JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0):
+
+    ./gradlew testDebugUnitTest :app:assembleDebug
+
+APKs: `app/build/outputs/apk/debug/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, armeabi-v7a).
+
+CI (`.github/workflows/build.yml`) tests and builds every push; on `main` it publishes the release `v<version>` with
+the APKs and their `.sha256`. Bump `versionCode` / `versionName` in `app/build.gradle.kts` for a new release and
+replace `docs/release_notes.txt`.
+
+Docs: `docs/DECISIONS.md`, `docs/DEVICE_TESTS.md`.
+
+## Licence
+GPL-3.0. Fonts: Inter and IBM Plex Sans Arabic (SIL OFL 1.1, `licenses/`).
