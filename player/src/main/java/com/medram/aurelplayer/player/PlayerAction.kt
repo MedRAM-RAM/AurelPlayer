@@ -30,6 +30,7 @@ enum class PlayerAction(
     PIP("pip", AurelIcons.Pip, R.string.player_pip),
     LOCK("lock", AurelIcons.Lock, R.string.player_lock),
     SCREENSHOT("shot", AurelIcons.Camera, R.string.player_screenshot, Cap.SCREENSHOT),
+    AUDIO_ONLY("audioonly", AurelIcons.Headphones, R.string.player_audio_only),
     STATS("stats", AurelIcons.Info, R.string.player_stats),
     ENGINE("engine", AurelIcons.Swap, R.string.player_engine),
     EXTERNAL("external", AurelIcons.External, R.string.player_external, defaultOn = false),

@@ -117,6 +117,9 @@ interface PlaybackEngine {
     fun setAspect(ratio: String?) {}
     fun setVolumeBoost(percent: Int) {}
     fun setDeinterlace(on: Boolean) {}
+
+    /** Off while only the sound is wanted (background playback, audio-only mode). */
+    fun setVideoEnabled(enabled: Boolean) {}
     fun frameStep(forward: Boolean) {}
     /** Saves the current frame as a JPEG and returns it, or null. */
     fun screenshot(dir: java.io.File): java.io.File? = null

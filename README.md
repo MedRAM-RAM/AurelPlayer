@@ -1,10 +1,10 @@
 # Aurel Player
 
-**Latest release:** 1.0.0 — first version of the new player, written from scratch.
+**Latest release:** 1.1.0 — libmpv engine and a fuller player screen.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
-ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
+ومشغّل ExoPlayer مع FFmpeg ومحرّك libmpv اختياري وإيماءات وترجمات وتخطّي المقدمة.
 
 An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
 browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.

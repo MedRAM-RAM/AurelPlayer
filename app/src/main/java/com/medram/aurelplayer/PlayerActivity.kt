@@ -13,10 +13,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -28,7 +28,6 @@ import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
-import kotlinx.coroutines.delay
 
 class PlayerActivity : ComponentActivity(), PlayerHost {
     companion object {
@@ -60,16 +59,13 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         }
         val id = intent.getStringExtra(EXTRA_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         if (id == null) { finish(); return }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // Needed only to show the background-playback notification; playback works without it.
+            runCatching { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1) }
+        }
         vm.start(id, intent.getBooleanExtra(EXTRA_FROM_START, false))
         setContent {
             AurelTheme {
-                LaunchedEffect(vm.engine) {
-                    // The engine is built after the stream is known, and replaced when the engine changes.
-                    session?.release()
-                    session = null
-                    val sp = vm.engine?.sessionPlayer
-                    if (sp != null) session = MediaSession.Builder(this@PlayerActivity, sp).build()
-                }
                 PlayerScreen(vm, this, inPip)
             }
         }
@@ -111,10 +107,35 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         inPip = isInPictureInPictureMode
     }
 
+    private var inBackground = false
+
+    private fun attachSession() {
+        if (session == null) session = MediaSession.Builder(this, vm.sessionPlayer).setId("aurel-player").build()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (inBackground) {
+            inBackground = false
+            stopService(Intent(this, PlaybackService::class.java))
+            vm.leaveBackground()
+        }
+        attachSession()
+    }
+
     override fun onStop() {
         super.onStop()
-        // Leaving the app (not into picture in picture) pauses, so audio never plays from a hidden screen.
-        if (!inPip) vm.engine?.pause()
+        if (inPip) return
+        // Leaving the app: keep the sound with a notification when the setting is on, otherwise pause.
+        if (!isFinishing && vm.enterBackground()) {
+            inBackground = true
+            session?.release()
+            session = null
+            runCatching { ContextCompat.startForegroundService(this, Intent(this, PlaybackService::class.java)) }
+                .onFailure { inBackground = false; vm.leaveBackground(); vm.engine?.pause() }
+        } else {
+            vm.engine?.pause()
+        }
     }
 
     override fun close() = finish()
@@ -157,6 +178,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     }.getOrNull()
 
     override fun onDestroy() {
+        if (inBackground) stopService(Intent(this, PlaybackService::class.java))
         session?.release()
         session = null
         super.onDestroy()

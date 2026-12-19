@@ -1,12 +1,10 @@
-What's new in 1.0.0
+What's new in 1.1.0
 
-First release of the new Aurel Player, written from scratch.
-- Sign in with your Aurel link, with a server address and password, or with Quick Connect.
-- Home: continue watching, next up, your libraries and the latest additions.
-- Libraries with sort and filters, movie and series pages, search and favourites.
-- Player built on ExoPlayer with the FFmpeg audio decoder: tries direct play first and switches to transcoding once if the phone cannot play the file.
-- Gestures: double tap to seek, drag to seek, volume and brightness, pinch to fill, hold for faster speed, screen lock.
-- Audio and subtitle choice, your own subtitle file, subtitle size, colour, background and position.
-- Skip intro, recap and credits, next episode countdown and "still watching?".
-- Picture in picture, playback stats, external player for Aurel links.
-- Arabic and English.
+A second player engine and a much fuller player screen.
+- libmpv as an optional engine (Settings > Playback > Player engine): Automatic, ExoPlayer or mpv. Automatic uses ExoPlayer, switches to mpv for styled (ASS) or image (PGS) subtitles, and gives mpv one try after an ExoPlayer error before asking the server to convert. Switch engine at any time from the player; the position is kept. mpv needs Android 8 or newer.
+- mpv extras: subtitle and audio delay, picture settings (brightness, contrast, saturation, gamma, hue), scaling presets, aspect ratios, screenshot, frame by frame.
+- New player controls: repeat, sleep timer, A-B loop, chapters (with ticks on the seek bar), episode list, volume boost, rotate screen, audio only, previous and next chapter, speed from 0.25x to 4x.
+- Seek bar with a thumbnail preview (server trickplay images), buffered part, skippable segments, and the time the film ends.
+- Choose which buttons are shown and their order (Player options > Customize buttons).
+- Background playback with a media notification (can be turned off in Settings).
+- The APK grows by about 10 MB because libmpv is included.

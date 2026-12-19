@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -131,6 +132,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 val file = withContext(Dispatchers.IO) { e.screenshot(dir) }
                 hint = ctx.getString(if (file != null) R.string.player_screenshot_saved else R.string.player_screenshot_failed)
             }
+            PlayerAction.AUDIO_ONLY -> vm.toggleAudioOnly()
             PlayerAction.STATS -> showStats = !showStats
             PlayerAction.ENGINE -> page = SheetPage.ENGINE
             PlayerAction.EXTERNAL -> host.externalPlayerUrl?.let(host::openExternal)
@@ -191,6 +193,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 },
             )
         }
+
+        if (state.audioOnly && !inPip) Icon(AurelIcons.Headphones, null, tint = Color(0x55FFFFFF), modifier = Modifier.align(Alignment.Center).size(96.dp))
 
         if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary)
 

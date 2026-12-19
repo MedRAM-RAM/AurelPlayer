@@ -83,6 +83,7 @@ data class PlayerUiState(
     val shader: Shader = Shader.NONE,
     val aspect: String? = null,
     val boost: Int = 100,
+    val audioOnly: Boolean = false,
 )
 
 class PlayerViewModel(
@@ -105,6 +106,13 @@ class PlayerViewModel(
     private var nextDismissed = false
     private var started = false
     private var forcedKind: EngineKind? = null
+
+    /** What the media session and notification control; works with either engine. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    val sessionPlayer = EngineSessionPlayer { engine }.also {
+        it.onNext = { playNext() }
+        PlaybackHolder.player = it
+    }
     private var triedMpv = false
 
     fun start(itemId: UUID, fromStart: Boolean) {
@@ -137,9 +145,13 @@ class PlayerViewModel(
                     loading = false,
                 )
             }
+            sessionPlayer.title = _state.value.title
+            sessionPlayer.artist = _state.value.subtitle
+            sessionPlayer.artworkUrl = item.thumbUrl
             client.reportStart(s, start)
             if (item.kind == ItemKind.EPISODE) {
                 val next = runCatching { client.nextEpisode(item) }.getOrNull()
+                sessionPlayer.hasNext = next != null
                 _state.update { it.copy(nextEpisode = next) }
             }
         } catch (e: Exception) {
@@ -160,6 +172,7 @@ class PlayerViewModel(
         val p = engine ?: return
         previewCache.evictAll()
         p.load(mediaSpec(s, start))
+        if (_state.value.audioOnly) p.setVideoEnabled(false)
         if (keepSpeed != 1f) p.setSpeed(keepSpeed)
         val st = _state.value
         if (st.boost != 100 && Cap.VOLUME_BOOST in p.caps) p.setVolumeBoost(st.boost)
@@ -234,6 +247,7 @@ class PlayerViewModel(
                 )
             }
             checkNext(snap, s)
+            sessionPlayer.refresh()
             abLoop(p, pos)
             sleepTick(p)
             if (++sinceReport >= 40) {
@@ -451,6 +465,24 @@ class PlayerViewModel(
         begin(s, pos, newFile = false)
     }
 
+    fun toggleAudioOnly() {
+        val on = !_state.value.audioOnly
+        _state.update { it.copy(audioOnly = on) }
+        engine?.setVideoEnabled(!on)
+    }
+
+    /** The screen was left. Returns true when the sound keeps playing (a service shows the notification). */
+    fun enterBackground(): Boolean {
+        val e = engine ?: return false
+        if (!settings.backgroundPlayback || !e.snapshot().isPlaying) return false
+        e.setVideoEnabled(false)
+        return true
+    }
+
+    fun leaveBackground() {
+        engine?.setVideoEnabled(!_state.value.audioOnly)
+    }
+
     fun savePlayer(change: (PlayerSettings) -> PlayerSettings) {
         viewModelScope.launch { settingsStore.updatePlayer(change) }
     }
@@ -460,6 +492,7 @@ class PlayerViewModel(
         val pos = engine?.snapshot()?.positionMs ?: 0
         engine?.release()
         engine = null
+        PlaybackHolder.player = null
         // The view model scope is gone: report the stop on a detached scope so the resume point is saved.
         if (s != null) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.reportStop(s, pos) }
     }

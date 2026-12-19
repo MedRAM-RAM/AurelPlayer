@@ -127,6 +127,7 @@ fun SettingsScreen() {
             Clickable(t.engine, engineLabels[p.engine]) { pick(t.engine, choices.map { Choice(it, engineLabels.getValue(it)) }, p.engine) { v -> save { it.copy(engine = v) } } }
         }
         item { Clickable(t.pass, passLabels[p.passthrough]) { pick(t.pass, Passthrough.entries.map { Choice(it, passLabels.getValue(it)) }, p.passthrough) { v -> save { it.copy(passthrough = v) } } } }
+        item { Toggle(stringResource(R.string.set_background), stringResource(R.string.set_background_hint), p.backgroundPlayback) { v -> save { it.copy(backgroundPlayback = v) } } }
         item { Toggle(stringResource(R.string.set_dovi_fallback), stringResource(R.string.set_dovi_fallback_hint), p.doviFallback) { v -> save { it.copy(doviFallback = v) } } }
 
         item { Header(stringResource(R.string.set_controls)) }

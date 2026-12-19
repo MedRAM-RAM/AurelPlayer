@@ -222,6 +222,10 @@ class ExoEngine(
         }
     }
 
+    override fun setVideoEnabled(enabled: Boolean) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled).build()
+    }
+
     override fun frameStep(forward: Boolean) {
         player.pause()
         val fps = player.videoFormat?.frameRate?.takeIf { it > 0 } ?: 24f

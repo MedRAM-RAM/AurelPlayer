@@ -40,6 +40,8 @@ data class PlayerSettings(
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
     val engine: EngineChoice = EngineChoice.AUTO,
+    /** Keep playing the sound when the screen is left (with a notification). */
+    val backgroundPlayback: Boolean = true,
     /** Ids of the buttons shown in the player, in order; empty = the default set. */
     val buttons: String = "",
 )
@@ -69,6 +71,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val stillWatching = intPreferencesKey("still_watching_after")
         val dovi = booleanPreferencesKey("dovi_fallback")
         val engine = stringPreferencesKey("engine")
+        val background = booleanPreferencesKey("background_playback")
         val buttons = stringPreferencesKey("player_buttons")
     }
 
@@ -101,6 +104,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             doviFallback = p[K.dovi] ?: d.doviFallback,
             engine = p[K.engine]?.let { runCatching { EngineChoice.valueOf(it) }.getOrNull() } ?: d.engine,
             buttons = p[K.buttons] ?: d.buttons,
+            backgroundPlayback = p[K.background] ?: d.backgroundPlayback,
         )
     }
 
@@ -150,6 +154,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.dovi] = next.doviFallback
             p[K.engine] = next.engine.name
             p[K.buttons] = next.buttons
+            p[K.background] = next.backgroundPlayback
         }
     }
 }
