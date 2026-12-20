@@ -3,8 +3,8 @@
     <string name="player_back">رجوع</string>
     <string name="player_play">تشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
-    <string name="player_seek_back">رجوع 10 ثوانٍ</string>
-    <string name="player_seek_forward">تقديم 10 ثوانٍ</string>
+    <string name="player_seek_back">رجوع %1$d ثوانٍ</string>
+    <string name="player_seek_forward">تقديم %1$d ثوانٍ</string>
     <string name="player_tracks">الصوت والترجمة</string>
     <string name="player_options">خيارات المشغّل</string>
     <string name="player_lock">قفل الشاشة</string>
