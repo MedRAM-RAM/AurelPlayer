@@ -1,16 +1,15 @@
-What's new in 1.7.0
+## الجديد في Aurel Player 1.8.0
 
-- Updates are back: the app checks for a new version on its own, downloads it with a progress bar and opens the
-  installer. Settings > Updates checks on demand.
-- New player icons and one glass look for every player menu; buttons are plain icons and text, with no boxes.
-- Subtitles are grouped by language. Timing, look, online search and add-a-file sit as icons at the bottom of the
-  subtitle menu and stay there while the list scrolls.
-- Subtitle timing can be shifted while the video plays, from a light panel at the top of the screen.
-- Subtitle size, height, colour and box change live on screen while you adjust them.
-- Find subtitles online (through your server's subtitle providers) and add them without leaving the player.
-- Details and Cast under the timeline: the poster, story and facts, or the actors, open right below the bar.
-- The timeline marks real chapters with small gaps and shows intro and credits in amber; the bar grows while you drag
-  and shows the time and chapter.
-- The player-button layout choice is gone; the player always uses the balanced layout, with separate audio and
-  subtitle buttons.
-- Older Arabic subtitle files (Windows-1256) now show correctly.
+- واجهة زجاجية بحواف أقل استدارة وخلفية ضبابية تستمد ألوانها من الملصقات أثناء التصفح ومن ملصق العمل عند فتحه.
+- يظهر العنوان والتقييم والسنة على الصورة مباشرة، مع تظليل متدرّج خفيف خلف النص.
+- اسحب بين أحدث الإضافات على الصفحة الرئيسية وشغّل الأفلام مباشرة من المعرض.
+- بدّل بين شبكة الملصقات والقائمة العريضة مع الاحتفاظ بالفلتر والترتيب.
+- يمكنك إعادة محاولة تحميل الصفحة التالية دون فقدان الأعمال المعروضة.
+
+## What's new in Aurel Player 1.8.0
+
+- The library and detail pages pick up colours from the artwork, with softly blurred backgrounds and subtler rounded corners.
+- Titles, ratings and years now appear on the artwork over a light gradient.
+- Swipe through recent additions on Home and play films directly from the showcase.
+- Switch between a poster grid and a wide list while keeping your filter and sort order.
+- Retry loading the next page without losing the titles already on screen.
