@@ -1,8 +1,9 @@
-What's new in 1.5.0
+What's new in 1.6.0
 
-A new player screen.
-- Floating dock: icon-only buttons with no boxes, soft shades at the top and bottom, and the picture left clear.
-- Three layouts for the player buttons: simple, balanced and advanced. Choose in the player options.
-- Quality choice in the player options; the video reloads from the same spot.
-- Smoother brightness and volume: a drag measures from where it started, and a small move no longer jumps the volume.
-- Rotate screen button (advanced layout), unlock button without text.
+The player controls, redesigned.
+- Play, pause and skip sit in the centre; the action icons, the title and a marked timeline sit at the bottom.
+- The top bar shows the film or series logo from Jellyfin.
+- The skip buttons show your own skip step (5, 10, 15 or 30 seconds).
+- Three layouts for the buttons (simple, balanced, advanced), chosen in the player options.
+- Fixes: the play icon no longer flips in Arabic, the title lines up the same way in every language, and the advanced
+  layout has no more buttons that open the same sheet.

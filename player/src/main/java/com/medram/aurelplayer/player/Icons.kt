@@ -23,7 +23,7 @@ object AurelIcons {
             ).build()
 
     val PlayerBack = outline("playerBack", "M15,4L7,12L15,20", mirror = true)
-    val PlayerPlay = icon("playerPlay", "M5,4Q5,1 8,2.7L21,10.4Q23.5,12 21,13.6L8,21.3Q5,23 5,20Z")
+    val PlayerPlay = icon("playerPlay", "M6,4.5Q6,2 8.2,3.3L20,10.5Q21.7,12 20,13.5L8.2,20.7Q6,22 6,19.5Z")
     val Seek = outline("seek", "M13,1.5L10,4.5L13,7.5M10,4.5H12A9,9 0 1,1 3,13.5")
     val PlayerLock = outline("playerLock", "M6,10H18Q20,10 20,12V21H4V12Q4,10 6,10ZM7,10V7A5,5 0 0,1 17,7V10M12,15V16")
     val Captions = outline("captions", "M3,4H21Q22,4 22,5V19Q22,20 21,20H3Q2,20 2,19V5Q2,4 3,4ZM10,9H7V15H10M18,9H15V15H18")
