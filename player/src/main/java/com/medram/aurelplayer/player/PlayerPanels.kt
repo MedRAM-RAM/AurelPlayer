@@ -72,7 +72,6 @@ internal val Panel.floating: Boolean get() = this == Panel.SUB_STYLE || this == 
 private val Ink = Color(0xFF0B0C20)
 private val Line = Color(0x1FFFFFFF)
 private val Muted = Color(0xB3FFFFFF)
-private val Faint = Color(0x14FFFFFF)
 
 private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 /** Bitrate limit in Mbps (0 = original file) and its label. */
@@ -129,17 +128,15 @@ internal fun PanelSection(title: String) {
 internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null) {
     val accent = MaterialTheme.colorScheme.primary
     Row(
-        Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(18.dp))
-            .background(if (selected) accent else Faint)
-            .border(1.dp, if (selected) accent else Line, RoundedCornerShape(18.dp))
+        Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = if (selected) accent else Muted, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         if (badge != null) {
-            Spacer(Modifier.width(6.dp))
-            Text(badge, color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f) else Muted, fontSize = 11.sp)
+            Spacer(Modifier.width(4.dp))
+            Text(badge, color = if (selected) accent.copy(alpha = 0.7f) else Color(0x80FFFFFF), fontSize = 11.sp)
         }
     }
 }
@@ -169,9 +166,7 @@ internal fun PanelRow(title: String, detail: String?, selected: Boolean, onClick
 internal fun ToolButton(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     IconButton(onClick = onClick, modifier = Modifier.size(52.dp).semantics { contentDescription = label }) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (active) accent.copy(alpha = 0.22f) else Faint), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = if (active) accent else Color.White, modifier = Modifier.size(22.dp))
-        }
+        Icon(icon, null, tint = if (active) accent else Color.White, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -364,7 +359,7 @@ internal fun SubtitleSyncPanel(offsetMs: Long, image: Boolean, onShift: (Long) -
 @Composable
 private fun StepButton(text: String, icon: ImageVector, onClick: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(Faint).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp)
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics { contentDescription = "$text s" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -478,9 +473,9 @@ internal fun GlassDialog(title: String, text: String, confirm: String, onConfirm
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
             if (dismiss != null) {
-                Text(dismiss, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Faint).clickable(onClick = onDismiss).padding(horizontal = 18.dp, vertical = 10.dp))
+                Text(dismiss, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 10.dp))
             }
-            Text(confirm, color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(onClick = onConfirm).padding(horizontal = 18.dp, vertical = 10.dp))
+            Text(confirm, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onConfirm).padding(horizontal = 12.dp, vertical = 10.dp))
         }
     }
 }
