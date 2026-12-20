@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,8 +27,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,13 +65,18 @@ import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.components.BackdropFade
+import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.ErrorBox
+import com.medram.aurelplayer.ui.components.MediaMeta
 import com.medram.aurelplayer.ui.components.Poster
+import com.medram.aurelplayer.ui.components.PosterBackdrop
+import com.medram.aurelplayer.ui.components.PosterLight
 import com.medram.aurelplayer.ui.components.ProgressLine
 import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.components.artworkShape
+import com.medram.aurelplayer.ui.components.glass
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -74,6 +86,11 @@ fun DetailScreen(id: String, actions: Actions, onBack: () -> Unit) {
     val client = LocalContext.current.app.client
     val itemId = remember(id) { UUID.fromString(id) }
     val load = rememberLoad(itemId) { client.item(itemId) }
+    DetailContent(load, actions, onBack)
+}
+
+@Composable
+internal fun DetailContent(load: Loaded<Item>, actions: Actions, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         when (val s = load.state) {
             Load.Loading -> Column(Modifier.padding(20.dp).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -87,13 +104,19 @@ fun DetailScreen(id: String, actions: Actions, onBack: () -> Unit) {
         IconButton(
             onClick = onBack,
             colors = IconButtonDefaults.iconButtonColors(containerColor = Aurel.bg.copy(alpha = 0.6f)),
-            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(8.dp),
+            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(12.dp).size(48.dp).glass(artworkShape),
+            shape = artworkShape,
         ) { Icon(AurelIcons.Back, stringResource(R.string.back), tint = Aurel.text) }
     }
 }
 
+private val stillMask = Brush.verticalGradient(0.25f to Color.Black, 1f to Color.Transparent)
+
 @Composable
-private fun Detail(item: Item, actions: Actions, reload: () -> Unit) {
+private fun BoxScope.Detail(item: Item, actions: Actions, reload: () -> Unit) {
+    val light = remember(item.id) { PosterLight() }
+    PosterBackdrop(light, Modifier.matchParentSize())
+    val poster = item.posterUrl
     val client = LocalContext.current.app.client
     val scope = rememberCoroutineScope()
     var favorite by remember(item) { mutableStateOf(item.favorite) }
@@ -114,33 +137,47 @@ private fun Detail(item: Item, actions: Actions, reload: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
-                AsyncImage(item.backdropUrl ?: item.thumbUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(BackdropFade))
+            val still = item.backdropUrl ?: item.thumbUrl
+            if (still != null) {
+                Artwork(
+                    still, light = if (poster == null) light else null,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(stillMask, blendMode = BlendMode.DstIn)
+                        },
+                )
+            } else {
+                Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(132.dp))
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp).offset(y = (-56).dp), verticalAlignment = Alignment.Bottom) {
-                if (item.kind != ItemKind.EPISODE) {
-                    AsyncImage(
-                        item.posterUrl, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.width(110.dp).aspectRatio(2f / 3f).clip(MaterialTheme.shapes.medium).border(1.dp, Aurel.line2, MaterialTheme.shapes.medium).background(Aurel.card),
+            Row(
+                Modifier.padding(horizontal = 20.dp).offset(y = (-56).dp)
+                    .fillMaxWidth().glass(RoundedCornerShape(16.dp))
+                    .background(Aurel.bg.copy(alpha = 0.32f)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (poster != null) {
+                    Artwork(
+                        poster, light = light,
+                        modifier = Modifier.width(98.dp).aspectRatio(2f / 3f).clip(artworkShape)
+                            .border(1.dp, Aurel.line2, artworkShape).background(Aurel.card),
                     )
                     Spacer(Modifier.width(16.dp))
                 }
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.seriesName?.let { s ->
                         Text(s, style = MaterialTheme.typography.titleSmall, color = Aurel.accent, modifier = Modifier.clickable(enabled = item.seriesId != null) { item.seriesId?.let { actions.open(item.copy(id = it)) } })
                     }
                     Text(item.name, style = MaterialTheme.typography.headlineSmall, color = Aurel.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    val meta = listOfNotNull(
-                        item.episodeLabel,
-                        item.year?.toString(),
+                    val info = listOfNotNull(
+                        item.year.takeIf { item.episodeLabel != null }?.toString(),
                         item.runtimeMs?.let { PlaybackRules.formatTime(it) },
                         item.officialRating,
-                        item.rating?.let { "★ %.1f".format(java.util.Locale.ROOT, it) },
                     )
-                    if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Aurel.muted, modifier = Modifier.padding(top = 4.dp))
+                    MediaMeta(item, extra = info.joinToString(" · "))
                 }
             }
         }
@@ -148,36 +185,36 @@ private fun Detail(item: Item, actions: Actions, reload: () -> Unit) {
             Column(Modifier.padding(horizontal = 20.dp).offset(y = (-40).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val resume = target != null && target.positionMs > 0 && !target.played
-                    Button(onClick = { target?.let { actions.play(it, false) } }, enabled = target != null, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Button(onClick = { target?.let { actions.play(it, false) } }, enabled = target != null, shape = artworkShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(AurelIcons.Play, null)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             when {
-                                resume -> stringResource(R.string.resume_at, PlaybackRules.formatTime(target!!.positionMs))
+                                resume -> stringResource(R.string.resume_at, PlaybackRules.formatTime(target.positionMs))
                                 isSeries && target != null -> listOfNotNull(stringResource(R.string.play), target.episodeLabel).joinToString(" ")
                                 else -> stringResource(R.string.play)
                             },
                             maxLines = 1,
                         )
                     }
-                    FilledTonalIconButton(onClick = {
+                    IconButton(onClick = {
                         favorite = !favorite
                         scope.launch { runCatching { client.setFavorite(item.id, favorite) }.onFailure { favorite = !favorite } }
-                    }, modifier = Modifier.size(52.dp)) {
+                    }, shape = artworkShape, modifier = Modifier.size(52.dp).glass(artworkShape)) {
                         Icon(if (favorite) AurelIcons.Favorite else AurelIcons.FavoriteBorder, stringResource(R.string.favorite), tint = if (favorite) Aurel.accent else Aurel.text)
                     }
-                    FilledTonalIconButton(onClick = {
+                    IconButton(onClick = {
                         played = !played
                         scope.launch { runCatching { client.setPlayed(item.id, played) }.onSuccess { reload() }.onFailure { played = !played } }
-                    }, modifier = Modifier.size(52.dp)) {
+                    }, shape = artworkShape, modifier = Modifier.size(52.dp).glass(artworkShape)) {
                         Icon(AurelIcons.Watched, stringResource(R.string.watched), tint = if (played) Aurel.accent else Aurel.text)
                     }
                 }
                 if (target != null && target.positionMs > 0 && !target.played) {
                     target.progress?.let { ProgressLine(it, Modifier.padding(top = 10.dp).clip(CircleShape)) }
-                    OutlinedButton(onClick = { actions.play(target, true) }, modifier = Modifier.padding(top = 10.dp).fillMaxWidth()) { Text(stringResource(R.string.play_from_start)) }
+                    OutlinedButton(onClick = { actions.play(target, true) }, shape = artworkShape, modifier = Modifier.padding(top = 10.dp).fillMaxWidth()) { Text(stringResource(R.string.play_from_start)) }
                 }
-                if (item.genres.isNotEmpty()) Text(item.genres.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Aurel.muted, modifier = Modifier.padding(top = 16.dp))
+                if (item.genres.isNotEmpty()) Text(item.genres.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Aurel.text, modifier = Modifier.padding(top = 16.dp))
                 item.overview?.let { Overview(it) }
             }
         }

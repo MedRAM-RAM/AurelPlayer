@@ -35,6 +35,15 @@
     <string name="home_libraries">Libraries</string>
     <string name="home_latest_in">Latest in %1$s</string>
     <string name="home_empty">No libraries yet.</string>
+    <string name="library_grid">Show posters</string>
+    <string name="library_list">Show list</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="home_recent">Recently added</string>
+    <plurals name="library_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
     <string name="sort">Sort</string>
     <string name="sort_name">Name</string>
     <string name="sort_added">Date added</string>
