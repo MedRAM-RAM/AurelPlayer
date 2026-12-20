@@ -35,6 +35,19 @@
     <string name="home_libraries">المكتبات</string>
     <string name="home_latest_in">أحدث ما في %1$s</string>
     <string name="home_empty">لا توجد مكتبات بعد.</string>
+    <string name="library_grid">عرض الملصقات</string>
+    <string name="library_list">عرض القائمة</string>
+    <string name="sort_ascending">تصاعدي</string>
+    <string name="sort_descending">تنازلي</string>
+    <string name="home_recent">أُضيف حديثًا</string>
+    <plurals name="library_count">
+        <item quantity="zero">لا أعمال</item>
+        <item quantity="one">عمل واحد</item>
+        <item quantity="two">عملان</item>
+        <item quantity="few">%1$d أعمال</item>
+        <item quantity="many">%1$d عملًا</item>
+        <item quantity="other">%1$d عمل</item>
+    </plurals>
     <string name="sort">ترتيب</string>
     <string name="sort_name">الاسم</string>
     <string name="sort_added">تاريخ الإضافة</string>
