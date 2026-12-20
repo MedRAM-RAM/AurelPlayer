@@ -22,18 +22,6 @@ object AurelIcons {
                 strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
             ).build()
 
-    val PlayerBack = outline("playerBack", "M15,4L7,12L15,20", mirror = true)
-    val PlayerPlay = icon("playerPlay", "M6,4.5Q6,2 8.2,3.3L20,10.5Q21.7,12 20,13.5L8.2,20.7Q6,22 6,19.5Z")
-    val Seek = outline("seek", "M13,1.5L10,4.5L13,7.5M10,4.5H12A9,9 0 1,1 3,13.5")
-    val PlayerLock = outline("playerLock", "M6,10H18Q20,10 20,12V21H4V12Q4,10 6,10ZM7,10V7A5,5 0 0,1 17,7V10M12,15V16")
-    val Captions = outline("captions", "M3,4H21Q22,4 22,5V19Q22,20 21,20H3Q2,20 2,19V5Q2,4 3,4ZM10,9H7V15H10M18,9H15V15H18")
-    val AudioTrack = outline("audioTrack", "M12,1.5A10.5,10.5 0 1,1 12,22.5A10.5,10.5 0 1,1 12,1.5ZM5,11V13M8.5,9V15M12,6V18M15.5,9V15M19,11V13")
-    val PlayerSettings = outline(
-        "playerSettings",
-        "M10,2H14L15,5L18,6.5L21,6L23,10L20.5,12L20.5,14L22,16L20,19L17,18.5L15,20L14,22H10L9,20L7,18.5L4,19L2,16L3.5,14V12L1,10L3,6L6,6.5L9,5Z" +
-            "M12,8A4,4 0 1,1 12,16A4,4 0 1,1 12,8Z",
-    )
-
     val Play = icon("play", "M8,5v14l11,-7z")
     val Pause = icon("pause", "M6,19h4V5H6v14zM14,5v14h4V5h-4z")
     val Back = icon("back", "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z", mirror = true)
@@ -67,4 +55,62 @@ object AurelIcons {
     val Brightness = icon("brightness", "M20,15.31L23.31,12 20,8.69V4h-4.69L12,0.69 8.69,4H4v4.69L0.69,12 4,15.31V20h4.69L12,23.31 15.31,20H20v-4.69zM12,18V6c3.31,0 6,2.69 6,6s-2.69,6 -6,6z")
     val Volume = icon("volume", "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z")
     val VolumeOff = icon("volumeoff", "M16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v2.21l2.45,2.45c0.03,-0.2 0.05,-0.41 0.05,-0.63zM19,12c0,0.94 -0.2,1.82 -0.54,2.64l1.51,1.51C20.63,14.91 21,13.5 21,12c0,-4.28 -2.99,-7.86 -7,-8.77v2.06c2.89,0.86 5,3.54 5,6.71zM4.27,3L3,4.27 7.73,9H3v6h4l5,5v-6.73l4.25,4.25c-0.67,0.52 -1.42,0.93 -2.25,1.18v2.06c1.38,-0.31 2.63,-0.95 3.69,-1.81L19.73,21 21,19.73l-9,-9L4.27,3zM12,4L9.91,6.09 12,8.18V4z")
+}
+
+/**
+ * The player's own icons: one family of 1.8 px rounded strokes on a 24 grid (after Lucide, ISC licence),
+ * with filled play and pause so the main button reads at a glance.
+ */
+object PlayerIcons {
+    private fun stroke(name: String, path: String, mirror: Boolean = false, width: Float = 1.8f): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror)
+            .addPath(
+                pathData = addPathNodes(path), stroke = SolidColor(Color.Black),
+                strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ).build()
+
+    private fun fill(name: String, path: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+            .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
+            .build()
+
+    val Back = stroke("pBack", "M15 18l-6 -6 6 -6", mirror = true)
+    val Play = fill("pPlay", "M7.5 4.6v14.8a1.3 1.3 0 0 0 2 1.1l11 -7.4a1.3 1.3 0 0 0 0 -2.2l-11 -7.4a1.3 1.3 0 0 0 -2 1.1z")
+    val Pause = fill(
+        "pPause",
+        "M7.5 4h2a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1 -1.5 1.5h-2a1.5 1.5 0 0 1 -1.5 -1.5v-13a1.5 1.5 0 0 1 1.5 -1.5z" +
+            "M14.5 4h2a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1 -1.5 1.5h-2a1.5 1.5 0 0 1 -1.5 -1.5v-13a1.5 1.5 0 0 1 1.5 -1.5z",
+    )
+    /** A circle opening at the top with an arrow turning back; mirrored for forward. */
+    val SeekBack = stroke("pSeek", "M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74L3 8M3 3v5h5", width = 1.6f)
+    val Next = stroke("pNext", "M6 5.5v13l10 -6.5zM19 5v14")
+    val Lock = stroke("pLock", "M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM8 11V7a4 4 0 0 1 8 0v4M12 15.5v2")
+    val Unlock = stroke("pUnlock", "M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM8 11V7a4 4 0 0 1 7.75 -1.4M12 15.5v2")
+    val Captions = stroke("pCaptions", "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V7a2 2 0 0 1 2 -2zM7 15h4M14 15h3M7 11h2M12 11h5")
+    val Audio = stroke("pAudio", "M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4")
+    val Options = stroke("pOptions", "M20 7h-9M14 17H5M17 20a3 3 0 1 0 0 -6a3 3 0 0 0 0 6zM7 10a3 3 0 1 0 0 -6a3 3 0 0 0 0 6z")
+    val Aspect = stroke("pAspect", "M8 3H5a2 2 0 0 0 -2 2v3M21 8V5a2 2 0 0 0 -2 -2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2 -2v-3")
+    val Pip = stroke("pPip", "M21 10V6a2 2 0 0 0 -2 -2H5a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h5M15 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z")
+    val Timing = stroke("pTiming", "M12 22a8 8 0 1 0 0 -16a8 8 0 0 0 0 16zM12 10v4l2.5 2M10 2h4M19 6l1.5 -1.5")
+    val Style = stroke("pStyle", "M4 7V5h11v2M9.5 5v14M7.5 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3")
+    val Search = stroke("pSearch", "M11 19a8 8 0 1 0 0 -16a8 8 0 0 0 0 16zM21 21l-4.35 -4.35")
+    val AddFile = stroke("pAddFile", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM14 3v5h5M12 18v-6M9 15h6")
+    val Details = stroke("pDetails", "M12 22a10 10 0 1 0 0 -20a10 10 0 0 0 0 20zM12 16.5v-5M12 7.5v0.01", width = 2f)
+    val Cast = stroke(
+        "pCast",
+        "M16 21v-2a4 4 0 0 0 -4 -4H6a4 4 0 0 0 -4 4v2M9 11a4 4 0 1 0 0 -8a4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0 -3 -3.87M16 3.13a4 4 0 0 1 0 7.75",
+    )
+    val Close = stroke("pClose", "M18 6L6 18M6 6l12 12", width = 2f)
+    val Check = stroke("pCheck", "M20 6L9 17l-5 -5", width = 2.2f)
+    val Minus = stroke("pMinus", "M5 12h14", width = 2f)
+    val Plus = stroke("pPlus", "M12 5v14M5 12h14", width = 2f)
+    val Reset = stroke("pReset", "M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74L3 8M3 3v5h5")
+    val Download = stroke("pDownload", "M21 15v4a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2v-4M7 10l5 5 5 -5M12 15V3")
+    val Chevron = stroke("pChevron", "M6 9l6 6 6 -6", width = 2f)
+    val External = stroke("pExternal", "M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V8a2 2 0 0 1 2 -2h6")
+    val Brightness = stroke("pSun", "M12 16a4 4 0 1 0 0 -8a4 4 0 0 0 0 8zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41")
+    val Volume = stroke("pVolume", "M11 4.7a0.7 0.7 0 0 0 -1.2 -0.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 0.4l3.4 3.4a0.7 0.7 0 0 0 1.2 -0.5zM16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0 -12.8")
+    val VolumeOff = stroke("pMute", "M11 4.7a0.7 0.7 0 0 0 -1.2 -0.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 0.4l3.4 3.4a0.7 0.7 0 0 0 1.2 -0.5zM22 9l-6 6M16 9l6 6")
+    val Star = fill("pStar", "M12 2.5l2.9 6 6.6 0.9 -4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2 -6.5 -4.8 -4.6 6.6 -0.9z")
+    val Stats = stroke("pStats", "M3 3v18h18M7 16v-4M12 16V8M17 16v-7")
 }

@@ -63,6 +63,32 @@ data class TrackInfo(
     val deliveryUrl: String? = null,
 )
 
+/** A subtitle found by the server's subtitle providers. */
+data class RemoteSubtitle(
+    val id: String,
+    val name: String,
+    val provider: String?,
+    val format: String?,
+    val downloads: Int?,
+    val rating: Float?,
+    val hearingImpaired: Boolean,
+    val language: String,
+)
+
+object SubtitleFormats {
+    private val text = setOf("srt", "subrip", "ass", "ssa", "vtt", "webvtt", "mov_text", "tx3g", "text", "sub", "smi", "ttml")
+
+    /** True for subtitles made of text (they can be restyled and shifted); false for pictures such as PGS. */
+    fun isText(codec: String?): Boolean = codec == null || codec.lowercase() in text
+
+    /** The format the server is asked to deliver: ASS keeps its styles, the rest becomes SRT. */
+    fun extension(codec: String?): String = when (codec?.lowercase()) {
+        "ass", "ssa" -> "ass"
+        "vtt", "webvtt" -> "vtt"
+        else -> "srt"
+    }
+}
+
 /** Everything the player needs to start one item. */
 data class StreamInfo(
     val item: Item,

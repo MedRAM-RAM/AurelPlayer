@@ -10,6 +10,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
+import com.medram.aurelplayer.update.Updater
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -23,6 +24,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var client: JellyfinClient
         private set
     lateinit var http: OkHttpClient
+        private set
+    lateinit var updater: Updater
         private set
 
     override fun onCreate() {
@@ -45,6 +48,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
                 }
             }
             .build()
+        updater = Updater(this, http, BuildConfig.VERSION_NAME)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

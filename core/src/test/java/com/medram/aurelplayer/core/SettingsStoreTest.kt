@@ -29,13 +29,12 @@ class SettingsStoreTest {
     @Test
     fun playerSettingsRoundTrip() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        s.updatePlayer { it.copy(maxBitrateMbps = 8, passthrough = Passthrough.OFF, subtitleSize = 1.4f, playbackMode = PlaybackMode.TRANSCODE, controlsMode = ControlsMode.SIMPLE) }
+        s.updatePlayer { it.copy(maxBitrateMbps = 8, passthrough = Passthrough.OFF, subtitleSize = 1.4f, playbackMode = PlaybackMode.TRANSCODE) }
         val p = s.currentPlayer()
         assertEquals(8, p.maxBitrateMbps)
         assertEquals(Passthrough.OFF, p.passthrough)
         assertEquals(1.4f, p.subtitleSize)
         assertEquals(PlaybackMode.TRANSCODE, p.playbackMode)
-        assertEquals(ControlsMode.SIMPLE, p.controlsMode)
     }
 
     @Test

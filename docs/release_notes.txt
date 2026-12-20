@@ -1,9 +1,16 @@
-What's new in 1.6.0
+What's new in 1.7.0
 
-The player controls, redesigned.
-- Play, pause and skip sit in the centre; the action icons, the title and a marked timeline sit at the bottom.
-- The top bar shows the film or series logo from Jellyfin.
-- The skip buttons show your own skip step (5, 10, 15 or 30 seconds).
-- Three layouts for the buttons (simple, balanced, advanced), chosen in the player options.
-- Fixes: the play icon no longer flips in Arabic, the title lines up the same way in every language, and the advanced
-  layout has no more buttons that open the same sheet.
+- Updates are back: the app checks for a new version on its own, downloads it with a progress bar and opens the
+  installer. Settings > Updates checks on demand.
+- New player icons and one glass look for every player menu.
+- Subtitles are grouped by language. Timing, look, online search and add-a-file sit as icons at the bottom of the
+  subtitle menu and stay there while the list scrolls.
+- Subtitle timing can be shifted while the video plays, from a light panel at the top of the screen.
+- Subtitle size, height, colour and box change live on screen while you adjust them.
+- Find subtitles online (through your server's subtitle providers) and add them without leaving the player.
+- Details and Cast under the timeline: the poster, story and facts, or the actors, open right below the bar.
+- The timeline marks real chapters with small gaps and shows intro and credits in amber; the bar grows while you drag
+  and shows the time and chapter.
+- The player-button layout choice is gone; the player always uses the balanced layout, with separate audio and
+  subtitle buttons.
+- Older Arabic subtitle files (Windows-1256) now show correctly.
