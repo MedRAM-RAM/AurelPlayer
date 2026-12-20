@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 1.7.0 — in-app updates are back, and the player has new icons, grouped subtitles with live timing and search, and details and cast under the timeline.
+**Latest release:** 1.8.0 — a redesigned library with poster-coloured backgrounds, a swipeable showcase and grid or list views.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
