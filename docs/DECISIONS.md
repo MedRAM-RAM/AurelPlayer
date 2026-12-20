@@ -17,11 +17,12 @@
   Moving to a private release key later means one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
   Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
-- **Player screen.** Play, pause and skip controls sit in the centre. The title, secondary actions and
-  marked timeline sit at the bottom. Narrow screens stack the title above the actions when space permits. Three
-  layouts (`ControlsMode`: simple, balanced, advanced) choose which buttons are on screen; the rest live in the two
-  sheets (audio and subtitles, options). Brightness and volume follow the whole drag: 70 % of the screen height is the
-  full range, the volume changes only when a whole step is reached, and a 12 dp slop comes before the axis is chosen.
+- **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
+  logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
+  timeline; narrow screens stack the title above the icons. Three layouts (`ControlsMode`: simple, balanced, advanced)
+  choose which buttons are on screen; the rest live in the two sheets (audio and subtitles, options). Brightness and
+  volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
+  is reached, and a 12 dp slop comes before the axis is chosen.
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
   the newest release or beta tag (beta tags such as `build-9-1.4.0` count too), then `main` builds the stable release.
 

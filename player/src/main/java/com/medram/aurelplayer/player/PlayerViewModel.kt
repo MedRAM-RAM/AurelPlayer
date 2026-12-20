@@ -62,6 +62,8 @@ data class PlayerStats(
 data class PlayerUiState(
     val title: String = "",
     val subtitle: String? = null,
+    /** The title logo Jellyfin has for the film or series, if any. */
+    val logoUrl: String? = null,
     val loading: Boolean = true,
     val error: String? = null,
     val canRetryTranscode: Boolean = false,
@@ -171,6 +173,7 @@ class PlayerViewModel(
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
                     subtitle = if (item.kind == ItemKind.EPISODE) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString(),
+                    logoUrl = item.logoUrl,
                     stream = s,
                     loading = false,
                 )

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -76,10 +77,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -535,7 +538,6 @@ private fun Controls(
         if (advanced) {
             add(Ctl(AurelIcons.Info, stringResource(R.string.player_stats), onStats))
             add(Ctl(AurelIcons.Rotate, stringResource(R.string.player_rotate), onRotate))
-            add(Ctl(AurelIcons.Quality, stringResource(R.string.player_quality), onOptions))
         }
         if (!simple) {
             add(Ctl(AurelIcons.AspectRatio, stringResource(R.string.player_display), onFit))
@@ -545,7 +547,6 @@ private fun Controls(
     val actions = buildList {
         add(Ctl(AurelIcons.PlayerSettings, stringResource(R.string.player_options), onOptions))
         if (advanced) {
-            add(Ctl(AurelIcons.Speed, stringResource(R.string.player_speed), onOptions))
             add(Ctl(AurelIcons.AudioTrack, stringResource(R.string.player_audio), onTracks))
         }
         val tracksLabel = if (advanced) R.string.player_subtitles else R.string.player_tracks
@@ -567,15 +568,15 @@ private fun Controls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CtlButton(Ctl(AurelIcons.PlayerBack, stringResource(R.string.player_back), onBack))
-                Text(
-                    state.title, modifier = Modifier.weight(1f), color = Color.White,
-                    fontFamily = FontFamily.Cursive, fontSize = 19.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow),
-                )
+                // The film or series logo from Jellyfin; without one the title shows only at the bottom.
+                Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                    state.logoUrl?.let {
+                        AsyncImage(it, state.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(40.dp).widthIn(max = 220.dp))
+                    }
+                }
                 top.forEach { CtlButton(it) }
             }
 
-            val mirrorPlay = LocalLayoutDirection.current == LayoutDirection.Rtl && !playing
             // Keep transport and timeline direction consistent with horizontal seeking.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 val step = state.settings.seekStepSec
@@ -590,7 +591,7 @@ private fun Controls(
                             if (playing) AurelIcons.Pause else AurelIcons.PlayerPlay,
                             stringResource(if (playing) R.string.player_pause else R.string.player_play),
                             tint = Color.White,
-                            modifier = Modifier.size(56.dp).graphicsLayer { scaleX = if (mirrorPlay) -1f else 1f },
+                            modifier = Modifier.size(56.dp),
                         )
                     }
                     SeekButton(true, step, onSeekForward)
@@ -626,11 +627,11 @@ private fun Controls(
 private fun MediaTitle(state: PlayerUiState, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         state.subtitle?.let {
-            Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1,
+            Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.End,
                 overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
         }
         Text(state.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
+            maxLines = 1, textAlign = TextAlign.End, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
     }
 }
 
