@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -76,6 +78,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -237,7 +240,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             )
         }
 
-        if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary)
+        val transportVisible = controls && !locked && !inPip
+        if (state.loading) CircularProgressIndicator(
+            Modifier.align(Alignment.Center).size(if (transportVisible) 64.dp else 40.dp),
+            color = MaterialTheme.colorScheme.primary,
+        )
 
         (hint ?: seekPreview?.let { PlaybackRules.formatTime(it) } ?: if (speedBoost) "${state.settings.longPressSpeed}×" else null)?.let {
             Text(
@@ -245,7 +252,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(14.dp)).background(Color(0x99000000)).padding(horizontal = 18.dp, vertical = 10.dp),
+                modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-64).dp else 0.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99000000)).padding(horizontal = 18.dp, vertical = 10.dp),
             )
         }
 
@@ -317,7 +324,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             state.activeSegment?.takeIf { !state.settings.autoSkipSegments }?.let { seg ->
                 Button(
                     onClick = vm::skipSegment,
-                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = 96.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = if (transportVisible) 124.dp else 96.dp),
                 ) {
                     Text(
                         stringResource(
@@ -337,7 +344,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     seconds = sec,
                     onPlay = { vm.playNext() },
                     onCancel = vm::cancelNext,
-                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = 96.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = if (transportVisible) 124.dp else 96.dp),
                 )
             }
         }
@@ -495,13 +502,8 @@ private class Ctl(val icon: ImageVector, val label: String, val onClick: () -> U
 
 private data class LevelHud(val volume: Boolean, val value: Float)
 
-private val Ink = Color(0xFF07081A)
 private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
 
-/**
- * The floating dock: gradient shades at the top and bottom, the seek bar and one row of icons at the bottom.
- * No button sits in a container. [mode] decides which buttons are on screen; the rest stay in the two sheets.
- */
 @Composable
 private fun Controls(
     state: PlayerUiState,
@@ -527,95 +529,108 @@ private fun Controls(
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val hasNext = state.nextEpisode != null
-    val lock = Ctl(AurelIcons.Lock, stringResource(R.string.player_lock), onLock)
-    val pipCtl = Ctl(AurelIcons.Pip, stringResource(R.string.player_pip), onPip)
-    val fit = Ctl(AurelIcons.AspectRatio, stringResource(R.string.player_display), onFit)
-    val next = Ctl(AurelIcons.SkipNext, stringResource(R.string.player_next), onNext)
-    val tracks = Ctl(AurelIcons.Subtitles, stringResource(R.string.player_tracks), onTracks)
-    val options = Ctl(AurelIcons.Tune, stringResource(R.string.player_options), onOptions)
-    val top = when (mode) {
-        ControlsMode.SIMPLE -> listOf(lock)
-        ControlsMode.BALANCED -> listOfNotNull(pipCtl.takeIf { pip }, lock)
-        ControlsMode.ADVANCED -> listOfNotNull(
-            Ctl(AurelIcons.Info, stringResource(R.string.player_stats), onStats),
-            Ctl(AurelIcons.Rotate, stringResource(R.string.player_rotate), onRotate),
-            pipCtl.takeIf { pip },
-            lock,
-        )
-    }
-    val left = when (mode) {
-        ControlsMode.SIMPLE -> emptyList()
-        ControlsMode.BALANCED -> listOf(fit)
-        ControlsMode.ADVANCED -> listOf(Ctl(AurelIcons.Speed, stringResource(R.string.player_speed), onOptions), fit)
-    }
-    val right = when (mode) {
-        ControlsMode.SIMPLE -> listOf(tracks, options)
-        ControlsMode.BALANCED -> listOfNotNull(next.takeIf { hasNext }, tracks, options)
-        ControlsMode.ADVANCED -> listOfNotNull(
-            next.takeIf { hasNext },
-            Ctl(AurelIcons.Subtitles, stringResource(R.string.player_subtitles), onTracks),
-            Ctl(AurelIcons.Audio, stringResource(R.string.player_audio), onTracks),
-            Ctl(AurelIcons.Quality, stringResource(R.string.player_quality), onOptions),
-            options,
-        )
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(96.dp).align(Alignment.TopCenter).background(Brush.verticalGradient(listOf(Color(0xA8040510), Color.Transparent))))
-        Box(Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB8040510)))))
-
-        Row(
-            Modifier.fillMaxWidth().align(Alignment.TopCenter).safeDrawingPadding().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CtlButton(Ctl(AurelIcons.Back, stringResource(R.string.player_back), onBack))
-            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                Text(state.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
-                state.subtitle?.let { Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow)) }
-            }
-            top.forEach { CtlButton(it) }
+    val advanced = mode == ControlsMode.ADVANCED
+    val simple = mode == ControlsMode.SIMPLE
+    val top = buildList {
+        if (advanced) {
+            add(Ctl(AurelIcons.Info, stringResource(R.string.player_stats), onStats))
+            add(Ctl(AurelIcons.Rotate, stringResource(R.string.player_rotate), onRotate))
+            add(Ctl(AurelIcons.Quality, stringResource(R.string.player_quality), onOptions))
         }
+        if (!simple) {
+            add(Ctl(AurelIcons.AspectRatio, stringResource(R.string.player_display), onFit))
+            if (pip) add(Ctl(AurelIcons.Pip, stringResource(R.string.player_pip), onPip))
+        }
+    }
+    val actions = buildList {
+        add(Ctl(AurelIcons.PlayerSettings, stringResource(R.string.player_options), onOptions))
+        if (advanced) {
+            add(Ctl(AurelIcons.Speed, stringResource(R.string.player_speed), onOptions))
+            add(Ctl(AurelIcons.AudioTrack, stringResource(R.string.player_audio), onTracks))
+        }
+        val tracksLabel = if (advanced) R.string.player_subtitles else R.string.player_tracks
+        add(Ctl(AurelIcons.Captions, stringResource(tracksLabel), onTracks))
+        add(Ctl(AurelIcons.PlayerLock, stringResource(R.string.player_lock), onLock))
+        if (!simple && hasNext) add(Ctl(AurelIcons.SkipNext, stringResource(R.string.player_next), onNext))
+    }
 
-        // Media controls read left to right in every language.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Column(
-                Modifier.fillMaxWidth().align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+        0f to Color(0x99000000), 0.45f to Color(0x40000000),
+        0.62f to Color(0x40000000), 1f to Color(0xC0000000),
+    ))) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val inset = (maxWidth * 0.045f).coerceIn(8.dp, 48.dp)
+                .coerceAtMost(((maxWidth - 48.dp * actions.size) / 2).coerceAtLeast(0.dp))
+            val stack = maxWidth - inset * 2 < 48.dp * actions.size + 150.dp && maxHeight >= 400.dp
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                val shown = dragging?.let { (it * duration).toLong() } ?: position
-                Row(Modifier.fillMaxWidth()) {
-                    Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 12.sp, style = TextStyle(shadow = TextShadow))
-                    Spacer(Modifier.weight(1f))
-                    Text("−" + PlaybackRules.formatTime(duration - shown), color = Color(0xD9FFFFFF), fontSize = 12.sp, style = TextStyle(shadow = TextShadow))
-                }
-                SeekBar(
-                    fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    buffered = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    onChange = { dragging = it },
-                    onDone = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
-                    modifier = Modifier.fillMaxWidth(),
+                CtlButton(Ctl(AurelIcons.PlayerBack, stringResource(R.string.player_back), onBack))
+                Text(
+                    state.title, modifier = Modifier.weight(1f), color = Color.White,
+                    fontFamily = FontFamily.Cursive, fontSize = 19.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    left.forEach { CtlButton(it) }
-                    if (left.isNotEmpty()) DockDivider()
-                    SeekButton(forward = false, label = stringResource(R.string.player_seek_back), onClick = onSeekBack)
-                    IconButton(
-                        onClick = onPlayPause,
-                        modifier = Modifier.padding(horizontal = 6.dp).size(52.dp).clip(CircleShape).background(Color.White),
-                    ) {
+                top.forEach { CtlButton(it) }
+            }
+
+            val mirrorPlay = LocalLayoutDirection.current == LayoutDirection.Rtl && !playing
+            // Keep transport and timeline direction consistent with horizontal seeking.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                val step = state.settings.seekStepSec
+                Row(
+                    Modifier.align(Alignment.Center).width((maxWidth * 0.36f).coerceIn(224.dp, 400.dp)),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SeekButton(false, step, onSeekBack)
+                    IconButton(onClick = onPlayPause, modifier = Modifier.size(68.dp)) {
                         Icon(
-                            if (playing) AurelIcons.Pause else AurelIcons.Play,
+                            if (playing) AurelIcons.Pause else AurelIcons.PlayerPlay,
                             stringResource(if (playing) R.string.player_pause else R.string.player_play),
-                            tint = Ink,
-                            modifier = Modifier.size(30.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(56.dp).graphicsLayer { scaleX = if (mirrorPlay) -1f else 1f },
                         )
                     }
-                    SeekButton(forward = true, label = stringResource(R.string.player_seek_forward), onClick = onSeekForward)
-                    if (right.isNotEmpty()) DockDivider()
-                    right.forEach { CtlButton(it) }
+                    SeekButton(true, step, onSeekForward)
+                }
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .padding(start = inset, end = inset, bottom = 12.dp),
+                ) {
+                    if (stack) MediaTitle(state, Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        actions.forEach { CtlButton(it) }
+                        if (!stack) MediaTitle(state, Modifier.weight(1f).padding(start = 8.dp))
+                    }
+                    val shown = dragging?.let { (it * duration).toLong() } ?: position
+                    SeekBar(
+                        fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                        buffered = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                        onChange = { dragging = it },
+                        onDone = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow))
+                        Text("−" + PlaybackRules.formatTime(duration - shown), color = Color(0xD9FFFFFF), fontSize = 13.sp, style = TextStyle(shadow = TextShadow))
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MediaTitle(state: PlayerUiState, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        state.subtitle?.let {
+            Text(it, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
+        }
+        Text(state.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
     }
 }
 
@@ -626,26 +641,19 @@ private fun CtlButton(c: Ctl) {
     }
 }
 
-/** The replay arrow with "10" inside; mirrored for forward. */
 @Composable
-private fun SeekButton(forward: Boolean, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
+private fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
+    val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
+    IconButton(onClick = onClick, modifier = Modifier.size(56.dp).semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            Icon(AurelIcons.Replay, null, tint = Color.White, modifier = Modifier.size(30.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
-            Text("10", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Icon(AurelIcons.Seek, null, tint = Color.White, modifier = Modifier.size(40.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
+            Text(seconds.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
 
 @Composable
-private fun DockDivider() {
-    Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(24.dp).background(Color(0x2EFFFFFF)))
-}
-
-/** A thin seek bar: tap or drag anywhere on it. */
-@Composable
 private fun SeekBar(fraction: Float, buffered: Float, onChange: (Float) -> Unit, onDone: () -> Unit, modifier: Modifier) {
-    val accent = MaterialTheme.colorScheme.primary
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     var width by remember { mutableIntStateOf(1) }
@@ -667,13 +675,18 @@ private fun SeekBar(fraction: Float, buffered: Float, onChange: (Float) -> Unit,
                 }
             }
             .drawBehind {
-                val h = 4.dp.toPx()
+                val h = 7.dp.toPx()
                 val y = size.height / 2
                 val r = CornerRadius(h / 2)
                 drawRoundRect(Color(0x3DFFFFFF), Offset(0f, y - h / 2), Size(size.width, h), r)
                 drawRoundRect(Color(0x66FFFFFF), Offset(0f, y - h / 2), Size(size.width * buffered, h), r)
-                drawRoundRect(accent, Offset(0f, y - h / 2), Size(size.width * fraction, h), r)
-                drawCircle(Color.White, 7.dp.toPx(), Offset(size.width * fraction, y))
+                drawRoundRect(Color.White, Offset(0f, y - h / 2), Size(size.width * fraction, h), r)
+                val divisions = (size.width / 22.dp.toPx()).roundToInt().coerceAtLeast(1)
+                for (i in 1 until divisions) {
+                    val x = size.width * i / divisions
+                    val tick = if (x <= size.width * fraction) Color(0x50000000) else Color(0xBBFFFFFF)
+                    drawLine(tick, Offset(x, y - h / 2), Offset(x, y + h / 2), 1.dp.toPx())
+                }
             },
     )
 }

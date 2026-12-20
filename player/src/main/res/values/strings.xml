@@ -3,8 +3,8 @@
     <string name="player_back">Back</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
-    <string name="player_seek_back">Back 10 seconds</string>
-    <string name="player_seek_forward">Forward 10 seconds</string>
+    <string name="player_seek_back">Back %1$d seconds</string>
+    <string name="player_seek_forward">Forward %1$d seconds</string>
     <string name="player_tracks">Audio and subtitles</string>
     <string name="player_options">Player options</string>
     <string name="player_lock">Lock screen</string>

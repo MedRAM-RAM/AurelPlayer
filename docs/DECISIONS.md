@@ -17,8 +17,8 @@
   Moving to a private release key later means one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
   Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
-- **Player screen: the floating dock.** Icon-only buttons with no boxes around them, over soft gradient shades at the
-  top and bottom; the seek bar and one row of controls sit at the bottom, the centre is left to the picture. Three
+- **Player screen.** Play, pause and skip controls sit in the centre. The title, secondary actions and
+  marked timeline sit at the bottom. Narrow screens stack the title above the actions when space permits. Three
   layouts (`ControlsMode`: simple, balanced, advanced) choose which buttons are on screen; the rest live in the two
   sheets (audio and subtitles, options). Brightness and volume follow the whole drag: 70 % of the screen height is the
   full range, the volume changes only when a whole step is reached, and a 12 dp slop comes before the axis is chosen.

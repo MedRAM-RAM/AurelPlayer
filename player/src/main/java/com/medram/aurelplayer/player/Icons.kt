@@ -2,6 +2,8 @@ package com.medram.aurelplayer.player
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
@@ -12,6 +14,25 @@ object AurelIcons {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
             .build()
+
+    private fun outline(name: String, path: String, mirror: Boolean = false): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror)
+            .addPath(
+                pathData = addPathNodes(path), stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ).build()
+
+    val PlayerBack = outline("playerBack", "M15,4L7,12L15,20", mirror = true)
+    val PlayerPlay = icon("playerPlay", "M5,4Q5,1 8,2.7L21,10.4Q23.5,12 21,13.6L8,21.3Q5,23 5,20Z")
+    val Seek = outline("seek", "M13,1.5L10,4.5L13,7.5M10,4.5H12A9,9 0 1,1 3,13.5")
+    val PlayerLock = outline("playerLock", "M6,10H18Q20,10 20,12V21H4V12Q4,10 6,10ZM7,10V7A5,5 0 0,1 17,7V10M12,15V16")
+    val Captions = outline("captions", "M3,4H21Q22,4 22,5V19Q22,20 21,20H3Q2,20 2,19V5Q2,4 3,4ZM10,9H7V15H10M18,9H15V15H18")
+    val AudioTrack = outline("audioTrack", "M12,1.5A10.5,10.5 0 1,1 12,22.5A10.5,10.5 0 1,1 12,1.5ZM5,11V13M8.5,9V15M12,6V18M15.5,9V15M19,11V13")
+    val PlayerSettings = outline(
+        "playerSettings",
+        "M10,2H14L15,5L18,6.5L21,6L23,10L20.5,12L20.5,14L22,16L20,19L17,18.5L15,20L14,22H10L9,20L7,18.5L4,19L2,16L3.5,14V12L1,10L3,6L6,6.5L9,5Z" +
+            "M12,8A4,4 0 1,1 12,16A4,4 0 1,1 12,8Z",
+    )
 
     val Play = icon("play", "M8,5v14l11,-7z")
     val Pause = icon("pause", "M6,19h4V5H6v14zM14,5v14h4V5h-4z")
