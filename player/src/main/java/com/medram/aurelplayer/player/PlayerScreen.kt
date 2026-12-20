@@ -714,13 +714,13 @@ internal fun Controls(
                         SeekButton(false, step, onSeekBack)
                         IconButton(
                             onClick = onPlayPause,
-                            modifier = Modifier.size(80.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.dp, Color(0x29FFFFFF), CircleShape),
+                            modifier = Modifier.size(80.dp),
                         ) {
                             Icon(
                                 if (playing) PlayerIcons.Pause else PlayerIcons.Play,
                                 stringResource(if (playing) R.string.player_pause else R.string.player_play),
                                 tint = Color.White,
-                                modifier = Modifier.size(38.dp),
+                                modifier = Modifier.size(52.dp),
                             )
                         }
                         SeekButton(true, step, onSeekForward)
@@ -787,17 +787,16 @@ private fun InfoTabs(item: Item, open: InfoTab?, onOpen: (InfoTab) -> Unit) {
 private fun InfoChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     Row(
-        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
-            .background(if (selected) accent else Color(0x26FFFFFF))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White, modifier = Modifier.size(16.dp))
+        Icon(icon, null, tint = if (selected) accent else Color.White, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = if (selected) accent else Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, style = TextStyle(shadow = TextShadow))
         Spacer(Modifier.width(4.dp))
         Icon(
-            PlayerIcons.Chevron, null, tint = if (selected) MaterialTheme.colorScheme.onPrimary else SoftWhite,
+            PlayerIcons.Chevron, null, tint = if (selected) accent else SoftWhite,
             modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = if (selected) 180f else 0f },
         )
     }
@@ -1014,12 +1013,12 @@ private fun LevelIndicator(volume: Boolean, value: Float) {
 @Composable
 private fun SkipButton(text: String, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF2FFFFFF)).clickable(onClick = onClick).padding(horizontal = 20.dp),
+        modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Color(0xFF0B0C20), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = TextStyle(shadow = TextShadow))
         Spacer(Modifier.width(8.dp))
-        Icon(PlayerIcons.Next, null, tint = Color(0xFF0B0C20), modifier = Modifier.size(18.dp))
+        Icon(PlayerIcons.Next, null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -1040,12 +1039,12 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.player_play_now), color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary).clickable(onClick = onPlay).padding(horizontal = 14.dp, vertical = 7.dp),
+                    stringResource(R.string.player_play_now), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onPlay).padding(horizontal = 6.dp, vertical = 7.dp),
                 )
                 Text(
                     stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0x1FFFFFFF)).clickable(onClick = onCancel).padding(horizontal = 14.dp, vertical = 7.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
                 )
             }
         }
