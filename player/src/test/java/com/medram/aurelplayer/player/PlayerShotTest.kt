@@ -1,0 +1,139 @@
+package com.medram.aurelplayer.player
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.Chapter
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.Person
+import com.medram.aurelplayer.core.PlayMethod
+import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.SegmentType
+import com.medram.aurelplayer.core.SourceSupport
+import com.medram.aurelplayer.core.StreamInfo
+import java.io.File
+import java.util.UUID
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Pictures of the player controls and panels; written only when SHOT_DIR is set. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w891dp-h411dp-land-xxhdpi")
+class PlayerShotTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val item = Item(
+        id = UUID.randomUUID(), name = "The Long Night", kind = ItemKind.EPISODE, seriesName = "Northern Lights", index = 3, parentIndex = 1,
+        overview = "A storm cuts the town off from the world, and the old lighthouse keeper finally tells what he saw that winter.",
+        year = 2024, rating = 8.4f, runtimeMs = 3_120_000, officialRating = "TV-14", genres = listOf("Drama", "Mystery"),
+        people = listOf("Ava Stone", "Liam Hart", "Noor Haddad", "Kenji Mori", "Sara Lind").map { Person(UUID.randomUUID(), it, "Role", null) },
+        chapters = listOf(Chapter("Cold open", 0), Chapter("Intro", 60_000), Chapter("The storm", 700_000), Chapter("Lighthouse", 1_900_000), Chapter("Credits", 3_000_000)),
+    )
+    private val state = PlayerUiState(
+        title = "Northern Lights", subtitle = "S1:E3 · The Long Night", loading = false,
+        stream = StreamInfo(item, "", PlayMethod.DIRECT_PLAY, "x", null, null, null, null, null, null, null, emptyList(), emptyList(),
+            listOf(Segment(SegmentType.INTRO, 60_000, 150_000), Segment(SegmentType.OUTRO, 3_000_000, 3_120_000)), SourceSupport(true, true, null)),
+        nextEpisode = item,
+        subtitles = listOf(
+            SubtitleOption("s:1", "Arabic", "ara", codec = "srt", isDefault = true),
+            SubtitleOption("s:2", "Arabic (forced)", "ara", codec = "srt", forced = true),
+            SubtitleOption("s:3", "English SDH", "eng", codec = "ass", hearingImpaired = true),
+            SubtitleOption("s:4", "English", "eng", codec = "pgssub", imageOrdinal = 0),
+        ),
+        subtitleKey = "s:1",
+        subtitleOffsetMs = 350,
+    )
+
+    @Composable
+    private fun Frame(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+        MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9D88FF), onPrimary = Color(0xFF0B0D24))) {
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3A5068), Color(0xFF1B2333), Color(0xFF6B5A40))))) { content() }
+        }
+    }
+
+    private fun shot(name: String) {
+        val dir = System.getenv("SHOT_DIR") ?: return
+        rule.waitForIdle()
+        File(dir, "$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun controls(info: InfoTab?) = @Composable {
+        Controls(
+            state = state, playing = true, position = 1_250_000, buffered = 1_600_000, duration = 3_120_000, pip = true, info = info,
+            onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {},
+            onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
+        )
+    }
+
+    @Test
+    fun controls() {
+        rule.setContent { Frame { controls(null)() } }
+        shot("player-controls")
+    }
+
+    @Test
+    fun details() {
+        rule.setContent { Frame { controls(InfoTab.DETAILS)() } }
+        shot("player-details")
+    }
+
+    @Test
+    fun cast() {
+        rule.setContent { Frame { controls(InfoTab.CAST)() } }
+        shot("player-cast")
+    }
+
+    @Test
+    fun subtitles() {
+        rule.setContent {
+            Frame {
+                SubtitlesPanel(state, {}, {}, {}, {}, Modifier.align(Alignment.CenterEnd).padding(12.dp).width(380.dp).fillMaxHeight())
+            }
+        }
+        shot("player-subtitles")
+    }
+
+    @Test
+    fun sync() {
+        rule.setContent {
+            Frame {
+                SubtitleSyncPanel(350, false, {}, {}, {}, Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth())
+            }
+        }
+        shot("player-sync")
+    }
+
+    @Test
+    fun style() {
+        rule.setContent {
+            Frame {
+                SubtitleStylePanel(state.settings, {}, {}, Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth())
+            }
+        }
+        shot("player-style")
+    }
+}

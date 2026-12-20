@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +39,7 @@ import com.medram.aurelplayer.ui.screens.LoginScreen
 import com.medram.aurelplayer.ui.screens.SearchScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.update.UpdateBar
 
 /** Opens an item: playable ones go to its page too, playback starts from the page's button. */
 class Actions(val open: (Item) -> Unit, val play: (Item, Boolean) -> Unit, val library: (String, String) -> Unit)
@@ -72,6 +75,7 @@ fun AurelRoot() {
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+            LaunchedEffect(Unit) { ctx.app.updater.checkIfDue() }
             AnimatedContent(stack.top, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "nav") { route ->
                 when (route) {
                     Route.Home -> HomeScreen(actions)
@@ -82,6 +86,7 @@ fun AurelRoot() {
                     is Route.Detail -> DetailScreen(route.id, actions, onBack = { stack.pop() })
                 }
             }
+            UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

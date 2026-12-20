@@ -14,6 +14,7 @@ import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.api.client.extensions.showApi
+import org.jellyfin.sdk.api.client.extensions.subtitleApi
 import org.jellyfin.sdk.api.client.extensions.systemApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.api.client.extensions.userDataApi
@@ -297,13 +298,13 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             height = video?.height,
             bitrate = source.bitrate,
             audio = streams.filter { it.type == MediaStreamType.AUDIO }.map { track(it) },
-            subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it) },
+            subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
             segments = segments(itemId, map(item)),
             support = support,
         )
     }
 
-    private fun track(s: org.jellyfin.sdk.model.api.MediaStream) = TrackInfo(
+    private fun track(s: org.jellyfin.sdk.model.api.MediaStream, itemId: UUID? = null, sourceId: String? = null) = TrackInfo(
         index = s.index,
         title = s.displayTitle ?: s.title ?: s.language ?: "#${s.index}",
         language = s.language,
@@ -313,8 +314,51 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         default = s.isDefault,
         external = s.isExternal,
         deliveryUrl = s.deliveryUrl?.takeIf { s.deliveryMethod == SubtitleDeliveryMethod.EXTERNAL }
-            ?.let { api.baseUrl!!.trimEnd('/') + Urls.stripCredentials(it) },
+            ?.let { api.baseUrl!!.trimEnd('/') + Urls.stripCredentials(it) }
+            ?: if (itemId != null && sourceId != null && s.type == MediaStreamType.SUBTITLE && SubtitleFormats.isText(s.codec)) {
+                // Embedded text subtitles too: the server extracts them, so the player can shift their timing.
+                subtitleUrl(itemId, sourceId, s.index, s.codec)
+            } else {
+                null
+            },
     )
+
+    private fun subtitleUrl(itemId: UUID, sourceId: String, index: Int, codec: String?): String = api.createUrl(
+        "/Videos/{itemId}/{sourceId}/Subtitles/{index}/0/Stream.{format}",
+        pathParameters = mapOf("itemId" to itemId, "sourceId" to sourceId, "index" to index, "format" to SubtitleFormats.extension(codec)),
+        ignorePathParameters = false,
+    )
+
+    /** The item's subtitles as the server has them now (after a download, for example). */
+    suspend fun subtitles(itemId: UUID, sourceId: String): List<TrackInfo> = io {
+        val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
+        val source = item.mediaSources.orEmpty().firstOrNull { it.id == sourceId }
+        (source?.mediaStreams ?: item.mediaStreams).orEmpty()
+            .filter { it.type == MediaStreamType.SUBTITLE }
+            .map { track(it, itemId, sourceId) }
+    }
+
+    /** Subtitles the server's providers (OpenSubtitles and others) offer for the item, best first. */
+    suspend fun searchSubtitles(itemId: UUID, language: String): List<RemoteSubtitle> = io {
+        api.subtitleApi.searchRemoteSubtitles(itemId = itemId, language = language).content.map {
+            RemoteSubtitle(
+                id = it.id.orEmpty(),
+                name = it.name ?: it.comment ?: it.id.orEmpty(),
+                provider = it.providerName,
+                format = it.format,
+                downloads = it.downloadCount,
+                rating = it.communityRating,
+                hearingImpaired = it.hearingImpaired == true,
+                language = it.threeLetterIsoLanguageName ?: language,
+            )
+        }.filter { it.id.isNotEmpty() }.sortedByDescending { it.downloads ?: 0 }
+    }
+
+    /** Saves a found subtitle beside the video on the server. */
+    suspend fun downloadSubtitle(itemId: UUID, subtitleId: String) = io {
+        api.subtitleApi.downloadRemoteSubtitles(itemId = itemId, subtitleId = subtitleId)
+        Unit
+    }
 
     private suspend fun segments(itemId: UUID, item: Item): List<Segment> {
         val server = runCatching {

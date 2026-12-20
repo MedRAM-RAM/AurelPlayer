@@ -39,6 +39,7 @@ import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.update.UpdateState
 import kotlinx.coroutines.launch
 
 private class Choice<T>(val value: T, val label: String)
@@ -54,6 +55,7 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     val p by settings.player.collectAsState(initial = PlayerSettings())
     val session by settings.session.collectAsState(initial = client.session)
+    val update by ctx.app.updater.state.collectAsState()
     var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     fun save(change: (PlayerSettings) -> PlayerSettings) = scope.launch { settings.updatePlayer(change) }
     val auto = stringResource(R.string.auto)
@@ -146,6 +148,20 @@ fun SettingsScreen() {
             Clickable(t.still, if (p.stillWatchingAfter == 0) never else stringResource(R.string.after_episodes, p.stillWatchingAfter)) {
                 pick(t.still, listOf(0, 2, 3, 5).map { Choice(it, if (it == 0) never else ctx.getString(R.string.after_episodes, it)) }, p.stillWatchingAfter) { v -> save { it.copy(stillWatchingAfter = v) } }
             }
+        }
+
+        item { Header(stringResource(R.string.update_section)) }
+        item {
+            val status = when (val u = update) {
+                UpdateState.Checking -> stringResource(R.string.update_checking)
+                UpdateState.UpToDate -> stringResource(R.string.update_latest)
+                is UpdateState.Available -> stringResource(R.string.update_available, u.release.version)
+                is UpdateState.Downloading -> stringResource(R.string.update_downloading, u.release.version, (u.progress * 100).toInt())
+                is UpdateState.Ready -> stringResource(R.string.update_ready, u.release.version)
+                is UpdateState.Failed -> stringResource(if (u.release == null) R.string.update_check_failed else R.string.update_failed)
+                UpdateState.Idle -> stringResource(R.string.update_auto_hint)
+            }
+            Clickable(stringResource(R.string.update_check), status) { ctx.app.updater.check() }
         }
 
         item { Header(stringResource(R.string.set_about)) }

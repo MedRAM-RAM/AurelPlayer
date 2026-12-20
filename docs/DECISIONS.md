@@ -19,15 +19,24 @@
   Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
 - **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
   logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
-  timeline; narrow screens stack the title above the icons. Three layouts (`ControlsMode`: simple, balanced, advanced)
-  choose which buttons are on screen; the rest live in the two sheets (audio and subtitles, options). Brightness and
+  timeline; narrow screens stack the title above the icons. One layout (the old "balanced"; the layout choice was removed
+  in 1.7.0): audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and
+  Cast tabs sit under the timeline at the interface language's start edge and expand below it. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
   the newest release or beta tag (beta tags such as `build-9-1.4.0` count too), then `main` builds the stable release.
 
+- **Text subtitles are drawn by the app** (1.7.0): the server delivers every text subtitle (embedded ones extracted),
+  Media3's parsers read it, and a second `SubtitleView` shows the lines at position − offset, so the timing can move
+  while playing. ExoPlayer's text output stays off except for picture subtitles (PGS, VobSub). Logic in
+  `SubtitleTools.kt` (keep `SubtitleToolsTest` green).
+- **Timeline marks**: only chapters with real names (`SeekMarks`); the server's evenly spaced "Chapter N" ones are hidden.
+- **In-app updates** (`update/Updater.kt`): GitHub's latest stable release, the APK for the phone's ABI, SHA-256 checked,
+  installed through a FileProvider; checked every 6 h and from Settings > Updates.
+
 ## Not done yet
-- Subtitle delay (ExoPlayer has no offset for sideloaded or embedded text tracks), passthrough "always".
+- Passthrough "always".
 - Background playback, mini player and media notification service (a MediaSession exists while the player is open).
 - Playlists, collections page, trailers, card preview, blur of unwatched episodes.
 - Aurel pages for requests and downloads (`/aurel/api/discover`, `/aurel/api/request`, `/aurel/api/downloads`).

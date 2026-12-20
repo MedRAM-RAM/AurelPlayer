@@ -17,9 +17,6 @@ enum class Passthrough { DEFAULT, OFF }
 
 enum class PlaybackMode { AUTO, DIRECT, TRANSCODE }
 
-/** How many buttons the player shows; the rest stay in its menus. */
-enum class ControlsMode { SIMPLE, BALANCED, ADVANCED }
-
 /** Player options kept on the device. */
 data class PlayerSettings(
     val playbackMode: PlaybackMode = PlaybackMode.AUTO,
@@ -39,7 +36,6 @@ data class PlayerSettings(
     val autoNextEpisode: Boolean = true,
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
-    val controlsMode: ControlsMode = ControlsMode.BALANCED,
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -66,7 +62,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val autoNext = booleanPreferencesKey("auto_next")
         val stillWatching = intPreferencesKey("still_watching_after")
         val dovi = booleanPreferencesKey("dovi_fallback")
-        val controls = stringPreferencesKey("controls_mode")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -96,7 +91,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
             doviFallback = p[K.dovi] ?: d.doviFallback,
-            controlsMode = p[K.controls]?.let { runCatching { ControlsMode.valueOf(it) }.getOrNull() } ?: d.controlsMode,
         )
     }
 
@@ -144,7 +138,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
             p[K.dovi] = next.doviFallback
-            p[K.controls] = next.controlsMode.name
         }
     }
 }

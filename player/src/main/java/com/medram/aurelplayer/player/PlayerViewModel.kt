@@ -10,8 +10,15 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.Format
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.text.Cue
+import androidx.media3.extractor.text.CuesWithTiming
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -26,11 +33,14 @@ import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Passthrough
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.RemoteSubtitle
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.Segments
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.StreamDecision
 import com.medram.aurelplayer.core.StreamInfo
+import com.medram.aurelplayer.core.SubtitleFormats
+import com.medram.aurelplayer.core.TrackInfo
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,7 +53,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 
 data class PlayerStats(
     val videoCodec: String? = null,
@@ -75,6 +87,24 @@ data class PlayerUiState(
     val fallbackNotice: Boolean = false,
     val settings: PlayerSettings = PlayerSettings(),
     val stats: PlayerStats = PlayerStats(),
+    val subtitles: List<SubtitleOption> = emptyList(),
+    /** The chosen subtitle's key, or null for none. */
+    val subtitleKey: String? = null,
+    /** Positive values show the subtitles later, negative ones earlier. */
+    val subtitleOffsetMs: Long = 0,
+    val subtitleLoading: Boolean = false,
+    val subtitleFailed: Boolean = false,
+    val search: SubtitleSearch = SubtitleSearch(),
+)
+
+data class SubtitleSearch(
+    val language: String = "",
+    val loading: Boolean = false,
+    val searched: Boolean = false,
+    val failed: Boolean = false,
+    val results: List<RemoteSubtitle> = emptyList(),
+    /** The result being added on the server. */
+    val adding: String? = null,
 )
 
 @OptIn(UnstableApi::class)
@@ -97,6 +127,12 @@ class PlayerViewModel(
     private var countdownJob: Job? = null
     private var nextDismissed = false
     private var started = false
+    private var subtitleJob: Job? = null
+    private var fileCount = 0
+
+    private val _cues = MutableStateFlow<List<Timed<List<Cue>>>>(emptyList())
+    /** The chosen text subtitle's lines; the screen shows them at the playback position plus the offset. */
+    val cues: StateFlow<List<Timed<List<Cue>>>> = _cues.asStateFlow()
 
     fun start(itemId: UUID, fromStart: Boolean) {
         if (started) return
@@ -143,9 +179,10 @@ class PlayerViewModel(
             .setSeekForwardIncrementMs(step)
             .build()
             .also { p ->
+                // Text subtitles are drawn by the app (see cues); ExoPlayer shows only picture subtitles when asked.
                 p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                     .apply { if (s.audioLanguage.isNotBlank()) setPreferredAudioLanguage(s.audioLanguage) }
-                    .apply { if (s.subtitleLanguage.isNotBlank()) setPreferredTextLanguage(s.subtitleLanguage) }
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                     .build()
                 p.addListener(this)
                 p.addAnalyticsListener(object : AnalyticsListener {
@@ -178,6 +215,7 @@ class PlayerViewModel(
                     loading = false,
                 )
             }
+            setupSubtitles(s)
             client.reportStart(s, start)
             if (item.kind == ItemKind.EPISODE) {
                 val next = runCatching { client.nextEpisode(item) }.getOrNull()
@@ -188,46 +226,165 @@ class PlayerViewModel(
         }
     }
 
-    private fun mediaItem(s: StreamInfo): MediaItem {
-        val subs = s.subtitles.filter { it.deliveryUrl != null }.map { t ->
-            MediaItem.SubtitleConfiguration.Builder(Uri.parse(t.deliveryUrl))
-                .setMimeType(subtitleMime(t.codec))
-                .setLanguage(t.language)
-                .setLabel(t.title)
-                .setSelectionFlags((if (t.forced) C.SELECTION_FLAG_FORCED else 0) or (if (t.default) C.SELECTION_FLAG_DEFAULT else 0))
-                .build()
-        }
-        return MediaItem.Builder()
+    private fun mediaItem(s: StreamInfo): MediaItem =
+        MediaItem.Builder()
             .setUri(s.url)
             .setMediaId(s.item.id.toString())
             .apply { if (s.method != PlayMethod.DIRECT_PLAY) setMimeType(MimeTypes.APPLICATION_M3U8) }
-            .setSubtitleConfigurations(subs)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(s.item.name).setArtworkUri(s.item.thumbUrl?.let(Uri::parse)).build())
             .build()
+
+    // ---- Subtitles ----
+
+    private fun options(tracks: List<TrackInfo>): List<SubtitleOption> {
+        var image = 0
+        return tracks.mapNotNull { t ->
+            val text = SubtitleFormats.isText(t.codec)
+            if (text && t.deliveryUrl == null) return@mapNotNull null
+            SubtitleOption(
+                key = "s:${t.index}",
+                label = t.title,
+                language = t.language,
+                codec = t.codec,
+                forced = t.forced,
+                hearingImpaired = t.hearingImpaired,
+                external = t.external,
+                isDefault = t.default,
+                url = t.deliveryUrl.takeIf { text },
+                imageOrdinal = if (text) null else image++,
+            )
+        }
     }
 
-    private fun subtitleMime(codec: String?): String = when (codec?.lowercase()) {
-        "ass", "ssa" -> MimeTypes.TEXT_SSA
-        "vtt", "webvtt" -> MimeTypes.TEXT_VTT
-        else -> MimeTypes.APPLICATION_SUBRIP
+    private fun setupSubtitles(s: StreamInfo) {
+        fileCount = 0
+        val list = options(s.subtitles)
+        _state.update { it.copy(subtitles = list, subtitleOffsetMs = 0, search = SubtitleSearch()) }
+        selectSubtitle(SubtitleChoice.default(list, settings.subtitleLanguage)?.key)
+    }
+
+    fun selectSubtitle(key: String?) {
+        subtitleJob?.cancel()
+        _cues.value = emptyList()
+        val option = _state.value.subtitles.firstOrNull { it.key == key }
+        _state.update { it.copy(subtitleKey = option?.key, subtitleLoading = option?.imageOrdinal == null && option != null, subtitleFailed = false) }
+        applyImageTrack()
+        if (option == null || option.imageOrdinal != null) return
+        subtitleJob = viewModelScope.launch {
+            val lines = runCatching { withContext(Dispatchers.IO) { readSubtitle(option) } }.getOrNull()
+            if (lines != null) _cues.value = lines
+            _state.update { it.copy(subtitleLoading = false, subtitleFailed = lines == null) }
+        }
+    }
+
+    /** Shows a picture subtitle through ExoPlayer, or keeps ExoPlayer's text output off. */
+    private fun applyImageTrack() {
+        val p = player ?: return
+        val ordinal = _state.value.subtitles.firstOrNull { it.key == _state.value.subtitleKey }?.imageOrdinal
+        val b = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        val group = ordinal?.let { n -> imageGroups(p.currentTracks).getOrNull(n) }
+        if (group == null) {
+            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        } else {
+            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+        }
+        p.trackSelectionParameters = b.build()
+    }
+
+    private fun imageGroups(tracks: Tracks): List<Tracks.Group> = tracks.groups.filter { g ->
+        g.type == C.TRACK_TYPE_TEXT && g.length > 0 && g.getTrackFormat(0).sampleMimeType in imageMimes
+    }
+
+    override fun onTracksChanged(tracks: Tracks) {
+        // Picture tracks become known only after the file is opened.
+        val ordinal = _state.value.subtitles.firstOrNull { it.key == _state.value.subtitleKey }?.imageOrdinal ?: return
+        val group = imageGroups(tracks).getOrNull(ordinal) ?: return
+        if (!group.isSelected) applyImageTrack()
+    }
+
+    private fun readSubtitle(o: SubtitleOption): List<Timed<List<Cue>>> {
+        val raw = when {
+            o.uri != null -> getApplication<Application>().contentResolver.openInputStream(Uri.parse(o.uri))?.use { it.readBytes() }
+            o.url != null -> okHttp.newCall(Request.Builder().url(o.url).build()).execute().use { r ->
+                if (!r.isSuccessful) error("HTTP ${r.code}")
+                r.body.bytes()
+            }
+            else -> null
+        } ?: error("No subtitle source")
+        if (raw.size > MAX_SUBTITLE_BYTES) error("Subtitle file too large")
+        return parse(SubtitleText.toUtf8(raw), SubtitleText.kind(o.uri ?: o.url, o.codec))
+    }
+
+    private fun parse(bytes: ByteArray, kind: String): List<Timed<List<Cue>>> {
+        val mime = when (kind) {
+            "ass" -> MimeTypes.TEXT_SSA
+            "vtt" -> MimeTypes.TEXT_VTT
+            else -> MimeTypes.APPLICATION_SUBRIP
+        }
+        val parser = DefaultSubtitleParserFactory().create(Format.Builder().setSampleMimeType(mime).build())
+        val out = ArrayList<CuesWithTiming>()
+        parser.parse(bytes, SubtitleParser.OutputOptions.allCues()) { out.add(it) }
+        parser.reset()
+        val sorted = out.filter { it.cues.isNotEmpty() && it.startTimeUs != C.TIME_UNSET }.sortedBy { it.startTimeUs }
+        return sorted.mapIndexed { i, c ->
+            val start = c.startTimeUs / 1000
+            val end = if (c.durationUs != C.TIME_UNSET) start + c.durationUs / 1000 else sorted.getOrNull(i + 1)?.let { it.startTimeUs / 1000 } ?: (start + 5_000)
+            Timed(start, end, c.cues.toList())
+        }
     }
 
     /** A subtitle file the user picked on the phone. */
     fun addSubtitle(uri: Uri, name: String?) {
-        val p = player ?: return
-        val item = p.currentMediaItem ?: return
-        val lower = name?.lowercase().orEmpty()
-        val mime = when {
-            lower.endsWith(".ass") || lower.endsWith(".ssa") -> MimeTypes.TEXT_SSA
-            lower.endsWith(".vtt") -> MimeTypes.TEXT_VTT
-            else -> MimeTypes.APPLICATION_SUBRIP
+        val key = "f:${++fileCount}"
+        val option = SubtitleOption(key = key, label = name ?: "File $fileCount", language = null, external = true, uri = uri.toString())
+        _state.update { it.copy(subtitles = it.subtitles + option) }
+        selectSubtitle(key)
+    }
+
+    /** Moves the subtitles by [deltaMs] (positive = later). */
+    fun shiftSubtitles(deltaMs: Long) = _state.update { it.copy(subtitleOffsetMs = (it.subtitleOffsetMs + deltaMs).coerceIn(-600_000, 600_000)) }
+
+    fun resetSubtitleOffset() = _state.update { it.copy(subtitleOffsetMs = 0) }
+
+    fun searchSubtitles(language: String) {
+        val s = current ?: return
+        val code = Languages.searchCode(language) ?: return
+        _state.update { it.copy(search = SubtitleSearch(language = code, loading = true)) }
+        viewModelScope.launch {
+            val found = runCatching { client.searchSubtitles(s.item.id, code) }
+            _state.update {
+                if (it.search.language != code) it
+                else it.copy(search = it.search.copy(loading = false, searched = true, failed = found.isFailure, results = found.getOrDefault(emptyList())))
+            }
         }
-        val config = MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(mime).setLabel(name ?: "File")
-            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
-        val existing = item.localConfiguration?.subtitleConfigurations.orEmpty()
-        val pos = p.currentPosition
-        p.setMediaItem(item.buildUpon().setSubtitleConfigurations(existing + config).build(), pos)
-        p.prepare()
+    }
+
+    /** Saves a found subtitle on the server, then adds it to the list and shows it. */
+    fun addRemoteSubtitle(r: RemoteSubtitle) {
+        val s = current ?: return
+        if (_state.value.search.adding != null) return
+        _state.update { it.copy(search = it.search.copy(adding = r.id, failed = false)) }
+        viewModelScope.launch {
+            val known = _state.value.subtitles.map { it.key }.toSet()
+            val added = runCatching {
+                client.downloadSubtitle(s.item.id, r.id)
+                // The server refreshes the item after saving the file; give it a moment.
+                var fresh: List<SubtitleOption> = emptyList()
+                for (attempt in 0 until 6) {
+                    fresh = options(client.subtitles(s.item.id, s.mediaSourceId)).filter { it.key !in known }
+                    if (fresh.isNotEmpty()) break
+                    delay(1_500)
+                }
+                fresh
+            }.getOrDefault(emptyList())
+            _state.update {
+                it.copy(
+                    subtitles = it.subtitles + added.map { o -> o.copy(language = o.language ?: r.language, external = true) },
+                    search = it.search.copy(adding = null, failed = added.isEmpty()),
+                )
+            }
+            added.firstOrNull()?.let { selectSubtitle(it.key) }
+        }
     }
 
     private suspend fun tick() {
@@ -370,6 +527,11 @@ class PlayerViewModel(
 
     fun savePlayer(change: (PlayerSettings) -> PlayerSettings) {
         viewModelScope.launch { settingsStore.updatePlayer(change) }
+    }
+
+    private companion object {
+        const val MAX_SUBTITLE_BYTES = 8 * 1024 * 1024
+        val imageMimes = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
     }
 
     override fun onCleared() {
