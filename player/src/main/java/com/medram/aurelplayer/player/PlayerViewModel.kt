@@ -127,6 +127,7 @@ class PlayerViewModel(
     private var countdownJob: Job? = null
     private var nextDismissed = false
     private var started = false
+    private var lastNetworkRetry = 0L
     private var subtitleJob: Job? = null
     private var fileCount = 0
 
@@ -503,6 +504,16 @@ class PlayerViewModel(
 
     override fun onPlayerError(error: PlaybackException) {
         val s = current ?: return
+        if (error.errorCode in NETWORK_ERRORS && System.currentTimeMillis() - lastNetworkRetry > 20_000) {
+            // The server moved (new Wi-Fi, new address) or dropped for a moment: find it and carry on where it was.
+            lastNetworkRetry = System.currentTimeMillis()
+            val pos = player?.currentPosition ?: 0
+            viewModelScope.launch {
+                client.relocate()
+                load(s.item.id, pos, forceTranscode = s.method == PlayMethod.TRANSCODE)
+            }
+            return
+        }
         val fallback = StreamDecision.fallbackAfterError(s.method, settings.playbackMode, s.support)
         if (fallback != null && !_state.value.fallbackNotice) {
             // Automatic: a decoder or container failure is retried once with server transcoding.
@@ -530,6 +541,11 @@ class PlayerViewModel(
     }
 
     private companion object {
+        val NETWORK_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        )
         const val MAX_SUBTITLE_BYTES = 8 * 1024 * 1024
         val imageMimes = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
     }

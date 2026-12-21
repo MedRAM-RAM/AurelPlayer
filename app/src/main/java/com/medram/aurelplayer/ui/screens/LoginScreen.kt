@@ -1,5 +1,10 @@
 package com.medram.aurelplayer.ui.screens
 
+import android.app.Activity
+import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +36,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.AurelLink
+import com.medram.aurelplayer.core.Addresses
+import com.medram.aurelplayer.core.ServerLocator
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.theme.Aurel
@@ -58,6 +66,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class Mode { LINK, ACCOUNT, QUICK }
+
+/** Aurel Server (5.1.70+) answers this with the watch-link key of its main user, for Aurel Player only. */
+private const val ACTION_LINK_PLAYER = "com.medram.aurelserver.action.LINK_PLAYER"
 
 @Composable
 fun LoginScreen() {
@@ -78,6 +89,13 @@ fun LoginScreen() {
     val errServer = stringResource(R.string.login_error_server)
     val errAuth = stringResource(R.string.login_error_auth)
     val errQuick = stringResource(R.string.login_error_quick)
+    val errGone = stringResource(R.string.login_error_link_gone)
+    val errDown = stringResource(R.string.login_error_server_down)
+    val errLocal = stringResource(R.string.login_error_local)
+    val linkIntent = remember { Intent(ACTION_LINK_PLAYER).setPackage(AurelLink.SERVER_PACKAGE) }
+    val serverOnPhone = remember { runCatching { ctx.packageManager.resolveActivity(linkIntent, 0) != null }.getOrDefault(false) }
+    var autoTried by rememberSaveable { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<ServerLocator.Found>>(emptyList()) }
 
     suspend fun finish(s: Session) {
         client.use(s)
@@ -93,10 +111,33 @@ fun LoginScreen() {
                 error = when {
                     e is IllegalArgumentException -> e.message
                     e.message?.contains("401") == true -> errAuth
+                    e.message?.contains("404") == true && mode == Mode.LINK -> errGone
+                    e.message?.contains("503") == true -> errDown
                     else -> errServer
                 }
             } finally { busy = false }
         }
+    }
+
+    // Aurel Server on this phone: it hands over its watch link and the player signs in through 127.0.0.1, which keeps
+    // working without Wi-Fi or internet and whatever the phone's address becomes.
+    val linker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val key = r.data?.getStringExtra("key")
+        if (r.resultCode == Activity.RESULT_OK && key != null) {
+            run { finish(client.linkLogin(AurelLink.local(key))) }
+        } else if (r.data?.getStringExtra("error") != null) {
+            error = errLocal
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (serverOnPhone && !autoTried) {
+            autoTried = true
+            runCatching { linker.launch(linkIntent) }
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (Build.FINGERPRINT != "robolectric") found = runCatching { client.locator.discover() }.getOrDefault(emptyList())
+        found.firstOrNull()?.let { if (server.isBlank()) server = it.origin }
     }
 
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
@@ -116,6 +157,10 @@ fun LoginScreen() {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
             )
+            if (serverOnPhone) {
+                PrimaryButton(stringResource(R.string.login_this_phone), busy) { runCatching { linker.launch(linkIntent) } }
+                Spacer(Modifier.height(20.dp))
+            }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 Mode.entries.forEachIndexed { i, m ->
                     SegmentedButton(
@@ -148,6 +193,7 @@ fun LoginScreen() {
                     }
                 }
                 Mode.ACCOUNT -> {
+                    FoundServers(found) { server = it }
                     ServerField(server) { server = it }
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.login_user)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -162,6 +208,7 @@ fun LoginScreen() {
                     PrimaryButton(stringResource(R.string.login_sign_in), busy) { run { finish(client.login(server, user, password)) } }
                 }
                 Mode.QUICK -> {
+                    FoundServers(found) { server = it }
                     ServerField(server) { server = it }
                     Spacer(Modifier.height(16.dp))
                     code?.let {
@@ -174,14 +221,14 @@ fun LoginScreen() {
                         TextButton(onClick = { quickJob?.cancel(); code = null }) { Text(stringResource(R.string.cancel)) }
                     } ?: PrimaryButton(stringResource(R.string.login_quick_start), busy) {
                         run {
-                            val (url, name) = client.probe(server)
-                            if (!client.quickConnectEnabled(url)) throw IllegalArgumentException(errQuick)
+                            val srv = client.probe(server)
+                            if (!client.quickConnectEnabled(srv)) throw IllegalArgumentException(errQuick)
                             val (c, secret) = client.quickConnectStart()
                             code = c
                             quickJob = scope.launch {
                                 try {
-                                    while (!client.quickConnectDone(secret)) delay(4000)
-                                    finish(client.quickConnectLogin(url, name, secret))
+                                    while (!client.quickConnectDone(secret)) delay(2000)
+                                    finish(client.quickConnectLogin(srv, secret))
                                 } catch (e: Exception) {
                                     if (e !is kotlinx.coroutines.CancellationException) error = errServer
                                 } finally { code = null }
@@ -193,6 +240,21 @@ fun LoginScreen() {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)) }
         }
     }
+}
+
+/** Aurel servers found on this phone and its network: a tap fills the address. */
+@Composable
+private fun FoundServers(found: List<ServerLocator.Found>, onPick: (String) -> Unit) {
+    if (found.isEmpty()) return
+    Text(stringResource(R.string.login_found), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+    found.forEach { f ->
+        val host = Addresses.host(f.origin)
+        val where = if (Addresses.isLoopback(host)) stringResource(R.string.login_found_here) else host
+        TextButton(onClick = { onPick(f.origin) }, modifier = Modifier.fillMaxWidth()) {
+            Text(f.name.ifBlank { "Aurel Server" } + " · " + where, maxLines = 1, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable

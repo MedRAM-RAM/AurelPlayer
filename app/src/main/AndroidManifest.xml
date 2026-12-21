@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Aurel Server on the same phone hands over its watch link (sign-in with no input). -->
+    <queries>
+        <package android:name="com.medram.aurelserver" />
+    </queries>
+
     <application
         android:name=".AurelApp"
         android:allowBackup="false"

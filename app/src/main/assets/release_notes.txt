@@ -1,11 +1,15 @@
-## الجديد في Aurel Player 2.0.1
+## الجديد في Aurel Player 2.1.0
 
-- شريط تنقّل سفلي جديد: مسطّح بلون الخلفية مع خط رفيع في الأعلى، والتبويب المفتوح باللون الأبيض مع اسمه، والباقي بلون هادئ، وانتقال ناعم بينها.
-- لم يعد شريط التقدم في المشغل يغطي الترجمة: ترتفع الترجمة بسلاسة فوق أدوات التحكم عند ظهورها وتعود لمكانها عند اختفائها.
-- الترجمة بحجمها الطبيعي في الوضع الأفقي: نفس الحجم في الوضعين العمودي والأفقي، ولا تظهر أحجام الخطوط المضمّنة في الملف بشكل مبالغ فيه.
+- على الهاتف نفسه الذي فيه Aurel Server يدخل المشغل وحده دون أي إدخال، ويبقى يعمل دون Wi-Fi ودون إنترنت.
+- لم يعد الاتصال ينقطع عند تغيّر الشبكة أو عنوان الخادم: يجد المشغل الخادم من جديد وحده (على هذا الهاتف، أو بعنوانه السابق، أو بالبحث في الـ Wi-Fi) ويكمل التشغيل من حيث توقف.
+- يعمل على شبكة Wi-Fi بلا إنترنت حتى مع تشغيل بيانات الجوال.
+- شاشة الدخول تعرض خوادم Aurel الموجودة على شبكتك، والدخول أسرع: تُجرَّب العناوين معًا بمهلة قصيرة.
+- Quick Connect: الرمز يُقبل من Aurel Server (الإعدادات › روابط المشاهدة › Quick Connect) ويتم الدخول خلال ثانيتين من القبول.
 
-## What's new in Aurel Player 2.0.1
+## What's new in Aurel Player 2.1.0
 
-- A new bottom bar: flat on the background colour with a thin line on top; the open tab is white with its name, the others are muted, with a smooth change between them.
-- The player's progress bar no longer covers subtitles: they rise smoothly above the controls while these show and return when they hide.
-- Subtitles keep their natural size in landscape: the same size in portrait and landscape, and font sizes embedded in the file no longer make them oversized.
+- On the phone that runs Aurel Server, the player signs in by itself with no input, and keeps working with no Wi-Fi and no internet.
+- The connection no longer breaks when the network or the server's address changes: the player finds the server again by itself (on this phone, at an earlier address, or by searching the Wi-Fi) and playback carries on where it was.
+- Works on a Wi-Fi without internet even while mobile data is on.
+- The sign-in screen lists the Aurel servers on your network, and signing in is faster: addresses are tried together with a short wait.
+- Quick Connect: approve the code in Aurel Server (Settings › Watch links › Quick Connect); the player enters within two seconds of the approval.

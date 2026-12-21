@@ -12,6 +12,13 @@
   `slf4j-nop`. The Aurel link itself is shown masked (`…/k/•••`).
 - **Aurel link** `http://<ip>:8097/k/<key>`: signs in with the placeholder token `aurel-link`; the gateway adds the real
   token. The external player option is offered only with an Aurel link (other players cannot send a header).
+- **Staying connected** (2.1.0, `core/ServerLocator`, `core/LocalNetworks`): a session keeps Jellyfin's server id and the
+  addresses that worked. A request that cannot reach the server looks for it (127.0.0.1, saved addresses, then Aurel's
+  `_aurel._tcp` NSD announcement and a /24 scan, all at once with short timeouts), moves the session and runs again;
+  the same check runs after every network change, and a server found on 127.0.0.1 is always preferred. A Wi-Fi that
+  reaches the server but is not Android's default network (no internet, mobile data on) gets the process bound to it.
+- **Same-phone sign-in**: with Aurel Server installed, the login screen starts its `LINK_PLAYER` activity for a result
+  and gets the main user's link key (Aurel checks our package and certificate), then signs in at `127.0.0.1:8097`.
 - **Device id** is a random id kept in app storage, not ANDROID_ID.
 - **Signing:** a public debug key committed in `app/aurel-debug.keystore`, so every build installs over the last one.
   Moving to a private release key later means one uninstall.
