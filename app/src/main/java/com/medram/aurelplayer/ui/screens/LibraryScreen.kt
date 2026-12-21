@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.television
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -172,7 +174,7 @@ private fun LibraryToolbar(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp).tvFocus()) {
             Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Aurel.text)
         }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
@@ -188,7 +190,7 @@ private fun LibraryToolbar(
                 style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onLayout, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onLayout, modifier = Modifier.size(48.dp).tvFocus()) {
             Crossfade(list, animationSpec = tween(160), label = "library layout") { inList ->
                 Icon(
                     if (inList) LibraryIcons.Grid else LibraryIcons.List,
@@ -198,7 +200,7 @@ private fun LibraryToolbar(
             }
         }
         Box {
-            IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).tvFocus()) {
                 Icon(PlayerIcons.Options, stringResource(R.string.sort), tint = Aurel.text, modifier = Modifier.size(22.dp))
             }
             DropdownMenu(
@@ -235,7 +237,7 @@ private fun LibraryFilters(selected: ItemFilter, onSelect: (ItemFilter) -> Unit)
             val ink by animateColorAsState(if (active) Color.Black else Aurel.muted, label = "filter text")
             Box(
                 Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).background(fill)
-                    .selectable(active, role = Role.Tab) { onSelect(option) }
+                    .tvFocus().selectable(active, role = Role.Tab) { onSelect(option) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -256,7 +258,7 @@ private fun LibraryGrid(results: LibraryResults, list: Boolean, onOpen: (Item) -
     val itemFade = remember { tween<Float>(180) }
     val itemMove = remember { spring<IntOffset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
     LazyVerticalGrid(
-        columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(minWidth),
+        columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(if (television()) 138.dp else minWidth),
         state = results.grid,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

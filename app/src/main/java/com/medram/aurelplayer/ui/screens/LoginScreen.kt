@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.television
 import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -225,23 +227,35 @@ fun LoginScreen() {
     }
     BackHandler(enabled = mode != Mode.SERVERS) { back() }
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
+    val tv = television()
+    Row(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        if (tv) {
+            Column(Modifier.weight(1f).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(Modifier.size(88.dp).background(Aurel.accent, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(AurelIcons.Play, null, tint = Aurel.accentInk, modifier = Modifier.size(50.dp))
+                }
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+                Text(selected?.name ?: stringResource(R.string.login_choose_server), color = Aurel.muted, textAlign = TextAlign.Center)
+            }
+        }
         androidx.compose.runtime.key(mode) {
             Column(
-                Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
+                Modifier.widthIn(max = if (tv) 540.dp else 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (mode == Mode.SERVERS) {
+                if (mode == Mode.SERVERS && !tv) {
                     Box(Modifier.size(62.dp).clip(CircleShape).background(Aurel.accent), contentAlignment = Alignment.Center) {
                         Icon(AurelIcons.Play, null, tint = Aurel.accentInk, modifier = Modifier.size(34.dp))
                     }
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.login_choose_server), color = Aurel.muted, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
-                } else {
+                } else if (mode != Mode.SERVERS) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = ::back, enabled = !busy) { Text(stringResource(R.string.back)) }
+                        TextButton(modifier = Modifier.tvFocus(), onClick = ::back, enabled = !busy) { Text(stringResource(R.string.back)) }
                         Text(stringResource(when (mode) {
                             Mode.QUICK -> R.string.login_tab_quick
                             Mode.LINK -> R.string.login_tab_link
@@ -263,7 +277,7 @@ fun LoginScreen() {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.login_nearby), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             if (searching) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Aurel.accent)
-                            else if (lanGranted) TextButton(onClick = { error = null; refresh++ }) {
+                            else if (lanGranted) TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; refresh++ }) {
                                 Text(stringResource(R.string.login_refresh))
                             }
                         }
@@ -277,7 +291,7 @@ fun LoginScreen() {
                             Text(stringResource(if (searching) R.string.login_searching else R.string.login_no_servers),
                                 color = Aurel.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
-                        TextButton(onClick = { mode = Mode.ADVANCED; error = null }, enabled = !busy) {
+                        TextButton(modifier = Modifier.tvFocus(), onClick = { mode = Mode.ADVANCED; error = null }, enabled = !busy) {
                             Icon(AurelIcons.Tune, null, Modifier.size(18.dp))
                             Text(stringResource(R.string.login_advanced), Modifier.padding(horizontal = 8.dp))
                         }
@@ -291,7 +305,7 @@ fun LoginScreen() {
                         PrimaryButton(stringResource(R.string.login_connect), busy, server.isNotBlank()) {
                             run { select(client.probe(server)) }
                         }
-                        TextButton(onClick = { error = null; mode = Mode.LINK }, enabled = !busy) {
+                        TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; mode = Mode.LINK }, enabled = !busy) {
                             Text(stringResource(R.string.login_tab_link))
                         }
                     }
@@ -327,7 +341,7 @@ fun LoginScreen() {
                             run { finish(client.login(item.base, user.trim(), password, item.serverId)) }
                         }
                         OutlinedButton(onClick = { password = ""; error = null; mode = Mode.QUICK },
-                            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).tvFocus()) {
                             Text(stringResource(R.string.login_quick_start), textAlign = TextAlign.Center)
                         }
                     }
@@ -336,7 +350,7 @@ fun LoginScreen() {
                         val digits = code
                         if (digits == null) CircularProgressIndicator(color = Aurel.accent)
                         else PairingPanel(digits, selected!!.serverId)
-                        TextButton(onClick = ::back) { Text(stringResource(R.string.cancel)) }
+                        TextButton(modifier = Modifier.tvFocus(), onClick = ::back) { Text(stringResource(R.string.cancel)) }
                     }
                 }
                 error?.let { Text(it, color = Aurel.danger, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
@@ -347,7 +361,7 @@ fun LoginScreen() {
 
 @Composable
 private fun PrimaryButton(text: String, busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+    Button(onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).tvFocus()) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text(text)
     }
 }

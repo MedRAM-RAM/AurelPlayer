@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.television
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -167,12 +168,13 @@ private val heroBottom = Brush.verticalGradient(0f to Color.Transparent, 0.55f t
 /** Edge-to-edge featured titles behind the status bar, with a slow parallax while the page scrolls. */
 @Composable
 private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState) {
+    val tv = television()
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val pager = rememberPagerState { titles.size }
     Box(
         Modifier.fillMaxWidth().graphicsLayer {
             // Read in the draw phase: scrolling never recomposes the hero.
-            if (list.firstVisibleItemIndex == 0) {
+            if (!tv && list.firstVisibleItemIndex == 0) {
                 val offset = list.firstVisibleItemScrollOffset.toFloat()
                 translationY = offset * 0.4f
                 alpha = (1f - offset / (size.height.coerceAtLeast(1f) * 1.1f)).coerceIn(0f, 1f)
@@ -181,7 +183,10 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
     ) {
         HorizontalPager(state = pager, key = { titles[it].id }, beyondViewportPageCount = 1) { page ->
             val item = titles[page]
-            Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).heightIn(max = 560.dp).clipToBounds().pressable({ actions.open(item) }, scaleTo = 0.99f)) {
+            Box(Modifier.fillMaxWidth().then(
+                if (tv) Modifier.height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.54f).coerceIn(240.dp, 440.dp))
+                else Modifier.aspectRatio(4f / 5f).heightIn(max = 560.dp)
+            ).clipToBounds().pressable({ actions.open(item) }, scaleTo = 0.99f)) {
                 Artwork(
                     item.backdropUrl ?: item.thumbUrl,
                     Modifier.matchParentSize().graphicsLayer {
@@ -217,7 +222,7 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
                 }
             }
         }
-        Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
+        if (!tv) Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
         if (titles.size > 1) PageDots(pager, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
     }
 }
@@ -237,7 +242,7 @@ private fun PageDots(pager: PagerState, modifier: Modifier) {
 
 @Composable
 private fun LibraryTile(lib: Library, onClick: () -> Unit) {
-    Box(Modifier.width(168.dp).aspectRatio(16f / 9f).clip(artworkShape).pressable(onClick)) {
+    Box(Modifier.width(if (television()) 194.dp else 168.dp).aspectRatio(16f / 9f).clip(artworkShape).pressable(onClick)) {
         Box(Modifier.matchParentSize().background(Aurel.card))
         AsyncImage(lib.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(photoShade))

@@ -1,6 +1,5 @@
-What's new in 2.1.3
+What's new in 2.1.4
 
-- Available servers appear as they respond. Refresh to search again, or use Advanced options for a manual address or watch link.
-- Choose a server to see its public profiles. Select a name or type yours, then sign in with your password.
-- Quick Connect displays both a QR and a six-digit code. On the server phone, go to Watch links and tap Scan QR under your account.
-- On Android 17, allow local network access to find nearby servers.
+- The playback timeline now has matching margins on both sides of the screen, even when a camera cutout sits on the left or right.
+- Launch Aurel Player from the Android TV home screen. Browse with a side menu, wide featured titles, larger artwork and visible focus outlines.
+- Use the remote to play, pause, seek and choose audio or subtitles. Press OK to show the controls, or use left and right to seek while the controls are hidden.

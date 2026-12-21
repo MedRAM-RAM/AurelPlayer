@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.1.3 beta — discover nearby servers, select a profile or show a Quick Connect QR code.
+**Latest release:** 2.1.4 beta — a full-width timeline on phones with a camera cutout, plus remote navigation and widescreen layouts on Android TV.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،

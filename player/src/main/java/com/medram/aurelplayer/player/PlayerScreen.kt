@@ -1,5 +1,13 @@
 package com.medram.aurelplayer.player
 
+import android.view.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import android.graphics.Color as AColor
 import android.media.AudioManager
@@ -153,6 +161,7 @@ private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
+    val tv = television()
     val state by vm.state.collectAsStateWithLifecycle()
     val cues by vm.cues.collectAsStateWithLifecycle()
     val player = vm.player
@@ -188,7 +197,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     fun openPanel(p: Panel?) {
         panel = p
         // The subtitle tools float over a clean picture; the other panels keep the controls behind them.
-        if (p != null) controls = false else bump()
+        if (p != null) controls = false else {
+            if (tv) controls = true
+            bump()
+        }
     }
 
     LaunchedEffect(player) {
@@ -218,6 +230,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     }
     LaunchedEffect(hint) { if (hint != null) { delay(900); hint = null } }
     LaunchedEffect(controls, playing, info) { if (controls) bump() }
+    BackHandler(enabled = tv && controls && !state.stillWatching && state.error == null) { controls = false }
     BackHandler(enabled = panel != null || info != null) {
         when {
             panel != null -> openPanel(if (panel?.let { it.floating || it == Panel.SUB_SEARCH } == true) Panel.SUBTITLES else null)
@@ -234,11 +247,43 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         },
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "subtitle lift",
     )
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val modal = state.stillWatching || state.error != null
+    val remote = if (!tv || inPip) Modifier else Modifier.onPreviewKeyEvent { event ->
+        val key = event.nativeKeyEvent
+        if (modal || panel != null || key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+        if (controls) bump()
+        val p = player ?: return@onPreviewKeyEvent false
+        when (key.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY -> p.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE ->
+                if (key.repeatCount == 0) { if (p.isPlaying) p.pause() else p.play() }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> p.seekBack()
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> p.seekForward()
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (state.nextEpisode != null && key.repeatCount == 0) vm.playNext()
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (controls) return@onPreviewKeyEvent false
+                if (key.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) p.seekBack() else p.seekForward()
+                hint = PlaybackRules.formatTime(p.currentPosition)
+                return@onPreviewKeyEvent true
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN ->
+                if (controls) return@onPreviewKeyEvent false
+            else -> return@onPreviewKeyEvent false
+        }
+        controls = true
+        bump()
+        true
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).then(remote)) {
         AndroidView(
             factory = { c ->
                 PlayerView(c).apply {
                     useController = false
+                    if (tv) {
+                        isFocusable = false
+                        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    }
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setKeepContentOnPlayerReset(true)
                 }
@@ -267,7 +312,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             },
         )
 
-        if (!inPip) {
+        if (tv && !inPip && !controls && panel == null && !modal) {
+            // Keep a receiver for the D-pad after AnimatedVisibility removes the transport.
+            Box(Modifier.fillMaxSize().tvFocus(initial = true, ring = false).focusable())
+        }
+        if (!inPip && !tv) {
             GestureLayer(
                 enabled = state.settings.gestures,
                 locked = locked,
@@ -363,7 +412,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 
         if (showStats && !inPip) StatsPanel(state, Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(top = 72.dp, start = 16.dp))
 
-        if (!inPip && !locked) {
+        if (!inPip && !locked && !(tv && modal)) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
                 Controls(
                     state = state,
@@ -414,8 +463,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             }
         }
 
-        if (!inPip) {
-            val raised = if (transportVisible) 150.dp else 96.dp
+        if (!inPip && !(tv && modal)) {
+            val raised = if (transportVisible) (if (tv) 190.dp else 150.dp) else 96.dp
             state.activeSegment?.takeIf { !state.settings.autoSkipSegments && panel == null }?.let { seg ->
                 SkipButton(
                     stringResource(
@@ -441,7 +490,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             }
         }
 
-        if (!inPip) PanelHost(
+        if (!inPip && !(tv && modal)) PanelHost(
             panel = panel,
             vm = vm,
             state = state,
@@ -487,7 +536,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 @Composable
 private fun Scrim(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember { MutableInteractionSource() }, indication = null) {},
+        Modifier.fillMaxSize().background(Color(0x99000000)).then(if (television()) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {}),
         content = content,
     )
 }
@@ -688,6 +737,7 @@ internal fun Controls(
     onPip: () -> Unit,
     onNext: () -> Unit,
     onFit: () -> Unit,
+    drawingInsets: WindowInsets = WindowInsets.safeDrawing,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val item = state.stream?.item
@@ -695,15 +745,16 @@ internal fun Controls(
     val segments = remember(state.stream, duration) { state.stream?.let { SeekMarks.segments(it.segments, duration) }.orEmpty() }
     val shown = dragging?.let { (it * duration).toLong() } ?: position
     val chapter = item?.let { SeekMarks.chapterAt(it.chapters, duration, shown) }
+    val tv = television()
     val top = buildList {
         add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onFit))
-        if (pip) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onPip))
+        if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onPip))
     }
     val actions = buildList {
         add(Ctl(PlayerIcons.Audio, stringResource(R.string.player_audio), onAudio))
         add(Ctl(PlayerIcons.Captions, stringResource(R.string.player_subtitles), onSubtitles))
         add(Ctl(PlayerIcons.Options, stringResource(R.string.player_options), onOptions))
-        add(Ctl(PlayerIcons.Lock, stringResource(R.string.player_lock), onLock))
+        if (!tv) add(Ctl(PlayerIcons.Lock, stringResource(R.string.player_lock), onLock))
         if (state.nextEpisode != null) add(Ctl(PlayerIcons.Next, stringResource(R.string.player_next), onNext))
     }
     val uiDirection = LocalLayoutDirection.current
@@ -716,11 +767,16 @@ internal fun Controls(
             ),
         ),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val inset = (maxWidth * 0.04f).coerceIn(12.dp, 44.dp)
+        // A lateral camera cutout only affects the top actions. Measure the timeline from
+        // the full window so rotating the phone or switching to RTL never shifts its centre.
+        BoxWithConstraints(Modifier.fillMaxSize()
+            .windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Vertical))
+            .padding(vertical = if (tv) 20.dp else 0.dp)) {
+            val inset = if (tv) maxWidth * 0.05f else (maxWidth * 0.04f).coerceIn(12.dp, 44.dp)
             val stack = maxWidth - inset * 2 < 48.dp * actions.size + 180.dp && maxHeight >= 400.dp
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Horizontal))
+                    .padding(horizontal = if (tv) inset else 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CtlButton(Ctl(PlayerIcons.Back, stringResource(R.string.player_back), onBack))
@@ -745,7 +801,7 @@ internal fun Controls(
                         SeekButton(false, step, onSeekBack)
                         IconButton(
                             onClick = onPlayPause,
-                            modifier = Modifier.size(80.dp),
+                            modifier = Modifier.size(if (tv) 92.dp else 80.dp).tvFocus(initial = true),
                         ) {
                             Icon(
                                 if (playing) PlayerIcons.Pause else PlayerIcons.Play,
@@ -772,7 +828,17 @@ internal fun Controls(
                         bubble = dragging?.let { PlaybackRules.formatTime(shown) + (chapter?.let { c -> "  ·  $c" } ?: "") },
                         onChange = { dragging = it },
                         onDone = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().then(if (tv) Modifier.tvFocus().onPreviewKeyEvent {
+                            val key = it.nativeKeyEvent
+                            if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+                            when (key.keyCode) {
+                                KeyEvent.KEYCODE_DPAD_LEFT -> onSeekBack()
+                                KeyEvent.KEYCODE_DPAD_RIGHT -> onSeekForward()
+                                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (key.repeatCount == 0) onPlayPause()
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            true
+                        }.focusable() else Modifier),
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
@@ -816,7 +882,7 @@ private fun InfoChip(icon: ImageVector, label: String, selected: Boolean, onClic
     val accent = MaterialTheme.colorScheme.primary
     Row(
         Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick).padding(horizontal = 6.dp),
+            .tvFocus().clickable(onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = if (selected) accent else Color.White, modifier = Modifier.size(18.dp))
@@ -884,7 +950,7 @@ private fun CastPane(item: Item) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(item.people, key = { it.id.toString() + it.role }) { p ->
-            Column(Modifier.width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(84.dp).then(if (television()) Modifier.tvFocus().focusable() else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
                     Text(p.name.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), color = SoftWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     AsyncImage(p.imageUrl, p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -913,7 +979,7 @@ private fun MediaTitle(state: PlayerUiState, modifier: Modifier) {
 
 @Composable
 private fun CtlButton(c: Ctl) {
-    IconButton(onClick = c.onClick, modifier = Modifier.size(48.dp)) {
+    IconButton(onClick = c.onClick, modifier = Modifier.size(if (television()) 56.dp else 48.dp).tvFocus()) {
         Icon(c.icon, c.label, tint = Color.White, modifier = Modifier.size(24.dp))
     }
 }
@@ -921,7 +987,7 @@ private fun CtlButton(c: Ctl) {
 @Composable
 private fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
-    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).semantics { contentDescription = label }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).tvFocus().semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.SeekBack, null, tint = Color.White, modifier = Modifier.size(42.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
             Text(seconds.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
@@ -949,9 +1015,10 @@ private fun SeekBar(
     var width by remember { mutableIntStateOf(1) }
     val label = stringResource(R.string.player_seek_bar)
     val accent = MaterialTheme.colorScheme.primary
+    val tv = television()
     val active = bubble != null
-    val barHeight by animateDpAsState(if (active) 8.dp else 5.dp, label = "bar")
-    val knob by animateDpAsState(if (active) 20.dp else 14.dp, label = "knob")
+    val barHeight by animateDpAsState(if (active || tv) 8.dp else 5.dp, label = "bar")
+    val knob by animateDpAsState(if (active || tv) 20.dp else 14.dp, label = "knob")
     val density = LocalDensity.current
     Box(modifier) {
         if (bubble != null) {
@@ -967,7 +1034,7 @@ private fun SeekBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(32.dp)
+                .height(if (tv) 44.dp else 32.dp)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label
@@ -1038,7 +1105,7 @@ private fun LevelIndicator(volume: Boolean, value: Float) {
 @Composable
 private fun SkipButton(text: String, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).tvFocus().clickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = TextStyle(shadow = TextShadow))
@@ -1065,11 +1132,11 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.player_play_now), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).tvFocus().clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
                 Text(
                     stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).tvFocus().clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
                 )
             }
         }
