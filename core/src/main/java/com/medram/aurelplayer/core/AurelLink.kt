@@ -6,6 +6,11 @@ package com.medram.aurelplayer.core
  */
 object AurelLink {
     const val PLACEHOLDER_TOKEN = "aurel-link"
+    const val GATEWAY_PORT = 8097
+    const val JELLYFIN_PORT = 8096
+
+    /** Aurel Server's package: when it is on this phone, the player links itself through 127.0.0.1. */
+    const val SERVER_PACKAGE = "com.medram.aurelserver"
 
     private val pattern = Regex("^https?://[^/\\s?#]+(?:/[^/\\s?#]+)*/k/[A-Za-z0-9_-]+/?$")
 
@@ -13,6 +18,12 @@ object AurelLink {
 
     /** The link without spaces or a trailing slash: the server base URL. */
     fun normalize(input: String): String = input.trim().trimEnd('/')
+
+    /** The `<key>` of a link. */
+    fun key(link: String): String = normalize(link).substringAfterLast("/k/")
+
+    /** The link on this phone itself: works with no Wi-Fi and no internet. */
+    fun local(key: String): String = "http://127.0.0.1:$GATEWAY_PORT/k/$key"
 
     /** `http://host:8097/k/•••` for display: the key never appears on screen. */
     fun masked(link: String): String = normalize(link).substringBeforeLast("/k/") + "/k/•••"

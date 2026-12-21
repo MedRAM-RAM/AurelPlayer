@@ -45,6 +45,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val userId = stringPreferencesKey("user_id")
         val userName = stringPreferencesKey("user_name")
         val token = stringPreferencesKey("token")
+        val serverId = stringPreferencesKey("server_id")
+        val addresses = stringPreferencesKey("server_addresses")
         val mode = stringPreferencesKey("playback_mode")
         val bitrate = intPreferencesKey("max_bitrate_mbps")
         val cache = intPreferencesKey("cache_mb")
@@ -68,7 +70,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val url = p[K.server] ?: return@map null
         val token = p[K.token] ?: return@map null
         val id = p[K.userId]?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return@map null
-        Session(url, p[K.serverName].orEmpty(), id, p[K.userName].orEmpty(), token)
+        Session(
+            url, p[K.serverName].orEmpty(), id, p[K.userName].orEmpty(), token,
+            serverId = p[K.serverId].orEmpty(),
+            addresses = p[K.addresses].orEmpty().split('\n').filter { it.isNotBlank() },
+        )
     }
 
     val player: Flow<PlayerSettings> = store.data.map { p ->
@@ -105,6 +111,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.userId] = s.userId.toString()
             p[K.userName] = s.userName
             p[K.token] = s.token
+            p[K.serverId] = s.serverId
+            p[K.addresses] = s.addresses.joinToString("\n")
         }
     }
 
@@ -115,6 +123,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p.remove(K.userId)
             p.remove(K.userName)
             p.remove(K.token)
+            p.remove(K.serverId)
+            p.remove(K.addresses)
         }
     }
 

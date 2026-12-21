@@ -3,7 +3,10 @@ package com.medram.aurelplayer.core
 import android.content.Context
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpClientOptions
@@ -67,8 +70,14 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     val api: ApiClient =
         jellyfin.createApi(
-            httpClientOptions = HttpClientOptions(requestTimeout = 30.seconds, connectTimeout = 10.seconds, socketTimeout = 30.seconds),
+            httpClientOptions = HttpClientOptions(requestTimeout = 30.seconds, connectTimeout = 5.seconds, socketTimeout = 30.seconds),
         )
+
+    val networks = LocalNetworks(context)
+    val locator = ServerLocator(context, networks)
+
+    /** Called when the server moved to another address (new Wi-Fi, server on this phone, ...): save the session. */
+    var onSessionChanged: ((Session) -> Unit)? = null
 
     var session: Session? = null
         private set
@@ -78,6 +87,69 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     fun use(s: Session?) {
         session = s
         api.update(baseUrl = s?.serverUrl, accessToken = s?.token)
+        s?.let { networks.bindFor(Addresses.host(it.serverUrl)) }
+    }
+
+    // ---- Staying connected ----
+
+    private val relocating = Mutex()
+    @Volatile private var lastSearch = 0L
+
+    /**
+     * Looks for the server again after a request could not reach it (the phone changed network, the server's address
+     * changed, Wi-Fi went away while the server is on this phone). True when the server answers again.
+     */
+    suspend fun relocate(): Boolean {
+        val before = session ?: return false
+        return relocating.withLock {
+            val s = session ?: return@withLock false
+            if (s.serverUrl != before.serverUrl) return@withLock true
+            if (System.currentTimeMillis() - lastSearch < 4000) return@withLock false
+            lastSearch = System.currentTimeMillis()
+            val found = locator.locate(s) ?: return@withLock false
+            moveTo(s, found)
+            true
+        }
+    }
+
+    /**
+     * After a network change: keeps the route through the right network, moves to 127.0.0.1 when the server is on this
+     * phone (nothing can break that address), and looks for the server when its address stopped answering.
+     */
+    suspend fun checkConnection() {
+        val s = session ?: return
+        networks.bindFor(Addresses.host(s.serverUrl))
+        if (s.serverId.isNotEmpty() && !Addresses.isLoopback(Addresses.host(s.serverUrl))) {
+            val port = if (s.isAurelLink) AurelLink.GATEWAY_PORT else Addresses.port(s.serverUrl, AurelLink.JELLYFIN_PORT)
+            locator.check("http://127.0.0.1:$port" + s.path, s.serverId)?.let { return relocating.withLock { moveTo(s, it) } }
+        }
+        val here = locator.check(s.serverUrl, s.serverId)
+        if (here == null) {
+            lastSearch = 0
+            relocate()
+        } else if (s.serverId.isEmpty() && here.serverId.isNotEmpty()) {
+            relocating.withLock { moveTo(s, here) }
+        }
+    }
+
+    private fun moveTo(s: Session, found: ServerLocator.Found) {
+        if (session != s) return
+        val next = s.at(found.origin).let { if (it.serverId.isEmpty()) it.copy(serverId = found.serverId) else it }
+        networks.bindFor(Addresses.host(next.serverUrl))
+        if (next == s) return
+        session = next
+        api.update(baseUrl = next.serverUrl, accessToken = next.token)
+        onSessionChanged?.invoke(next)
+    }
+
+    private fun isUnreachable(e: Throwable): Boolean {
+        var t: Throwable? = e
+        var depth = 0
+        while (t != null && depth++ < 8) {
+            if (t is java.io.IOException || t.javaClass.simpleName.contains("Timeout")) return true
+            t = t.cause
+        }
+        return false
     }
 
     /** Header for video and image requests, so no credential is ever put in a URL. */
@@ -86,9 +158,13 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Sign in ----
 
-    /** Adds `http://` when missing. Returns the address that answered and the server name. */
-    suspend fun probe(address: String): Pair<String, String> = io {
+    /**
+     * Adds `http://` when missing and tries the address with and without Jellyfin's port 8096 at once. Returns the
+     * server that answered; the API points at it afterwards.
+     */
+    suspend fun probe(address: String): ServerLocator.Found = io(retry = false) {
         val raw = address.trim().trimEnd('/')
+        if (raw.isEmpty()) throw IllegalStateException("No address")
         val withScheme = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "http://$raw"
         val candidates = buildList {
             add(withScheme)
@@ -96,52 +172,54 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 add(withScheme.replaceFirst(Regex("^(https?://[^/]+)"), "$1:8096"))
             }
         }
-        var last: Exception? = null
-        for (url in candidates) {
-            try {
-                api.update(baseUrl = url, accessToken = null)
-                val info = api.systemApi.getPublicSystemInfo().content
-                return@io url to (info.serverName ?: "Jellyfin")
-            } catch (e: Exception) {
-                last = e
-            }
-        }
-        throw last ?: IllegalStateException("No server")
+        val found = ServerLocator.race(candidates) { locator.check(it) } ?: throw java.io.IOException("No server")
+        networks.bindFor(Addresses.host(found.base))
+        api.update(baseUrl = found.base, accessToken = null)
+        found
     }
 
-    suspend fun login(address: String, user: String, password: String): Session = io {
-        val (url, name) = probe(address)
+    suspend fun login(address: String, user: String, password: String): Session = io(retry = false) {
+        val server = probe(address)
         val result = api.authenticationApi.authenticateUserByName(user, password).content
-        Session(url, name, result.user!!.id, result.user!!.name ?: user, result.accessToken!!)
+        Session(server.base, server.name.ifEmpty { "Jellyfin" }, result.user!!.id, result.user!!.name ?: user, result.accessToken!!, server.serverId, listOf(server.origin))
     }
 
-    suspend fun quickConnectEnabled(address: String): Boolean = io {
-        probe(address)
+    /** Points the API at [server] and asks whether Quick Connect is on. */
+    suspend fun quickConnectEnabled(server: ServerLocator.Found): Boolean = io(retry = false) {
+        api.update(baseUrl = server.base, accessToken = null)
         api.authenticationApi.getQuickConnectEnabled().content
     }
 
     /** Returns (code to show, secret to poll). */
-    suspend fun quickConnectStart(): Pair<String, String> = io {
+    suspend fun quickConnectStart(): Pair<String, String> = io(retry = false) {
         val r = api.authenticationApi.initiateQuickConnect().content
         r.code to r.secret
     }
 
-    suspend fun quickConnectDone(secret: String): Boolean = io {
+    suspend fun quickConnectDone(secret: String): Boolean = io(retry = false) {
         api.authenticationApi.getQuickConnectState(secret).content.authenticated
     }
 
-    suspend fun quickConnectLogin(address: String, serverName: String, secret: String): Session = io {
+    suspend fun quickConnectLogin(server: ServerLocator.Found, secret: String): Session = io(retry = false) {
+        api.update(baseUrl = server.base, accessToken = null)
         val r = api.authenticationApi.authenticateWithQuickConnect(QuickConnectDto(secret = secret)).content
-        Session(address, serverName, r.user!!.id, r.user!!.name.orEmpty(), r.accessToken!!)
+        Session(server.base, server.name.ifEmpty { "Jellyfin" }, r.user!!.id, r.user!!.name.orEmpty(), r.accessToken!!, server.serverId, listOf(server.origin))
     }
 
-    /** Aurel link: the gateway adds the real token, the SDK appends paths after `/k/<key>`. */
-    suspend fun linkLogin(link: String): Session = io {
+    /**
+     * Aurel link: the gateway adds the real token, the SDK appends paths after `/k/<key>`. A link whose address no
+     * longer answers (another Wi-Fi, a new IP) is looked for on this phone and on the network by its key.
+     */
+    suspend fun linkLogin(link: String): Session = io(retry = false) {
         val url = AurelLink.normalize(link)
-        api.update(baseUrl = url, accessToken = AurelLink.PLACEHOLDER_TOKEN)
+        val probe = Session(url, "", UUID(0, 0), "", AurelLink.PLACEHOLDER_TOKEN)
+        val found = locator.check(url) ?: locator.locate(probe) ?: throw java.io.IOException("No server")
+        val base = found.origin + probe.path
+        networks.bindFor(Addresses.host(base))
+        api.update(baseUrl = base, accessToken = AurelLink.PLACEHOLDER_TOKEN)
         val info = api.systemApi.getPublicSystemInfo().content
         val me = api.userApi.getCurrentUser().content
-        Session(url, info.serverName ?: "Aurel", me.id, me.name.orEmpty(), AurelLink.PLACEHOLDER_TOKEN)
+        Session(base, info.serverName ?: "Aurel", me.id, me.name.orEmpty(), AurelLink.PLACEHOLDER_TOKEN, info.id.orEmpty(), listOf(found.origin))
     }
 
     suspend fun logout() {
@@ -514,7 +592,15 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         )
     }
 
-    private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+    /** Runs a server call off the main thread; one that cannot reach the server looks for it and runs once more. */
+    private suspend fun <T> io(retry: Boolean = true, block: suspend () -> T): T = withContext(Dispatchers.IO) {
+        try {
+            block()
+        } catch (e: Exception) {
+            if (e is CancellationException || !retry || session == null || !isUnreachable(e) || !relocate()) throw e
+            block()
+        }
+    }
 
     private suspend fun quiet(block: suspend () -> Unit) {
         runCatching { withContext(Dispatchers.IO) { block() } }

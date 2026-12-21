@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.0.1 — a new flat bottom bar, subtitles that rise above the player controls, and the same natural subtitle size in landscape.
+**Latest release:** 2.1.0 — signs in by itself on the phone that runs Aurel Server, and stays connected when the Wi-Fi, the address or the internet changes.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،

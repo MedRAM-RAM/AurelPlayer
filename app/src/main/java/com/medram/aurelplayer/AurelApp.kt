@@ -12,7 +12,17 @@ import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkRequest
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 
@@ -35,6 +45,9 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         client = JellyfinClient(this, getString(R.string.app_name), BuildConfig.VERSION_NAME)
         // Restore the session before the first screen draws, so a signed-in user never sees the login page.
         client.use(runBlocking { settings.currentSession() })
+        // The server's address follows the network: a move found by the client is saved for the next start.
+        client.onSessionChanged = { s -> scope.launch { settings.saveSession(s) } }
+        watchNetwork()
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -52,6 +65,29 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
         UpdateJob.schedule(this)
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var check: Job? = null
+
+    /** Checks the server's address at start and after every network change (Wi-Fi on/off, another Wi-Fi, new IP). */
+    private fun watchNetwork() {
+        fun changed() = synchronized(this) {
+            check?.cancel()
+            check = scope.launch {
+                delay(1500)
+                runCatching { client.checkConnection() }
+            }
+        }
+        changed()
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        runCatching {
+            cm.registerNetworkCallback(NetworkRequest.Builder().build(), object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = changed()
+                override fun onLost(network: Network) = changed()
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = changed()
+            })
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
