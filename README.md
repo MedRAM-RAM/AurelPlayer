@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.1.1 beta — checks the server ID before reconnecting and remembers manual sign-out.
+**Latest release:** 2.1.2 beta — pair with a temporary Quick Connect QR code.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
