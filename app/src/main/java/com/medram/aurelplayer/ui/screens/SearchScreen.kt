@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.television
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +65,7 @@ fun SearchScreen(actions: Actions) {
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Aurel.card, unfocusedContainerColor = Aurel.card,
-                focusedBorderColor = Aurel.line2, unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = if (television()) Aurel.accent else Aurel.line2, unfocusedBorderColor = Color.Transparent,
             ),
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
@@ -86,7 +87,7 @@ fun FavoritesScreen(actions: Actions) {
 private fun ResultGrid(load: Loaded<Page?>, actions: Actions, emptyText: String) {
     when (val s = load.state) {
         is Load.Fail -> ErrorBox(s.message, load.reload)
-        Load.Loading -> LazyVerticalGrid(GridCells.Adaptive(104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Load.Loading -> LazyVerticalGrid(GridCells.Adaptive(if (television()) 138.dp else 104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
         }
         is Load.Ok -> {
@@ -94,7 +95,7 @@ private fun ResultGrid(load: Loaded<Page?>, actions: Actions, emptyText: String)
             if (items.isEmpty()) {
                 EmptyBox(emptyText)
             } else {
-                LazyVerticalGrid(GridCells.Adaptive(104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyVerticalGrid(GridCells.Adaptive(if (television()) 138.dp else 104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(items, key = { it.id }, contentType = { "poster" }) { Poster(it, { actions.open(it) }, width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) }
                 }
             }

@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,7 +73,7 @@ fun SettingsScreen() {
                 text = {
                     LazyColumn {
                         items(choices) { c ->
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(c.value); dialog = null }, verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tvFocus().clickable { onPick(c.value); dialog = null }, verticalAlignment = Alignment.CenterVertically) {
                                 Text(c.label, Modifier.weight(1f), color = if (c.value == current) Aurel.accent else Aurel.text)
                                 if (c.value == current) Icon(AurelIcons.Check, null, tint = Aurel.accent)
                             }
@@ -229,7 +230,7 @@ private fun Info(title: String, value: String) {
 
 @Composable
 private fun Clickable(title: String, value: String?, danger: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).tvFocus().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = if (danger) MaterialTheme.colorScheme.error else Aurel.text)
         value?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted) }
     }
@@ -237,7 +238,7 @@ private fun Clickable(title: String, value: String?, danger: Boolean = false, on
 
 @Composable
 private fun Toggle(title: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tvFocus().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted) }

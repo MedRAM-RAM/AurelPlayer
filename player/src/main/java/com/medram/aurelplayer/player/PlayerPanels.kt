@@ -133,8 +133,9 @@ internal fun GlassPanel(
         modifier
             .background(fill)
             // Taps inside the panel never reach the video underneath.
-            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .then(if (television()) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {})
             .windowInsetsPadding(insets)
+            .padding(if (television()) 24.dp else 0.dp)
             .padding(
                 start = if (edge == PanelEdge.END) FadeSize else 0.dp,
                 top = if (edge == PanelEdge.BOTTOM) FadeSize else 4.dp,
@@ -145,7 +146,7 @@ internal fun GlassPanel(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = onClose) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         Column(
             Modifier.weight(1f, fill = false).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
@@ -168,7 +169,7 @@ internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, bad
     val accent = MaterialTheme.colorScheme.primary
     Row(
         Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .tvFocus().clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -186,7 +187,7 @@ internal fun PanelRow(title: String, detail: String?, selected: Boolean, onClick
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Color(0x14FFFFFF) else Color.Transparent)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+            .tvFocus().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -204,14 +205,14 @@ internal fun PanelRow(title: String, detail: String?, selected: Boolean, onClick
 @Composable
 internal fun ToolButton(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    IconButton(onClick = onClick, modifier = Modifier.size(52.dp).semantics { contentDescription = label }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(52.dp).tvFocus().semantics { contentDescription = label }) {
         Icon(icon, null, tint = if (active) accent else Color.White, modifier = Modifier.size(24.dp))
     }
 }
 
 @Composable
 private fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tvFocus().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), color = Color.White, fontSize = 14.sp)
         Switch(checked = checked, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary))
     }
@@ -348,7 +349,7 @@ internal fun SubtitleStylePanel(s: PlayerSettings, onChange: ((PlayerSettings) -
                     Box(
                         Modifier.size(34.dp).clip(CircleShape).background(Color(c))
                             .border(2.dp, if (s.subtitleColor == c) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                            .clickable { onChange { it.copy(subtitleColor = c) } },
+                            .tvFocus().clickable { onChange { it.copy(subtitleColor = c) } },
                         contentAlignment = Alignment.Center,
                     ) { if (s.subtitleColor == c) Icon(PlayerIcons.Check, null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
                 }
@@ -383,7 +384,7 @@ internal fun SubtitleSyncPanel(offsetMs: Long, image: Boolean, onShift: (Long) -
             Text(stringResource(R.string.player_sub_sync_note), color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
             if (offsetMs != 0L) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onReset).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Modifier.clip(RoundedCornerShape(16.dp)).tvFocus().clickable(onClick = onReset).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(PlayerIcons.Reset, null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -398,7 +399,7 @@ internal fun SubtitleSyncPanel(offsetMs: Long, image: Boolean, onShift: (Long) -
 @Composable
 private fun StepButton(text: String, icon: ImageVector, onClick: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp)
+        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics { contentDescription = "$text s" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -512,9 +513,9 @@ internal fun GlassDialog(title: String, text: String, confirm: String, onConfirm
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
             if (dismiss != null) {
-                Text(dismiss, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 10.dp))
+                Text(dismiss, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(8.dp)).tvFocus().clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 10.dp))
             }
-            Text(confirm, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onConfirm).padding(horizontal = 12.dp, vertical = 10.dp))
+            Text(confirm, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).tvFocus(initial = true).clickable(onClick = onConfirm).padding(horizontal = 12.dp, vertical = 10.dp))
         }
     }
 }

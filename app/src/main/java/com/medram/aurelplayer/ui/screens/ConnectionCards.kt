@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.foundation.Image
@@ -57,7 +58,7 @@ internal fun ConnectionCard(
     val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(Aurel.card).border(1.dp, Aurel.line, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(16.dp),
+            .tvFocus().clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(46.dp).background(Aurel.accent.copy(alpha = .12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
@@ -78,7 +79,7 @@ internal fun ProfileRow(profiles: List<ServerLocator.Profile>, selected: String,
             val chosen = selected == profile.name
             Column(
                 Modifier.width(92.dp).clip(RoundedCornerShape(16.dp))
-                    .clickable(role = Role.Button) { onPick(profile.name) }.padding(vertical = 8.dp),
+                    .tvFocus().clickable(role = Role.Button) { onPick(profile.name) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(

@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.components
 
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.television
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -90,7 +92,7 @@ internal fun Artwork(url: String?, modifier: Modifier) {
 
 /** A clean 2:3 poster with its title and year underneath. */
 @Composable
-fun Poster(item: Item, onClick: () -> Unit, width: Dp = 112.dp, modifier: Modifier = Modifier) {
+fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp else 112.dp, modifier: Modifier = Modifier) {
     Column(modifier.width(width).pressable(onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(artworkShape)) {
             Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
@@ -103,7 +105,7 @@ fun Poster(item: Item, onClick: () -> Unit, width: Dp = 112.dp, modifier: Modifi
 
 /** A 16:9 still for "continue watching" and "next up", title underneath. */
 @Composable
-fun WideCard(item: Item, onClick: () -> Unit, width: Dp = 248.dp, modifier: Modifier = Modifier) {
+fun WideCard(item: Item, onClick: () -> Unit, width: Dp = if (television()) 264.dp else 248.dp, modifier: Modifier = Modifier) {
     Column(modifier.width(width).pressable(onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(artworkShape)) {
             Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
@@ -209,7 +211,7 @@ fun SkeletonRow(wide: Boolean) {
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Button(
-        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(8.dp),
+        onClick = onClick, modifier = modifier.tvFocus(), shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) {

@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.components
 
+import com.medram.aurelplayer.player.tvFocus
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -34,5 +35,5 @@ internal fun Modifier.pressable(onClick: () -> Unit, scaleTo: Float = 0.97f): Mo
     val pressed by touches.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) scaleTo else 1f, calmSpring, label = "press")
     return graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
+        .tvFocus().clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
 }

@@ -1,6 +1,19 @@
 package com.medram.aurelplayer.player
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.LayoutDirection
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -81,12 +94,45 @@ class PlayerShotTest {
         File(dir, "$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun controls(info: InfoTab?) = @Composable {
+    private fun controls(
+        info: InfoTab?,
+        insets: WindowInsets? = null,
+        play: () -> Unit = {},
+    ) = @Composable {
         Controls(
             state = state, playing = true, position = 1_250_000, buffered = 1_600_000, duration = 3_120_000, pip = true, info = info,
-            onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {},
+            onInfo = {}, onBack = {}, onPlayPause = play, drawingInsets = insets ?: WindowInsets.safeDrawing, onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {},
             onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
         )
+    }
+
+    @Test
+    fun timelineStaysCenteredInBothRotations() {
+        val right = mutableStateOf(true)
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides if (right.value) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                val insets = if (right.value) WindowInsets(right = 132) else WindowInsets(left = 132)
+                Frame { controls(null, insets)() }
+            }
+        }
+        for (side in listOf(true, false)) {
+            rule.runOnIdle { right.value = side }
+            val full = rule.onRoot().fetchSemanticsNode().boundsInRoot
+            val bar = rule.onNodeWithContentDescription("Playback position").fetchSemanticsNode().boundsInRoot
+            assertEquals(bar.left - full.left, full.right - bar.right, 1f)
+            assertTrue(bar.width > full.width * 0.91f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
+    fun remoteStartsOnTransportAndOmitsTouchTools() {
+        var clicks = 0
+        rule.setContent { Frame { controls(null, play = { clicks++ })() } }
+        rule.onNodeWithContentDescription("Lock screen").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Picture in picture").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Pause").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.runOnIdle { assertEquals(1, clicks) }
     }
 
     @Test

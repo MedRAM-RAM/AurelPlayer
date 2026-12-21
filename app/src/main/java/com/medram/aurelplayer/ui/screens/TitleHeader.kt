@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.television
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -127,7 +129,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var showLogo by remember(logo) { mutableStateOf(false) }
     val seriesLink = item.seriesId?.let { id ->
-        Modifier.clickable { actions.open(item.copy(id = id)) }
+        Modifier.tvFocus().clickable { actions.open(item.copy(id = id)) }
     } ?: Modifier
     Box(contentAlignment = Alignment.BottomCenter) {
         if (logo != null) {
@@ -240,7 +242,7 @@ private fun ActionIcon(
             role = Role.Checkbox, onValueChange = toggle.change,
         )
     }
-    Box(Modifier.size(48.dp).then(action), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(if (television()) 62.dp else 48.dp).tvFocus(initial = enabled && icon == PlayerIcons.Play).then(action), contentAlignment = Alignment.Center) {
         Icon(
             icon, label, tint = if (enabled) Color.White else Color(0xFF71717A),
             modifier = Modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale },

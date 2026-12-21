@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.television
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,7 +92,7 @@ internal fun DetailContent(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
         // Keep the icon row visible even in a short landscape or multi-window viewport.
-        val coverHeight = minOf(LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - 52.dp).coerceAtLeast(96.dp))
+        val coverHeight = if (television()) maxHeight * 0.48f else minOf(LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - 52.dp).coerceAtLeast(96.dp))
         when (val state = load.state) {
             Load.Loading -> {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -177,7 +179,7 @@ private fun Synopsis(item: Item) {
             Text(
                 text, style = MaterialTheme.typography.bodyMedium, color = Aurel.text.copy(alpha = 0.88f),
                 maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp).animateContentSize().clickable { open = !open },
+                modifier = Modifier.padding(top = 10.dp).animateContentSize().tvFocus().clickable { open = !open },
             )
         }
     }
@@ -204,7 +206,7 @@ private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID
 @Composable
 private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape)) {

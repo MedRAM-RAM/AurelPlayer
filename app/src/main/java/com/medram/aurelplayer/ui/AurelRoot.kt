@@ -1,6 +1,13 @@
 package com.medram.aurelplayer.ui
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -73,6 +80,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         LoginScreen()
         return
     }
+    val tv = television()
     val stack = rememberBackStack()
     // Every page on the stack keeps its scroll positions and choices while a page above it is open.
     val saved = rememberSaveableStateHolder()
@@ -96,7 +104,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            TabBar {
+            if (!tv) TabBar {
                 Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                 Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
                 Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
@@ -104,34 +112,70 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
-            LaunchedEffect(Unit) { ctx.app.updater.checkIfDue() }
-            val depth = stack.entries.size
-            AnimatedContent(
-                targetState = depth to stack.top,
-                transitionSpec = {
-                    val forward = targetState.first > initialState.first
-                    val shift = if (forward) 0.06f else -0.06f
-                    (fadeIn(tween(200, delayMillis = 40)) + slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { (it * shift).toInt() }) togetherWith
-                        (fadeOut(tween(140)) + slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -(it * shift).toInt() })
-                },
-                contentKey = { (d, r) -> "${d - 1}:$r" },
-                label = "nav",
-            ) { (d, route) ->
-                saved.SaveableStateProvider("${d - 1}:$route") {
-                when (route) {
-                    Route.Home -> HomeScreen(actions)
-                    Route.Search -> SearchScreen(actions)
-                    Route.Favorites -> FavoritesScreen(actions)
-                    Route.Settings -> SettingsScreen()
-                    is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = { stack.pop() })
-                    is Route.Detail -> DetailScreen(route.id, actions, onBack = { stack.pop() })
+        Row(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())
+            .then(if (tv) Modifier.padding(horizontal = 32.dp, vertical = 20.dp) else Modifier)) {
+            if (tv && stack.entries.size == 1) TelevisionRail(stack)
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                LaunchedEffect(Unit) { ctx.app.updater.checkIfDue() }
+                val depth = stack.entries.size
+                AnimatedContent(
+                    targetState = depth to stack.top,
+                    transitionSpec = {
+                        val forward = targetState.first > initialState.first
+                        val shift = if (forward) 0.06f else -0.06f
+                        (fadeIn(tween(200, delayMillis = 40)) + slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { (it * shift).toInt() }) togetherWith
+                            (fadeOut(tween(140)) + slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -(it * shift).toInt() })
+                    },
+                    contentKey = { (d, r) -> "${d - 1}:$r" },
+                    label = "nav",
+                ) { (d, route) ->
+                    saved.SaveableStateProvider("${d - 1}:$route") {
+                    when (route) {
+                        Route.Home -> HomeScreen(actions)
+                        Route.Search -> SearchScreen(actions)
+                        Route.Favorites -> FavoritesScreen(actions)
+                        Route.Settings -> SettingsScreen()
+                        is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = { stack.pop() })
+                        is Route.Detail -> DetailScreen(route.id, actions, onBack = { stack.pop() })
+                    }
+                    }
                 }
-                }
+                UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
+                UpdatePrompts(ctx.app.updater, openUpdate, onUpdateOpened)
             }
-            UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
-            UpdatePrompts(ctx.app.updater, openUpdate, onUpdateOpened)
         }
+    }
+}
+
+/** Keep all four destinations within reach without covering the bottom of a TV row. */
+@Composable
+internal fun TelevisionRail(stack: BackStack) {
+    Column(
+        Modifier.width(110.dp).fillMaxHeight().padding(end = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        RailItem(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
+        RailItem(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
+        RailItem(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
+        RailItem(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+    }
+}
+
+@Composable
+private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
+    val selected = stack.tab == route
+    Column(
+        Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Aurel.card2 else Aurel.bg)
+            .tvFocus(initial = selected)
+            .selectable(selected, role = Role.Tab) { if (!selected) stack.selectTab(route) },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(icon, null, tint = if (selected) Aurel.accent else Aurel.text)
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+            color = if (selected) Aurel.text else Aurel.muted, maxLines = 1)
     }
 }
 
