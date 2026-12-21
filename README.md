@@ -1,7 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.1.4 beta — a full-width timeline on phones with a camera cutout, plus remote navigation and widescreen layouts on Android TV.
-[Download the beta](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/build-34-2.1.4) · [Stable release](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
+**Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
@@ -20,6 +19,15 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move the violet
 - During playback, press OK to reveal the controls. Press OK on the play or pause button to toggle playback.
 - Press left or right to seek when the controls are hidden or the timeline is focused.
 - Press Back to close a panel, hide the controls, or leave playback.
+
+- Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
+- On a box that displays the phone layout, choose Settings → TV and remote mode → TV or TV Box. Automatic detection remains the default.
+
+## Playback tools
+
+Go to Player options → Playback tools to select chapters or episodes, set a sleep timer, repeat a segment, adjust sound, crop the picture or customize shortcuts. The advanced layout scrolls horizontally. A server with Trickplay images enables thumbnail previews and automatic cropping.
+
+The default engine is ExoPlayer with FFmpeg audio. Direct files can also use MPV on Android 8 or newer. Automatic mode tries MPV for styled or bitmap subtitle tracks and can retry an ExoPlayer error. The MPV picture panel includes color, scaling and screenshot controls. Choosing background audio overrides automatic picture in picture. The mini player can be opened separately while browsing the library.
 
 ## Build
 JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0):

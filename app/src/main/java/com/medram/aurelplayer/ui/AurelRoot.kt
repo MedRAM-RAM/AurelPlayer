@@ -107,10 +107,10 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
             Column {
                 com.medram.aurelplayer.MiniPlayer()
                 if (!tv) TabBar {
-                Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
-                Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
-                Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
-                Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+                    Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
+                    Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
+                    Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
+                    Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
                 }
             }
         },

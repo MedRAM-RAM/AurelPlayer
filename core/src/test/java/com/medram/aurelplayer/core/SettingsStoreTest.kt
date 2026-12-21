@@ -38,6 +38,18 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun playbackToolsUseSafeDefaultsAndSurviveUpdates() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(EngineChoice.EXO, s.currentPlayer().engine)
+        assertEquals(false, s.currentPlayer().backgroundPlayback)
+        val expected = PlayerSettings(engine = EngineChoice.AUTO, backgroundPlayback = true,
+            buttons = "AUDIO,OPTIONS", equalizer = "-2,0,2,0,0")
+        s.updatePlayer { expected }
+        s.updatePlayer { it.copy(cacheMb = 64) }
+        assertEquals(expected.copy(cacheMb = 64), s.currentPlayer())
+    }
+
+    @Test
     fun sessionSaveAndClear() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         val session = Session("http://h:8097/k/abc", "Home", UUID.randomUUID(), "me", AurelLink.PLACEHOLDER_TOKEN)
