@@ -1,11 +1,3 @@
-## الجديد في Aurel Player 2.1.0
-
-- على الهاتف نفسه الذي فيه Aurel Server يدخل المشغل وحده دون أي إدخال، ويبقى يعمل دون Wi-Fi ودون إنترنت.
-- لم يعد الاتصال ينقطع عند تغيّر الشبكة أو عنوان الخادم: يجد المشغل الخادم من جديد وحده (على هذا الهاتف، أو بعنوانه السابق، أو بالبحث في الـ Wi-Fi) ويكمل التشغيل من حيث توقف.
-- يعمل على شبكة Wi-Fi بلا إنترنت حتى مع تشغيل بيانات الجوال.
-- شاشة الدخول تعرض خوادم Aurel الموجودة على شبكتك، والدخول أسرع: تُجرَّب العناوين معًا بمهلة قصيرة.
-- Quick Connect: الرمز يُقبل من Aurel Server (الإعدادات › روابط المشاهدة › Quick Connect) ويتم الدخول خلال ثانيتين من القبول.
-
 ## What's new in Aurel Player 2.1.0
 
 - On the phone that runs Aurel Server, the player signs in by itself with no input, and keeps working with no Wi-Fi and no internet.

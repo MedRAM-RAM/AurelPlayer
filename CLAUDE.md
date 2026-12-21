@@ -1,5 +1,9 @@
 # Notes for Claude Code (AurelPlayer)
 
+## Update information is always in English
+Release notes (`app/src/main/assets/release_notes.txt`, the GitHub release text) and every in-app update message must be
+written in English only, and describe this release's app changes only. Never add an Arabic part.
+
 ## "Merge and publish as stable" rule (owner's standing order, all repositories)
 When the owner says "ادمج وانشر كمستقر" / "merge and publish as stable", it means: merge **every branch** worked on since the
 last stable build into `main` (check all remote branches with `git cherry` / `git log main..<branch>`, not only the current
