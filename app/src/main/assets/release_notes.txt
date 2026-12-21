@@ -1,5 +1,7 @@
 What's new in 2.1.4
 
+- Sign in on this phone checks that the Aurel Server gateway is the right one before connecting, and respects a manual sign-out.
+- Connect by scanning a temporary Quick Connect QR, or pick a discovered server and choose an account profile. The QR is generated on the player.
 - The playback timeline now has matching margins on both sides of the screen, even when a camera cutout sits on the left or right.
 - Launch Aurel Player from the Android TV home screen. Browse with a side menu, wide featured titles, larger artwork and visible focus outlines.
 - Use the remote to play, pause, seek and choose audio or subtitles. Press OK to show the controls, or use left and right to seek while the controls are hidden.
