@@ -23,7 +23,7 @@
     <string name="login_user">اسم المستخدم</string>
     <string name="login_password">كلمة السر</string>
     <string name="login_sign_in">دخول</string>
-    <string name="login_quick_start">احصل على رمز</string>
+    <string name="login_quick_start">Quick Connect · عرض QR والرمز</string>
     <string name="login_quick_code">وافق على هذا الرمز في Aurel Server (الإعدادات › روابط المشاهدة › Quick Connect) أو في تطبيق Jellyfin مسجّل الدخول:</string>
     <string name="login_quick_waiting">بانتظار الموافقة…</string>
     <string name="login_error_link">هذا ليس رابط Aurel. شكله http://&lt;ip&gt;:8097/k/&lt;مفتاح&gt;.</string>
@@ -147,6 +147,14 @@
     <string name="update_notify_available">Aurel Player %1$s متاح</string>
     <string name="update_permission">اسمح لـ Aurel Player بتثبيت التحديثات ثم اضغط تثبيت مجددًا.</string>
     <string name="details">التفاصيل</string>
-    <string name="scan_pair">امسح الرمز بكاميرا هاتف السيرفر وافتح Aurel Server أو أدخل الرقم يدويًا.</string>
+    <string name="scan_pair">في Aurel Server افتح الإعدادات ← روابط المشاهدة. تحت حسابك اختر مسح رمز QR أو أدخل الأرقام الستة في Quick Connect.</string>
     <string name="pair_timeout">انتهت مهلة الاقتران. اطلب رمزًا جديدًا.</string>
+    <string name="login_choose_server">اختر سيرفر لبدء المشاهدة</string>
+    <string name="login_nearby">الشبكة المحلية</string>
+    <string name="login_allow_lan">السماح بالوصول إلى الشبكة المحلية</string>
+    <string name="login_searching">جارٍ البحث عن سيرفرات Aurel وJellyfin…</string>
+    <string name="login_no_servers">لم نجد سيرفرات. تأكد من تشغيل Jellyfin على شبكة واي فاي نفسها أو أدخل العنوان في الخيارات المتقدمة.</string>
+    <string name="login_refresh">إعادة البحث</string>
+    <string name="login_advanced">الخيارات المتقدمة</string>
+    <string name="login_qr">رمز QR للاتصال السريع</string>
 </resources>

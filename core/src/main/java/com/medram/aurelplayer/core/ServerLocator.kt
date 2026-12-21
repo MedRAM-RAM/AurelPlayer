@@ -4,7 +4,11 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.net.Socket
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -16,6 +20,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -28,6 +35,7 @@ import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -95,32 +103,74 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         return race(others) { candidate(s, it) }
     }
 
-    /**
-     * Aurel servers this phone can reach, for the sign-in screen: [Found.origin] is the Jellyfin address
-     * (sign in with a user name, or Quick Connect). The one on this phone comes first.
-     */
-    suspend fun discover(): List<Found> = coroutineScope {
-        val local = async { hello("127.0.0.1") }
-        val hosts = nearbyHosts(AurelLink.GATEWAY_PORT).filter { it !in nets.ownAddresses() }
-        val remote = hosts.map { h -> async { hello(h) } }.awaitAll().filterNotNull()
-        (listOfNotNull(local.await()) + remote).distinctBy { it.serverId.ifEmpty { it.origin } }
+    /** Emit each reachable library immediately. Only public Jellyfin info is sent during discovery. */
+    fun discover(): Flow<Found> = channelFlow {
+        val own = nets.ownAddresses()
+        val seen = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        suspend fun verify(host: String) {
+            if (host in own || !seen.add(host)) return
+            val origin = "http://${bracket(host)}:${AurelLink.JELLYFIN_PORT}"
+            check(origin)?.let { send(it) }
+        }
+        launch { verify("127.0.0.1") }
+        launch { nsdHosts(3000).forEach { host -> launch { verify(host) } } }
+        own.forEach { local ->
+            launch { jellyfinBroadcast(local) { host -> launch { verify(host) } } }
+        }
+        // Jellyfin still answers on 8096 when the owner's watch-link gateway is disabled.
+        scan(AurelLink.JELLYFIN_PORT) { verify(it) }
+    }.flowOn(Dispatchers.IO)
+
+    /** Jellyfin's LAN discovery also covers hosts beyond the fallback /24. Trust only the packet source. */
+    private fun jellyfinBroadcast(local: String, answer: (String) -> Unit) {
+        try {
+            DatagramSocket(null).use { socket ->
+                nets.networkFor(local)?.bindSocket(socket)
+                socket.bind(InetSocketAddress(local, 0))
+                socket.broadcast = true
+                socket.soTimeout = 1100
+                val query = "Who is JellyfinServer?".toByteArray()
+                socket.send(DatagramPacket(query, query.size, InetAddress.getByName("255.255.255.255"), 7359))
+                val end = System.nanoTime() + 1_100_000_000L
+                val bytes = ByteArray(2048)
+                while (System.nanoTime() < end) {
+                    val reply = DatagramPacket(bytes, bytes.size)
+                    socket.receive(reply)
+                    val host = reply.address.hostAddress ?: continue
+                    if (Addresses.isLocal(host) && reply.length > 0 && bytes[0] == '{'.code.toByte()) answer(host)
+                }
+            }
+        } catch (_: SocketTimeoutException) {
+            // The reply window ended.
+        } catch (_: IOException) {
+            // Broadcast may be disabled on a hotspot.
+        } catch (_: SecurityException) {
+            // Access to the LAN can be revoked while the screen is open.
+        }
     }
 
-    /** Aurel Server's `/aurel/hello` on [host]; older servers without it are checked through Jellyfin itself. */
-    private suspend fun hello(host: String): Found? {
-        val gw = "http://${bracket(host)}:${AurelLink.GATEWAY_PORT}"
+    data class Profile(val name: String, val image: String?)
+
+    /** Respect Jellyfin's hidden-user setting. Private profiles can still sign in by name. */
+    suspend fun profiles(server: Found): List<Profile> = withContext(Dispatchers.IO) {
+        val url = server.base + "/Users/Public"
         try {
-            clientFor(host).newCall(Request.Builder().url("$gw/aurel/hello").build()).await().use { r ->
-                if (r.isSuccessful) {
-                    val o = JSONObject(r.body.string())
-                    val jf = o.optInt("JellyfinPort", AurelLink.JELLYFIN_PORT)
-                    return Found("http://${bracket(host)}:$jf", o.optString("Id"), o.optString("Name"), aurel = true)
-                }
+            clientFor(Addresses.host(url)).newCall(Request.Builder().url(url).build()).await().use { response ->
+                if (!response.isSuccessful) return@withContext emptyList()
+                val users = JSONArray(response.body.string())
+                (0 until users.length()).mapNotNull { index ->
+                    val u = users.optJSONObject(index) ?: return@mapNotNull null
+                    val name = u.optString("Name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val id = u.optString("Id")
+                    val image = if (id.matches(Regex("[0-9a-fA-F-]{32,36}")) && !u.isNull("PrimaryImageTag"))
+                        "${server.base}/Users/$id/Images/Primary?maxWidth=180" else null
+                    Profile(name, image)
+                }.distinctBy { it.name }
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            emptyList()
         }
-        return check("http://${bracket(host)}:${AurelLink.JELLYFIN_PORT}")?.copy(aurel = true)
     }
 
     /** Hosts that announce Aurel Server or have [port] open on this phone's local networks. */
@@ -130,26 +180,30 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         (announced.await() + scanned.await()).distinct()
     }
 
-    private suspend fun scan(port: Int): List<String> = withContext(Dispatchers.IO) {
+    private suspend fun scan(port: Int, onFound: suspend (String) -> Unit = {}): List<String> = withContext(Dispatchers.IO) {
         val own = nets.ownAddresses()
-        val targets = own.take(3).flatMap { Addresses.neighbours(it) }.distinct().filter { it !in own }
+        val targets = own.flatMap { Addresses.neighbours(it) }.distinct().filter { it !in own }
         val gate = Semaphore(64)
         coroutineScope {
-            targets.map { ip -> async { gate.withPermit { if (open(ip, port)) ip else null } } }.awaitAll().filterNotNull()
+            targets.map { ip ->
+                async {
+                    if (gate.withPermit { open(ip, port) }) {
+                        onFound(ip)
+                        ip
+                    } else null
+                }
+            }.awaitAll().filterNotNull()
         }
     }
 
-    private fun open(ip: String, port: Int): Boolean {
+    private fun open(ip: String, port: Int): Boolean = try {
         val factory = nets.networkFor(ip)?.socketFactory
-        val socket = factory?.createSocket() ?: Socket()
-        return try {
-            socket.connect(InetSocketAddress(ip, port), 350)
-            true
-        } catch (_: IOException) {
-            false
-        } finally {
-            runCatching { socket.close() }
-        }
+        (factory?.createSocket() ?: Socket()).use { it.connect(InetSocketAddress(ip, port), 350) }
+        true
+    } catch (_: IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
     /** Hosts that announce `_aurel._tcp` (Aurel Server 5.1.70 and later) within [timeoutMs]. */

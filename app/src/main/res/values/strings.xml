@@ -23,7 +23,7 @@
     <string name="login_user">User name</string>
     <string name="login_password">Password</string>
     <string name="login_sign_in">Sign in</string>
-    <string name="login_quick_start">Get a code</string>
+    <string name="login_quick_start">Quick Connect · Show QR and code</string>
     <string name="login_quick_code">Approve this code in Aurel Server (Settings › Watch links › Quick Connect) or in a signed-in Jellyfin app:</string>
     <string name="login_quick_waiting">Waiting for approval…</string>
     <string name="login_error_link">That is not an Aurel link. It looks like http://&lt;ip&gt;:8097/k/&lt;key&gt;.</string>
@@ -143,6 +143,14 @@
     <string name="update_notify_available">Aurel Player %1$s is available</string>
     <string name="update_permission">Allow Aurel Player to install updates, then tap Install again.</string>
     <string name="details">Details</string>
-    <string name="scan_pair">Scan with the server phone and open Aurel Server, or enter the code manually.</string>
+    <string name="scan_pair">In Aurel Server, open Settings › Watch links. Under your account, tap Scan QR or enter these six digits in Quick Connect.</string>
     <string name="pair_timeout">Pairing timed out. Request a new code.</string>
+    <string name="login_choose_server">Choose a server to start watching</string>
+    <string name="login_nearby">Local network</string>
+    <string name="login_allow_lan">Allow local network access</string>
+    <string name="login_searching">Looking for Aurel and Jellyfin servers…</string>
+    <string name="login_no_servers">No servers found. Check that Jellyfin is running on the same Wi-Fi, or enter an address in Advanced options.</string>
+    <string name="login_refresh">Refresh</string>
+    <string name="login_advanced">Advanced options</string>
+    <string name="login_qr">Quick Connect QR code</string>
 </resources>

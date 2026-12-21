@@ -44,7 +44,23 @@ class LocalNetworks(context: Context) {
     }
 
     /** This phone's IPv4 addresses on Wi-Fi, Ethernet, USB and its own hotspot. */
-    fun ownAddresses(): List<String> = try {
+    @Suppress("DEPRECATION")
+    fun ownAddresses(): List<String> {
+        // LinkProperties also covers devices whose Wi-Fi interface has a vendor-specific name.
+        val active = runCatching {
+            val manager = cm ?: return@runCatching emptyList<String>()
+            manager.allNetworks.flatMap { n ->
+                val caps = manager.getNetworkCapabilities(n)
+                if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
+                    caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true) {
+                    manager.getLinkProperties(n)?.linkAddresses.orEmpty().mapNotNull { (it.address as? Inet4Address)?.hostAddress }
+                } else emptyList()
+            }
+        }.getOrDefault(emptyList())
+        return (active + interfaces()).distinct().filter { Addresses.isLocal(it) && !Addresses.isLoopback(it) }
+    }
+
+    private fun interfaces(): List<String> = try {
         NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
             .filter { i -> i.isUp && !i.isLoopback && LAN_NAMES.any { i.name.orEmpty().lowercase().startsWith(it) } }
             .flatMap { it.inetAddresses.toList() }

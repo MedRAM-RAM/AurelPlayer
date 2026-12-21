@@ -1,4 +1,6 @@
-What's new in 2.1.2
+What's new in 2.1.3
 
-- Scan the Quick Connect QR with the server phone and confirm your account in Aurel Server. Manual code entry remains available.
-- Pending requests time out after two minutes and stop when you change sign-in methods.
+- Available servers appear as they respond. Refresh to search again, or use Advanced options for a manual address or watch link.
+- Choose a server to see its public profiles. Select a name or type yours, then sign in with your password.
+- Quick Connect displays both a QR and a six-digit code. On the server phone, go to Watch links and tap Scan QR under your account.
+- On Android 17, allow local network access to find nearby servers.
