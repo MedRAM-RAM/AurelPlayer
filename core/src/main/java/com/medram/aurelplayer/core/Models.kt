@@ -32,6 +32,7 @@ data class Item(
     val logoUrl: String? = null,
     val people: List<Person> = emptyList(),
     val chapters: List<Chapter> = emptyList(),
+    val resolution: String? = null,
 ) {
     val progress: Float?
         get() = runtimeMs?.takeIf { it > 0 && positionMs > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) }
