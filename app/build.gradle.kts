@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 21
-val appVersionName = "2.1.4"
+val appVersionCode = 22
+val appVersionName = "2.2.0"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -63,7 +63,10 @@ android {
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    packaging {
+        jniLibs.pickFirsts += "**/libc++_shared.so"
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
 }
 
 kotlin { jvmToolchain(17) }

@@ -380,8 +380,20 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
             segments = segments(itemId, map(item)),
             support = support,
+            trickplay = trickplay(item, source.id),
         )
     }
+
+    private fun trickplay(item: BaseItemDto, sourceId: String?): Trickplay? {
+        val all = item.trickplay.orEmpty()
+        val bySource = all[sourceId] ?: all[item.id.toString().replace("-", "")] ?: all.values.firstOrNull() ?: return null
+        val (width, t) = bySource.entries.minByOrNull { it.key.toIntOrNull() ?: 0 } ?: return null
+        return Trickplay(width.toIntOrNull() ?: t.width, t.height, t.tileWidth, t.tileHeight, t.thumbnailCount, t.interval.toLong()).takeIf { it.valid() }
+    }
+
+    /** One tile image of the seek preview. The request carries the Authorization header, never a token in the URL. */
+    fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
+        api.createUrl("/Videos/$itemId/Trickplay/$width/$tile.jpg", queryParameters = mapOf("mediaSourceId" to sourceId))
 
     private fun track(s: org.jellyfin.sdk.model.api.MediaStream, itemId: UUID? = null, sourceId: String? = null) = TrackInfo(
         index = s.index,
