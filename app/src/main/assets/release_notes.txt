@@ -1,5 +1,4 @@
-## What's new in Aurel Player 2.1.1
+What's new in 2.1.2
 
-- When reconnecting, the player checks the server ID before trying a watch link at a new address. If an old link cannot connect on first use, copy a current link from Aurel Server.
-- Signing out keeps automatic sign-in off until you sign in again.
-- Same-phone sign-in uses the port provided by Aurel Server. Removed links and unavailable servers now show different messages.
+- Scan the Quick Connect QR with the server phone and confirm your account in Aurel Server. Manual code entry remains available.
+- Pending requests time out after two minutes and stop when you change sign-in methods.

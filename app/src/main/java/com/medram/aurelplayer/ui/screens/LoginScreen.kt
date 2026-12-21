@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
 import android.app.Activity
+import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -168,7 +169,7 @@ fun LoginScreen() {
                 Mode.entries.forEachIndexed { i, m ->
                     SegmentedButton(
                         selected = mode == m,
-                        onClick = { mode = m; error = null },
+                        onClick = { if (!busy && mode != m) { quickJob?.cancel(); code = null; mode = m; error = null } },
                         shape = SegmentedButtonDefaults.itemShape(i, Mode.entries.size),
                         label = { Text(stringResource(when (m) { Mode.LINK -> R.string.login_tab_link; Mode.ACCOUNT -> R.string.login_tab_account; Mode.QUICK -> R.string.login_tab_quick }), maxLines = 1, fontSize = 13.sp) },
                     )
@@ -215,6 +216,16 @@ fun LoginScreen() {
                     ServerField(server) { server = it }
                     Spacer(Modifier.height(16.dp))
                     code?.let {
+                        val qr = remember(it) {
+                            val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(
+                                "aurel://pair/$it", com.google.zxing.BarcodeFormat.QR_CODE, 480, 480)
+                            val pixels = IntArray(480 * 480) { i ->
+                                if (matrix[i % 480, i / 480]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                            }
+                            android.graphics.Bitmap.createBitmap(pixels, 480, 480, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+                        }
+                        androidx.compose.foundation.Image(qr, null, Modifier.size(184.dp))
+                        Text(stringResource(R.string.scan_pair), textAlign = TextAlign.Center)
                         Text(stringResource(R.string.login_quick_code), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                         Text(it, style = MaterialTheme.typography.displaySmall, color = Aurel.accent, modifier = Modifier.padding(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -230,11 +241,18 @@ fun LoginScreen() {
                             code = c
                             quickJob = scope.launch {
                                 try {
-                                    while (!client.quickConnectDone(secret)) delay(2000)
+                                    val approved = kotlinx.coroutines.withTimeoutOrNull(120_000L) {
+                                        while (!client.quickConnectDone(secret)) delay(2000)
+                                        true
+                                    }
+                                    if (approved == null) {
+                                        error = ctx.getString(R.string.pair_timeout)
+                                        return@launch
+                                    }
                                     finish(client.quickConnectLogin(srv, secret))
                                 } catch (e: Exception) {
                                     if (e !is kotlinx.coroutines.CancellationException) error = errServer
-                                } finally { code = null }
+                                } finally { if (code == c) code = null }
                             }
                         }
                     }

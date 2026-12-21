@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 18
-val appVersionName = "2.1.1"
+val appVersionCode = 19
+val appVersionName = "2.1.2"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -78,6 +78,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     implementation(project(":player"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)

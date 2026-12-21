@@ -147,4 +147,6 @@
     <string name="update_notify_available">Aurel Player %1$s متاح</string>
     <string name="update_permission">اسمح لـ Aurel Player بتثبيت التحديثات ثم اضغط تثبيت مجددًا.</string>
     <string name="details">التفاصيل</string>
+    <string name="scan_pair">امسح الرمز بكاميرا هاتف السيرفر وافتح Aurel Server أو أدخل الرقم يدويًا.</string>
+    <string name="pair_timeout">انتهت مهلة الاقتران. اطلب رمزًا جديدًا.</string>
 </resources>

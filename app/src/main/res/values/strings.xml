@@ -143,4 +143,6 @@
     <string name="update_notify_available">Aurel Player %1$s is available</string>
     <string name="update_permission">Allow Aurel Player to install updates, then tap Install again.</string>
     <string name="details">Details</string>
+    <string name="scan_pair">Scan with the server phone and open Aurel Server, or enter the code manually.</string>
+    <string name="pair_timeout">Pairing timed out. Request a new code.</string>
 </resources>
