@@ -1,19 +1,11 @@
-## الجديد في Aurel Player 2.0.0
+## الجديد في Aurel Player 2.0.1
 
-- نظام تحديث جديد مثل Aurel Server: يُنزَّل الإصدار الجديد تلقائيًا في الخلفية بعدة اتصالات، ويُستأنف التنزيل المنقطع من حيث توقف، ويُتحقق منه قبل أن ينتظر التثبيت. يصلك إشعار عندما يكون جاهزًا.
-- إعدادات التحديث: الإصدارات التجريبية، التنزيل عبر Wi-Fi فقط، فترة الفحص في الخلفية (6 أو 12 أو 24 ساعة)، إيقاف التحديثات، و"ما الجديد" بعد كل تحديث.
-- شريط التحديث أنحف ويعرض نسبة التنزيل مع زر إلغاء وزر تثبيت.
-- عند الرجوع من صفحة عمل تبقى المكتبة كما هي دون إعادة تحميل، في نفس موضع التمرير.
-- تمرير أسلس: أُزيلت الخلفية الملونة المتغيرة والتأثيرات الثقيلة، وتظهر الملصقات بتلاشٍ قصير.
-- واجهة أنظف: ملصقات بلا إطارات، والعنوان والسنة تحت الملصق، وعرض مميز يملأ أعلى الصفحة الرئيسية مع زر تشغيل واضح.
-- المشغل بلا مربعات: اللوحات تلتصق بحافة الشاشة وتتلاشى نحو الفيديو، والتلميحات والإحصاءات ومؤشر الصوت والسطوع وبطاقة الحلقة التالية تظهر مباشرة فوق الفيديو.
+- شريط تنقّل سفلي جديد: مسطّح بلون الخلفية مع خط رفيع في الأعلى، والتبويب المفتوح باللون الأبيض مع اسمه، والباقي بلون هادئ، وانتقال ناعم بينها.
+- لم يعد شريط التقدم في المشغل يغطي الترجمة: ترتفع الترجمة بسلاسة فوق أدوات التحكم عند ظهورها وتعود لمكانها عند اختفائها.
+- الترجمة بحجمها الطبيعي في الوضع الأفقي: نفس الحجم في الوضعين العمودي والأفقي، ولا تظهر أحجام الخطوط المضمّنة في الملف بشكل مبالغ فيه.
 
-## What's new in Aurel Player 2.0.0
+## What's new in Aurel Player 2.0.1
 
-- A new update system, like Aurel Server's: new versions download by themselves in the background over several connections, interrupted downloads resume where they stopped, and each download is verified before it waits for you to install it. A notification tells you when it is ready.
-- Update settings: beta builds, Wi-Fi only downloads, background check interval (6, 12 or 24 hours), stop updates, and "What's new" after every update.
-- The update bar is slimmer and shows the download percentage with Cancel and Install.
-- Going back from a title page keeps the library as it was, at the same scroll position, without loading it again.
-- Smoother scrolling: the changing colour backdrop and heavy effects are gone, and posters fade in briefly.
-- A cleaner interface: posters without frames, title and year under each poster, and a full-width featured title at the top of Home with a clear Play button.
-- No boxes in the player: panels stick to the screen edge and fade into the video, and hints, stats, the volume and brightness levels and the next-episode card sit directly on the video.
+- A new bottom bar: flat on the background colour with a thin line on top; the open tab is white with its name, the others are muted, with a smooth change between them.
+- The player's progress bar no longer covers subtitles: they rise smoothly above the controls while these show and return when they hide.
+- Subtitles keep their natural size in landscape: the same size in portrait and landscape, and font sizes embedded in the file no longer make them oversized.

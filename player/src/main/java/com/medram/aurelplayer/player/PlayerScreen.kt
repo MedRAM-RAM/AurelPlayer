@@ -3,6 +3,7 @@ package com.medram.aurelplayer.player
 import android.content.Context
 import android.graphics.Color as AColor
 import android.media.AudioManager
+import android.util.TypedValue
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -19,6 +20,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -221,6 +225,15 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         }
     }
 
+    // With the controls up, text subtitles rise above the timeline instead of sitting under it.
+    val subtitleLift by animateFloatAsState(
+        when {
+            !controls || locked || inPip -> 0f
+            info != null -> 2f
+            else -> 1f
+        },
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "subtitle lift",
+    )
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { c ->
@@ -241,7 +254,17 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         AndroidView(
             factory = { c -> SubtitleView(c).also { subtitleView = it } },
             update = { v -> applySubtitleStyle(v, state.settings) },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                // The bottom controls take about 160 dp (plus the details pane when open); the subtitle
+                // already sits its own bottom padding above the edge.
+                val bottomPad = size.height * state.settings.subtitleBottomPercent / 100f
+                val lift1 = (166.dp.toPx() - bottomPad).coerceAtLeast(0f)
+                val lift2 = lift1 + 176.dp.toPx()
+                translationY = -when {
+                    subtitleLift <= 1f -> lift1 * subtitleLift
+                    else -> lift1 + (lift2 - lift1) * (subtitleLift - 1f)
+                }
+            },
         )
 
         if (!inPip) {
@@ -540,7 +563,12 @@ private fun applySubtitleStyle(view: SubtitleView, s: PlayerSettings) {
             null,
         ),
     )
-    view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subtitleSize)
+    // The same size in portrait and landscape: a share of the screen's short side, not of the view height,
+    // and the file's own font sizes are ignored so a subtitle never shows oversized.
+    view.setApplyEmbeddedFontSizes(false)
+    val metrics = view.resources.displayMetrics
+    val shortSide = minOf(metrics.widthPixels, metrics.heightPixels)
+    view.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, shortSide * SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subtitleSize)
     view.setBottomPaddingFraction(s.subtitleBottomPercent / 100f)
 }
 
