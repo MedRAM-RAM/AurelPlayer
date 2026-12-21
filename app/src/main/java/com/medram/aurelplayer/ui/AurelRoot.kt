@@ -6,14 +6,28 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +96,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = Aurel.bg2, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+            TabBar {
                 Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                 Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
                 Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
@@ -121,19 +135,36 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     }
 }
 
+/** A flat bar on the canvas colour with a hairline on top; no pill, no tint. */
+@Composable
+private fun TabBar(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().background(Aurel.bg).windowInsetsPadding(WindowInsets.navigationBars),
+    ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Aurel.line))
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
+/** Icon and name; the open tab is white and a touch larger, the others muted. Tapping it again goes back to its top. */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Tab(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
-    NavigationBarItem(
-        selected = stack.tab == route,
-        onClick = { if (stack.tab == route) { while (stack.pop()) Unit } else stack.selectTab(route) },
-        icon = { Icon(icon, null) },
-        label = { Text(stringResource(label)) },
-        colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = Aurel.text,
-            indicatorColor = Aurel.card2,
-            selectedTextColor = Aurel.text,
-            unselectedIconColor = Aurel.muted,
-            unselectedTextColor = Aurel.muted,
-        ),
-    )
+    val selected = stack.tab == route
+    val tint by animateColorAsState(if (selected) Aurel.text else Aurel.dim, tween(180), label = "tab tint")
+    val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "tab scale")
+    androidx.compose.foundation.layout.Column(
+        Modifier.weight(1f).fillMaxHeight()
+            .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
+                if (selected) { while (stack.pop()) Unit } else stack.selectTab(route)
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = scale; scaleY = scale })
+        Text(
+            stringResource(label), color = tint, style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
 }

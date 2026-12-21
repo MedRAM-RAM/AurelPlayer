@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.0.0 — Aurel Server's update system (background, resumable, verified downloads with a beta channel), a library that stays loaded when you go back, smoother scrolling and a frameless interface and player.
+**Latest release:** 2.0.1 — a new flat bottom bar, subtitles that rise above the player controls, and the same natural subtitle size in landscape.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
