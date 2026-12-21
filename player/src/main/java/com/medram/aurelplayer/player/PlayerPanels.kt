@@ -75,7 +75,14 @@ import com.medram.aurelplayer.core.RemoteSubtitle
 import java.util.Locale
 
 /** The player's popups. Side panels list choices; the subtitle tools float at the top so the picture stays visible. */
-internal enum class Panel { AUDIO, SUBTITLES, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH }
+internal enum class Panel { AUDIO, SUBTITLES, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH, TOOLS, CHAPTERS, EPISODES, SLEEP, SOUND, PICTURE, BUTTONS }
+
+internal val Panel.parent get() = when (this) {
+    Panel.SUB_STYLE, Panel.SUB_SYNC, Panel.SUB_SEARCH -> Panel.SUBTITLES
+    Panel.TOOLS -> Panel.OPTIONS
+    Panel.CHAPTERS, Panel.EPISODES, Panel.SLEEP, Panel.SOUND, Panel.PICTURE, Panel.BUTTONS -> Panel.TOOLS
+    else -> null
+}
 
 internal val Panel.floating: Boolean get() = this == Panel.SUB_STYLE || this == Panel.SUB_SYNC
 
@@ -470,10 +477,12 @@ internal fun OptionsPanel(
     onResize: (Int) -> Unit,
     onStats: (Boolean) -> Unit,
     onExternal: (String) -> Unit,
+    onTools: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
     GlassPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
+        PanelRow(stringResource(R.string.tools_tools), stringResource(R.string.player_engine_active, if (vm.mpv == null) "ExoPlayer" else "MPV"), false, onTools)
         PanelSection(stringResource(R.string.player_speed))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             var speed by remember { mutableStateOf(player.playbackParameters.speed) }

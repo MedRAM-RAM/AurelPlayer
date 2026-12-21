@@ -55,6 +55,7 @@ class MpvEngine(
     @Volatile private var channels = 0
     @Volatile private var dropped = 0L
 
+    private var selectedSid = "no"
     private var pending: MediaSpec? = null
     private var pendingExternal = mutableListOf<Pair<Uri, String?>>()
     private var subDelayMs = 0L
@@ -71,7 +72,8 @@ class MpvEngine(
         set("ao", "audiotrack,opensles")
         set("audio-channels", "auto-safe")
         set("force-window", "no")
-        set("keep-open", "no")
+        set("keep-open", "yes")
+        set("sid", "no")
         set("save-position-on-quit", "no")
         set("cache", "yes")
         set("demuxer-max-bytes", "${(if (s.cacheMb > 0) s.cacheMb else 64)}MiB")
@@ -84,6 +86,7 @@ class MpvEngine(
         if (s.subtitleLanguage.isNotBlank()) set("slang", s.subtitleLanguage)
         mpv.init()
         mpv.addObserver(this)
+        mpv.observeProperty("eof-reached", MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("time-pos", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("duration", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("pause", MpvFormat.MPV_FORMAT_FLAG)
@@ -138,6 +141,7 @@ class MpvEngine(
         when (eventId) {
             MpvEvent.MPV_EVENT_FILE_LOADED -> {
                 loaded = true
+                prop("sid", selectedSid)
                 val m = pending
                 pending = null
                 m?.subtitles?.forEach { t ->
@@ -183,6 +187,7 @@ class MpvEngine(
 
     override fun eventProperty(property: String, value: Boolean) {
         if (property == "pause") paused = value
+        if (property == "eof-reached" && value && loaded) main.post { if (!released) listener?.onEnded() }
     }
 
     override fun eventProperty(property: String, value: String) {
@@ -196,7 +201,10 @@ class MpvEngine(
         if (loaded) cmd("sub-add", uri.toString(), "select", name ?: "File") else pendingExternal += uri to name
     }
 
-    override fun play() = prop("pause", "no")
+    override fun play() {
+        if (str("eof-reached") == "yes") seekTo(0)
+        prop("pause", "no")
+    }
     override fun pause() = prop("pause", "yes")
     override fun seekTo(positionMs: Long) { timePos = positionMs / 1000.0; cmd("seek", "%.3f".format(Locale.ROOT, positionMs / 1000.0), "absolute") }
     override fun seekBack() = cmd("seek", "-$seekStepSec", "relative")
@@ -256,6 +264,7 @@ class MpvEngine(
     }
 
     override fun selectTrack(type: TrackType, id: String?) {
+        if (type == TrackType.SUBTITLE) selectedSid = id ?: "no"
         prop(if (type == TrackType.AUDIO) "aid" else "sid", id ?: "no")
     }
 

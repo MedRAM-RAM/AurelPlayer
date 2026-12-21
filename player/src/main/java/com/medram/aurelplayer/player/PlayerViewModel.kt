@@ -2,6 +2,10 @@ package com.medram.aurelplayer.player
 
 import android.app.Application
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.SystemClock
+import com.medram.aurelplayer.core.EngineChoice
 import androidx.annotation.OptIn
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -94,6 +98,17 @@ data class PlayerUiState(
     val subtitleOffsetMs: Long = 0,
     val subtitleLoading: Boolean = false,
     val subtitleFailed: Boolean = false,
+    val tools: PlaybackTools = PlaybackTools(),
+    val episodes: List<Item>? = null,
+    val episodeError: Boolean = false,
+    val mpv: Boolean = false,
+    val mpvFailed: Boolean = false,
+    val audioOnly: Boolean = false,
+    val boost: Int = 100,
+    val audioDelay: Long = 0,
+    val picture: PictureOptions = PictureOptions(),
+    val detecting: Boolean = false,
+    val detectFailed: Boolean = false,
     val search: SubtitleSearch = SubtitleSearch(),
 )
 
@@ -117,8 +132,18 @@ class PlayerViewModel(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
-    var player: ExoPlayer? = null
+    private var exo: ExoPlayer? = null
+    var mpv: MpvEngine? = null
         private set
+    private val bridge by lazy { EngineSessionPlayer { mpv } }
+    val player: Player? get() = if (mpv != null) bridge else exo
+    val mpvAvailable get() = android.os.Build.VERSION.SDK_INT >= 26 && current?.method == PlayMethod.DIRECT_PLAY
+    private var triedMpv = false
+    private var ended = false
+    private var previewCache: Pair<Int, Bitmap>? = null
+    private var detection: Job? = null
+    private var episodeRequest: Job? = null
+
 
     private var settings = PlayerSettings()
     private var current: StreamInfo? = null
@@ -141,7 +166,7 @@ class PlayerViewModel(
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
-            player = buildPlayer(settings)
+            exo = buildPlayer(settings)
             load(itemId, if (fromStart) 0 else null, forceTranscode = false)
             tick()
         }
@@ -195,7 +220,17 @@ class PlayerViewModel(
     }
 
     private suspend fun load(itemId: UUID, startMs: Long?, forceTranscode: Boolean) {
-        val p = player ?: return
+        val newTitle = current?.item?.id != itemId
+        if (newTitle) {
+            countdownJob?.cancel()
+            countdownJob = null
+            detection?.cancel()
+            episodeRequest?.cancel()
+            previewCache = null
+            _state.update { it.copy(tools = PlaybackTools(deadline = it.tools.deadline), episodes = null,
+                episodeError = false, picture = PictureOptions(), detecting = false, detectFailed = false,
+                fallbackNotice = false, audioDelay = 0, mpvFailed = false) }
+        }
         _state.update { it.copy(loading = true, error = null, canRetryTranscode = false, nextEpisode = null, countdown = null, activeSegment = null) }
         try {
             val s = client.stream(itemId, settings, forceTranscode)
@@ -204,9 +239,8 @@ class PlayerViewModel(
             nextDismissed = false
             val item = s.item
             val start = startMs ?: item.positionMs
-            p.setMediaItem(mediaItem(s), start)
-            p.prepare()
-            p.playWhenReady = true
+            triedMpv = false
+            begin(s, start, preferred(s, settings.engine), play = true)
             _state.update {
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
@@ -220,11 +254,80 @@ class PlayerViewModel(
             client.reportStart(s, start)
             if (item.kind == ItemKind.EPISODE) {
                 val next = runCatching { client.nextEpisode(item) }.getOrNull()
-                _state.update { it.copy(nextEpisode = next) }
+                if (current === s) _state.update { it.copy(nextEpisode = next) }
             }
         } catch (e: Exception) {
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
+    }
+
+    private fun preferred(s: StreamInfo, choice: EngineChoice) =
+        EngineRules.pick(choice, mpvAvailable, s.method, s.subtitles.map { it.codec })
+
+    fun switchEngine(choice: EngineChoice) {
+        val s = current ?: return
+        val p = player ?: return
+        settings = settings.copy(engine = choice)
+        savePlayer { it.copy(engine = choice) }
+        val kind = preferred(s, choice)
+        if ((mpv != null) == (kind == EngineKind.MPV)) return
+        val speed = p.playbackParameters.speed
+        triedMpv = false
+        begin(s, p.currentPosition, kind, p.playWhenReady)
+        player?.setPlaybackSpeed(speed)
+        selectSubtitle(state.value.subtitleKey)
+    }
+
+    private fun begin(s: StreamInfo, start: Long, kind: EngineKind, play: Boolean) {
+        ended = false
+        val e = exo ?: return
+        if (mpv != null) {
+            mpv?.release()
+            mpv = null
+        }
+        if (kind == EngineKind.MPV && mpvAvailable) {
+            triedMpv = true
+            val m = runCatching { MpvEngine(getApplication(), client.authHeader(), settings) }.getOrNull()
+            if (m != null) {
+                e.stop()
+                mpv = m
+                m.listener = object : EngineListener {
+                    override fun onEnded() {
+                        if (mpv === m) onPlaybackStateChanged(Player.STATE_ENDED)
+                    }
+                    override fun onError(code: String) {
+                        if (mpv !== m) return
+                        val snap = m.snapshot()
+                        _state.update { it.copy(mpvFailed = true) }
+                        begin(s, snap.positionMs, EngineKind.EXO, true)
+                        selectSubtitle(state.value.subtitleKey)
+                    }
+                }
+                bridge.title = s.item.name
+                bridge.artist = s.item.seriesName
+                m.load(MediaSpec(s.item.id.toString(), s.url, s.item.name, null, false, start, emptyList()))
+                if (!play) m.pause()
+                m.setEqualizer(Eq.parse(settings.equalizer))
+                m.setVolumeBoost(state.value.boost)
+                m.setAudioDelay(state.value.audioDelay)
+                applyPicture(state.value.picture)
+                bridge.refresh()
+            }
+        }
+        if (mpv == null) {
+            e.setMediaItem(mediaItem(s), start)
+            e.prepare()
+            e.playWhenReady = play
+        }
+        _state.update { it.copy(mpv = mpv != null, mpvFailed = kind == EngineKind.MPV && mpv == null || it.mpvFailed && mpv == null) }
+        audioOnly(state.value.audioOnly)
+    }
+
+    fun audioOnly(on: Boolean) {
+        _state.update { it.copy(audioOnly = on) }
+        val e = exo ?: return
+        e.trackSelectionParameters = e.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, on).build()
+        mpv?.setVideoEnabled(!on)
     }
 
     private fun mediaItem(s: StreamInfo): MediaItem =
@@ -269,7 +372,19 @@ class PlayerViewModel(
         _cues.value = emptyList()
         val option = _state.value.subtitles.firstOrNull { it.key == key }
         _state.update { it.copy(subtitleKey = option?.key, subtitleLoading = option?.imageOrdinal == null && option != null, subtitleFailed = false) }
-        applyImageTrack()
+        val m = mpv
+        if (m != null) {
+            // libass can render embedded styles. Keep app timing/search/file support for other text.
+            val embedded = current?.subtitles.orEmpty().filterNot { it.external }
+            val index = embedded.indexOfFirst { "s:${it.index}" == key }
+            val native = index >= 0 && (option?.imageOrdinal != null || option?.codec?.lowercase() in listOf("ass", "ssa"))
+            m.selectTrack(TrackType.SUBTITLE, if (native) (index + 1).toString() else null)
+            m.setSubtitleDelay(state.value.subtitleOffsetMs)
+            if (native) {
+                _state.update { it.copy(subtitleLoading = false) }
+                return
+            }
+        } else applyImageTrack()
         if (option == null || option.imageOrdinal != null) return
         subtitleJob = viewModelScope.launch {
             val lines = runCatching { withContext(Dispatchers.IO) { readSubtitle(option) } }.getOrNull()
@@ -280,7 +395,7 @@ class PlayerViewModel(
 
     /** Shows a picture subtitle through ExoPlayer, or keeps ExoPlayer's text output off. */
     private fun applyImageTrack() {
-        val p = player ?: return
+        val p = exo ?: return
         val ordinal = _state.value.subtitles.firstOrNull { it.key == _state.value.subtitleKey }?.imageOrdinal
         val b = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
         val group = ordinal?.let { n -> imageGroups(p.currentTracks).getOrNull(n) }
@@ -343,9 +458,12 @@ class PlayerViewModel(
     }
 
     /** Moves the subtitles by [deltaMs] (positive = later). */
-    fun shiftSubtitles(deltaMs: Long) = _state.update { it.copy(subtitleOffsetMs = (it.subtitleOffsetMs + deltaMs).coerceIn(-600_000, 600_000)) }
+    fun shiftSubtitles(deltaMs: Long) {
+        _state.update { it.copy(subtitleOffsetMs = (it.subtitleOffsetMs + deltaMs).coerceIn(-600_000, 600_000)) }
+        mpv?.setSubtitleDelay(state.value.subtitleOffsetMs)
+    }
 
-    fun resetSubtitleOffset() = _state.update { it.copy(subtitleOffsetMs = 0) }
+    fun resetSubtitleOffset() = shiftSubtitles(-state.value.subtitleOffsetMs)
 
     fun searchSubtitles(language: String) {
         val s = current ?: return
@@ -391,43 +509,53 @@ class PlayerViewModel(
     private suspend fun tick() {
         var sinceReport = 0
         while (viewModelScope.isActive) {
-            delay(500)
+            delay(250)
+            if (mpv != null) bridge.refresh()
             val p = player ?: continue
             val s = current ?: continue
             val pos = p.currentPosition
+            val tools = state.value.tools
+            if (tools.expired(SystemClock.elapsedRealtime())) {
+                cancelNext()
+                p.pause()
+                _state.update { it.copy(tools = PlaybackTools()) }
+                continue
+            }
+            if (p.isPlaying) tools.loopStart(pos)?.let { p.seekTo(it) }
             val seg = Segments.active(s.segments, pos)
-            if (seg != null && settings.autoSkipSegments && _state.value.activeSegment != seg) {
+            if (!tools.blocksNext && seg != null && settings.autoSkipSegments && _state.value.activeSegment != seg) {
                 p.seekTo(seg.endMs)
             }
-            val v = p.videoFormat
-            val a = p.audioFormat
+            val snap = mpv?.snapshot()
+            val v = exo?.videoFormat
+            val a = exo?.audioFormat
             _state.update {
                 it.copy(
                     activeSegment = seg,
                     stats = PlayerStats(
-                        videoCodec = v?.codecs ?: v?.sampleMimeType ?: s.videoCodec,
+                        videoCodec = snap?.videoCodec ?: v?.codecs ?: v?.sampleMimeType ?: s.videoCodec,
                         resolution = v?.let { f -> "${f.width}×${f.height}" } ?: s.width?.let { w -> "$w×${s.height}" },
-                        frameRate = v?.frameRate?.takeIf { f -> f > 0 },
-                        bitrateKbps = (v?.bitrate?.takeIf { b -> b > 0 } ?: s.bitrate)?.div(1000),
-                        audioCodec = a?.codecs ?: a?.sampleMimeType,
-                        audioChannels = a?.channelCount?.takeIf { c -> c > 0 },
+                        frameRate = snap?.frameRate ?: v?.frameRate?.takeIf { f -> f > 0 },
+                        bitrateKbps = snap?.bitrateKbps ?: (v?.bitrate?.takeIf { b -> b > 0 } ?: s.bitrate)?.div(1000),
+                        audioCodec = snap?.audioCodec ?: a?.codecs ?: a?.sampleMimeType,
+                        audioChannels = snap?.audioChannels ?: a?.channelCount?.takeIf { c -> c > 0 },
                         method = s.method,
                         container = s.container,
                         range = s.videoRange,
-                        droppedFrames = dropped,
+                        droppedFrames = snap?.droppedFrames ?: dropped,
                         bufferedSec = ((p.bufferedPosition - pos) / 1000).toInt().coerceAtLeast(0),
                     ),
                 )
             }
-            checkNext(p, s, pos)
-            if (++sinceReport >= 20) {
+            if (!tools.blocksNext && p.isPlaying) checkNext(p, s, pos)
+            if (++sinceReport >= 40) {
                 sinceReport = 0
                 client.reportProgress(s, pos, !p.isPlaying)
             }
         }
     }
 
-    private fun checkNext(p: ExoPlayer, s: StreamInfo, pos: Long) {
+    private fun checkNext(p: Player, s: StreamInfo, pos: Long) {
         val next = _state.value.nextEpisode ?: return
         if (!settings.autoNextEpisode || nextDismissed || countdownJob != null) return
         val at = PlaybackRules.nextCardAt(p.duration.takeIf { it != C.TIME_UNSET } ?: 0, s.segments) ?: return
@@ -514,6 +642,11 @@ class PlayerViewModel(
             }
             return
         }
+        if (EngineRules.afterError(settings.engine, mpvAvailable, EngineKind.EXO, triedMpv) != null) {
+            begin(s, player?.currentPosition ?: 0, EngineKind.MPV, true)
+            selectSubtitle(state.value.subtitleKey)
+            return
+        }
         val fallback = StreamDecision.fallbackAfterError(s.method, settings.playbackMode, s.support)
         if (fallback != null && !_state.value.fallbackNotice) {
             // Automatic: a decoder or container failure is retried once with server transcoding.
@@ -530,9 +663,195 @@ class PlayerViewModel(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_ENDED) {
+        if (playbackState == Player.STATE_ENDED && !ended) {
+            val tools = state.value.tools
+            if (tools.sleepAtEnd || tools.expired(SystemClock.elapsedRealtime())) {
+                cancelNext()
+                player?.pause()
+                _state.update { it.copy(tools = PlaybackTools()) }
+                return
+            }
+            if (tools.repeat || tools.b != null) {
+                player?.seekTo(tools.a ?: 0)
+                player?.play()
+                return
+            }
+            if (tools.blocksNext) return
+            ended = true
             val next = _state.value.nextEpisode
             if (next != null && settings.autoNextEpisode && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
+        }
+    }
+
+    fun previousChapter() {
+        val e = player ?: return
+        val pos = e.currentPosition
+        val starts = current?.item?.chapters.orEmpty().map { it.startMs }
+        val target = starts.lastOrNull { it < pos - 3000 } ?: 0L
+        e.seekTo(target)
+    }
+
+    fun nextChapter() {
+        val e = player ?: return
+        val pos = e.currentPosition
+        current?.item?.chapters.orEmpty().map { it.startMs }.firstOrNull { it > pos + 500 }?.let(e::seekTo)
+    }
+
+
+    fun updateTools(tools: PlaybackTools) {
+        if (tools.blocksNext) cancelNext()
+        nextDismissed = false
+        _state.update { it.copy(tools = tools) }
+    }
+
+    fun loadEpisodes() {
+        val item = current?.item ?: return
+        val series = item.seriesId ?: return
+        if (state.value.episodes != null || episodeRequest?.isActive == true) return
+        _state.update { it.copy(episodeError = false) }
+        episodeRequest = viewModelScope.launch {
+            val result = runCatching { client.episodes(series, null) }
+            if (isActive && item.id == current?.item?.id)
+                _state.update { it.copy(episodes = result.getOrNull(), episodeError = result.isFailure) }
+        }
+    }
+
+    fun step() {
+        val p = player ?: return
+        p.pause()
+        mpv?.let { it.frameStep(true); return }
+        val fps = state.value.stats.frameRate ?: 24f
+        p.seekTo(p.currentPosition + (1000f / fps).toLong().coerceAtLeast(1))
+    }
+
+    fun applyPicture(value: PictureOptions) {
+        mpv?.run {
+            setVideoAdjust(value.adjust)
+            setAspect(value.aspect)
+            setShader(value.shader)
+            setDeinterlace(value.deinterlace)
+            setCrop(value.crop)
+        }
+        _state.update { it.copy(picture = value) }
+    }
+
+    fun audioDelay(ms: Long) {
+        mpv?.setAudioDelay(ms)
+        _state.update { it.copy(audioDelay = ms) }
+    }
+
+    fun setCrop(crop: Crop?, label: String? = null) {
+        detection?.cancel()
+        _state.update { it.copy(detecting = false, detectFailed = false) }
+        applyPicture(state.value.picture.copy(crop = crop, cropLabel = label))
+    }
+
+    fun cropToRatio(label: String, ratio: Float) {
+        val v = mpv?.snapshot()
+        setCrop(Crop.forRatio(ratio, v?.videoWidth ?: exo?.videoSize?.width ?: 0,
+            v?.videoHeight ?: exo?.videoSize?.height ?: 0), label)
+    }
+
+    /** Looks for black bars in the server's preview thumbnails across the film. */
+    fun detectBars() {
+        val s = current ?: return
+        if (_state.value.detecting) return
+        _state.update { it.copy(detecting = true, detectFailed = false) }
+        detection = viewModelScope.launch {
+            val dur = player?.duration?.takeIf { it > 0 } ?: s.item.runtimeMs ?: 0L
+            val found = withContext(Dispatchers.Default) {
+                val frames = mutableListOf<Crop>()
+                if (dur > 0) for (i in 1..6) {
+                    val bmp = preview(dur * i / 7) ?: continue
+                    val px = IntArray(bmp.width * bmp.height)
+                    bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                    val luma = IntArray(px.size) { k -> val c = px[k]; ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000 }
+                    BarDetector.frame(luma, bmp.width, bmp.height)?.let { frames += it }
+                }
+                BarDetector.combine(frames)
+            }
+            _state.update { it.copy(detecting = false) }
+            if (found != null) setCrop(found, "auto") else _state.update { it.copy(detectFailed = true) }
+        }
+    }
+
+
+    /** Decode just the requested rectangle, keeping a single small frame for low RAM boxes. */
+    suspend fun preview(positionMs: Long): Bitmap? {
+        val s = current ?: return null
+        val t = s.trickplay ?: return null
+        val index = t.index(positionMs)
+        previewCache?.takeIf { it.first == index }?.let { return it.second }
+        val tile = index / t.perTile
+        val x = (index % t.tileW) * t.width
+        val y = (index % t.perTile / t.tileW) * t.height
+        val frame = withContext(Dispatchers.IO) {
+            runCatching {
+                val req = Request.Builder().url(client.trickplayUrl(s.item.id, t.width, tile, s.mediaSourceId)).build()
+                okHttp.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) return@use null
+                    @Suppress("DEPRECATION")
+                    val decoder = android.graphics.BitmapRegionDecoder.newInstance(r.body.byteStream(), false) ?: return@use null
+                    try {
+                        if (x + t.width > decoder.width || y + t.height > decoder.height) null
+                        else decoder.decodeRegion(android.graphics.Rect(x, y, x + t.width, y + t.height), BitmapFactory.Options())
+                    } finally { decoder.recycle() }
+                }
+            }.getOrNull()
+        }
+        if (s !== current || frame == null) return null
+        previewCache = index to frame
+        return frame
+    }
+
+    private var eq: android.media.audiofx.Equalizer? = null
+    private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
+    private fun releaseEffects() {
+        runCatching { eq?.release() }
+        runCatching { enhancer?.release() }
+        eq = null
+        enhancer = null
+    }
+    override fun onAudioSessionIdChanged(audioSessionId: Int) {
+        releaseEffects()
+        if (audioSessionId > 0 && mpv == null) {
+            applyEqualizer(Eq.parse(settings.equalizer))
+            boost(state.value.boost)
+        }
+    }
+    fun boost(percent: Int) {
+        _state.update { it.copy(boost = percent) }
+        mpv?.let { it.setVolumeBoost(percent); return }
+        if (percent == 100 && enhancer == null) return
+        val player = exo?.takeIf { it.audioSessionId > 0 } ?: return
+        // LoudnessEnhancer adds gain in millibels; 100 % = no change, 200 % = +6 dB.
+        val gain = (2000 * Math.log10(percent.coerceIn(100, 300) / 100.0)).toInt()
+        runCatching {
+            val e = enhancer ?: android.media.audiofx.LoudnessEnhancer(player.audioSessionId).also { enhancer = it }
+            e.setTargetGain(gain)
+            e.enabled = percent > 100
+        }
+    }
+
+
+    fun equalizer(gains: List<Int>?) {
+        savePlayer { it.copy(equalizer = gains?.let(Eq::serialize).orEmpty()) }
+        applyEqualizer(gains)
+    }
+
+    private fun applyEqualizer(g: List<Int>?) {
+        mpv?.let { it.setEqualizer(g); return }
+        val player = exo?.takeIf { it.audioSessionId > 0 } ?: return
+        runCatching {
+            if (g == null || g.all { it == 0 }) { eq?.enabled = false; return }
+            val e = eq ?: android.media.audiofx.Equalizer(0, player.audioSessionId).also { eq = it }
+            val range = e.bandLevelRange
+            for (b in 0 until e.numberOfBands) {
+                val hz = e.getCenterFreq(b.toShort()) / 1000.0
+                val mb = (Eq.levelAt(hz, g) * 100).toInt().coerceIn(range[0].toInt(), range[1].toInt())
+                e.setBandLevel(b.toShort(), mb.toShort())
+            }
+            e.enabled = true
         }
     }
 
@@ -553,8 +872,12 @@ class PlayerViewModel(
     override fun onCleared() {
         val s = current
         val pos = player?.currentPosition ?: 0
-        player?.release()
-        player = null
+        releaseEffects()
+        exo?.release()
+        exo = null
+        if (mpv != null) bridge.release()
+        mpv?.release()
+        mpv = null
         // The view model scope is gone: report the stop on a detached scope so the resume point is saved.
         if (s != null) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.reportStop(s, pos) }
     }
