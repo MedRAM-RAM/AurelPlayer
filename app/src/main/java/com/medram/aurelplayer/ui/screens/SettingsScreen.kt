@@ -40,6 +40,7 @@ import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateState
+import com.medram.aurelplayer.update.WhatsNewDialog
 import kotlinx.coroutines.launch
 
 private class Choice<T>(val value: T, val label: String)
@@ -98,14 +99,14 @@ fun SettingsScreen() {
     }
 
     LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(20.dp)) }
+        item { Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) }
 
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }
         item { Info(stringResource(R.string.set_user), session?.userName.orEmpty()) }
         item {
             Clickable(stringResource(R.string.set_sign_out), null, danger = true) {
-                scope.launch { client.logout(); settings.clearSession() }
+                scope.launch { client.logout(); ScreenCache.clear(); settings.clearSession() }
             }
         }
 
@@ -152,16 +153,52 @@ fun SettingsScreen() {
 
         item { Header(stringResource(R.string.update_section)) }
         item {
+            val updater = ctx.app.updater
+            val activity = ctx as? android.app.Activity
             val status = when (val u = update) {
                 UpdateState.Checking -> stringResource(R.string.update_checking)
                 UpdateState.UpToDate -> stringResource(R.string.update_latest)
-                is UpdateState.Available -> stringResource(R.string.update_available, u.release.version)
-                is UpdateState.Downloading -> stringResource(R.string.update_downloading, u.release.version, (u.progress * 100).toInt())
-                is UpdateState.Ready -> stringResource(R.string.update_ready, u.release.version)
-                is UpdateState.Failed -> stringResource(if (u.release == null) R.string.update_check_failed else R.string.update_failed)
-                UpdateState.Idle -> stringResource(R.string.update_auto_hint)
+                UpdateState.Offline -> stringResource(R.string.update_offline)
+                is UpdateState.Available -> stringResource(R.string.update_available, u.release.name)
+                is UpdateState.Downloading -> stringResource(R.string.update_downloading, u.release.name, u.percent)
+                is UpdateState.Verifying -> stringResource(R.string.update_verifying, u.release.name)
+                is UpdateState.Ready -> stringResource(R.string.update_ready, u.release.name)
+                is UpdateState.Failed -> stringResource(R.string.update_failed, u.release.name)
+                UpdateState.Idle -> stringResource(R.string.update_installed, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
             }
-            Clickable(stringResource(R.string.update_check), status) { ctx.app.updater.check() }
+            val (label, action) = when (val u = update) {
+                is UpdateState.Available -> stringResource(R.string.update_download) to { updater.download(u.release) }
+                is UpdateState.Failed -> stringResource(R.string.update_retry) to { updater.download(u.release) }
+                is UpdateState.Downloading -> stringResource(R.string.cancel) to { updater.cancel() }
+                is UpdateState.Ready -> stringResource(R.string.update_install) to { activity?.let(updater::install); Unit }
+                else -> stringResource(R.string.update_check) to { updater.check() }
+            }
+            Clickable(label, if (updater.stopped) stringResource(R.string.update_stop_hint) else status, onClick = { if (!updater.stopped) action() })
+        }
+        item { Info(stringResource(R.string.update_section), stringResource(R.string.update_auto_hint)) }
+        item {
+            val updater = ctx.app.updater
+            Toggle(stringResource(R.string.update_beta), stringResource(R.string.update_beta_hint), updater.beta) { updater.beta = it }
+        }
+        item {
+            val updater = ctx.app.updater
+            Toggle(stringResource(R.string.update_wifi), stringResource(R.string.update_wifi_hint), updater.wifiOnly) { updater.wifiOnly = it }
+        }
+        item {
+            val updater = ctx.app.updater
+            val title = stringResource(R.string.update_interval)
+            Clickable(title, stringResource(R.string.update_interval_value, updater.intervalHours)) {
+                pick(title, listOf(6, 12, 24).map { Choice(it, ctx.getString(R.string.update_interval_value, it)) }, updater.intervalHours) { updater.intervalHours = it }
+            }
+        }
+        item {
+            val updater = ctx.app.updater
+            Toggle(stringResource(R.string.update_stop), stringResource(R.string.update_stop_hint), updater.stopped) { updater.stopped = it }
+        }
+        item {
+            Clickable(stringResource(R.string.update_whats_new_this), null) {
+                dialog = { WhatsNewDialog(ctx.app.updater) { dialog = null } }
+            }
         }
 
         item { Header(stringResource(R.string.set_about)) }
@@ -179,12 +216,12 @@ private fun iso1(code: String) = when (code) {
 
 @Composable
 private fun Header(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = Aurel.accent, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 6.dp))
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Aurel.text, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp))
 }
 
 @Composable
 private fun Info(title: String, value: String) {
-    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.bodySmall, color = Aurel.muted)
     }
@@ -192,7 +229,7 @@ private fun Info(title: String, value: String) {
 
 @Composable
 private fun Clickable(title: String, value: String?, danger: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = if (danger) MaterialTheme.colorScheme.error else Aurel.text)
         value?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted) }
     }
@@ -200,7 +237,7 @@ private fun Clickable(title: String, value: String?, danger: Boolean = false, on
 
 @Composable
 private fun Toggle(title: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted) }

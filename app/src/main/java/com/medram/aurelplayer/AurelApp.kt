@@ -10,6 +10,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
+import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -48,13 +49,15 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
                 }
             }
             .build()
-        updater = Updater(this, http, BuildConfig.VERSION_NAME)
+        updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
+        updater.restore()
+        UpdateJob.schedule(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
-            .crossfade(true)
+            .crossfade(180)
             .build()
 }
 

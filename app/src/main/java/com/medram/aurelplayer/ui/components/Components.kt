@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +22,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,15 +33,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.AurelIcons
@@ -48,157 +52,187 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.Locale
 
-/** Calm pulsing placeholder used while content loads. */
+/** A muted shimmer in the exact shape of what is loading. */
 @Composable
 fun Skeleton(modifier: Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
-    val a by t.animateFloat(0.35f, 0.7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha")
-    Box(modifier.graphicsLayer { alpha = a }.background(Aurel.line2, artworkShape))
+    val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "shimmer")
+    Box(
+        modifier.clip(artworkShape).background(Aurel.card).drawWithCache {
+            val w = size.width
+            onDrawBehind {
+                val at = x * w
+                drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x0DFFFFFF), Color.Transparent), Offset(at - w * 0.6f, 0f), Offset(at, size.height)))
+            }
+        },
+    )
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+    Text(
+        text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Aurel.text,
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
+    )
 }
 
+/** Artwork that crossfades in, over a flat surface; an icon when there is none. */
 @Composable
-fun Poster(item: Item, onClick: () -> Unit, width: Dp = 120.dp, modifier: Modifier = Modifier) {
-    ArtworkCard(item, onClick, modifier.width(width).aspectRatio(2f / 3f), landscape = false)
-}
-
-@Composable
-fun WideCard(item: Item, onClick: () -> Unit, width: Dp = 260.dp, modifier: Modifier = Modifier) {
-    ArtworkCard(item, onClick, modifier.width(width).aspectRatio(16f / 9f), landscape = true)
-}
-
-@Composable
-internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, list: Boolean, light: PosterLight?) {
-    ArtworkCard(item, onClick, modifier, landscape = list, showGenres = list, light = light)
-}
-
-// The fade follows the caption height so the rest of the artwork keeps its original colours.
-private val captionFade = Brush.verticalGradient(
-    0f to Color(0x00040712), 0.24f to Color(0x28040712),
-    0.58f to Color(0x93040712), 1f to Color(0xC9040712),
-)
-private val captionShadow = Shadow(color = Color(0xBD000000), blurRadius = 5f)
-
-@Composable
-private fun ArtworkCard(
-    item: Item, onClick: () -> Unit, modifier: Modifier, landscape: Boolean, showGenres: Boolean = false, light: PosterLight? = null,
-) {
-    val url = if (landscape) {
-        item.thumbUrl ?: item.backdropUrl ?: item.posterUrl
-    } else {
-        item.posterUrl ?: item.thumbUrl ?: item.backdropUrl
-    }
-    val inset = if (landscape) 14.dp else 9.dp
-    Box(modifier.glassCard(onClick)) {
-        Artwork(url, Modifier.matchParentSize(), light)
-        Badges(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
-        if (item.favorite) {
-            Icon(
-                AurelIcons.Favorite, stringResource(R.string.favorite), tint = Color(0xFFFF95AD),
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).size(24.dp)
-                    .background(Aurel.bg.copy(alpha = 0.78f), CircleShape).padding(5.dp),
-            )
-        }
-        Column(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().background(captionFade)
-                .padding(start = inset, end = inset, top = 36.dp, bottom = if (item.progress == null) inset else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val title = if (landscape) listOfNotNull(item.seriesName, item.name).joinToString(" · ") else item.name
-            val style = if (landscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
-            Text(
-                title, color = Color.White, style = style.copy(fontWeight = FontWeight.SemiBold, shadow = captionShadow),
-                maxLines = if (landscape) 1 else 2, overflow = TextOverflow.Ellipsis,
-            )
-            MediaMeta(item, extra = if (showGenres) item.genres.take(2).joinToString(" · ") else "")
-        }
-        item.progress?.let {
-            ProgressLine(it, Modifier.align(Alignment.BottomCenter).padding(horizontal = inset, vertical = 6.dp))
+internal fun Artwork(url: String?, modifier: Modifier) {
+    Box(modifier.background(Aurel.card), contentAlignment = Alignment.Center) {
+        if (url == null) {
+            Icon(AurelIcons.Library, null, tint = Aurel.dim, modifier = Modifier.size(28.dp))
+        } else {
+            AsyncImage(url, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
     }
 }
 
+/** A clean 2:3 poster with its title and year underneath. */
 @Composable
-internal fun MediaMeta(item: Item, extra: String = "") {
+fun Poster(item: Item, onClick: () -> Unit, width: Dp = 112.dp, modifier: Modifier = Modifier) {
+    Column(modifier.width(width).pressable(onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(artworkShape)) {
+            Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
+            Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
+            item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
+        }
+        Caption(item.name, item.year?.toString())
+    }
+}
+
+/** A 16:9 still for "continue watching" and "next up", title underneath. */
+@Composable
+fun WideCard(item: Item, onClick: () -> Unit, width: Dp = 248.dp, modifier: Modifier = Modifier) {
+    Column(modifier.width(width).pressable(onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(artworkShape)) {
+            Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
+            item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
+        }
+        Caption(item.seriesName ?: item.name, if (item.seriesName != null) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString())
+    }
+}
+
+/** Library grid cell (poster) or list row (poster beside its details). */
+@Composable
+internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, list: Boolean) {
+    if (!list) {
+        Poster(item, onClick, width = Dp.Unspecified, modifier = modifier.fillMaxWidth())
+        return
+    }
+    Row(modifier.fillMaxWidth().pressable(onClick, scaleTo = 0.985f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.width(84.dp).aspectRatio(2f / 3f).clip(artworkShape)) {
+            Artwork(item.posterUrl ?: item.thumbUrl, Modifier.matchParentSize())
+            item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
+        }
+        Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.name, style = MaterialTheme.typography.titleMedium, color = Aurel.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            MediaMeta(item, extra = item.genres.take(2).joinToString(" · "))
+            item.overview?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Caption(title: String, detail: String?) {
+    Text(
+        title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
+    )
+    if (!detail.isNullOrBlank()) {
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Year, rating and an optional extra in one quiet line. */
+@Composable
+internal fun MediaMeta(item: Item, extra: String = "", color: Color = Aurel.muted) {
     val label = item.episodeLabel ?: item.year?.toString()
     val rating = item.rating
-    if (label == null && rating == null && extra.isBlank()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (label != null) {
-            Text(label, style = MaterialTheme.typography.bodySmall.copy(shadow = captionShadow), color = Color(0xFFE9ECFF), maxLines = 1)
-        }
-        if (rating != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(PlayerIcons.Star, stringResource(R.string.sort_rating), tint = Color(0xFFFFD680), modifier = Modifier.size(14.dp))
-                Text(remember(rating) { "%.1f".format(Locale.ROOT, rating) }, style = MaterialTheme.typography.labelMedium.copy(shadow = captionShadow), color = Color.White, maxLines = 1)
+    val ratingText = remember(rating) { rating?.let { "%.1f".format(Locale.ROOT, it) } }
+    if (label == null && ratingText == null && extra.isBlank()) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (label != null) Text(label, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1)
+        if (ratingText != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(PlayerIcons.Star, stringResource(R.string.sort_rating), tint = color, modifier = Modifier.size(12.dp))
+                Text(ratingText, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1)
             }
         }
         if (extra.isNotBlank()) {
-            Text(extra, style = MaterialTheme.typography.bodySmall, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(extra, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+/** One quiet corner mark at most: watched, or the number of unwatched episodes. */
 @Composable
-private fun Badges(item: Item, modifier: Modifier) {
+private fun Corner(item: Item, modifier: Modifier) {
     when {
-        item.played -> Box(modifier.size(24.dp).background(Aurel.accent, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Aurel.accentInk, modifier = Modifier.size(16.dp))
+        item.played -> Box(modifier.size(20.dp).background(Color(0xE609090B), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Color.White, modifier = Modifier.size(13.dp))
         }
         (item.unplayedCount ?: 0) > 0 -> Text(
             item.unplayedCount.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            color = Aurel.accentInk,
-            modifier = modifier.background(Aurel.accent, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White,
+            modifier = modifier.background(Color(0xE609090B), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }
 
 @Composable
 fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
-    LinearProgressIndicator(
-        progress = { progress },
-        modifier = modifier.fillMaxWidth().height(4.dp),
-        color = Aurel.accent,
-        trackColor = Color(0x66000000),
-        drawStopIndicator = {},
-    )
+    Box(modifier.fillMaxWidth().height(3.dp).background(Color(0x66000000))) {
+        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color.White))
+    }
 }
 
 @Composable
-fun <T> CardRow(title: String, items: List<T>, card: @Composable (T) -> Unit) {
+fun <T> CardRow(title: String, items: List<T>, key: (T) -> Any, card: @Composable (T) -> Unit) {
     if (items.isEmpty()) return
     SectionTitle(title)
-    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(items) { card(it) }
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(items, key = key, contentType = { "card" }) { card(it) }
     }
-    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
 fun SkeletonRow(wide: Boolean) {
-    Skeleton(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).width(140.dp).height(18.dp))
-    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(4) { Skeleton(if (wide) Modifier.width(260.dp).aspectRatio(16f / 9f) else Modifier.width(120.dp).aspectRatio(2f / 3f)) }
+    Skeleton(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp).width(132.dp).height(16.dp))
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(4) { Skeleton(if (wide) Modifier.width(248.dp).aspectRatio(16f / 9f) else Modifier.width(112.dp).aspectRatio(2f / 3f)) }
+    }
+}
+
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    Button(
+        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+    ) {
+        if (icon != null) {
+            Icon(icon, null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 fun ErrorBox(message: String?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.error_load), style = MaterialTheme.typography.titleMedium)
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
-        Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.retry)) }
+        Text(stringResource(R.string.error_load), style = MaterialTheme.typography.titleMedium, color = Aurel.text)
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, modifier = Modifier.padding(top = 6.dp)) }
+        PrimaryButton(stringResource(R.string.retry), onRetry, Modifier.padding(top = 16.dp))
     }
 }
 
 @Composable
 fun EmptyBox(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = Aurel.muted)
     }
 }

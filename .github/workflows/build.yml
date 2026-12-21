@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, "claude/**", "feature/**"]
   pull_request:
   workflow_dispatch:
 
@@ -51,7 +51,13 @@ jobs:
           for f in *.apk; do sha256sum "$f" > "$f.sha256"; done
           ls -l
 
-      - name: Publish release
+      - name: Release text
+        run: |
+          code=$(sed -n 's/^val appVersionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
+          { cat app/src/main/assets/release_notes.txt; printf '\n\nversionCode: %s\n' "$code"; } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Publish stable release
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,10 +67,22 @@ jobs:
           files=(app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/*.sha256)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
+            gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
           else
             gh release create "$tag" "${files[@]}" --title "Aurel Player $version" \
-              --notes-file docs/release_notes.txt --target "$GITHUB_SHA" --latest
+              --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
+
+      - name: Publish beta build
+        if: github.ref != 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^val appVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          tag="build-${{ github.run_number }}-$version"
+          files=(app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/*.sha256)
+          gh release create "$tag" "${files[@]}" --title "Aurel Player $version (beta ${{ github.run_number }})" \
+            --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --prerelease --latest=false
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.ref != 'refs/heads/main'

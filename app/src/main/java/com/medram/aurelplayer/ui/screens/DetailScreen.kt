@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +75,7 @@ import java.util.UUID
 fun DetailScreen(id: String, actions: Actions, onBack: () -> Unit) {
     val client = LocalContext.current.app.client
     val itemId = remember(id) { UUID.fromString(id) }
-    val load = rememberLoad(itemId) { client.item(itemId) }
+    val load = rememberLoad(itemId, cacheKey = "item:$itemId", freshMs = 0) { client.item(itemId) }
     DetailContent(load, actions, onBack)
 }
 
@@ -112,14 +114,14 @@ internal fun DetailContent(
                     load.reload()
                 }
                 val series = item.kind == ItemKind.SERIES
-                val seasons = if (series) rememberLoad(item.id) { seasonsFor(item.id) } else null
+                val seasons = if (series) rememberLoad(item.id, cacheKey = "seasons:${item.id}") { seasonsFor(item.id) } else null
                 val seasonList = (seasons?.state as? Load.Ok)?.value.orEmpty()
                 var selectedId by rememberSaveable(item.id) { mutableStateOf<UUID?>(null) }
                 val season = seasonList.find { it.id == selectedId } ?: seasonList.firstOrNull()
                 // A server may have episodes without season folders. Null requests all episodes.
                 val episodes = if (seasons?.state is Load.Ok) {
                     key(item.id, season?.id, item.played) {
-                        rememberLoad { episodesFor(item.id, season?.id) }
+                        rememberLoad(cacheKey = "episodes:${item.id}:${season?.id}", freshMs = 0) { episodesFor(item.id, season?.id) }
                     }
                 } else null
                 val titles = (episodes?.state as? Load.Ok)?.value.orEmpty()
@@ -128,7 +130,7 @@ internal fun DetailContent(
                     series -> titles.firstOrNull { !it.played } ?: titles.firstOrNull()
                     else -> null
                 }
-                val similar = if (item.kind != ItemKind.EPISODE) rememberLoad(item.id) { similarFor(item.id) } else null
+                val similar = if (item.kind != ItemKind.EPISODE) rememberLoad(item.id, cacheKey = "similar:${item.id}", freshMs = 600_000) { similarFor(item.id) } else null
 
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                     item(key = "title") {
@@ -159,7 +161,7 @@ internal fun DetailContent(
                     if (item.people.isNotEmpty()) item(key = "cast") { CastRow(item.people) }
                     val related = (similar?.state as? Load.Ok)?.value.orEmpty()
                     if (related.isNotEmpty()) item(key = "similar") {
-                        CardRow(stringResource(R.string.similar), related) { Poster(it, { actions.open(it) }) }
+                        CardRow(stringResource(R.string.similar), related, key = { it.id }) { Poster(it, { actions.open(it) }) }
                     }
                 }
             }
@@ -187,13 +189,13 @@ private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID
         items(seasons, key = { it.id }) { season ->
             val selected = season.id == selectedId
             Box(
-                Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                    .background(if (selected) Color.White else Aurel.line)
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) Color.White else Color.Transparent)
                     .selectable(selected, role = Role.Tab) { onSelect(season.id) }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(season.name, style = MaterialTheme.typography.titleSmall, color = if (selected) Color.Black else Color.White)
+                Text(season.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (selected) Color.Black else Aurel.muted)
             }
         }
     }
@@ -230,7 +232,7 @@ private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
 private fun CastRow(people: List<Person>) {
     SectionTitle(stringResource(R.string.cast))
     LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(people) { person ->
+        items(people, contentType = { "person" }) { person ->
             Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(Aurel.line), contentAlignment = Alignment.Center) {
                     if (person.imageUrl == null) {

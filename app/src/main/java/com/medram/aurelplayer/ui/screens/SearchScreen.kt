@@ -16,7 +16,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import com.medram.aurelplayer.ui.theme.Aurel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +53,7 @@ fun SearchScreen(actions: Actions) {
     var query by rememberSaveable { mutableStateOf("") }
     var debounced by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(query) { delay(400); debounced = query.trim() }
-    val load = rememberLoad<Page?>(debounced) { if (debounced.length < 2) null else client.items(null, search = debounced, limit = 60) }
+    val load = rememberLoad<Page?>(debounced, cacheKey = "search:$debounced") { if (debounced.length < 2) null else client.items(null, search = debounced, limit = 60) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         OutlinedTextField(
             value = query, onValueChange = { query = it },
@@ -55,8 +61,12 @@ fun SearchScreen(actions: Actions) {
             placeholder = { Text(stringResource(R.string.search_hint)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Aurel.card, unfocusedContainerColor = Aurel.card,
+                focusedBorderColor = Aurel.line2, unfocusedBorderColor = Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
         ResultGrid(load, actions, emptyText = if (debounced.length < 2) stringResource(R.string.search_start) else stringResource(R.string.search_none))
     }
@@ -65,9 +75,9 @@ fun SearchScreen(actions: Actions) {
 @Composable
 fun FavoritesScreen(actions: Actions) {
     val client = LocalContext.current.app.client
-    val load = rememberLoad<Page?>(Unit) { client.items(null, filter = ItemFilter.FAVORITES, limit = 200) }
+    val load = rememberLoad<Page?>(Unit, cacheKey = "favorites", freshMs = 0) { client.items(null, filter = ItemFilter.FAVORITES, limit = 200) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        Text(stringResource(R.string.tab_favorites), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(20.dp))
+        Text(stringResource(R.string.tab_favorites), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
         ResultGrid(load, actions, stringResource(R.string.favorites_empty))
     }
 }
@@ -76,16 +86,16 @@ fun FavoritesScreen(actions: Actions) {
 private fun ResultGrid(load: Loaded<Page?>, actions: Actions, emptyText: String) {
     when (val s = load.state) {
         is Load.Fail -> ErrorBox(s.message, load.reload)
-        Load.Loading -> LazyVerticalGrid(GridCells.Adaptive(112.dp), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(12) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
+        Load.Loading -> LazyVerticalGrid(GridCells.Adaptive(104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
         }
         is Load.Ok -> {
             val items = s.value?.items.orEmpty()
             if (items.isEmpty()) {
                 EmptyBox(emptyText)
             } else {
-                LazyVerticalGrid(GridCells.Adaptive(112.dp), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(items, key = { it.id }) { Poster(it, { actions.open(it) }, width = 200.dp, modifier = Modifier.fillMaxWidth()) }
+                LazyVerticalGrid(GridCells.Adaptive(104.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(items, key = { it.id }, contentType = { "poster" }) { Poster(it, { actions.open(it) }, width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) }
                 }
             }
         }
