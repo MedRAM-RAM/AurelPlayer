@@ -1,7 +1,7 @@
-What's new in 2.1.4
+What's new in 2.2.0
 
-- Sign in on this phone checks that the Aurel Server gateway is the right one before connecting, and respects a manual sign-out.
-- Connect by scanning a temporary Quick Connect QR, or pick a discovered server and choose an account profile. The QR is generated on the player.
-- The playback timeline now has matching margins on both sides of the screen, even when a camera cutout sits on the left or right.
-- Launch Aurel Player from the Android TV home screen. Browse with a side menu, wide featured titles, larger artwork and visible focus outlines.
-- Use the remote to play, pause, seek and choose audio or subtitles. Press OK to show the controls, or use left and right to seek while the controls are hidden.
+- Choose TV or TV Box mode in Settings on devices that report themselves as phones. The remote Menu button opens playback tools. Channel up and down navigate chapters.
+- Open Player options → Playback tools for episodes, chapters, sleep timer, repeat, A–B looping and frame stepping. Choose a button layout or customize your shortcuts.
+- See the estimated finish time and preview frames while seeking when the server has Trickplay images. Crop black bars manually or detect them from these images.
+- Adjust sound with five equalizer bands, presets and volume boost. Browse with the mini player or enable background audio and notification controls.
+- ExoPlayer remains the default. On Android 8 and later, direct playback can use MPV for styled subtitles, audio sync, color and scaling controls, and screenshots. Automatic mode can retry a direct file with MPV. Server streams that require conversion stay on ExoPlayer.

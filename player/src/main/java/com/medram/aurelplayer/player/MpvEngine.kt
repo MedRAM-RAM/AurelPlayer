@@ -37,7 +37,20 @@ class MpvEngine(
     private val main = Handler(Looper.getMainLooper())
     private val mpv: MPVLib = requireNotNull(MPVLib.create(context)) { "libmpv could not start" }
     private val seekStepSec = s.seekStepSec
-    private var released = false
+    @Volatile private var released = false
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+    private val focus = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build())
+        .setOnAudioFocusChangeListener({ change ->
+            if (!released && change < 0) pause()
+        }, main).build()
+    private val unplug = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: android.content.Intent) {
+            if (intent.action == android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY) pause()
+        }
+    }
 
     // Values pushed by mpv's property events.
     @Volatile private var timePos = 0.0
@@ -64,7 +77,8 @@ class MpvEngine(
     init {
         set("config", "no")
         set("idle", "yes")
-        set("vo", "gpu")
+        // The Compose surface can arrive after the file opens, or be absent while minimized.
+        set("vo", "null")
         set("gpu-context", "android")
         set("opengl-es", "yes")
         set("hwdec", "mediacodec,mediacodec-copy")
@@ -86,6 +100,10 @@ class MpvEngine(
         if (s.subtitleLanguage.isNotBlank()) set("slang", s.subtitleLanguage)
         mpv.init()
         mpv.addObserver(this)
+        runCatching {
+            val filter = android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            context.registerReceiver(unplug, filter, Context.RECEIVER_NOT_EXPORTED)
+        }
         mpv.observeProperty("eof-reached", MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("time-pos", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("duration", MpvFormat.MPV_FORMAT_DOUBLE)
@@ -133,7 +151,7 @@ class MpvEngine(
         // A comma separates entries of this list option; "%N%" quotes a value that contains one.
         prop("http-header-fields", "%${"Authorization: $authHeader".length}%Authorization: $authHeader")
         prop("start", if (media.startMs > 0) "%.3f".format(Locale.ROOT, media.startMs / 1000.0) else "0")
-        prop("pause", "no")
+        play()
         cmd("loadfile", media.url, "replace")
     }
 
@@ -187,7 +205,12 @@ class MpvEngine(
 
     override fun eventProperty(property: String, value: Boolean) {
         if (property == "pause") paused = value
-        if (property == "eof-reached" && value && loaded) main.post { if (!released) listener?.onEnded() }
+        if (property == "eof-reached" && value && loaded) main.post {
+            if (!released) {
+                audio.abandonAudioFocusRequest(focus)
+                listener?.onEnded()
+            }
+        }
     }
 
     override fun eventProperty(property: String, value: String) {
@@ -202,10 +225,18 @@ class MpvEngine(
     }
 
     override fun play() {
-        if (str("eof-reached") == "yes") seekTo(0)
+        if (released) return
+        if (audio.requestAudioFocus(focus) != android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            pause()
+            return
+        }
+        if (loaded && str("eof-reached") == "yes" && timePos >= duration - 0.1) seekTo(0)
         prop("pause", "no")
     }
-    override fun pause() = prop("pause", "yes")
+    override fun pause() {
+        prop("pause", "yes")
+        audio.abandonAudioFocusRequest(focus)
+    }
     override fun seekTo(positionMs: Long) { timePos = positionMs / 1000.0; cmd("seek", "%.3f".format(Locale.ROOT, positionMs / 1000.0), "absolute") }
     override fun seekBack() = cmd("seek", "-$seekStepSec", "relative")
     override fun seekForward() = cmd("seek", "$seekStepSec", "relative")
@@ -334,6 +365,8 @@ class MpvEngine(
     override fun release() {
         if (released) return
         released = true
+        runCatching { context.unregisterReceiver(unplug) }
+        audio.abandonAudioFocusRequest(focus)
         runCatching { mpv.removeObserver(this) }
         runCatching { mpv.detachSurface() }
         runCatching { mpv.destroy() }

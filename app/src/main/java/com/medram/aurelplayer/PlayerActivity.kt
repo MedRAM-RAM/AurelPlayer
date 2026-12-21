@@ -124,8 +124,30 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         if (!vm.state.value.settings.backgroundPlayback) detachService()
     }
 
+    private var pendingShot: java.io.File? = null
+    private val exportShot = registerForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
+        val file = pendingShot ?: return@registerForActivityResult
+        pendingShot = null
+        if (uri != null) {
+            val saved = runCatching {
+                requireNotNull(contentResolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
+            }.isSuccess
+            shotResult(saved)
+        }
+        file.delete()
+    }
+
     override fun screenshot() {
-        val file = vm.mpv?.screenshot(java.io.File(cacheDir, "screenshots"))
+        val file = vm.screenshot(java.io.File(cacheDir, "screenshots"))
+        if (file != null && Build.VERSION.SDK_INT < 29) {
+            pendingShot = file
+            runCatching { exportShot.launch(file.name) }.onFailure {
+                pendingShot = null
+                file.delete()
+                shotResult(false)
+            }
+            return
+        }
         val saved = file != null && runCatching {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, file.name)
@@ -137,6 +159,10 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             requireNotNull(contentResolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
         }.isSuccess
         file?.delete()
+        shotResult(saved)
+    }
+
+    private fun shotResult(saved: Boolean) {
         android.widget.Toast.makeText(this, if (saved) PlayerR.string.player_screenshot_saved else PlayerR.string.player_screenshot_failed,
             android.widget.Toast.LENGTH_SHORT).show()
     }

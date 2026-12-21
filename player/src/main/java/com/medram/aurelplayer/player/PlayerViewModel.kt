@@ -133,14 +133,18 @@ class PlayerViewModel(
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private var exo: ExoPlayer? = null
-    var mpv: MpvEngine? = null
+    internal var mpv: MpvEngine? = null
         private set
-    private val bridge by lazy { EngineSessionPlayer { mpv } }
+    private val adapter = lazy { EngineSessionPlayer { mpv } }
+    private val bridge by adapter
     val player: Player? get() = if (mpv != null) bridge else exo
     val mpvAvailable get() = android.os.Build.VERSION.SDK_INT >= 26 && current?.method == PlayMethod.DIRECT_PLAY
     private var triedMpv = false
     private var ended = false
-    private var previewCache: Pair<Int, Bitmap>? = null
+    private var previewCache: Pair<Int, ByteArray>? = null
+    private var reporting: Job? = null
+    private var loadGeneration = 0
+    private var advancing = false
     private var detection: Job? = null
     private var episodeRequest: Job? = null
 
@@ -167,8 +171,8 @@ class PlayerViewModel(
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
             exo = buildPlayer(settings)
+            viewModelScope.launch { tick() }
             load(itemId, if (fromStart) 0 else null, forceTranscode = false)
-            tick()
         }
         viewModelScope.launch { settingsStore.player.collect { s -> settings = s; _state.update { it.copy(settings = s) } } }
     }
@@ -220,10 +224,12 @@ class PlayerViewModel(
     }
 
     private suspend fun load(itemId: UUID, startMs: Long?, forceTranscode: Boolean) {
+        val generation = ++loadGeneration
         val newTitle = current?.item?.id != itemId
+        reporting?.cancel()
+        countdownJob?.cancel()
+        countdownJob = null
         if (newTitle) {
-            countdownJob?.cancel()
-            countdownJob = null
             detection?.cancel()
             episodeRequest?.cancel()
             previewCache = null
@@ -234,6 +240,7 @@ class PlayerViewModel(
         _state.update { it.copy(loading = true, error = null, canRetryTranscode = false, nextEpisode = null, countdown = null, activeSegment = null) }
         try {
             val s = client.stream(itemId, settings, forceTranscode)
+            if (generation != loadGeneration || !viewModelScope.isActive) return
             current = s
             dropped = 0
             nextDismissed = false
@@ -257,6 +264,7 @@ class PlayerViewModel(
                 if (current === s) _state.update { it.copy(nextEpisode = next) }
             }
         } catch (e: Exception) {
+            if (generation != loadGeneration || !viewModelScope.isActive) return
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
     }
@@ -303,6 +311,7 @@ class PlayerViewModel(
                         selectSubtitle(state.value.subtitleKey)
                     }
                 }
+                bridge.onNext = { playNext() }
                 bridge.title = s.item.name
                 bridge.artist = s.item.seriesName
                 m.load(MediaSpec(s.item.id.toString(), s.url, s.item.name, null, false, start, emptyList()))
@@ -510,7 +519,10 @@ class PlayerViewModel(
         var sinceReport = 0
         while (viewModelScope.isActive) {
             delay(250)
-            if (mpv != null) bridge.refresh()
+            if (mpv != null) {
+                bridge.hasNext = state.value.nextEpisode != null
+                bridge.refresh()
+            }
             val p = player ?: continue
             val s = current ?: continue
             val pos = p.currentPosition
@@ -547,10 +559,14 @@ class PlayerViewModel(
                     ),
                 )
             }
-            if (!tools.blocksNext && p.isPlaying) checkNext(p, s, pos)
+            if (p.isPlaying) ended = false
+            if (!tools.blocksNext && p.isPlaying && !advancing && !state.value.loading) checkNext(p, s, pos)
             if (++sinceReport >= 40) {
                 sinceReport = 0
-                client.reportProgress(s, pos, !p.isPlaying)
+                if (reporting?.isActive != true && !advancing && !state.value.loading) {
+                    val paused = !p.isPlaying
+                    reporting = viewModelScope.launch { client.reportProgress(s, pos, paused) }
+                }
             }
         }
     }
@@ -562,6 +578,12 @@ class PlayerViewModel(
         if (pos < at) return
         countdownJob = viewModelScope.launch {
             for (sec in PlaybackRules.COUNTDOWN_SEC downTo 1) {
+                if (current !== s || state.value.tools.blocksNext || p.currentPosition < at ||
+                    (!p.playWhenReady && p.playbackState != Player.STATE_ENDED)) {
+                    countdownJob = null
+                    _state.update { it.copy(countdown = null) }
+                    return@launch
+                }
                 _state.update { it.copy(countdown = sec) }
                 delay(1000)
             }
@@ -579,11 +601,16 @@ class PlayerViewModel(
 
     fun playNext(auto: Boolean = false, item: Item? = _state.value.nextEpisode) {
         val next = item ?: return
+        if (advancing || state.value.loading) return
+        advancing = true
+        player?.pause()
         countdownJob?.cancel()
         countdownJob = null
         autoPlayedInARow = if (auto) autoPlayedInARow + 1 else 0
         viewModelScope.launch {
             current?.let { client.reportStop(it, player?.currentPosition ?: 0) }
+            advancing = false
+            if (auto && (nextDismissed || state.value.tools.blocksNext)) return@launch
             if (auto && PlaybackRules.askStillWatching(autoPlayedInARow, settings.stillWatchingAfter)) {
                 player?.pause()
                 _state.update { it.copy(stillWatching = true, countdown = null) }
@@ -735,6 +762,8 @@ class PlayerViewModel(
         _state.update { it.copy(picture = value) }
     }
 
+    fun screenshot(dir: java.io.File): java.io.File? = mpv?.screenshot(dir)
+
     fun audioDelay(ms: Long) {
         mpv?.setAudioDelay(ms)
         _state.update { it.copy(audioDelay = ms) }
@@ -759,14 +788,16 @@ class PlayerViewModel(
         _state.update { it.copy(detecting = true, detectFailed = false) }
         detection = viewModelScope.launch {
             val dur = player?.duration?.takeIf { it > 0 } ?: s.item.runtimeMs ?: 0L
-            val found = withContext(Dispatchers.Default) {
+            val found = run {
                 val frames = mutableListOf<Crop>()
                 if (dur > 0) for (i in 1..6) {
                     val bmp = preview(dur * i / 7) ?: continue
-                    val px = IntArray(bmp.width * bmp.height)
-                    bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-                    val luma = IntArray(px.size) { k -> val c = px[k]; ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000 }
-                    BarDetector.frame(luma, bmp.width, bmp.height)?.let { frames += it }
+                    withContext(Dispatchers.Default) {
+                        val px = IntArray(bmp.width * bmp.height)
+                        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                        val luma = IntArray(px.size) { k -> val c = px[k]; ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000 }
+                        BarDetector.frame(luma, bmp.width, bmp.height)?.let { frames += it }
+                    }
                 }
                 BarDetector.combine(frames)
             }
@@ -776,32 +807,38 @@ class PlayerViewModel(
     }
 
 
-    /** Decode just the requested rectangle, keeping a single small frame for low RAM boxes. */
+    /** Keep one compressed tile, never a full-size bitmap sheet on a low RAM TV box. */
     suspend fun preview(positionMs: Long): Bitmap? {
         val s = current ?: return null
         val t = s.trickplay ?: return null
         val index = t.index(positionMs)
-        previewCache?.takeIf { it.first == index }?.let { return it.second }
         val tile = index / t.perTile
         val x = (index % t.tileW) * t.width
         val y = (index % t.perTile / t.tileW) * t.height
-        val frame = withContext(Dispatchers.IO) {
+        val cached = previewCache?.takeIf { it.first == tile }?.second
+        val bytes = cached ?: withContext(Dispatchers.IO) {
             runCatching {
                 val req = Request.Builder().url(client.trickplayUrl(s.item.id, t.width, tile, s.mediaSourceId)).build()
                 okHttp.newCall(req).execute().use { r ->
-                    if (!r.isSuccessful) return@use null
-                    @Suppress("DEPRECATION")
-                    val decoder = android.graphics.BitmapRegionDecoder.newInstance(r.body.byteStream(), false) ?: return@use null
-                    try {
-                        if (x + t.width > decoder.width || y + t.height > decoder.height) null
-                        else decoder.decodeRegion(android.graphics.Rect(x, y, x + t.width, y + t.height), BitmapFactory.Options())
-                    } finally { decoder.recycle() }
+                    val limit = 4L * 1024 * 1024
+                    if (!r.isSuccessful || r.body.contentLength() > limit || r.body.source().request(limit + 1)) null
+                    else r.body.bytes()
                 }
             }.getOrNull()
+        } ?: return null
+        if (s !== current) return null
+        previewCache = tile to bytes
+        return withContext(Dispatchers.Default) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                val decoder = android.graphics.BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)
+                    ?: return@runCatching null
+                try {
+                    if (x + t.width > decoder.width || y + t.height > decoder.height) null
+                    else decoder.decodeRegion(android.graphics.Rect(x, y, x + t.width, y + t.height), BitmapFactory.Options())
+                } finally { decoder.recycle() }
+            }.getOrNull()
         }
-        if (s !== current || frame == null) return null
-        previewCache = index to frame
-        return frame
     }
 
     private var eq: android.media.audiofx.Equalizer? = null
@@ -875,7 +912,7 @@ class PlayerViewModel(
         releaseEffects()
         exo?.release()
         exo = null
-        if (mpv != null) bridge.release()
+        if (adapter.isInitialized()) bridge.release()
         mpv?.release()
         mpv = null
         // The view model scope is gone: report the stop on a detached scope so the resume point is saved.

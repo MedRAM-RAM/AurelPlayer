@@ -3,8 +3,9 @@
 - **Written from scratch.** The old Findroid-based code was removed. Kotlin, Jetpack Compose (Material 3),
   Media3 ExoPlayer and the Jellyfin Kotlin SDK. Modules: `core` (server, settings, rules), `player`, `app` (screens).
 - **Content comes only from the Aurel / Jellyfin library.** No Stremio addons and no torrents.
-- **One engine: ExoPlayer + FFmpeg audio decoder** (`org.jellyfin.media3:media3-ffmpeg-decoder`). No mpv. The
-  APK is about 24 MB per ABI instead of ~60 MB.
+- **Engines.** ExoPlayer + FFmpeg stays the default, including HLS and Android 7. MPV is opt-in
+  on Android 8+ for direct files. An MPV failure returns to ExoPlayer without attempting MPV again
+  during the same fallback. Media3 handles the session for either engine.
 - **Engine choice** (`core/StreamDecision`): direct play when the server says the file can play, else transcode (HLS).
   A playback error switches to transcoding once; in "Direct only" mode the error is shown with a retry button.
 - **No token in a URL or a log.** Requests carry the `Authorization` header (OkHttp interceptor, only for the signed-in
@@ -26,8 +27,7 @@
   Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
 - **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
   logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
-  timeline; narrow screens stack the title above the icons. One layout (the old "balanced"; the layout choice was removed
-  in 1.7.0): audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and
+  timeline; narrow screens stack the title above the icons. The default balanced layout includes audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and
   Cast tabs sit under the timeline at the interface language's start edge and expand below it. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.
@@ -42,9 +42,14 @@
 - **In-app updates** (`update/Updater.kt`): GitHub's latest stable release, the APK for the phone's ABI, SHA-256 checked,
   installed through a FileProvider; checked every 6 h and from Settings > Updates.
 
+- **TV mode.** Support Leanback and D-pad navigation with a manual override for TV boxes.
+  The timeline keeps symmetric margins. Lock, rotation and picture in picture are touch-only actions.
+- **Background playback.** Off by default. MediaSessionService attaches to the activity session when
+  the user enables background audio or minimizes to the library. Sign-out closes playback.
+
 ## Not done yet
 - Passthrough "always".
-- Background playback, mini player and media notification service (a MediaSession exists while the player is open).
+
 - Playlists, collections page, trailers, card preview, blur of unwatched episodes.
 - Aurel pages for requests and downloads (`/aurel/api/discover`, `/aurel/api/request`, `/aurel/api/downloads`).
-- Android TV, report a problem, remote control, anime upscaling shaders, frame-rate matching.
+- Report a problem, anime upscaling shaders, frame-rate matching.

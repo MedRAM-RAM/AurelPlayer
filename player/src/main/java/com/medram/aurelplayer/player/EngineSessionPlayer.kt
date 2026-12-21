@@ -85,4 +85,3 @@ class EngineSessionPlayer(private val engine: () -> PlaybackEngine?) : SimpleBas
 
     override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
 }
-
