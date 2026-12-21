@@ -1,6 +1,10 @@
 package com.medram.aurelplayer.player
 
 import android.view.KeyEvent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.Image
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.WindowInsets
@@ -149,6 +153,8 @@ interface PlayerHost {
     fun openExternal(url: String)
     /** Switches between landscape and portrait. */
     fun rotate() {}
+    fun minimize() {}
+    fun screenshot() {}
 }
 
 /** The two tabs under the timeline. */
@@ -167,6 +173,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     val player = vm.player
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    var remotePreview by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(remotePreview) { delay(1200); remotePreview = null }
     var controls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<Panel?>(null) }
@@ -233,7 +241,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     BackHandler(enabled = tv && controls && !state.stillWatching && state.error == null) { controls = false }
     BackHandler(enabled = panel != null || info != null) {
         when {
-            panel != null -> openPanel(if (panel?.let { it.floating || it == Panel.SUB_SEARCH } == true) Panel.SUBTITLES else null)
+            panel != null -> openPanel(panel?.parent)
             else -> info = null
         }
     }
@@ -258,12 +266,19 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE ->
                 if (key.repeatCount == 0) { if (p.isPlaying) p.pause() else p.play() }
-            KeyEvent.KEYCODE_MEDIA_REWIND -> p.seekBack()
-            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> p.seekForward()
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_Y -> { openPanel(Panel.TOOLS); return@onPreviewKeyEvent true }
+            KeyEvent.KEYCODE_CAPTIONS -> { openPanel(Panel.SUBTITLES); return@onPreviewKeyEvent true }
+            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { openPanel(Panel.AUDIO); return@onPreviewKeyEvent true }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_CHANNEL_DOWN -> vm.previousChapter()
+            KeyEvent.KEYCODE_CHANNEL_UP -> vm.nextChapter()
+            KeyEvent.KEYCODE_MEDIA_STOP -> host.close()
+            KeyEvent.KEYCODE_MEDIA_REWIND -> { p.seekBack(); remotePreview = p.currentPosition }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { p.seekForward(); remotePreview = p.currentPosition }
             KeyEvent.KEYCODE_MEDIA_NEXT -> if (state.nextEpisode != null && key.repeatCount == 0) vm.playNext()
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (controls) return@onPreviewKeyEvent false
                 if (key.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) p.seekBack() else p.seekForward()
+                remotePreview = p.currentPosition
                 hint = PlaybackRules.formatTime(p.currentPosition)
                 return@onPreviewKeyEvent true
             }
@@ -276,7 +291,14 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         true
     }
     Box(Modifier.fillMaxSize().background(Color.Black).then(remote)) {
-        AndroidView(
+        val native = vm.mpv
+        if (native != null) androidx.compose.runtime.key(native) {
+            native.Surface(Modifier.fillMaxSize(), when (resize) {
+                AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> ResizeMode.FILL
+                AspectRatioFrameLayout.RESIZE_MODE_FILL -> ResizeMode.STRETCH
+                else -> ResizeMode.FIT
+            }, state.settings)
+        } else AndroidView(
             factory = { c ->
                 PlayerView(c).apply {
                     useController = false
@@ -294,7 +316,15 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 // Only picture subtitles come through ExoPlayer's own view.
                 view.subtitleView?.let { applySubtitleStyle(it, state.settings) }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val crop = state.picture.crop
+                if (crop != null && resize == AspectRatioFrameLayout.RESIZE_MODE_FIT) {
+                    val video = player?.videoSize
+                    val layout = crop.layout(video?.width ?: 0, video?.height ?: 0, size.width, size.height)
+                    scaleX = layout[0]; scaleY = layout[0]
+                    translationX = layout[1]; translationY = layout[2]
+                }
+            },
         )
         AndroidView(
             factory = { c -> SubtitleView(c).also { subtitleView = it } },
@@ -425,8 +455,20 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
                     onPlayPause = { player?.let { if (it.isPlaying) it.pause() else it.play() }; bump() },
-                    onSeekBack = { player?.seekBack(); bump() },
-                    onSeekForward = { player?.seekForward(); bump() },
+                    onSeekBack = { player?.seekBack(); if (tv) remotePreview = player?.currentPosition; bump() },
+                    onSeekForward = { player?.seekForward(); if (tv) remotePreview = player?.currentPosition; bump() },
+                    preview = vm::preview, previewAt = seekPreview ?: remotePreview,
+                    onAction = { action ->
+                        when (action) {
+                            Shortcut.CHAPTERS -> openPanel(Panel.CHAPTERS)
+                            Shortcut.EPISODES -> openPanel(Panel.EPISODES)
+                            Shortcut.SLEEP -> openPanel(Panel.SLEEP)
+                            Shortcut.ROTATE -> host.rotate()
+                            Shortcut.MINI -> host.minimize()
+                            else -> Unit
+                        }
+                    },
+                    speed = player?.playbackParameters?.speed ?: 1f,
                     onSeek = { player?.seekTo(it); bump() },
                     onAudio = { openPanel(Panel.AUDIO) },
                     onSubtitles = { openPanel(Panel.SUBTITLES) },
@@ -492,6 +534,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 
         if (!inPip && !(tv && modal)) PanelHost(
             panel = panel,
+            host = host,
             vm = vm,
             state = state,
             resize = resize,
@@ -545,6 +588,7 @@ private fun Scrim(content: @Composable androidx.compose.foundation.layout.BoxSco
 @OptIn(UnstableApi::class)
 @Composable
 private fun PanelHost(
+    host: PlayerHost,
     panel: Panel?,
     vm: PlayerViewModel,
     state: PlayerUiState,
@@ -572,8 +616,25 @@ private fun PanelHost(
         val back = { onPanel(Panel.SUBTITLES) }
 
         CompositionLocalProvider(LocalPanelEdge provides sideEdge) {
+        if (panel != null && (panel == Panel.TOOLS || panel.parent == Panel.TOOLS)) {
+            Box(side) {
+                androidx.compose.runtime.key(panel) {
+                    ToolPanel(panel, vm, state, host, onPanel) { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+                }
+            }
+        }
         AnimatedVisibility(panel == Panel.AUDIO, modifier = side, enter = sideIn, exit = sideOut) {
-            AudioPanel(player, onClose = { onPanel(null) }, modifier = Modifier)
+            val engine = vm.mpv
+            if (engine == null) AudioPanel(player, onClose = { onPanel(null) }, modifier = Modifier)
+            else GlassPanel(stringResource(R.string.player_audio), PlayerIcons.Audio, { onPanel(null) }) {
+                val tracks = remember(engine) { engine.tracks().filter { it.type == TrackType.AUDIO } }
+                tracks.forEach { track ->
+                    PanelRow(track.title, track.codec, track.selected, {
+                        engine.selectTrack(TrackType.AUDIO, track.id)
+                        onPanel(null)
+                    })
+                }
+            }
         }
         AnimatedVisibility(panel == Panel.SUBTITLES, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitlesPanel(state, onSelect = vm::selectSubtitle, onTool = onPanel, onAddFile = onAddFile, onClose = { onPanel(null) }, modifier = Modifier)
@@ -582,7 +643,7 @@ private fun PanelHost(
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
-            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, onClose = { onPanel(null) }, modifier = Modifier)
+            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
         }
         }
         val topIn = slideInVertically { -it / 2 } + fadeIn()
@@ -738,6 +799,10 @@ internal fun Controls(
     onNext: () -> Unit,
     onFit: () -> Unit,
     drawingInsets: WindowInsets = WindowInsets.safeDrawing,
+    onAction: (Shortcut) -> Unit = {},
+    preview: suspend (Long) -> android.graphics.Bitmap? = { null },
+    previewAt: Long? = null,
+    speed: Float = 1f,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val item = state.stream?.item
@@ -750,12 +815,27 @@ internal fun Controls(
         add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onFit))
         if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onPip))
     }
-    val actions = buildList {
-        add(Ctl(PlayerIcons.Audio, stringResource(R.string.player_audio), onAudio))
-        add(Ctl(PlayerIcons.Captions, stringResource(R.string.player_subtitles), onSubtitles))
-        add(Ctl(PlayerIcons.Options, stringResource(R.string.player_options), onOptions))
-        if (!tv) add(Ctl(PlayerIcons.Lock, stringResource(R.string.player_lock), onLock))
-        if (state.nextEpisode != null) add(Ctl(PlayerIcons.Next, stringResource(R.string.player_next), onNext))
+    val actions = Shortcut.resolve(state.settings.buttons).mapNotNull { action ->
+        val label = stringResource(action.label)
+        when (action) {
+            Shortcut.AUDIO -> Ctl(PlayerIcons.Audio, label, onAudio)
+            Shortcut.SUBS -> Ctl(PlayerIcons.Captions, label, onSubtitles)
+            Shortcut.OPTIONS -> Ctl(PlayerIcons.Options, label, onOptions)
+            Shortcut.LOCK -> if (!tv) Ctl(PlayerIcons.Lock, label, onLock) else null
+            Shortcut.NEXT -> if (state.nextEpisode != null) Ctl(PlayerIcons.Next, label, onNext) else null
+            Shortcut.CHAPTERS -> if (item?.chapters.isNullOrEmpty()) null else Ctl(AurelIcons.Library, label) { onAction(action) }
+            Shortcut.EPISODES -> if (item?.seriesId == null) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
+            Shortcut.SLEEP -> Ctl(PlayerIcons.Timing, label) { onAction(action) }
+            Shortcut.ROTATE -> if (tv) null else Ctl(AurelIcons.Rotate, label) { onAction(action) }
+            Shortcut.MINI -> Ctl(PlayerIcons.Chevron, label) { onAction(action) }
+        }
+    }
+    val target = dragging?.let { shown } ?: previewAt
+    val frameIndex = target?.let { state.stream?.trickplay?.index(it) }
+    var frame by remember(item?.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(item?.id, frameIndex) {
+        if (target == null || frameIndex == null) frame = null
+        else { delay(90); frame = preview(target) }
     }
     val uiDirection = LocalLayoutDirection.current
 
@@ -789,6 +869,10 @@ internal fun Controls(
                 top.forEach { CtlButton(it) }
             }
 
+            frame?.let { bitmap ->
+                Image(bitmap.asImageBitmap(), null, Modifier.align(Alignment.Center).zIndex(1f).width(if (tv) 222.dp else 154.dp)
+                    .heightIn(max = 126.dp).background(Color.Black).padding(2.dp))
+            }
             // Transport and timeline stay left to right, like horizontal seeking.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 AnimatedVisibility(info == null, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut() + scaleOut(targetScale = 0.9f), modifier = Modifier.align(Alignment.Center)) {
@@ -816,7 +900,10 @@ internal fun Controls(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp)) {
                     if (stack) MediaTitle(state, Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        actions.forEach { CtlButton(it) }
+                        Row(Modifier.widthIn(max = if (stack) maxWidth else maxWidth * 0.68f)
+                            .horizontalScroll(rememberScrollState())) {
+                            actions.forEach { CtlButton(it) }
+                        }
                         if (!stack) MediaTitle(state, Modifier.weight(1f).padding(start = 8.dp))
                     }
                     Spacer(Modifier.height(4.dp))
@@ -847,6 +934,11 @@ internal fun Controls(
                             color = SoftWhite, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = TextStyle(shadow = TextShadow), modifier = Modifier.weight(1f),
                         )
+                        if (duration > shown && speed > 0 && maxWidth >= 480.dp) {
+                            val end = java.util.Date(System.currentTimeMillis() + ((duration - shown) / speed).toLong())
+                            val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(end)
+                            Text(stringResource(R.string.player_ends_at, time), color = SoftWhite, fontSize = 13.sp, modifier = Modifier.padding(end = 18.dp))
+                        }
                         Text("−" + PlaybackRules.formatTime(duration - shown), color = SoftWhite, fontSize = 13.sp, style = TextStyle(shadow = TextShadow))
                     }
                     // Details and cast follow the interface language: at the start edge, read in its direction.
