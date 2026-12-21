@@ -45,6 +45,7 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         .connectTimeout(2, TimeUnit.SECONDS)
         .readTimeout(4, TimeUnit.SECONDS)
         .callTimeout(5, TimeUnit.SECONDS)
+        .followRedirects(false)
         .retryOnConnectionFailure(false)
         .build()
 
@@ -52,34 +53,46 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         nets.networkFor(host)?.let { http.newBuilder().socketFactory(it.socketFactory).build() } ?: http
 
     /** Jellyfin's public info at [base] (origin plus `/k/<key>` for a link); null when it is not [serverId]'s server. */
-    suspend fun check(base: String, serverId: String = ""): Found? {
-        val url = base.trimEnd('/') + "/System/Info/Public"
+    suspend fun check(base: String, serverId: String = "", reportFailure: Boolean = false, gateway: Boolean = false): Found? {
+        val url = base.trimEnd('/') + if (gateway) "/aurel/hello" else "/System/Info/Public"
         return try {
             clientFor(Addresses.host(base)).newCall(Request.Builder().url(url).build()).await().use { r ->
-                if (!r.isSuccessful) return null
+                if (!r.isSuccessful) {
+                    if (reportFailure) throw IOException("Watch link HTTP ${r.code}")
+                    return null
+                }
                 val o = JSONObject(r.body.string())
                 val id = o.optString("Id")
-                if (serverId.isNotEmpty() && id.isNotEmpty() && !id.equals(serverId, true)) return null
+                if (gateway && o.optString("Service") != "Aurel Server") return null
+                if (!AurelLink.matchesServer(serverId, id)) return null
                 Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'))
             }
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (reportFailure || e is kotlinx.coroutines.CancellationException) throw e
             null
         }
     }
 
-    /** Where [s]'s server answers now, trying the cheapest places first. */
+    // Never include a watch key in discovery. A public ID filters candidates, it is not authentication.
+    suspend fun candidate(s: Session, origin: String): Found? {
+        if (s.serverId.isBlank()) return null
+        if (s.serverUrl.startsWith("https://") && !origin.startsWith("https://")) return null
+        if (s.isAurelLink) {
+            val prefix = s.path.substringBeforeLast("/k/")
+            check(origin + prefix, s.serverId, gateway = true) ?: return null
+        }
+        return check(origin + s.path, s.serverId)
+    }
+
     suspend fun locate(s: Session): Found? {
-        val port = if (s.isAurelLink) AurelLink.GATEWAY_PORT else Addresses.port(s.serverUrl, AurelLink.JELLYFIN_PORT)
+        if (s.serverId.isBlank()) return null
+        val port = Addresses.port(s.serverUrl, if (s.isAurelLink) AurelLink.GATEWAY_PORT else AurelLink.JELLYFIN_PORT)
         val loopback = "http://127.0.0.1:$port"
-        val saved = (listOf(s.origin) + s.addresses).distinct()
-        // Without a known server id any Jellyfin on 127.0.0.1 would pass, so the saved addresses go first then.
-        val first = if (s.serverId.isEmpty()) race(saved) { check(it + s.path) } ?: check(loopback + s.path)
-        else race((listOf(loopback) + saved).distinct()) { check(it + s.path, s.serverId) }
-        if (first != null) return first
-        val tried = (saved + loopback).toSet()
-        val others = nearbyHosts(port).map { "http://$it:$port" }.filter { it !in tried }
-        return race(others) { check(it + s.path, s.serverId) }
+        val saved = (listOf(loopback, s.origin) + s.addresses).distinct()
+        race(saved) { candidate(s, it) }?.let { return it }
+        if (s.serverUrl.startsWith("https://")) return null
+        val others = nearbyHosts(port).map { "http://$it:$port" }.filter { it !in saved }
+        return race(others) { candidate(s, it) }
     }
 
     /**

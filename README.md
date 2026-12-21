@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 2.1.0 — signs in by itself on the phone that runs Aurel Server, and stays connected when the Wi-Fi, the address or the internet changes.
+**Latest release:** 2.1.1 beta — checks the server ID before reconnecting and remembers manual sign-out.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،

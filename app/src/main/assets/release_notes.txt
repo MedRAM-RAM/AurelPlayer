@@ -1,7 +1,5 @@
-## What's new in Aurel Player 2.1.0
+## What's new in Aurel Player 2.1.1
 
-- On the phone that runs Aurel Server, the player signs in by itself with no input, and keeps working with no Wi-Fi and no internet.
-- The connection no longer breaks when the network or the server's address changes: the player finds the server again by itself (on this phone, at an earlier address, or by searching the Wi-Fi) and playback carries on where it was.
-- Works on a Wi-Fi without internet even while mobile data is on.
-- The sign-in screen lists the Aurel servers on your network, and signing in is faster: addresses are tried together with a short wait.
-- Quick Connect: approve the code in Aurel Server (Settings › Watch links › Quick Connect); the player enters within two seconds of the approval.
+- When reconnecting, the player checks the server ID before trying a watch link at a new address. If an old link cannot connect on first use, copy a current link from Aurel Server.
+- Signing out keeps automatic sign-in off until you sign in again.
+- Same-phone sign-in uses the port provided by Aurel Server. Removed links and unavailable servers now show different messages.

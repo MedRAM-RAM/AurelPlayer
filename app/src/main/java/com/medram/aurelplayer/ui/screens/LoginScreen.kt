@@ -111,7 +111,7 @@ fun LoginScreen() {
                 error = when {
                     e is IllegalArgumentException -> e.message
                     e.message?.contains("401") == true -> errAuth
-                    e.message?.contains("404") == true && mode == Mode.LINK -> errGone
+                    e.message == "Watch link HTTP 404" || (e.message?.contains("404") == true && mode == Mode.LINK) -> errGone
                     e.message?.contains("503") == true -> errDown
                     else -> errServer
                 }
@@ -124,15 +124,18 @@ fun LoginScreen() {
     val linker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val key = r.data?.getStringExtra("key")
         if (r.resultCode == Activity.RESULT_OK && key != null) {
-            run { finish(client.linkLogin(AurelLink.local(key))) }
+            val port = r.data?.getIntExtra("port", AurelLink.GATEWAY_PORT) ?: AurelLink.GATEWAY_PORT
+            val id = r.data?.getStringExtra("serverId").orEmpty()
+            if (port in 1..65535) run { finish(client.linkLogin(AurelLink.local(key, port), id)) }
+            else error = errLocal
         } else if (r.data?.getStringExtra("error") != null) {
-            error = errLocal
+            error = if (r.data?.getStringExtra("error") == "down") errDown else errLocal
         }
     }
     LaunchedEffect(Unit) {
-        if (serverOnPhone && !autoTried) {
+        if (serverOnPhone && !autoTried && settings.allowAutoLogin()) {
             autoTried = true
-            runCatching { linker.launch(linkIntent) }
+            runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
         }
     }
     LaunchedEffect(Unit) {
@@ -158,7 +161,7 @@ fun LoginScreen() {
                 modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
             )
             if (serverOnPhone) {
-                PrimaryButton(stringResource(R.string.login_this_phone), busy) { runCatching { linker.launch(linkIntent) } }
+                PrimaryButton(stringResource(R.string.login_this_phone), busy) { runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal } }
                 Spacer(Modifier.height(20.dp))
             }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

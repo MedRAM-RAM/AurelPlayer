@@ -120,10 +120,10 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         val s = session ?: return
         networks.bindFor(Addresses.host(s.serverUrl))
         if (s.serverId.isNotEmpty() && !Addresses.isLoopback(Addresses.host(s.serverUrl))) {
-            val port = if (s.isAurelLink) AurelLink.GATEWAY_PORT else Addresses.port(s.serverUrl, AurelLink.JELLYFIN_PORT)
-            locator.check("http://127.0.0.1:$port" + s.path, s.serverId)?.let { return relocating.withLock { moveTo(s, it) } }
+            val port = Addresses.port(s.serverUrl, if (s.isAurelLink) AurelLink.GATEWAY_PORT else AurelLink.JELLYFIN_PORT)
+            locator.candidate(s, "http://127.0.0.1:$port")?.let { return relocating.withLock { moveTo(s, it) } }
         }
-        val here = locator.check(s.serverUrl, s.serverId)
+        val here = if (s.serverId.isBlank()) locator.check(s.serverUrl) else locator.candidate(s, s.origin)
         if (here == null) {
             lastSearch = 0
             relocate()
@@ -206,18 +206,18 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         Session(server.base, server.name.ifEmpty { "Jellyfin" }, r.user!!.id, r.user!!.name.orEmpty(), r.accessToken!!, server.serverId, listOf(server.origin))
     }
 
-    /**
-     * Aurel link: the gateway adds the real token, the SDK appends paths after `/k/<key>`. A link whose address no
-     * longer answers (another Wi-Fi, a new IP) is looked for on this phone and on the network by its key.
-     */
-    suspend fun linkLogin(link: String): Session = io(retry = false) {
-        val url = AurelLink.normalize(link)
-        val probe = Session(url, "", UUID(0, 0), "", AurelLink.PLACEHOLDER_TOKEN)
-        val found = locator.check(url) ?: locator.locate(probe) ?: throw java.io.IOException("No server")
-        val base = found.origin + probe.path
+    /** First use is restricted to the supplied address. Never search a LAN by watch key. */
+    suspend fun linkLogin(link: String, expectedId: String = ""): Session = io(retry = false) {
+        val base = AurelLink.normalize(link)
+        if (expectedId.isNotEmpty()) {
+            locator.check(base.substringBeforeLast("/k/"), expectedId, gateway = true)
+                ?: throw java.io.IOException("Unexpected gateway")
+        }
+        val found = locator.check(base, expectedId, reportFailure = true) ?: throw java.io.IOException("No server")
         networks.bindFor(Addresses.host(base))
         api.update(baseUrl = base, accessToken = AurelLink.PLACEHOLDER_TOKEN)
         val info = api.systemApi.getPublicSystemInfo().content
+        if (!AurelLink.matchesServer(found.serverId, info.id.orEmpty())) throw java.io.IOException("Unexpected server")
         val me = api.userApi.getCurrentUser().content
         Session(base, info.serverName ?: "Aurel", me.id, me.name.orEmpty(), AurelLink.PLACEHOLDER_TOKEN, info.id.orEmpty(), listOf(found.origin))
     }
