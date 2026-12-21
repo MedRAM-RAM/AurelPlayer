@@ -1,6 +1,7 @@
 package com.medram.aurelplayer
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,31 +14,29 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Starts the real app with no saved session: the sign-in page must appear and validate links. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class LoginScreenTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun showsSignInWithAurelLinkFirst() {
-        rule.onNodeWithText("Aurel link").assertIsDisplayed()
-        rule.onNodeWithText("Watch link").assertIsDisplayed()
-        rule.onNodeWithText("Connect").assertIsDisplayed()
-    }
-
-    @Test
-    fun rejectsAddressThatIsNotALink() {
-        rule.onAllNodes(hasSetTextAction())[0].performTextInput("http://192.168.1.5:8096")
-        rule.onNodeWithText("Connect").performClick()
-        rule.waitUntil(3_000) { rule.onAllNodes(androidx.compose.ui.test.hasText("That is not an Aurel link", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    @Test
-    fun accountTabShowsServerFields() {
-        rule.onNodeWithText("Account").performClick()
+    @Test fun startsWithDiscoveryAndNoEmptyAddressPrompt() {
+        rule.onNodeWithText("Local network").assertIsDisplayed()
+        rule.onNodeWithText("Refresh").assertIsDisplayed()
+        rule.onNodeWithText("Server address").assertDoesNotExist()
+        rule.onNodeWithText("Advanced options").performScrollTo().performClick()
         rule.onNodeWithText("Server address").assertIsDisplayed()
-        rule.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Connect").assertIsNotEnabled()
+        rule.onNodeWithText("Back").performClick()
+        rule.onNodeWithText("Local network").assertIsDisplayed()
+    }
+
+    @Test fun rejectsAddressThatIsNotALink() {
+        rule.onNodeWithText("Advanced options").performScrollTo().performClick()
+        rule.onNodeWithText("Aurel link").performScrollTo().performClick()
+        rule.onNodeWithText("Watch link").assertIsDisplayed()
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("http://192.168.1.5:8096")
+        rule.onNodeWithText("Connect").performScrollTo().performClick()
+        rule.waitUntil(3_000) { rule.onAllNodes(androidx.compose.ui.test.hasText("That is not an Aurel link", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 }
 
@@ -46,9 +45,10 @@ class LoginScreenTest {
 class LoginScreenArabicTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun arabicStrings() {
-        rule.onNodeWithText("رابط Aurel").assertIsDisplayed()
-        rule.onNodeWithText("اتصال").assertIsDisplayed()
+    @Test fun arabicStrings() {
+        rule.onNodeWithText("الشبكة المحلية").assertIsDisplayed()
+        rule.onNodeWithText("الخيارات المتقدمة").performScrollTo().performClick()
+        rule.onNodeWithText("رابط Aurel").performScrollTo().performClick()
+        rule.onNodeWithText("اتصال").performScrollTo().assertIsDisplayed()
     }
 }

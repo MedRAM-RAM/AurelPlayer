@@ -178,8 +178,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         found
     }
 
-    suspend fun login(address: String, user: String, password: String): Session = io(retry = false) {
+    suspend fun login(address: String, user: String, password: String, expectedId: String): Session = io(retry = false) {
         val server = probe(address)
+        if (!AurelLink.matchesServer(expectedId, server.serverId)) throw java.io.IOException("Server changed")
         val result = api.authenticationApi.authenticateUserByName(user, password).content
         Session(server.base, server.name.ifEmpty { "Jellyfin" }, result.user!!.id, result.user!!.name ?: user, result.accessToken!!, server.serverId, listOf(server.origin))
     }
