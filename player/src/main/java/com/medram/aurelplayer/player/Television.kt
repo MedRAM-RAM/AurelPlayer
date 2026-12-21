@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,9 +41,15 @@ fun Modifier.tvFocus(initial: Boolean = false, ring: Boolean = true): Modifier =
     var focused by remember { mutableStateOf(false) }
     val target = if (initial) {
         val focus = remember { FocusRequester() }
-        LaunchedEffect(focus) { focus.requestFocus() }
+        val input = LocalInputModeManager.current
+        LaunchedEffect(focus) {
+            // Some boxes start in touch mode even though a remote is their only input.
+            input.requestInputMode(InputMode.Keyboard)
+            androidx.compose.runtime.withFrameNanos { }
+            focus.requestFocus()
+        }
         Modifier.focusRequester(focus)
     } else Modifier
-    then(target).onFocusChanged { focused = it.isFocused }
+    then(target).focusProperties { canFocus = true }.onFocusChanged { focused = it.isFocused }
         .then(if (ring && focused) Modifier.border(3.dp, Color(0xFFB9A9FF), RoundedCornerShape(10.dp)) else Modifier)
 }
