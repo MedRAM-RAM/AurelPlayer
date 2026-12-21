@@ -96,7 +96,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         Actions(
             open = { stack.push(Route.Detail(it.id.toString())) },
             play = { item, fromStart ->
-                ctx.startActivity(Intent(ctx, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_ID, item.id.toString()).putExtra(PlayerActivity.EXTRA_FROM_START, fromStart))
+                ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra(PlayerActivity.EXTRA_ID, item.id.toString()).putExtra(PlayerActivity.EXTRA_FROM_START, fromStart))
             },
             library = { id, name -> stack.push(Route.Library(id, name)) },
         )
@@ -104,11 +104,14 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!tv) TabBar {
+            Column {
+                com.medram.aurelplayer.MiniPlayer()
+                if (!tv) TabBar {
                 Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                 Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
                 Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
                 Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+                }
             }
         },
     ) { pad ->

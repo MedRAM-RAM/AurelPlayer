@@ -15,7 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,10 +30,15 @@ import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
-import kotlinx.coroutines.delay
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.medram.aurelplayer.player.R as PlayerR
+import java.lang.ref.WeakReference
 
 class PlayerActivity : ComponentActivity(), PlayerHost {
     companion object {
+        var live: WeakReference<PlayerActivity>? = null
+            private set
         const val EXTRA_ID = "item_id"
         const val EXTRA_FROM_START = "from_start"
     }
@@ -41,6 +46,9 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     private val vm: PlayerViewModel by viewModels {
         viewModelFactory { initializer { PlayerViewModel(application, app.client, app.settings, app.http) } }
     }
+    var minimized by mutableStateOf(false)
+        private set
+    val miniPlayer get() = vm.player
     private var session: MediaSession? = null
     private var inPip by mutableStateOf(false)
 
@@ -66,21 +74,76 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         }
         val id = intent.getStringExtra(EXTRA_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         if (id == null) { finish(); return }
+        live = WeakReference(this)
         vm.start(id, intent.getBooleanExtra(EXTRA_FROM_START, false))
-        setContent {
-            AurelTheme {
-                LaunchedEffect(Unit) {
-                    // The player is built after the settings load; attach the media session once it exists.
-                    while (vm.player == null) delay(100)
-                    if (session == null) session = MediaSession.Builder(this@PlayerActivity, vm.player!!).build()
-                }
-                PlayerScreen(vm, this, inPip)
+        lifecycleScope.launch {
+            vm.state.collect { state ->
+                val player = vm.player ?: return@collect
+                val active = session
+                if (active == null) {
+                    val reopen = Intent(this@PlayerActivity, PlayerActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    val pending = android.app.PendingIntent.getActivity(this@PlayerActivity, 1, reopen,
+                        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+                    session = MediaSession.Builder(this@PlayerActivity, player)
+                        .setId("playback-" + UUID.randomUUID()).setSessionActivity(pending).build()
+                } else if (active.player !== player) active.setPlayer(player)
+                if (!isFinishing && (state.settings.backgroundPlayback || minimized)) attachService() else detachService()
             }
         }
+        setContent {
+            AurelTheme { PlayerScreen(vm, this, inPip) }
+        }
+    }
+
+    private fun attachService(): Boolean {
+        val active = session ?: return false
+        if (PlaybackService.current === active) return true
+        PlaybackService.current = active
+        // Start while visible. MediaSessionService promotes itself when playback is active.
+        return runCatching { startService(Intent(this, PlaybackService::class.java)) != null }
+            .getOrDefault(false).also { if (!it) PlaybackService.current = null }
+    }
+
+    private fun detachService() {
+        if (session == null || PlaybackService.current !== session) return
+        PlaybackService.current = null
+        stopService(Intent(this, PlaybackService::class.java))
+    }
+
+    override fun minimize() {
+        minimized = true
+        attachService()
+        startActivity(Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        minimized = false
+        if (!vm.state.value.settings.backgroundPlayback) detachService()
+    }
+
+    override fun screenshot() {
+        val file = vm.mpv?.screenshot(java.io.File(cacheDir, "screenshots"))
+        val saved = file != null && runCatching {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, file.name)
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (Build.VERSION.SDK_INT >= 29)
+                    put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Aurel")
+            }
+            val uri = requireNotNull(contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
+            requireNotNull(contentResolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
+        }.isSuccess
+        file?.delete()
+        android.widget.Toast.makeText(this, if (saved) PlayerR.string.player_screenshot_saved else PlayerR.string.player_screenshot_failed,
+            android.widget.Toast.LENGTH_SHORT).show()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (!intent.hasExtra(EXTRA_ID)) return
         // Another title was opened while the player is running: start over with it.
         finish()
         startActivity(intent)
@@ -107,6 +170,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        if (minimized || vm.state.value.settings.backgroundPlayback) return
         if (vm.player?.isPlaying == true && pipSupported) enterPip()
     }
 
@@ -117,8 +181,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onStop() {
         super.onStop()
-        // Leaving the app (not into picture in picture) pauses, so audio never plays from a hidden screen.
-        if (!inPip) vm.player?.pause()
+        if (!inPip && (isFinishing || session == null || PlaybackService.current !== session)) vm.player?.pause()
     }
 
     override fun close() = finish()
@@ -158,6 +221,8 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     }.getOrNull()
 
     override fun onDestroy() {
+        if (live?.get() === this) live = null
+        detachService()
         session?.release()
         session = null
         super.onDestroy()

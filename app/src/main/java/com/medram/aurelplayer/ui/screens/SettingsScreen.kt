@@ -1,6 +1,10 @@
 package com.medram.aurelplayer.ui.screens
 
 import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.player.displayMode
+import com.medram.aurelplayer.player.setDisplayMode
+import com.medram.aurelplayer.player.R as PlayerR
+import com.medram.aurelplayer.PlayerActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -107,11 +111,21 @@ fun SettingsScreen() {
         item { Info(stringResource(R.string.set_user), session?.userName.orEmpty()) }
         item {
             Clickable(stringResource(R.string.set_sign_out), null, danger = true) {
+                PlayerActivity.live?.get()?.finish()
                 scope.launch { client.logout(); ScreenCache.clear(); settings.clearSession() }
             }
         }
 
         item { Header(stringResource(R.string.set_playback)) }
+        item {
+            val title = stringResource(PlayerR.string.tools_television)
+            val modes = listOf(Choice("auto", stringResource(PlayerR.string.tools_system)),
+                Choice("tv", stringResource(PlayerR.string.tools_box)), Choice("phone", stringResource(PlayerR.string.tools_phone)))
+            Clickable(title, modes.firstOrNull { it.value == ctx.displayMode() }?.label) {
+                pick(title, modes, ctx.displayMode()) { ctx.setDisplayMode(it) }
+            }
+        }
+        item { Toggle(stringResource(PlayerR.string.tools_background), null, p.backgroundPlayback) { v -> save { it.copy(backgroundPlayback = v) } } }
         item { Clickable(t.mode, modeLabels[p.playbackMode]) { pick(t.mode, PlaybackMode.entries.map { Choice(it, modeLabels.getValue(it)) }, p.playbackMode) { v -> save { it.copy(playbackMode = v) } } } }
         item {
             Clickable(t.quality, if (p.maxBitrateMbps == 0) noLimit else "${p.maxBitrateMbps} Mbps") {

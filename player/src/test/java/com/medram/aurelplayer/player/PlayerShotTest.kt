@@ -136,6 +136,24 @@ class PlayerShotTest {
     }
 
     @Test
+    @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
+    fun advancedRemoteLayoutKeepsOptionsAndOmitsPhoneActions() {
+        val customized = state.copy(settings = state.settings.copy(buttons = "CHAPTERS,ROTATE,SLEEP,LOCK"))
+        rule.setContent {
+            Frame {
+                Controls(customized, true, 0, 0, 100000, false, null, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {})
+            }
+        }
+        rule.onNodeWithContentDescription("Rotate screen").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Lock screen").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Chapters").assertExists()
+        rule.onNodeWithContentDescription("Sleep timer").assertExists()
+        rule.onNodeWithContentDescription("Player options").assertExists()
+        rule.onNodeWithContentDescription("Pause").assertIsFocused()
+    }
+
+    @Test
     fun controls() {
         rule.setContent { Frame { controls(null)() } }
         shot("player-controls")

@@ -853,6 +853,7 @@ internal fun Controls(
             .windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Vertical))
             .padding(vertical = if (tv) 20.dp else 0.dp)) {
             val inset = if (tv) maxWidth * 0.05f else (maxWidth * 0.04f).coerceIn(12.dp, 44.dp)
+            val screenWidth = maxWidth
             val stack = maxWidth - inset * 2 < 48.dp * actions.size + 180.dp && maxHeight >= 400.dp
             Row(
                 Modifier.fillMaxWidth().windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Horizontal))
@@ -900,7 +901,7 @@ internal fun Controls(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp)) {
                     if (stack) MediaTitle(state, Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.widthIn(max = if (stack) maxWidth else maxWidth * 0.68f)
+                        Row(Modifier.widthIn(max = if (stack) screenWidth else screenWidth * 0.68f)
                             .horizontalScroll(rememberScrollState())) {
                             actions.forEach { CtlButton(it) }
                         }
@@ -934,7 +935,7 @@ internal fun Controls(
                             color = SoftWhite, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = TextStyle(shadow = TextShadow), modifier = Modifier.weight(1f),
                         )
-                        if (duration > shown && speed > 0 && maxWidth >= 480.dp) {
+                        if (duration > shown && speed > 0 && screenWidth >= 480.dp) {
                             val end = java.util.Date(System.currentTimeMillis() + ((duration - shown) / speed).toLong())
                             val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(end)
                             Text(stringResource(R.string.player_ends_at, time), color = SoftWhite, fontSize = 13.sp, modifier = Modifier.padding(end = 18.dp))
