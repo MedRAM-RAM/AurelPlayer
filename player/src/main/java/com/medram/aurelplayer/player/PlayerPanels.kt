@@ -7,6 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,8 +79,14 @@ internal enum class Panel { AUDIO, SUBTITLES, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_
 
 internal val Panel.floating: Boolean get() = this == Panel.SUB_STYLE || this == Panel.SUB_SYNC
 
-private val Ink = Color(0xFF0B0C20)
-private val Line = Color(0x1FFFFFFF)
+private val Ink = Color(0xFF09090B)
+
+/** Which screen edge a panel is attached to: it fades into the video from the opposite side. */
+internal enum class PanelEdge { END, BOTTOM, TOP }
+
+internal val LocalPanelEdge = staticCompositionLocalOf { PanelEdge.END }
+
+private val FadeSize = 44.dp
 private val Muted = Color(0xB3FFFFFF)
 
 private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
@@ -79,8 +95,8 @@ private val qualities = listOf(0 to null, 20 to "1080p", 8 to "720p", 3 to "480p
 private val subtitleColors = listOf(0xFFFFFFFF, 0xFFFFEB3B, 0xFF9D88FF, 0xFF34D399, 0xFF5DD8FF)
 
 /**
- * Every popup of the player has this one look: dark glass, a hairline border, a title row with an icon and a close
- * button, a scrolling body and an optional footer that stays put while the body scrolls.
+ * Every player panel has this one look: a sheet attached to a screen edge that fades into the video (no frame, no
+ * floating box), a title row with an icon and a close button, a scrolling body and an optional footer.
  */
 @Composable
 internal fun GlassPanel(
@@ -88,32 +104,55 @@ internal fun GlassPanel(
     icon: ImageVector,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    alpha: Float = 0.86f,
+    alpha: Float = 0.9f,
     scroll: Boolean = true,
     footer: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val edge = LocalPanelEdge.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val solid = Ink.copy(alpha = alpha)
+    val clear = Ink.copy(alpha = 0f)
+    val fill = remember(edge, rtl, alpha) {
+        when (edge) {
+            PanelEdge.END -> if (rtl) {
+                Brush.horizontalGradient(0f to solid, 0.86f to solid, 1f to clear)
+            } else {
+                Brush.horizontalGradient(0f to clear, 0.14f to solid, 1f to solid)
+            }
+            PanelEdge.BOTTOM -> Brush.verticalGradient(0f to clear, 0.1f to solid, 1f to solid)
+            PanelEdge.TOP -> Brush.verticalGradient(0f to solid, 0.86f to solid, 1f to clear)
+        }
+    }
+    val insets = when (edge) {
+        PanelEdge.END -> WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+        PanelEdge.BOTTOM -> WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        PanelEdge.TOP -> WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+    }
     Column(
         modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(Ink.copy(alpha = alpha))
-            .border(1.dp, Line, RoundedCornerShape(24.dp))
+            .background(fill)
             // Taps inside the panel never reach the video underneath.
-            .clickable(remember { MutableInteractionSource() }, indication = null) {},
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .windowInsetsPadding(insets)
+            .padding(
+                start = if (edge == PanelEdge.END) FadeSize else 0.dp,
+                top = if (edge == PanelEdge.BOTTOM) FadeSize else 4.dp,
+                bottom = if (edge == PanelEdge.TOP) FadeSize else 0.dp,
+            ),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = onClose) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         Column(
             Modifier.weight(1f, fill = false).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 18.dp).padding(bottom = if (footer == null) 18.dp else 8.dp),
+                .padding(horizontal = 16.dp).padding(bottom = if (footer == null) 16.dp else 4.dp),
             content = content,
         )
         if (footer != null) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically, content = footer)
         }
     }
@@ -145,8 +184,8 @@ internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, bad
 internal fun PanelRow(title: String, detail: String?, selected: Boolean, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     val accent = MaterialTheme.colorScheme.primary
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (selected) Color(0x14FFFFFF) else Color.Transparent)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -465,7 +504,7 @@ internal fun OptionsPanel(
 @Composable
 internal fun GlassDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, dismiss: String?, onDismiss: () -> Unit, modifier: Modifier) {
     Column(
-        modifier.width(340.dp).clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.92f)).border(1.dp, Line, RoundedCornerShape(24.dp)).padding(22.dp),
+        modifier.widthIn(max = 340.dp).padding(horizontal = 24.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF141417)).padding(22.dp),
     ) {
         Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))

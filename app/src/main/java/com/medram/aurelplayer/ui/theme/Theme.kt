@@ -17,17 +17,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
 
-/** Values from the Aurel site (Aurel-Dashboard/src/styles.css). */
+/** True-dark canvas, one raised surface, neutral text; the violet accent is kept for small marks only. */
 object Aurel {
-    val bg = Color(0xFF07081A)
-    val bg2 = Color(0xFF0A0C22)
-    val card = Color(0xFF0E1028)
-    val card2 = Color(0xFF141737)
-    val line = Color(0x17C4C8FF) // rgba(196,200,255,.09)
-    val line2 = Color(0x2BC4C8FF) // rgba(196,200,255,.17)
-    val text = Color(0xFFECEEFC)
-    val muted = Color(0xFF9CA1CF)
-    val dim = Color(0xFF5D6296)
+    val bg = Color(0xFF09090B)
+    val bg2 = Color(0xFF0C0C0F)
+    val card = Color(0xFF141417)
+    val card2 = Color(0xFF1C1C20)
+    val line = Color(0x14FFFFFF)
+    val line2 = Color(0x24FFFFFF)
+    val text = Color(0xFFFFFFFF)
+    val muted = Color(0xFFA1A1AA)
+    val dim = Color(0xFF71717A)
     val accent = Color(0xFF9D88FF)
     val accentInk = Color(0xFF0B0D24)
     val ok = Color(0xFF34D399)
@@ -36,12 +36,13 @@ object Aurel {
 
 // Every Material 3 role is set so the library's default purple never shows.
 private val scheme = darkColorScheme(
-    primary = Aurel.accent,
-    onPrimary = Aurel.accentInk,
-    primaryContainer = Color(0xFF2A2463),
-    onPrimaryContainer = Color(0xFFE4DEFF),
+    // Monochrome first: solid white actions with black text; the accent stays for small marks.
+    primary = Color.White,
+    onPrimary = Color.Black,
+    primaryContainer = Aurel.card2,
+    onPrimaryContainer = Aurel.text,
     inversePrimary = Color(0xFF5B47C9),
-    secondary = Color(0xFFB8ADF5),
+    secondary = Aurel.muted,
     onSecondary = Aurel.accentInk,
     secondaryContainer = Aurel.card2,
     onSecondaryContainer = Aurel.text,
@@ -55,7 +56,7 @@ private val scheme = darkColorScheme(
     onSurface = Aurel.text,
     surfaceVariant = Aurel.card2,
     onSurfaceVariant = Aurel.muted,
-    surfaceTint = Aurel.accent,
+    surfaceTint = Color.Transparent,
     inverseSurface = Aurel.text,
     inverseOnSurface = Aurel.bg,
     error = Aurel.danger,
@@ -67,11 +68,11 @@ private val scheme = darkColorScheme(
     scrim = Color.Black,
     surfaceBright = Aurel.card2,
     surfaceDim = Aurel.bg,
-    surfaceContainerLowest = Color(0xFF05061A),
+    surfaceContainerLowest = Color(0xFF000000),
     surfaceContainerLow = Aurel.bg2,
     surfaceContainer = Aurel.card,
     surfaceContainerHigh = Aurel.card2,
-    surfaceContainerHighest = Color(0xFF1B1F45),
+    surfaceContainerHighest = Color(0xFF232328),
 )
 
 // Inter is one variable file: each weight picks its axis value (Android 8+; older phones show Regular).
@@ -103,10 +104,10 @@ private fun typography(family: FontFamily): Typography {
 
 private val shapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
 @Composable

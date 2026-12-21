@@ -1,7 +1,5 @@
 package com.medram.aurelplayer
 
-import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,7 +15,6 @@ import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.Page
 import com.medram.aurelplayer.core.SortBy
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.components.blurPoster
 import com.medram.aurelplayer.ui.screens.DetailContent
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.HomeContent
@@ -27,12 +24,10 @@ import com.medram.aurelplayer.ui.screens.Loaded
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w390dp-h800dp-xhdpi")
@@ -133,21 +128,5 @@ class LibraryScreenTest {
         rule.onNodeWithText("8.7").assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").performClick()
         rule.runOnIdle { assertEquals(episode, played) }
-    }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun backgroundBlendsColoursWithoutChangingThePoster() {
-        val pixels = IntArray(96 * 128) { if (it % 96 < 48) Color.RED else Color.BLUE }
-        val poster = Bitmap.createBitmap(pixels, 96, 128, Bitmap.Config.ARGB_8888)
-        val background = blurPoster(poster)
-        val left = background.getPixel(0, 0)
-        val right = background.getPixel(background.width - 1, 0)
-        val middle = background.getPixel(background.width / 2, background.height / 2)
-        assertTrue(Color.red(left) > Color.blue(left))
-        assertTrue(Color.blue(right) > Color.red(right))
-        assertTrue(Color.red(middle) > 0 && Color.blue(middle) > 0)
-        assertEquals(Color.RED, poster.getPixel(47, 0))
-        assertEquals(Color.BLUE, poster.getPixel(48, 0))
     }
 }

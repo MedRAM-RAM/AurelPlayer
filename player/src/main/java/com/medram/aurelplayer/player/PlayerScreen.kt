@@ -142,8 +142,6 @@ interface PlayerHost {
 /** The two tabs under the timeline. */
 internal enum class InfoTab { DETAILS, CAST }
 
-private val Glass = Color(0xD90B0C20)
-private val Hairline = Color(0x1FFFFFFF)
 private val SoftWhite = Color(0xCCFFFFFF)
 private val SegmentColor = Color(0xFFFFC857)
 private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
@@ -324,9 +322,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-72).dp else 0.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(Glass).border(1.dp, Hairline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                style = TextStyle(shadow = TextShadow),
+                modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-72).dp else 0.dp),
             )
         }
 
@@ -387,9 +384,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
                 IconButton(
                     onClick = { locked = false; controls = true },
-                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp).clip(CircleShape).background(Glass).border(1.dp, Hairline, CircleShape),
+                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp),
                 ) {
-                    Icon(PlayerIcons.Unlock, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(26.dp))
+                    Icon(PlayerIcons.Unlock, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
         }
@@ -489,17 +486,20 @@ private fun PanelHost(
     onExternal: (String) -> Unit,
 ) {
     val player = vm.player ?: return
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
+    // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         val side = Modifier.then(
-            if (wide) Modifier.align(Alignment.CenterEnd).width((maxWidth * 0.42f).coerceIn(300.dp, 420.dp)).fillMaxHeight()
-            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.62f),
+            if (wide) Modifier.align(Alignment.CenterEnd).width((maxWidth * 0.42f).coerceIn(300.dp, 420.dp) + 44.dp).fillMaxHeight()
+            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f),
         )
-        val top = Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth()
+        val top = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+        val sideEdge = if (wide) PanelEdge.END else PanelEdge.BOTTOM
         val sideIn = if (wide) slideInHorizontally { it / 3 } + fadeIn() else slideInVertically { it / 3 } + fadeIn()
         val sideOut = if (wide) slideOutHorizontally { it / 3 } + fadeOut() else slideOutVertically { it / 3 } + fadeOut()
         val back = { onPanel(Panel.SUBTITLES) }
 
+        CompositionLocalProvider(LocalPanelEdge provides sideEdge) {
         AnimatedVisibility(panel == Panel.AUDIO, modifier = side, enter = sideIn, exit = sideOut) {
             AudioPanel(player, onClose = { onPanel(null) }, modifier = Modifier)
         }
@@ -512,14 +512,17 @@ private fun PanelHost(
         AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
             OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, onClose = { onPanel(null) }, modifier = Modifier)
         }
+        }
         val topIn = slideInVertically { -it / 2 } + fadeIn()
         val topOut = slideOutVertically { -it / 2 } + fadeOut()
+        CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) {
         AnimatedVisibility(panel == Panel.SUB_SYNC, modifier = top, enter = topIn, exit = topOut) {
             val image = state.subtitles.firstOrNull { it.key == state.subtitleKey }?.imageOrdinal != null
             SubtitleSyncPanel(state.subtitleOffsetMs, image, onShift = vm::shiftSubtitles, onReset = vm::resetSubtitleOffset, onBack = back, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.SUB_STYLE, modifier = top, enter = topIn, exit = topOut) {
             SubtitleStylePanel(state.settings, onChange = vm::savePlayer, onBack = back, modifier = Modifier)
+        }
         }
     }
 }
@@ -681,7 +684,7 @@ internal fun Controls(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(
                 0f to Color(0xA6000000), 0.28f to Color(0x33000000),
-                0.55f to Color(if (info != null) 0x99000000 else 0x26000000), 1f to Color(0xE6000000),
+                0.5f to Color(if (info != null) 0xB3000000 else 0x1A000000), 1f to Color(if (info != null) 0xF2000000 else 0xD9000000),
             ),
         ),
     ) {
@@ -770,10 +773,7 @@ private fun InfoTabs(item: Item, open: InfoTab?, onOpen: (InfoTab) -> Unit) {
             if (item.people.isNotEmpty()) InfoChip(PlayerIcons.Cast, stringResource(R.string.player_cast), open == InfoTab.CAST) { onOpen(InfoTab.CAST) }
         }
         AnimatedVisibility(open != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Box(
-                Modifier.fillMaxWidth().padding(top = 10.dp).height(176.dp).clip(RoundedCornerShape(20.dp))
-                    .background(Glass).border(1.dp, Hairline, RoundedCornerShape(20.dp)),
-            ) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(168.dp)) {
                 when (open) {
                     InfoTab.CAST -> CastPane(item)
                     else -> DetailsPane(item)
@@ -804,10 +804,10 @@ private fun InfoChip(icon: ImageVector, label: String, selected: Boolean, onClic
 
 @Composable
 private fun DetailsPane(item: Item) {
-    Row(Modifier.fillMaxSize().padding(12.dp)) {
+    Row(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
         AsyncImage(
             item.posterUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)),
+            modifier = Modifier.fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(Color(0x1FFFFFFF)),
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -827,7 +827,7 @@ private fun DetailsPane(item: Item) {
                 }
                 item.runtimeMs?.takeIf { it > 0 }?.let { Meta(runtime(it)) }
                 item.officialRating?.let {
-                    Text(it, color = SoftWhite, fontSize = 11.sp, modifier = Modifier.border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    Meta(it)
                 }
             }
             if (item.genres.isNotEmpty()) {
@@ -932,9 +932,8 @@ private fun SeekBar(
             Text(
                 bubble, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.offset { IntOffset(x.roundToInt(), with(density) { (-34).dp.roundToPx() }) }
-                    .onSizeChanged { bubbleWidth = it.width }
-                    .clip(RoundedCornerShape(10.dp)).background(Glass).border(1.dp, Hairline, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .onSizeChanged { bubbleWidth = it.width },
+                style = TextStyle(shadow = TextShadow),
             )
         }
         Box(
@@ -974,10 +973,9 @@ private fun SeekBar(
                         part(a, b, Color(0x40FFFFFF))
                         segments.forEach { (range, _) -> part(range.start * w, range.endInclusive * w, SegmentColor.copy(alpha = 0.55f)) }
                         part(a, buffered * w, Color(0x40FFFFFF))
-                        part(a, fraction * w, accent)
+                        part(a, fraction * w, Color.White)
                     }
                     val k = knob.toPx()
-                    drawCircle(accent.copy(alpha = 0.3f), radius = k * 0.85f, center = Offset(fraction * w, y))
                     drawCircle(Color.White, radius = k / 2, center = Offset(fraction * w, y))
                 },
         )
@@ -989,16 +987,15 @@ private fun SeekBar(
 private fun LevelIndicator(volume: Boolean, value: Float) {
     val pct = (value * 100).roundToInt()
     Column(
-        Modifier.width(52.dp).clip(RoundedCornerShape(26.dp)).background(Glass).border(1.dp, Hairline, RoundedCornerShape(26.dp))
-            .padding(vertical = 14.dp).clearAndSetSemantics {},
+        Modifier.width(52.dp).padding(vertical = 14.dp).clearAndSetSemantics {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("$pct", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text("$pct", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = TextShadow))
         Box(Modifier.width(5.dp).height(150.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x33FFFFFF))) {
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(value.coerceIn(0f, 1f))
-                    .background(if (volume) MaterialTheme.colorScheme.primary else Color.White),
+                    .background(Color.White),
             )
         }
         Icon(
@@ -1025,25 +1022,25 @@ private fun SkipButton(text: String, onClick: () -> Unit, modifier: Modifier) {
 @Composable
 private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.width(340.dp).clip(RoundedCornerShape(20.dp)).background(Glass).border(1.dp, Hairline, RoundedCornerShape(20.dp)).padding(12.dp),
+        modifier.widthIn(max = 340.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             item?.thumbUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)),
+            modifier = Modifier.width(120.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(6.dp)).background(Color(0x1FFFFFFF)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.player_next_in, seconds), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(item?.let { listOfNotNull(it.episodeLabel, it.name).joinToString(" · ") }.orEmpty(), color = Color.White, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.player_next_in, seconds), color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = TextShadow))
+            Text(item?.let { listOfNotNull(it.episodeLabel, it.name).joinToString(" · ") }.orEmpty(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.player_play_now), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onPlay).padding(horizontal = 6.dp, vertical = 7.dp),
+                    stringResource(R.string.player_play_now), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
                 Text(
-                    stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp,
+                    stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow),
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
                 )
             }
@@ -1071,9 +1068,12 @@ private fun StatsPanel(state: PlayerUiState, modifier: Modifier) {
         stringResource(R.string.stats_buffer) to "${s.bufferedSec}s",
     )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(modifier.clip(RoundedCornerShape(16.dp)).background(Glass).border(1.dp, Hairline, RoundedCornerShape(16.dp)).padding(12.dp)) {
+        Column(modifier) {
             lines.forEach { (k, v) ->
-                Row { Text("$k  ", color = Color(0xFF9CA1CF), fontSize = 12.sp); Text(v, color = Color.White, fontSize = 12.sp) }
+                Row {
+                    Text("$k  ", color = SoftWhite, fontSize = 12.sp, style = TextStyle(shadow = TextShadow))
+                    Text(v, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
+                }
             }
         }
     }

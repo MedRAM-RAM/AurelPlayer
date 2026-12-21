@@ -70,7 +70,7 @@ class PlayerShotTest {
 
     @Composable
     private fun Frame(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
-        MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF9D88FF), onPrimary = Color(0xFF0B0D24))) {
+        MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black)) {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3A5068), Color(0xFF1B2333), Color(0xFF6B5A40))))) { content() }
         }
     }
@@ -111,7 +111,7 @@ class PlayerShotTest {
     fun subtitles() {
         rule.setContent {
             Frame {
-                SubtitlesPanel(state, {}, {}, {}, {}, Modifier.align(Alignment.CenterEnd).padding(12.dp).width(380.dp).fillMaxHeight())
+                SubtitlesPanel(state, {}, {}, {}, {}, Modifier.align(Alignment.CenterEnd).width(424.dp).fillMaxHeight())
             }
         }
         shot("player-subtitles")
@@ -121,7 +121,7 @@ class PlayerShotTest {
     fun sync() {
         rule.setContent {
             Frame {
-                SubtitleSyncPanel(350, false, {}, {}, {}, Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth())
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) { SubtitleSyncPanel(350, false, {}, {}, {}, Modifier.align(Alignment.TopCenter).fillMaxWidth()) }
             }
         }
         shot("player-sync")
@@ -131,7 +131,7 @@ class PlayerShotTest {
     fun style() {
         rule.setContent {
             Frame {
-                SubtitleStylePanel(state.settings, {}, {}, Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth())
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) { SubtitleStylePanel(state.settings, {}, {}, Modifier.align(Alignment.TopCenter).fillMaxWidth()) }
             }
         }
         shot("player-style")

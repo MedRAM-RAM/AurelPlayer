@@ -16,17 +16,60 @@ sealed interface Load<out T> {
 
 class Loaded<T>(val state: Load<T>, val reload: () -> Unit)
 
-/** Runs [block] when [keys] change or on [Loaded.reload]; keeps the last value while reloading. */
+/**
+ * What the screens loaded, kept for the whole process (newest 64 entries), so going back to a page shows it at once
+ * instead of loading it again. Cleared on sign-out.
+ */
+object ScreenCache {
+    class Entry(val value: Any?, val at: Long)
+
+    private val map = object : LinkedHashMap<String, Entry>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 64
+    }
+    private val objects = object : LinkedHashMap<String, Any>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?) = size > 12
+    }
+
+    @Synchronized fun get(key: String): Entry? = map[key]
+
+    @Synchronized fun put(key: String, value: Any?) {
+        map[key] = Entry(value, System.currentTimeMillis())
+    }
+
+    /** A live object (a library's loaded pages and scroll position) kept between visits. */
+    @Suppress("UNCHECKED_CAST")
+    @Synchronized fun <T : Any> obtain(key: String, create: () -> T): T = objects.getOrPut(key, create) as T
+
+    @Synchronized fun clear() {
+        map.clear()
+        objects.clear()
+    }
+}
+
+/**
+ * Runs [block] when [keys] change or on [Loaded.reload]; keeps the last value while reloading. With a [cacheKey] the
+ * last result shows at once on the next visit and is refreshed quietly when older than [freshMs]; a failed refresh
+ * keeps the cached result on screen.
+ */
+@Suppress("UNCHECKED_CAST")
 @Composable
-fun <T> rememberLoad(vararg keys: Any?, block: suspend () -> T): Loaded<T> {
+fun <T> rememberLoad(vararg keys: Any?, cacheKey: String? = null, freshMs: Long = 30_000, block: suspend () -> T): Loaded<T> {
     var tick by remember { mutableIntStateOf(0) }
-    val state by produceState<Load<T>>(Load.Loading, *keys, tick) {
+    val initial: Load<T> = remember(cacheKey) { cacheKey?.let(ScreenCache::get)?.let { Load.Ok(it.value as T) } ?: Load.Loading }
+    val state by produceState(initial, *keys, cacheKey, tick) {
+        val cached = cacheKey?.let(ScreenCache::get)
+        if (cached != null) {
+            value = Load.Ok(cached.value as T)
+            if (tick == 0 && System.currentTimeMillis() - cached.at < freshMs) return@produceState
+        }
         value = try {
-            Load.Ok(block())
+            val v = block()
+            cacheKey?.let { ScreenCache.put(it, v) }
+            Load.Ok(v)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Load.Fail(e.message ?: e.javaClass.simpleName)
+            if (cached != null) Load.Ok(cached.value as T) else Load.Fail(e.message ?: e.javaClass.simpleName)
         }
     }
     return Loaded(state) { tick++ }
