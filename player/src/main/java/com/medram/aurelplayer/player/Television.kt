@@ -24,15 +24,32 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-fun Context.isTelevision(): Boolean =
-    (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
-        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+private val overrideMode = mutableStateOf<String?>(null)
+
+fun Context.displayMode(): String = overrideMode.value ?: getSharedPreferences("display", Context.MODE_PRIVATE)
+    .getString("mode", "auto") ?: "auto"
+
+fun Context.setDisplayMode(mode: String) {
+    getSharedPreferences("display", Context.MODE_PRIVATE).edit().putString("mode", mode).apply()
+    overrideMode.value = mode
+}
+
+fun Context.isTelevision(): Boolean = when (displayMode()) {
+    "tv" -> true
+    "phone" -> false
+    else -> (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+        packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+        (!packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
+            resources.configuration.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH &&
+            resources.configuration.navigation == Configuration.NAVIGATION_DPAD)
+}
 
 @Composable
 fun television(): Boolean {
     val ctx = LocalContext.current
     val mode = LocalConfiguration.current.uiMode
-    return remember(ctx, mode) { ctx.isTelevision() }
+    return remember(ctx, mode, overrideMode.value) { ctx.isTelevision() }
 }
 
 /** Attach before the clickable/selectable node. A separate ring keeps selected and focused distinct. */
