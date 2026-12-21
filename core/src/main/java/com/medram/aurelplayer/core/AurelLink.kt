@@ -23,7 +23,13 @@ object AurelLink {
     fun key(link: String): String = normalize(link).substringAfterLast("/k/")
 
     /** The link on this phone itself: works with no Wi-Fi and no internet. */
-    fun local(key: String): String = "http://127.0.0.1:$GATEWAY_PORT/k/$key"
+    fun local(key: String, port: Int = GATEWAY_PORT): String {
+        require(port in 1..65535)
+        return "http://127.0.0.1:$port/k/$key"
+    }
+
+    fun matchesServer(expected: String, actual: String): Boolean =
+        actual.isNotBlank() && !actual.equals("null", true) && (expected.isEmpty() || actual.equals(expected, true))
 
     /** `http://host:8097/k/•••` for display: the key never appears on screen. */
     fun masked(link: String): String = normalize(link).substringBeforeLast("/k/") + "/k/•••"

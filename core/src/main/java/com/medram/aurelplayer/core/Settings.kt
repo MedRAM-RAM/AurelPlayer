@@ -40,6 +40,7 @@ data class PlayerSettings(
 
 class SettingsStore(private val store: DataStore<Preferences>) {
     private object K {
+        val signedOut = booleanPreferencesKey("signed_out")
         val server = stringPreferencesKey("server_url")
         val serverName = stringPreferencesKey("server_name")
         val userId = stringPreferencesKey("user_id")
@@ -104,8 +105,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun currentPlayer(): PlayerSettings = player.first()
 
+    suspend fun allowAutoLogin(): Boolean = store.data.first()[K.signedOut] != true
+
     suspend fun saveSession(s: Session) {
         store.edit { p ->
+            p.remove(K.signedOut)
             p[K.server] = s.serverUrl
             p[K.serverName] = s.serverName
             p[K.userId] = s.userId.toString()
@@ -118,6 +122,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun clearSession() {
         store.edit { p ->
+            p[K.signedOut] = true
             p.remove(K.server)
             p.remove(K.serverName)
             p.remove(K.userId)

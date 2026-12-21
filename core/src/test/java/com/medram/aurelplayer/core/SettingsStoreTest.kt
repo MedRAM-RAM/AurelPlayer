@@ -46,5 +46,8 @@ class SettingsStoreTest {
         assertTrue(s.currentSession()!!.isAurelLink)
         s.clearSession()
         assertNull(s.currentSession())
+        assertTrue(!s.allowAutoLogin())
+        s.saveSession(session)
+        assertTrue(s.allowAutoLogin())
     }
 }

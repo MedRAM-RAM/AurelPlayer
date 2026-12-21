@@ -7,6 +7,15 @@ import org.junit.Test
 
 class AurelLinkTest {
     @Test
+    fun validatesServerIdentityAndPort() {
+        assertFalse(AurelLink.matchesServer("home", ""))
+        assertFalse(AurelLink.matchesServer("home", "other"))
+        assertFalse(AurelLink.matchesServer("", "null"))
+        assertTrue(AurelLink.matchesServer("home", "HOME"))
+        assertEquals("http://127.0.0.1:9010/k/abc", AurelLink.local("abc", 9010))
+    }
+
+    @Test
     fun acceptsGatewayLinks() {
         assertTrue(AurelLink.isAurelLink("http://192.168.1.5:8097/k/abc_DEF-123"))
         assertTrue(AurelLink.isAurelLink(" http://192.168.1.5:8097/k/abc/ "))
