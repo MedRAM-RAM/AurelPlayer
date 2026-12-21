@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release:** 1.8.0 — a redesigned library with poster-coloured backgrounds, a swipeable showcase and grid or list views.
+**Latest release:** 1.9.0 — full-width artwork, title logos and compact playback controls on film and series pages.
 [Download](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest)
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،

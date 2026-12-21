@@ -477,6 +477,11 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 ?: d.parentThumbImageTag?.let { image(d.parentThumbItemId ?: d.id, ImageType.THUMB, it, 640) }
         } ?: backdrop
         val user = d.userData
+        // Use dimensions already supplied with the title, without requesting playback info.
+        val video = d.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
+            ?: d.mediaSources?.firstOrNull()?.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val width = video?.width ?: 0
+        val height = video?.height ?: 0
         return Item(
             id = d.id,
             name = d.name.orEmpty(),
@@ -496,6 +501,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             favorite = user?.isFavorite == true,
             positionMs = user?.playbackPositionTicks?.let(Segments::ticksToMs) ?: 0,
             unplayedCount = user?.unplayedItemCount,
+            resolution = if (width > 0 && height > 0) "${width}×$height" else null,
             posterUrl = poster,
             thumbUrl = thumb,
             backdropUrl = backdrop,

@@ -1,15 +1,11 @@
-## الجديد في Aurel Player 1.8.0
+## الجديد في Aurel Player 1.9.0
 
-- واجهة زجاجية بحواف أقل استدارة وخلفية ضبابية تستمد ألوانها من الملصقات أثناء التصفح ومن ملصق العمل عند فتحه.
-- يظهر العنوان والتقييم والسنة على الصورة مباشرة، مع تظليل متدرّج خفيف خلف النص.
-- اسحب بين أحدث الإضافات على الصفحة الرئيسية وشغّل الأفلام مباشرة من المعرض.
-- بدّل بين شبكة الملصقات والقائمة العريضة مع الاحتفاظ بالفلتر والترتيب.
-- يمكنك إعادة محاولة تحميل الصفحة التالية دون فقدان الأعمال المعروضة.
+- يملأ الغلاف نحو ثلثي الشاشة في صفحة الفيلم أو المسلسل، ويظهر شعار العمل عند حافته السفلية. يظهر اسم العمل عند غياب الشعار.
+- تجتمع أيقونات التشغيل والمفضلة وحالة المشاهدة في صف واحد من دون إطارات. تظهر أيقونة البدء من جديد عند وجود تقدّم محفوظ.
+- عند تغيير الموسم ينتظر زر التشغيل تحميل حلقاته حتى لا يبدأ تشغيل حلقة من الموسم السابق.
 
-## What's new in Aurel Player 1.8.0
+## What's new in Aurel Player 1.9.0
 
-- The library and detail pages pick up colours from the artwork, with softly blurred backgrounds and subtler rounded corners.
-- Titles, ratings and years now appear on the artwork over a light gradient.
-- Swipe through recent additions on Home and play films directly from the showcase.
-- Switch between a poster grid and a wide list while keeping your filter and sort order.
-- Retry loading the next page without losing the titles already on screen.
+- Film and series covers now fill about two thirds of the screen, with the title logo at the bottom. The title appears as text when no logo is available.
+- Play, favourite and watched share one row of compact icons. A restart icon appears when you have saved playback progress.
+- Play waits for the selected season to load so it always opens an episode from that season.
