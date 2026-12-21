@@ -107,4 +107,12 @@ data class StreamInfo(
     val subtitles: List<TrackInfo>,
     val segments: List<Segment>,
     val support: SourceSupport,
+    val trickplay: Trickplay? = null,
 )
+
+data class Trickplay(val width: Int, val height: Int, val tileW: Int, val tileH: Int, val count: Int, val intervalMs: Long) {
+    val perTile get() = tileW * tileH
+    fun valid() = width in 1..1280 && height in 1..1280 && tileW in 1..100 && tileH in 1..100 &&
+        count > 0 && intervalMs > 0 && width.toLong() * height * perTile <= 8_000_000
+    fun index(ms: Long) = (ms / intervalMs).coerceIn(0, count.toLong() - 1).toInt()
+}

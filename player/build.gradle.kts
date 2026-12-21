@@ -19,6 +19,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation("dev.jdtech.mpv:libmpv:1.1.0")
     api(project(":core"))
     api(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)

@@ -17,6 +17,9 @@ enum class Passthrough { DEFAULT, OFF }
 
 enum class PlaybackMode { AUTO, DIRECT, TRANSCODE }
 
+/** Which player engine decodes the video. AUTO starts with ExoPlayer and moves to libmpv when it fails or cannot do something. */
+enum class EngineChoice { AUTO, EXO, MPV }
+
 /** Player options kept on the device. */
 data class PlayerSettings(
     val playbackMode: PlaybackMode = PlaybackMode.AUTO,
@@ -36,6 +39,13 @@ data class PlayerSettings(
     val autoNextEpisode: Boolean = true,
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
+    val engine: EngineChoice = EngineChoice.EXO,
+    /** Keep playing the sound when the screen is left (with a notification). */
+    val backgroundPlayback: Boolean = false,
+    /** Ids of the buttons shown in the player, in order; empty = the default set. */
+    val buttons: String = "",
+    /** Equalizer gains in dB for the five bands, comma separated; empty = off. */
+    val equalizer: String = "",
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -65,6 +75,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val autoNext = booleanPreferencesKey("auto_next")
         val stillWatching = intPreferencesKey("still_watching_after")
         val dovi = booleanPreferencesKey("dovi_fallback")
+        val engine = stringPreferencesKey("engine")
+        val background = booleanPreferencesKey("background_playback")
+        val buttons = stringPreferencesKey("player_buttons")
+        val equalizer = stringPreferencesKey("player_equalizer")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -98,6 +112,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
             doviFallback = p[K.dovi] ?: d.doviFallback,
+            engine = p[K.engine]?.let { runCatching { EngineChoice.valueOf(it) }.getOrNull() } ?: d.engine,
+            buttons = p[K.buttons] ?: d.buttons,
+            equalizer = p[K.equalizer] ?: d.equalizer,
+            backgroundPlayback = p[K.background] ?: d.backgroundPlayback,
         )
     }
 
@@ -153,6 +171,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
             p[K.dovi] = next.doviFallback
+            p[K.engine] = next.engine.name
+            p[K.buttons] = next.buttons
+            p[K.equalizer] = next.equalizer
+            p[K.background] = next.backgroundPlayback
         }
     }
 }
