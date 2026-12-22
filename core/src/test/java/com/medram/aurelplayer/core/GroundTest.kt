@@ -37,6 +37,14 @@ class GroundTest {
         }
     }
 
+    @Test fun aNarrowSliceShowsWhatStandsOut() {
+        // The rabbit stands right of the middle, the evening sun far to the left.
+        assertTrue(Ground.slice("WI9@YKOZNI~AI9IpW-xtxWV@WAs+NGoet6NIoft6k9a_WVj?oJWB") in 0.2f..0.7f)
+        assertTrue(Ground.slice("WwFWOJ\$\$\$\$NInQV]}XxYxYNInjaM-9fis-WDf8jIX5R+oJf8W;oL") in -0.9f..-0.3f)
+        assertEquals(0f, Ground.slice(null))
+        assertEquals(0f, Ground.slice("abc"))
+    }
+
     @Test fun whatIsNotASummaryGivesNothing() {
         listOf(null, "", "abc", "W35E%7WA9Dx^-:IT", "\u0000\u0000\u0000\u0000\u0000\u0000").forEach { assertNull(it, Ground.of(it)) }
         assertEquals(Ground.of("00Eyb["), Ground.of("00Eyb["))

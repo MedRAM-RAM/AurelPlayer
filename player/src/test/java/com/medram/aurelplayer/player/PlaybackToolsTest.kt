@@ -15,6 +15,16 @@ class PlaybackToolsTest {
         assertFalse(timed.sleep(0, 50).expired(900030))
     }
 
+    @Test fun anEveningOfThreeEpisodesStopsAfterTheThird() {
+        val first = PlaybackTools(episodes = 3)
+        assertFalse(first.blocksNext)
+        val last = first.next().next()
+        assertTrue(last.sleepAtEnd && last.blocksNext)
+        assertEquals(PlaybackTools(), last.next())
+        assertEquals(PlaybackTools(episodes = 2), PlaybackTools().sleep(-2, 0))
+        assertEquals(500L, PlaybackTools(deadline = 500).next().deadline)
+    }
+
     @Test fun loopStartsOnlyWithTwoOrderedMarks() {
         val start = PlaybackTools().mark(8000).mark(2000)
         assertNull(start.loopStart(10000))

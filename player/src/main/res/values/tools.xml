@@ -67,4 +67,8 @@
     <string name="tools_system">Automatic</string>
     <string name="tools_phone">Touch</string>
     <string name="tools_box">TV or TV Box</string>
+    <plurals name="tools_sleep_episodes">
+        <item quantity="one">After %1$d episode</item>
+        <item quantity="other">After %1$d episodes</item>
+    </plurals>
 </resources>

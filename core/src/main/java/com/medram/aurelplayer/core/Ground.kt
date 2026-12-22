@@ -61,6 +61,20 @@ object Ground {
         return (0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b)
     }
 
+    /**
+     * Where a narrow slice of the picture shows the most, from -1 at its left edge to 1 at its right: the column that
+     * differs most from the picture as a whole, with a leaning to the middle. 0 without a readable summary.
+     */
+    fun slice(hash: String?): Float {
+        val pixels = pixels(hash ?: return 0f) ?: return 0f
+        val mean = DoubleArray(3) { c -> pixels.sumOf { it[c] } / pixels.size }
+        // Squared, so a small bright face counts for more than a wide dark corner.
+        val apart = DoubleArray(WIDTH) { x -> (0 until HEIGHT).sumOf { y -> pixels[y * WIDTH + x].let { p -> (0..2).sumOf { abs(p[it] - mean[it]) }.pow(2) } } }
+        val middle = (WIDTH - 1) / 2.0
+        val best = (1 until WIDTH - 1).maxBy { x -> (apart[x - 1] / 2 + apart[x] + apart[x + 1] / 2) * (1 - 0.4 * abs(x - middle) / middle) }
+        return ((best + 0.5) / WIDTH * 2 - 1).toFloat()
+    }
+
     /** The picture drawn from its summary on a very small grid. */
     private fun pixels(hash: String): List<DoubleArray>? {
         if (hash.length < 6 || hash.any { it !in DIGITS }) return null

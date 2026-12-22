@@ -36,6 +36,11 @@
   picture's BlurHash, which every item already carries, so no picture is analysed on the device and the colour is there
   before the picture. Dimmed names are mixed with the ground instead of made transparent, because the joined letters of
   Lalezar and Zain overlap and transparency shows it.
+- **Tonight** (`Evening.kt`, `Tonight.kt`, `TonightPhone.kt`): titles against the clock. Everything counts in whole minutes, so the
+  time now, a length and an end always add up on screen. `core/Bedtime` holds the rules: a time moved in the evening becomes the
+  usual bedtime, one set for the afternoon counts once, and after it has passed there is none until five in the morning. `Plans` keeps
+  how many episodes are meant for tonight; the player gets the number and stops there. Wide screens draw time along the reading
+  direction, phones downwards. A phone's narrow banner shows the slice of the wide picture that stands out most (`Ground.slice`).
 - **Built for weak TV boxes**: one full-screen picture at a time (`Backdrop` decodes the next one first, then fades), only
   transforms and opacity are animated, a row composes the few frames in sight (`Strip`), and no blur or glow anywhere.
   Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.

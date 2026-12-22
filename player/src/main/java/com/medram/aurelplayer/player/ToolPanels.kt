@@ -11,10 +11,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.core.EngineChoice
+import com.medram.aurelplayer.core.ItemKind
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,7 +59,7 @@ internal fun ToolPanel(
             Panel.TOOLS -> {
                 if (item.seriesId != null) PanelRow(stringResource(R.string.player_episodes), item.episodeLabel, false, { open(Panel.EPISODES) })
                 if (item.chapters.isNotEmpty()) PanelRow(stringResource(R.string.player_chapters), null, false, { open(Panel.CHAPTERS) })
-                PanelRow(stringResource(R.string.player_sleep), null, t.sleepAtEnd || t.deadline != null, { open(Panel.SLEEP) })
+                PanelRow(stringResource(R.string.player_sleep), null, t.episodes > 0 || t.deadline != null, { open(Panel.SLEEP) })
                 PanelRow(stringResource(R.string.player_repeat_one), null, t.repeat, { vm.updateTools(t.toggledRepeat()) })
                 val loop = when {
                     t.b != null && t.a != null -> PlaybackRules.formatTime(t.a) + " – " + PlaybackRules.formatTime(t.b)
@@ -95,13 +98,15 @@ internal fun ToolPanel(
                     while (t.deadline != null) { now = SystemClock.elapsedRealtime(); delay(1000) }
                 }
                 t.deadline?.let { PanelSection(PlaybackRules.formatTime(it - now)) }
-                listOf(0, 10, 15, 30, 45, 60, 90, -1).forEach { minutes ->
-                    val label = when (minutes) {
-                        0 -> stringResource(R.string.player_sleep_off)
-                        -1 -> stringResource(R.string.tools_sleep_end)
+                val counted = if (item.kind == ItemKind.EPISODE) listOf(-1, -2, -3) else listOf(-1)
+                (listOf(0, 10, 15, 30, 45, 60, 90) + counted).forEach { minutes ->
+                    val label = when {
+                        minutes == 0 -> stringResource(R.string.player_sleep_off)
+                        minutes == -1 -> stringResource(R.string.tools_sleep_end)
+                        minutes < 0 -> pluralStringResource(R.plurals.tools_sleep_episodes, -minutes).format(Locale.ROOT, -minutes)
                         else -> stringResource(R.string.player_sleep_min, minutes)
                     }
-                    PanelRow(label, null, if (minutes < 0) t.sleepAtEnd else minutes == 0 && !t.sleepAtEnd && t.deadline == null,
+                    PanelRow(label, null, if (minutes < 0) t.episodes == -minutes else minutes == 0 && t.episodes == 0 && t.deadline == null,
                         { vm.updateTools(t.sleep(minutes, SystemClock.elapsedRealtime())); open(null) })
                 }
             }

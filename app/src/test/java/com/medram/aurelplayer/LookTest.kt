@@ -4,14 +4,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.core.app.ApplicationProvider
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.LookShell
+import com.medram.aurelplayer.ui.looks.wallClock
 import com.medram.aurelplayer.ui.rememberBackStack
 import com.medram.aurelplayer.ui.theme.AurelTheme
+import java.util.Calendar
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 
@@ -21,14 +27,26 @@ abstract class LookTest(private val look: Look) {
     internal lateinit var stack: BackStack
     internal val played = mutableListOf<String>()
 
-    @Before fun seed() = SampleLibrary.seed()
+    @Before fun seed() {
+        SampleLibrary.seed()
+        // The settings outlive a test, and with them the bedtime it left behind.
+        runBlocking { ApplicationProvider.getApplicationContext<AurelApp>().settings.updateUi { UiSettings() } }
+    }
+
+    @After fun freeClock() { wallClock = System::currentTimeMillis }
+
+    /** Stops the clock at this time today. */
+    internal fun itIs(hour: Int, minute: Int) {
+        val at = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+        wallClock = { at }
+    }
 
     internal fun open() = rule.setContent {
         AurelTheme(look) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()
-                val actions = Actions({ stack.push(Route.Detail(it.id.toString())) }, { item, _ -> played += item.name }, { id, name -> stack.push(Route.Library(id, name)) }, stack::push)
+                val actions = Actions({ stack.push(Route.Detail(it.id.toString())) }, { item, _ -> played += item.name }, { id, name -> stack.push(Route.Library(id, name)) }, stack::push) { item, episodes -> played += "${item.name} x$episodes" }
                 LookShell(stack, actions, rememberSaveableStateHolder(), false) {}
             }
         }
@@ -46,7 +64,7 @@ abstract class LookTest(private val look: Look) {
         rule.waitForIdle()
     }
 
-    internal fun shoot(name: String) = SampleLibrary.shoot(rule, name)
+    internal fun shoot(name: String, dialog: Boolean = false) = SampleLibrary.shoot(rule, name, dialog)
 }
 
 internal const val TV = "ar-w960dp-h540dp-land-television-xhdpi"

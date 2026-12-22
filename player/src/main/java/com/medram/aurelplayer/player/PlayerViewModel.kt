@@ -169,11 +169,14 @@ class PlayerViewModel(
     /** The chosen text subtitle's lines; the screen shows them at the playback position plus the offset. */
     val cues: StateFlow<List<Timed<List<Cue>>>> = _cues.asStateFlow()
 
-    /** [opening] is what the page that starts the title already shows, so the player opens with it instead of a black screen. */
-    fun start(itemId: UUID, fromStart: Boolean, opening: Opening = Opening()) {
+    /**
+     * [opening] is what the page that starts the title already shows, so the player opens with it instead of a black screen.
+     * Playback stops by itself after that many [episodes]; 0 is no limit.
+     */
+    fun start(itemId: UUID, fromStart: Boolean, opening: Opening = Opening(), episodes: Int = 0) {
         if (started) return
         started = true
-        _state.update { it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture) }
+        _state.update { it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture, tools = PlaybackTools(episodes = episodes)) }
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
@@ -240,7 +243,7 @@ class PlayerViewModel(
             detection?.cancel()
             episodeRequest?.cancel()
             previewCache = null
-            _state.update { it.copy(tools = PlaybackTools(deadline = it.tools.deadline), episodes = null,
+            _state.update { it.copy(tools = if (current == null) it.tools else it.tools.next(), episodes = null,
                 episodeError = false, picture = PictureOptions(), detecting = false, detectFailed = false,
                 fallbackNotice = false, audioDelay = 0, mpvFailed = false) }
         }
@@ -579,9 +582,12 @@ class PlayerViewModel(
         }
     }
 
+    /** Whether the next episode starts by itself: always when a number of them was asked for. */
+    private fun goesOn() = settings.autoNextEpisode || state.value.tools.episodes > 1
+
     private fun checkNext(p: Player, s: StreamInfo, pos: Long) {
         val next = _state.value.nextEpisode ?: return
-        if (!settings.autoNextEpisode || nextDismissed || countdownJob != null) return
+        if (!goesOn() || nextDismissed || countdownJob != null) return
         val at = PlaybackRules.nextCardAt(p.duration.takeIf { it != C.TIME_UNSET } ?: 0, s.segments) ?: return
         if (pos < at) return
         countdownJob = viewModelScope.launch {
@@ -619,7 +625,7 @@ class PlayerViewModel(
             current?.let { client.reportStop(it, player?.currentPosition ?: 0) }
             advancing = false
             if (auto && (nextDismissed || state.value.tools.blocksNext)) return@launch
-            if (auto && PlaybackRules.askStillWatching(autoPlayedInARow, settings.stillWatchingAfter)) {
+            if (auto && state.value.tools.episodes == 0 && PlaybackRules.askStillWatching(autoPlayedInARow, settings.stillWatchingAfter)) {
                 player?.pause()
                 _state.update { it.copy(stillWatching = true, countdown = null) }
                 pendingNext = next
@@ -714,7 +720,7 @@ class PlayerViewModel(
             if (tools.blocksNext) return
             ended = true
             val next = _state.value.nextEpisode
-            if (next != null && settings.autoNextEpisode && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
+            if (next != null && goesOn() && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
         }
     }
 

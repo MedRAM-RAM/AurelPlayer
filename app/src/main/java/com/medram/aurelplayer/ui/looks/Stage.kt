@@ -108,6 +108,9 @@ internal class Scene {
     /** The colour behind the index's pages. Read it while drawing: it changes on every frame between two titles. */
     val ground = Animatable(Look.INDEX.ground)
 
+    /** The episodes meant for tonight, chosen on the evening's page and kept to by the player. */
+    val plans = Plans()
+
     /** Where the card of the title being opened stands: start edge, top, width and height in dp of the frame. */
     private var card: FloatArray? = null
 

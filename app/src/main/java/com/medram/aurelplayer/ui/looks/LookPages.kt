@@ -29,6 +29,7 @@ import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
@@ -46,8 +47,9 @@ internal val Look.ground: Color
 
 /** The home of the chosen look, with its waiting, failed and empty states. */
 @Composable
-internal fun LookHome(load: Loaded<Home>, actions: Actions) {
+internal fun LookHome(load: Loaded<Home>, go: Actions) {
     val look = LocalLook.current
+    val actions = if (look == Look.TONIGHT) go.planned(LocalScene.current.plans) else go
     val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
@@ -69,6 +71,7 @@ internal fun LookHome(load: Loaded<Home>, actions: Actions) {
                 look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
                 look == Look.INDEX && wide -> IndexHome(rows, actions, onHold = { held = it })
                 look == Look.INDEX -> IndexPhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
+                look == Look.TONIGHT -> Tonight(state.value, wide, actions, onHold = { held = it }, onRefresh = load.reload)
                 wide -> StageHome(rows, actions, onHold = { held = it })
                 else -> StagePhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
             }
@@ -77,10 +80,26 @@ internal fun LookHome(load: Loaded<Home>, actions: Actions) {
     held?.let { TitleMenu(it, actions, onChanged = load.reload) { held = null } }
 }
 
+/** The evening's titles against the clock, on any screen. */
+@Composable
+private fun Tonight(home: Home, wide: Boolean, actions: Actions, onHold: (Item) -> Unit, onRefresh: () -> Unit) {
+    val bed = rememberBed()
+    val plans = LocalScene.current.plans
+    val firsts = rememberFirsts(home)
+    val pool = remember(home, firsts) { evening(home, firsts) }
+    if (pool.isEmpty()) {
+        Notice(wide, actions, stringResource(R.string.tonight_empty), null, stringResource(R.string.tab_library)) { actions.go(Route.Libraries) }
+        return
+    }
+    val lanes = inOrder(pool.map { Lane(it, plans.of(it)) }, bed.minute, bed.at)
+    if (wide) TonightHome(lanes, first = pool.first().id.toString(), bed, actions, onHold) else TonightPhone(lanes, bed, actions, onHold, onRefresh)
+}
+
 /** A title page in the chosen look. [page] is asked for only once the title itself is known. */
 @Composable
-internal fun LookTitle(load: Loaded<Item>, actions: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {
+internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {
     val look = LocalLook.current
+    val actions = if (look == Look.TONIGHT) go.planned(LocalScene.current.plans) else go
     val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
@@ -98,6 +117,8 @@ internal fun LookTitle(load: Loaded<Item>, actions: Actions, onBack: () -> Unit,
                     if (pageShown()) SideEffect { scene.show(title.item, "") }
                     TouchTitle(title, actions, onBack, TitleStyle(groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }))
                 }
+                look == Look.TONIGHT && tv -> TonightTitle(title, actions, onHold = { held = it })
+                look == Look.TONIGHT -> TouchTitle(title, actions, onBack, TitleStyle(look.ground, cover = 0.54f, start = true, ends = true))
                 wide -> StageTitle(title, actions, onHold = { held = it })
                 else -> TouchTitle(title, actions, onBack, TitleStyle(look.ground))
             }

@@ -303,6 +303,13 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, seasonId = seasonId, userId = userId, fields = fields, enableUserData = true)).content.items.map(::map)
     }
 
+    /** Up to [limit] episodes that follow [episode] in its series. */
+    suspend fun following(episode: Item, limit: Int): List<Item> = io {
+        val seriesId = episode.seriesId ?: return@io emptyList()
+        api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, userId = userId, startItemId = episode.id, limit = limit + 1, enableUserData = true))
+            .content.items.map(::map).filter { it.id != episode.id }.take(limit)
+    }
+
     /** The episode after [episode] in the series, or null. */
     suspend fun nextEpisode(episode: Item): Item? = io {
         val seriesId = episode.seriesId ?: return@io null

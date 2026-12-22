@@ -3,17 +3,26 @@ package com.medram.aurelplayer
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Library
+import com.medram.aurelplayer.ui.looks.Guide
+import com.medram.aurelplayer.ui.looks.Lane
+import com.medram.aurelplayer.ui.looks.Places
+import com.medram.aurelplayer.ui.looks.Plans
 import com.medram.aurelplayer.ui.looks.ShelfNames
 import com.medram.aurelplayer.ui.looks.Slot
 import com.medram.aurelplayer.ui.looks.Strip
 import com.medram.aurelplayer.ui.looks.TimeWords
-import com.medram.aurelplayer.ui.looks.Places
+import com.medram.aurelplayer.ui.looks.evening
 import com.medram.aurelplayer.ui.looks.facts
+import com.medram.aurelplayer.ui.looks.halfHours
+import com.medram.aurelplayer.ui.looks.inOrder
 import com.medram.aurelplayer.ui.looks.shelves
 import com.medram.aurelplayer.ui.looks.sized
 import com.medram.aurelplayer.ui.screens.Home
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -116,5 +125,69 @@ class LooksTest {
     fun picturesAreAskedForAtTheSizeTheyAreShown() {
         assertEquals("http://h/Items/1/Images/Backdrop?maxWidth=400&tag=a", sized("http://h/Items/1/Images/Backdrop?maxWidth=1280&tag=a", 400))
         assertEquals("file:///a.jpg", sized("file:///a.jpg", 400))
+    }
+
+    private fun minutes(n: Int) = n * 60_000L
+    private fun film(name: String, minutes: Int?) = Item(UUID.randomUUID(), name, ItemKind.MOVIE, runtimeMs = minutes?.let(::minutes))
+    private fun episode(n: Int, series: UUID) = Item(UUID.randomUUID(), "E$n", ItemKind.EPISODE, seriesId = series, index = n, runtimeMs = minutes(40))
+
+    @Test
+    fun anEveningHoldsWhatHasAnEnd() {
+        val films = library("Films")
+        val begun = film("begun", 100).copy(positionMs = minutes(60))
+        val nearlyOver = film("over", 100).copy(positionMs = minutes(100) - 20_000)
+        val show = Item(UUID.randomUUID(), "Show", ItemKind.SERIES)
+        val first = episode(1, show.id)
+        val new = film("new", 90)
+        val pool = evening(Home(listOf(begun, nearlyOver), emptyList(), listOf(films), listOf(films to listOf(show, new, film("live", null), begun)), favorites = listOf(new, film("loved", 80))), listOf(first))
+        assertEquals(listOf("begun", "new", "E1", "loved"), pool.map { it.name })
+        assertEquals(minutes(40), Lane(pool[0]).ms)
+    }
+
+    @Test
+    fun whatEndsBeforeBedComesFirstTheLongestAhead() {
+        val lanes = listOf(30, 90, 120, 60, 150).map { Lane(film("$it", it)) }
+        assertEquals(listOf("90", "60", "30", "120", "150"), inOrder(lanes, 0, minutes(100)).map { it.item.name })
+        assertEquals(listOf("30", "60", "90", "120", "150"), inOrder(lanes, 0, null).map { it.item.name })
+        // Ending right at the bedtime still fits.
+        assertEquals("120", inOrder(lanes, 0, minutes(120)).first().item.name)
+    }
+
+    @Test
+    fun aSeriesTakesUpToAsManyEpisodesAsItHas() {
+        val series = UUID.randomUUID()
+        val all = (1..3).map { episode(it, series) }
+        val plans = Plans()
+        plans.change(all[0], 1)
+        assertEquals("nothing is known to follow yet", listOf("E1"), plans.of(all[0]).map { it.name })
+        plans.learn(all[0], all.drop(1))
+        assertTrue(plans.hasMore(all[0]))
+        repeat(5) { plans.change(all[0], 1) }
+        assertEquals(listOf("E1", "E2", "E3"), plans.of(all[0]).map { it.name })
+        assertFalse(plans.hasMore(all[0]))
+        assertEquals(minutes(120), Lane(all[0], plans.of(all[0])).ms)
+        repeat(5) { plans.change(all[0], -1) }
+        assertEquals(listOf("E1"), plans.of(all[0]).map { it.name })
+    }
+
+    @Test
+    fun theHalfHoursFollowTheClockOnTheWall() {
+        fun at(h: Int, m: Int, zone: TimeZone) = Calendar.getInstance(zone).run { clear(); set(2026, 11, 22, h, m); timeInMillis }
+        fun shown(zone: TimeZone, now: Long) = halfHours(now, 100, zone).map { t -> Calendar.getInstance(zone).run { timeInMillis = t; "%d:%02d".format(get(Calendar.HOUR_OF_DAY), get(Calendar.MINUTE)) } }
+        // Kathmandu is five hours and three quarters ahead.
+        for (zone in listOf("Asia/Riyadh", "Asia/Kolkata", "Asia/Kathmandu").map(TimeZone::getTimeZone))
+            assertEquals(zone.id, listOf("22:00", "22:30", "23:00"), shown(zone, at(21, 41, zone)))
+        val riyadh = TimeZone.getTimeZone("Asia/Riyadh")
+        assertEquals("one that is almost now would stand on the edge", listOf("22:30", "23:00", "23:30"), shown(riyadh, at(21, 56, riyadh)))
+    }
+
+    @Test
+    fun theFocusedLaneStaysInSight() {
+        val room = 374f
+        for (count in 1..14) for (focus in 0 until count) {
+            val top = Guide.y(focus.toFloat(), focus.toFloat()) - Guide.scroll(focus.toFloat(), count, room)
+            assertTrue("$focus of $count starts at $top", top >= 0f)
+            assertTrue("$focus of $count ends at ${top + Guide.HIGH + Guide.GROW}", top + Guide.HIGH + Guide.GROW <= room)
+        }
     }
 }
