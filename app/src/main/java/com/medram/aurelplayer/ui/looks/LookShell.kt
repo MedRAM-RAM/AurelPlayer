@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.ElsewhereBar
 import com.medram.aurelplayer.MiniPlayer
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Look
@@ -64,6 +65,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
             UpdatePrompts(updater, openUpdate, onUpdateOpened)
         }
         MiniPlayer()
+        ElsewhereBar(stack.top, stack::push)
         if (!wide) {
             val own = stack.top == Route.Home || stack.top is Route.Detail
             LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }

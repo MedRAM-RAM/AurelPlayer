@@ -487,6 +487,7 @@ internal fun OptionsPanel(
     onResize: (Int) -> Unit,
     onStats: (Boolean) -> Unit,
     onExternal: (String) -> Unit,
+    onHandOver: (() -> Unit)?,
     onTools: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
@@ -512,6 +513,7 @@ internal fun OptionsPanel(
         }
         Spacer(Modifier.height(8.dp))
         SwitchLine(stringResource(R.string.player_stats), showStats, onStats)
+        if (onHandOver != null) PanelRow(stringResource(R.string.player_elsewhere), null, false, onClick = onHandOver)
         if (externalUrl != null) {
             PanelRow(stringResource(R.string.player_external), null, false, onClick = { onExternal(externalUrl) }, trailing = {
                 Icon(PlayerIcons.External, null, tint = Muted, modifier = Modifier.size(20.dp))

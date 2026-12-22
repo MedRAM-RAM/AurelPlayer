@@ -90,6 +90,7 @@ class TitleMenuTest : LookTest(Look.STAGE) {
         press("LLLLO")
         rule.onNode(isDialog()).assertIsDisplayed()
         shoot("menu-tv", dialog = true)
+        rule.onNodeWithText("تشغيل على جهاز آخر").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         rule.onNodeWithText("الملف والصوت والترجمة").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         rule.waitForIdle()
         rule.onNodeWithText("4K HDR").assertIsFocused()

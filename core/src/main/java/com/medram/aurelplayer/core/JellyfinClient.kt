@@ -65,7 +65,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     private val jellyfin = createJellyfin {
         clientInfo = ClientInfo(name = appName, version = appVersion)
         // Our own random install id instead of ANDROID_ID: stable for the server, private across apps.
-        deviceInfo = DeviceInfo(id = installId(context), name = android.os.Build.MODEL ?: "Android")
+        deviceInfo = DeviceInfo(id = installId(context), name = deviceName(context))
         this.context = context.applicationContext
     }
 
@@ -94,6 +94,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     // ---- Staying connected ----
 
     private val relocating = Mutex()
+    /** The server that was asked for its time, and how far ahead of this device it is. */
+    @Volatile internal var offset: Pair<String, Long>? = null
     @Volatile private var lastSearch = 0L
 
     /**
@@ -288,11 +290,15 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     }
 
     /** The episode after [episode] in the series, or null. */
-    suspend fun nextEpisode(episode: Item): Item? = io {
+    suspend fun nextEpisode(episode: Item): Item? = beside(episode, 1)
+
+    suspend fun previousEpisode(episode: Item): Item? = beside(episode, -1)
+
+    private suspend fun beside(episode: Item, step: Int): Item? = io {
         val seriesId = episode.seriesId ?: return@io null
         val list = api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, userId = userId, adjacentTo = episode.id, enableUserData = true)).content.items
         val i = list.indexOfFirst { it.id == episode.id }
-        list.getOrNull(i + 1)?.let(::map)?.takeUnless { it.missing }
+        if (i < 0) null else list.getOrNull(i + step)?.let(::map)?.takeUnless { it.missing }
     }
 
     suspend fun similar(id: UUID): List<Item> = io {
@@ -464,24 +470,27 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         return Segments.merge(server, Segments.fromChapters(item.chapters, item.runtimeMs ?: 0))
     }
 
-    /** [audio] and [subtitle] are the stream indexes in use: the server remembers them for the next time. */
-    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null) = quiet {
+    /**
+     * [audio] and [subtitle] are the stream indexes in use: the server remembers them for the next time. The [volume], in
+     * percent, is for other devices that control this one.
+     */
+    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = quiet {
         api.sessionApi.reportPlaybackStart(
             PlaybackStartInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
                 audioStreamIndex = audio, subtitleStreamIndex = subtitle,
-                positionTicks = Segments.msToTicks(positionMs), isPaused = false, isMuted = false,
+                positionTicks = Segments.msToTicks(positionMs), isPaused = false, isMuted = volume == 0, volumeLevel = volume,
                 playMethod = s.method.api(), repeatMode = RepeatMode.REPEAT_NONE, playbackOrder = PlaybackOrder.DEFAULT,
             ),
         )
     }
 
-    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null) = quiet {
+    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = quiet {
         api.sessionApi.reportPlaybackProgress(
             PlaybackProgressInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
                 audioStreamIndex = audio, subtitleStreamIndex = subtitle,
-                positionTicks = Segments.msToTicks(positionMs), isPaused = paused, isMuted = false,
+                positionTicks = Segments.msToTicks(positionMs), isPaused = paused, isMuted = volume == 0, volumeLevel = volume,
                 playMethod = s.method.api(), repeatMode = RepeatMode.REPEAT_NONE, playbackOrder = PlaybackOrder.DEFAULT,
             ),
         )
@@ -667,10 +676,15 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         }
     }
 
-    private suspend fun quiet(block: suspend () -> Unit) {
+    internal suspend fun quiet(block: suspend () -> Unit) {
         runCatching { withContext(Dispatchers.IO) { block() } }
     }
 }
+
+/** The name its owner gave the device, as in "Living room TV": others see it when they choose where to play. */
+private fun deviceName(context: Context): String =
+    runCatching { android.provider.Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()?.takeIf { it.isNotBlank() }
+        ?: android.os.Build.MODEL ?: "Android"
 
 private fun installId(context: Context): String {
     val prefs = context.getSharedPreferences("install", Context.MODE_PRIVATE)

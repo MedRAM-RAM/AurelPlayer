@@ -107,6 +107,7 @@ fun HomeScreen(actions: Actions) {
         }
     }
     ReloadOnReturn(load.reload)
+    ReloadOnChange(load.reload)
     if (LocalLook.current == Look.CLASSIC) HomeContent(load, actions) else LookHome(load, actions)
 }
 

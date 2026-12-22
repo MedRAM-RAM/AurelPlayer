@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">الأجهزة</string>
+    <string name="devices_hint">شغّل على التلفاز أو هاتف آخر، وتحكّم به من هنا</string>
+    <string name="devices_none">لا يوجد جهاز آخر مفتوح الآن</string>
+    <string name="devices_none_hint">افتح Aurel Player أو تطبيق Jellyfin على التلفاز أو على هاتف آخر بالحساب نفسه، وسيظهر هنا تلقائيًا.</string>
+    <string name="devices_old_server">خادم Aurel Server هذا يعدّ كل الأجهزة على الرابط الواحد جهازًا واحدًا. حدّثه إلى 5.1.74 أو أحدث فتظهر هنا.</string>
+    <string name="device_plays">يعرض %1$s</string>
+    <string name="device_idle">لا يعرض شيئًا الآن</string>
+    <string name="menu_elsewhere">تشغيل على جهاز آخر</string>
+    <string name="elsewhere_on">على %1$s</string>
+    <string name="elsewhere_opening">يفتح على %1$s</string>
+    <string name="elsewhere_hide">إخفاء</string>
+    <string name="remote_idle">لا يعرض شيئًا الآن</string>
+    <string name="remote_idle_hint">اضغط مطوّلًا على أي عنوان في المكتبة، ثم اختر «تشغيل على جهاز آخر».</string>
+    <string name="remote_gone">لم يعد هذا الجهاز متصلًا</string>
+    <string name="remote_gone_hint">افتح التطبيق عليه ليعود التحكم به.</string>
+    <string name="remote_here">أكمل هنا</string>
+    <string name="remote_stop">إيقاف</string>
+    <string name="remote_previous">السابق</string>
+    <string name="remote_next">التالي</string>
+    <string name="remote_volume">مستوى الصوت</string>
+    <string name="remote_mute">كتم الصوت</string>
+    <string name="remote_unmute">إلغاء الكتم</string>
+    <string name="remote_louder">رفع الصوت</string>
+    <string name="remote_quieter">خفض الصوت</string>
+    <string name="remote_arrows">الأسهم</string>
+    <string name="remote_picture">المعروض</string>
+    <string name="remote_type">كتابة</string>
+    <string name="remote_type_title">البحث على %1$s</string>
+    <string name="remote_send">إرسال</string>
+    <string name="key_up">أعلى</string>
+    <string name="key_down">أسفل</string>
+    <string name="key_left">يسار</string>
+    <string name="key_right">يمين</string>
+    <string name="key_ok">موافق</string>
+    <string name="key_menu">القائمة</string>
+</resources>

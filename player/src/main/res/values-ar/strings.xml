@@ -39,6 +39,7 @@
     <string name="player_subtitle_position">الارتفاع عن الأسفل</string>
     <string name="player_subtitle_color">اللون</string>
     <string name="player_subtitle_background">خلفية للنص</string>
+    <string name="player_elsewhere">متابعة على جهاز آخر</string>
     <string name="player_external">فتح في مشغّل آخر</string>
     <string name="player_method_direct">تشغيل مباشر</string>
     <string name="player_method_remux">بث مباشر</string>

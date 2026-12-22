@@ -157,6 +157,9 @@ interface PlayerHost {
     fun rotate() {}
     fun minimize() {}
     fun screenshot() {}
+    /** Whether another device could go on with what plays here. */
+    val canHandOver: Boolean get() = false
+    fun handOver() {}
 }
 
 /** The two tabs under the timeline. */
@@ -582,6 +585,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             onStats = { showStats = it },
             onAddFile = { openPanel(null); host.pickSubtitleFile() },
             onExternal = { url -> openPanel(null); host.openExternal(url) },
+            onHandOver = if (host.canHandOver) ({ openPanel(null); host.handOver() }) else null,
         )
 
         if (state.stillWatching) {
@@ -637,6 +641,7 @@ private fun PanelHost(
     onStats: (Boolean) -> Unit,
     onAddFile: () -> Unit,
     onExternal: (String) -> Unit,
+    onHandOver: (() -> Unit)?,
 ) {
     val player = vm.player ?: return
     // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
@@ -680,7 +685,7 @@ private fun PanelHost(
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
-            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
+            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, onHandOver, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
         }
         }
         val topIn = slideInVertically { -it / 2 } + fadeIn()
@@ -1145,7 +1150,7 @@ private fun CtlButton(c: Ctl) {
 }
 
 @Composable
-internal fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
+fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
     IconButton(onClick = onClick, modifier = Modifier.size(60.dp).tvFocus().semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {

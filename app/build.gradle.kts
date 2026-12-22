@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 26
-val appVersionName = "2.4.0"
+val appVersionCode = 27
+val appVersionName = "2.5.0"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -71,6 +71,8 @@ android {
             it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
         }
     }
+
+    sourceSets.named("test") { kotlin.directories += "../testing" }
 
     packaging {
         jniLibs.pickFirsts += "**/libc++_shared.so"

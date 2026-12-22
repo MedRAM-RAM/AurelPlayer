@@ -46,8 +46,8 @@ import org.json.JSONObject
 class ServerLocator(context: Context, private val nets: LocalNetworks) {
     private val app = context.applicationContext
 
-    /** A server that answered: [origin] is `http://host:port`. */
-    data class Found(val origin: String, val serverId: String, val name: String, val aurel: Boolean = false, val base: String = origin)
+    /** A server that answered: [origin] is `http://host:port`. [apart]: a link's gateway that tells the apps on it apart. */
+    data class Found(val origin: String, val serverId: String, val name: String, val aurel: Boolean = false, val base: String = origin, val apart: Boolean = false)
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(2, TimeUnit.SECONDS)
@@ -73,7 +73,7 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
                 val id = o.optString("Id")
                 if (gateway && o.optString("Service") != "Aurel Server") return null
                 if (!AurelLink.matchesServer(serverId, id)) return null
-                Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'))
+                Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'), apart = o.optBoolean("Devices"))
             }
         } catch (e: Exception) {
             if (reportFailure || e is kotlinx.coroutines.CancellationException) throw e

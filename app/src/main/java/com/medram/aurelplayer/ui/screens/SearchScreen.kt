@@ -122,6 +122,8 @@ fun SearchScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val ui by app.ui.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
+    val typed by app.receiver.typed.collectAsState()
+    LaunchedEffect(typed) { typed?.let { query = it; app.receiver.typed.value = null } }
     LaunchedEffect(query) { delay(400); asked = query.trim() }
     val load = rememberLoad<Found?>(asked, cacheKey = "search:$asked") {
         if (asked.length < ENOUGH) return@rememberLoad null

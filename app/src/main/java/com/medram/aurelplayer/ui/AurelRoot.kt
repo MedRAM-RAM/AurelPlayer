@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.ElsewhereBar
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
@@ -64,6 +65,7 @@ import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.LooksScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
+import com.medram.aurelplayer.ui.screens.DevicesScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
 import com.medram.aurelplayer.ui.screens.HomeRowsScreen
 import com.medram.aurelplayer.ui.screens.HomeScreen
@@ -73,6 +75,7 @@ import com.medram.aurelplayer.ui.screens.ListingScreen
 import com.medram.aurelplayer.ui.screens.LoginScreen
 import com.medram.aurelplayer.ui.screens.PersonScreen
 import com.medram.aurelplayer.ui.screens.PlaylistScreen
+import com.medram.aurelplayer.ui.screens.RemoteScreen
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SearchScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
@@ -91,6 +94,8 @@ class Actions(
     val playPicked: (Item, Picks) -> Unit = { item, _ -> play(item, false) },
     /** Plays titles one after the other, beginning with the second argument. */
     val playAll: (List<Item>, Item) -> Unit = { _, item -> play(item, false) },
+    /** Plays a title from a place in it, with the file and the tracks it had elsewhere. */
+    val playFrom: (Item, Long, Picks) -> Unit = { item, _, _ -> play(item, false) },
 )
 
 @Composable
@@ -113,12 +118,16 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         keys.addAll(live)
     }
     BackHandler(enabled = stack.entries.size > 1 || stack.tab != Route.Home) { if (!stack.pop()) stack.selectTab(Route.Home) }
+    LaunchedEffect(stack) {
+        // Another device turns this one to a page. The four places replace whatever is open, a title lies on top of it.
+        ctx.app.receiver.pages.collect { if (it is Route.Detail || it is Route.Playlist || it is Route.Person || it is Route.Library) stack.push(it) else stack.selectTab(it) }
+    }
     val look = LocalLook.current
     val actions = remember(stack, look) {
-        fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks()) {
+        fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks(), startMs: Long? = null) {
             // The player opens on the picture already behind the title, so a fade joins the two pages.
             val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
-            ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes, queue, picks), fade)
+            ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes, queue.map { it.id }, picks, startMs), fade)
         }
         Actions(
             open = {
@@ -131,6 +140,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
             playSeveral = { item, episodes -> play(item, episodes = episodes) },
             playPicked = { item, picks -> play(item, picks = picks) },
             playAll = { items, first -> play(first, queue = items) },
+            playFrom = { item, startMs, picks -> play(item, picks = picks, startMs = startMs) },
         )
     }
     if (look != Look.CLASSIC) {
@@ -142,6 +152,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         bottomBar = {
             Column {
                 com.medram.aurelplayer.MiniPlayer()
+                ElsewhereBar(stack.top, stack::push)
                 if (!tv) TabBar {
                     Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                     Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
@@ -192,6 +203,8 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         Route.Looks -> LooksScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
+        Route.Devices -> DevicesScreen(actions, onBack = back)
+        is Route.Remote -> RemoteScreen(route.id, route.name, actions, onBack = back)
         is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = back)
         is Route.Detail -> DetailScreen(route.id, route.season, actions, onBack = back)
         is Route.Playlist -> PlaylistScreen(route.id, route.name, actions, onBack = back)

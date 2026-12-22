@@ -8,11 +8,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.medram.aurelplayer.app
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.conflate
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -86,6 +91,24 @@ fun <T> rememberLoad(vararg keys: Any?, cacheKey: String? = null, freshMs: Long 
         }
     }
     return Loaded(state) { tick++ }
+}
+
+/** Calls [reload] when the server says that something in the library, or what was watched of it, has changed. */
+@Composable
+internal fun ReloadOnChange(reload: () -> Unit) {
+    val latest by rememberUpdatedState(reload)
+    val changes = LocalContext.current.app.receiver.changes
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(changes, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // News comes in bursts, and loading a page is work for a server that is a phone.
+            changes.conflate().collect {
+                delay(2_000)
+                latest()
+                delay(8_000)
+            }
+        }
+    }
 }
 
 /**

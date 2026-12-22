@@ -1,28 +1,24 @@
 package com.medram.aurelplayer.player
 
 import android.app.Application
-import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.SystemClock
-import com.medram.aurelplayer.core.EngineChoice
 import androidx.annotation.OptIn
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.Format
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.Cue
-import androidx.media3.extractor.text.CuesWithTiming
-import androidx.media3.extractor.text.DefaultSubtitleParserFactory
-import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -31,12 +27,16 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.text.CuesWithTiming
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
+import com.medram.aurelplayer.core.EngineChoice
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Passthrough
 import com.medram.aurelplayer.core.Picks
-import com.medram.aurelplayer.core.items
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.RemoteSubtitle
@@ -47,8 +47,12 @@ import com.medram.aurelplayer.core.StreamDecision
 import com.medram.aurelplayer.core.StreamInfo
 import com.medram.aurelplayer.core.SubtitleFormats
 import com.medram.aurelplayer.core.TrackInfo
+import com.medram.aurelplayer.core.items
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,9 +60,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -189,7 +190,7 @@ class PlayerViewModel(
             _state.update { it.copy(settings = settings) }
             exo = buildPlayer(settings)
             viewModelScope.launch { tick() }
-            load(request.item, if (request.fromStart) 0 else null, forceTranscode = false)
+            load(request.item, request.startMs ?: if (request.fromStart) 0 else null, forceTranscode = false)
         }
         viewModelScope.launch { settingsStore.player.collect { s -> settings = s; _state.update { it.copy(settings = s) } } }
     }
@@ -279,7 +280,8 @@ class PlayerViewModel(
                 )
             }
             setupSubtitles(s)
-            client.reportStart(s, start, audioIndex(), subtitleIndex())
+            told = Told(false, start, volume(), SystemClock.elapsedRealtime())
+            client.reportStart(s, start, audioIndex(), subtitleIndex(), told.volume)
             val next = following(item)
             if (current === s) _state.update { it.copy(nextEpisode = next) }
         } catch (e: Exception) {
@@ -574,8 +576,15 @@ class PlayerViewModel(
         }
     }
 
+    private var told = Told(true, 0, null, 0)
+    private val sound = app.getSystemService(android.media.AudioManager::class.java)
+
+    private fun volume(): Int? = runCatching {
+        val stream = android.media.AudioManager.STREAM_MUSIC
+        sound.getStreamVolume(stream) * 100 / sound.getStreamMaxVolume(stream)
+    }.getOrNull()
+
     private suspend fun tick() {
-        var sinceReport = 0
         while (viewModelScope.isActive) {
             delay(250)
             if (mpv != null) {
@@ -620,14 +629,14 @@ class PlayerViewModel(
             }
             if (p.isPlaying) ended = false
             if (!tools.blocksNext && p.isPlaying && !advancing && !state.value.loading) checkNext(p, s, pos)
-            if (++sinceReport >= 40) {
-                sinceReport = 0
-                if (reporting?.isActive != true && !advancing && !state.value.loading) {
-                    val paused = !p.isPlaying
-                    val audio = audioIndex()
-                    val subtitle = subtitleIndex()
-                    reporting = viewModelScope.launch { client.reportProgress(s, pos, paused, audio, subtitle) }
-                }
+            val paused = !p.playWhenReady
+            val volume = volume()
+            val now = SystemClock.elapsedRealtime()
+            if (reporting?.isActive != true && !advancing && !state.value.loading && told.isOld(paused, pos, volume, p.playbackParameters.speed, now)) {
+                told = Told(paused, pos, volume, now)
+                val audio = audioIndex()
+                val subtitle = subtitleIndex()
+                reporting = viewModelScope.launch { client.reportProgress(s, pos, paused, audio, subtitle, volume) }
             }
         }
     }
@@ -683,6 +692,70 @@ class PlayerViewModel(
             }
             loadNext(next)
         }
+    }
+
+    /** Back to the beginning, or, from the first seconds, to the title before this one. */
+    fun playPrevious() {
+        val p = player ?: return
+        val item = current?.item ?: return
+        if (p.currentPosition > 5_000) return p.seekTo(0)
+        val queue = state.value.queue
+        viewModelScope.launch {
+            val before = runCatching {
+                if (queue.ids.isEmpty()) client.previousEpisode(item) else queue.ids.getOrNull(queue.at - 1)?.let { client.item(it) }
+            }.getOrNull()
+            if (before != null) playNext(item = before) else p.seekTo(0)
+        }
+    }
+
+    /** Plays the sound track with this number in the server's list. */
+    fun selectAudio(index: Int) {
+        val s = current ?: return
+        val at = s.audio.indexOfFirst { it.index == index }.takeIf { it >= 0 } ?: return
+        if (s.method != PlayMethod.DIRECT_PLAY) {
+            // The stream holds one sound track: another one is another stream.
+            picks = picks.copy(audio = index)
+            val pos = player?.currentPosition ?: 0
+            viewModelScope.launch { load(s.item.id, pos, forceTranscode = s.method == PlayMethod.TRANSCODE) }
+            return
+        }
+        mpv?.let { it.selectTrack(TrackType.AUDIO, (at + 1).toString()); return }
+        audioPick = at
+        exo?.let { onTracksChanged(it.currentTracks) }
+    }
+
+    /** Does what another device asks, as far as it concerns what is playing. */
+    fun order(order: Order) {
+        val p = player ?: return
+        when (order) {
+            Order.Pause -> p.pause()
+            Order.Resume -> p.play()
+            Order.Toggle -> if (p.playWhenReady) p.pause() else p.play()
+            is Order.Seek -> p.seekTo(order.positionMs)
+            Order.Rewind -> p.seekBack()
+            Order.Forward -> p.seekForward()
+            Order.Next -> playNext()
+            Order.Previous -> playPrevious()
+            is Order.Audio -> selectAudio(order.index)
+            is Order.Subtitle -> selectSubtitle("s:${order.index}")
+            is Order.Queue -> {
+                val item = current?.item ?: return
+                _state.update { it.copy(queue = it.queue.plus(order.items, item.id, order.end), episodes = null) }
+                viewModelScope.launch {
+                    val next = following(item)
+                    if (current?.item === item) _state.update { it.copy(nextEpisode = next) }
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    /** What to ask another device for so that it goes on from here. */
+    fun handOver(): Order.Play? {
+        val s = current ?: return null
+        val queue = state.value.queue
+        val ids = if (queue.ids.isEmpty()) listOfNotNull(s.item.id, state.value.nextEpisode?.id.takeIf { goesOn() }) else queue.ids.drop(queue.at)
+        return Order.Play(ids, positionMs = player?.currentPosition ?: 0, picks = Picks(s.mediaSourceId, audioIndex(), subtitleIndex()))
     }
 
     private suspend fun loadNext(next: Item) {
@@ -987,5 +1060,14 @@ class PlayerViewModel(
         mpv = null
         // The view model scope is gone: report the stop on a detached scope so the resume point is saved.
         if (s != null) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.reportStop(s, pos) }
+    }
+}
+
+/** What the server was last told of the player, to notice when something else has to be said. */
+internal class Told(val paused: Boolean, val positionMs: Long, val volume: Int?, val at: Long) {
+    /** True once the player is not where the server believes it to be: paused, moved, louder. */
+    fun isOld(paused: Boolean, positionMs: Long, volume: Int?, speed: Float, now: Long): Boolean {
+        val expected = this.positionMs + if (this.paused) 0 else ((now - at) * speed).toLong()
+        return now - at >= 10_000 || paused != this.paused || volume != this.volume || kotlin.math.abs(positionMs - expected) > 3_000
     }
 }

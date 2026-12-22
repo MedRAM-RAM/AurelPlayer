@@ -73,3 +73,16 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Settings → Interface → Home rows: hide, show and move rows; the home page follows at once.
 - [ ] With an Aurel link the menu has no Delete; with an administrator account it does, and asks first.
 - [ ] Update over 2.3.2 while the app is open in the background: it starts on the home page.
+
+## 2.5.0 devices
+
+- [ ] Phone and TV with the same account: hold a title on the phone → Play on another device → the TV. The film opens on the TV at the right place, the strip appears on the phone.
+- [ ] Remote page: play, pause, both skips, drag the timeline, previous and next episode, volume and mute, sound, subtitles, stop. The phone's volume keys change the TV's volume.
+- [ ] Arrows: walk the TV's home page, hold an arrow, OK, Back, Menu; type a word and check the TV's search page.
+- [ ] While a film plays on the TV: Options → Continue on another device → the phone; and Continue here on the phone's remote page. Same second, sound and subtitles.
+- [ ] Pick up the phone while the TV plays: the strip offers the remote after a moment; Hide keeps it away for that film.
+- [ ] From Jellyfin Web on a computer: play on Aurel Player, seek, change the subtitles, send a message.
+- [ ] Watch something on one device, go to the home page of another that stays open: it follows after a few seconds.
+- [ ] TV asleep or app closed: the remote page says so and the strip goes.
+- [ ] Aurel link with Aurel Server 5.1.73 and older: the devices page asks to update the server; with 5.1.74 phone and TV see each other.
+- [ ] Android 7 to 9 TV box: the arrow keys from the phone work.

@@ -24,6 +24,14 @@ class PlayQueueTest {
         assertTrue(q.to(b).rest.isEmpty())
     }
 
+    @Test fun moreTitlesComeNextOrLast() {
+        val q = PlayQueue(listOf(a, b), 0)
+        assertEquals(listOf(a, c, b), q.plus(listOf(c), a, end = false).ids)
+        assertEquals(listOf(a, b, c), q.plus(listOf(c), a, end = true).ids)
+        // What plays alone is the first of the queue it becomes.
+        assertEquals(PlayQueue(listOf(a, c), 0), PlayQueue().plus(listOf(c), a, end = false))
+    }
+
     @Test fun goingBackAndLeaving() {
         val q = PlayQueue(listOf(a, b, c), 2)
         assertEquals(0, q.to(a).at)

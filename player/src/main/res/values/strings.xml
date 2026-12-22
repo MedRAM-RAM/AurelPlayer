@@ -39,6 +39,7 @@
     <string name="player_subtitle_position">Height from bottom</string>
     <string name="player_subtitle_color">Colour</string>
     <string name="player_subtitle_background">Background box</string>
+    <string name="player_elsewhere">Continue on another device</string>
     <string name="player_external">Open in another player</string>
     <string name="player_method_direct">Direct play</string>
     <string name="player_method_remux">Direct stream</string>
