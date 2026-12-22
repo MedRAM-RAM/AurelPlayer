@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 33
-val appVersionName = "2.10.1"
+val appVersionCode = 34
+val appVersionName = "2.11.0"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -22,23 +22,25 @@ android {
         versionName = appVersionName
     }
 
+    // The release key comes from the environment (docs/SIGNING.md). Without it the release APK is unsigned.
+    val releaseKey = System.getenv("AURELPLAYER_KEYSTORE_PATH")?.let(::file)?.takeIf { it.isFile }
+
     signingConfigs {
-        // A fixed, public debug key kept in the repository so every build installs over the last one.
-        named("debug") {
-            storeFile = file("aurel-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (releaseKey != null) create("release") {
+            storeFile = releaseKey
+            storePassword = System.getenv("AURELPLAYER_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("AURELPLAYER_KEY_ALIAS")
+            keyPassword = System.getenv("AURELPLAYER_KEY_PASSWORD")
         }
     }
 
     buildTypes {
-        named("debug") { signingConfig = signingConfigs.getByName("debug") }
         named("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Not minified: no minified build has been tried on a device yet.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

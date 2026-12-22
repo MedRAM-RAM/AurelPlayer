@@ -1,8 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
-
-**Beta** [2.10.1](https://github.com/MedRAM-RAM/AurelPlayer/releases): the music of the library, with lyrics and playback in the background; Live TV of the server is no longer listed.
+**Latest release** [2.11.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, several accounts and music. Signed with a new key: uninstall an older version first.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
@@ -35,15 +33,17 @@ The default engine is ExoPlayer with FFmpeg audio. Direct files can also use MPV
 ## Build
 JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0):
 
-    ./gradlew testDebugUnitTest :app:assembleDebug
+    ./gradlew testDebugUnitTest :app:assembleRelease
 
-APKs: `app/build/outputs/apk/debug/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, armeabi-v7a).
+APKs: `app/build/outputs/apk/release/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, armeabi-v7a).
 
 CI (`.github/workflows/build.yml`) tests and builds every push. On `main` it publishes the stable release
 `v<version>`; on `claude/**` and `feature/**` branches a beta pre-release `build-<run>-<version>`. Both carry the APKs,
 their `.sha256` and `versionCode: <n>` in the release text, which the app compares to decide on an update (Settings >
 Updates > Beta builds follows the pre-releases). Bump `versionCode` / `versionName` in `app/build.gradle.kts` for every
 release and replace `app/src/main/assets/release_notes.txt` (shown after the update and used as the release text).
+
+Release APKs need the signing key: `docs/SIGNING.md`.
 
 Docs: `docs/DECISIONS.md`, `docs/DEVICE_TESTS.md`.
 
