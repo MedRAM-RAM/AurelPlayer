@@ -123,6 +123,10 @@ private fun Tonight(home: Home, wide: Boolean, actions: Actions, onHold: (Item) 
     if (wide) TonightHome(lanes, first = pool.first().id.toString(), bed, actions, onHold) else TonightPhone(lanes, bed, actions, onHold, onRefresh)
 }
 
+/** True where a title page has its choices as icons beside each other, made for fingers. */
+@Composable
+internal fun touchTitle(): Boolean = !television() && LocalLook.current.let { it == Look.WALL || it == Look.TONIGHT || it != Look.CLASSIC && !wideLook() }
+
 /** A title page in the chosen look. [page] is asked for only once the title itself is known. */
 @Composable
 internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {

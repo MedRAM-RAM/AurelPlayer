@@ -2,22 +2,17 @@ package com.medram.aurelplayer.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,14 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
@@ -45,14 +37,10 @@ import com.medram.aurelplayer.core.removeFromPlaylist
 import com.medram.aurelplayer.core.renamePlaylist
 import com.medram.aurelplayer.core.rights
 import com.medram.aurelplayer.player.PlayerIcons
-import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
-import com.medram.aurelplayer.ui.components.ProgressLine
 import com.medram.aurelplayer.ui.components.Skeleton
-import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.rememberLanding
 import com.medram.aurelplayer.ui.looks.Confirm
 import com.medram.aurelplayer.ui.looks.DOT
@@ -65,7 +53,6 @@ import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.looks.TextAction
 import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.looks.attempt
-import com.medram.aurelplayer.ui.looks.combined
 import com.medram.aurelplayer.ui.looks.facts
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
@@ -131,12 +118,15 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
                             TextAction(stringResource(R.string.shuffle), { playable.shuffled().let { actions.playAll(it, it.first()) } }, icon = LibraryIcons.Shuffle, height = 48.dp)
                         }
                         Spacer(Modifier.weight(1f))
-                        MoreButton { menu = true }
+                        RowButton(LibraryIcons.More, stringResource(R.string.more)) { menu = true }
                     }
                 }
                 if (titles.isEmpty()) item(key = "empty") { EmptyBox(stringResource(R.string.playlist_empty)) }
                 items(titles, key = { it.entryId ?: it.id }, contentType = { "title" }) { item ->
-                    PlaylistRow(item, Modifier.animateItem(), onPlay = { if (item.isPlayable) actions.playAll(playable, item) else actions.open(item) }) { held = item }
+                    TitleRow(
+                        item, item.seriesName ?: item.name, facts(item, timeWords()), { if (item.isPlayable) actions.playAll(playable, item) else actions.open(item) },
+                        onMenu = { held = item }, Modifier.animateItem(),
+                    )
                 }
             }
         }
@@ -152,33 +142,6 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
         TitleMenu(item, actions, onChanged = load.reload, extras = more) { held = null }
     }
     if (menu) ListMenu(name, edits, onGone = onBack) { menu = false }
-}
-
-@Composable
-private fun PlaylistRow(item: Item, modifier: Modifier, onPlay: () -> Unit, onMenu: () -> Unit) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).tvFocus().combined(onPlay, onMenu).padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.width(118.dp).aspectRatio(16f / 9f).clip(artworkShape)) {
-                Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
-                item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(item.seriesName ?: item.name, style = MaterialTheme.typography.titleSmall, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(facts(item, timeWords()), style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        MoreButton(onMenu)
-    }
-}
-
-@Composable
-private fun MoreButton(onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).tvFocus().combined(onClick), contentAlignment = Alignment.Center) {
-        Icon(LibraryIcons.More, stringResource(R.string.more), tint = Aurel.text, modifier = Modifier.size(22.dp))
-    }
 }
 
 private enum class ListSheet { MAIN, RENAME, DELETE }

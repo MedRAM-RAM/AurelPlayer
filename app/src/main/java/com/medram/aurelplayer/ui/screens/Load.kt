@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.launch
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -107,6 +108,25 @@ internal fun ReloadOnChange(reload: () -> Unit) {
                 latest()
                 delay(8_000)
             }
+        }
+    }
+}
+
+/** For a page that shows what this device has while the server is gone: looks for it now and then, and calls [reload] when it is back. */
+@Composable
+internal fun ReloadOnline(reload: () -> Unit) {
+    val latest by rememberUpdatedState(reload)
+    val client = LocalContext.current.app.client
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(client, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch {
+                while (true) {
+                    delay(15_000)
+                    if (!client.online.value) client.knock()
+                }
+            }
+            client.online.collect { if (it) latest() }
         }
     }
 }

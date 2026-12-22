@@ -42,6 +42,7 @@
     <string name="player_elsewhere">متابعة على جهاز آخر</string>
     <string name="player_external">فتح في مشغّل آخر</string>
     <string name="player_method_direct">تشغيل مباشر</string>
+    <string name="player_method_local">من هذا الجهاز</string>
     <string name="player_method_remux">بث مباشر</string>
     <string name="player_method_transcode">تحويل من الخادم</string>
     <string name="stats_method">طريقة التشغيل</string>

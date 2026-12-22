@@ -13,6 +13,7 @@ coil = "3.6.3"
 jellyfin = "1.9.4"
 coroutines = "1.11.0"
 okhttp = "5.5.1"
+serialization = "1.11.0"
 slf4j = "2.0.20"
 desugar = "2.1.5"
 junit = "4.13.2"
@@ -41,6 +42,7 @@ jellyfin-core = { module = "org.jellyfin.sdk:jellyfin-core", version.ref = "jell
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 junit = { module = "junit:junit", version.ref = "junit" }

@@ -52,6 +52,15 @@
   server's old answer for a moment, sends orders one after the other, and works out a running position from the server's clock. Another
   device's state is polled: Jellyfin's session feed is for administrators only. On an Aurel link the server has to be 5.3.01 or newer:
   before that its gateway signed every app on a link in as one device (`/aurel/hello` says `Devices` when it does not).
+- **Downloads** (2.6.0): `core/Downloads` keeps the list (one folder per title with its record, the server's own item as JSON, the
+  original file, pictures, subtitles, seek tiles), `core/Transfer` brings the files one after the other, `core/Offline` answers from them.
+  Only original files are kept, through `/Items/{id}/Download`: converting on a phone that is the server would take hours. A file goes on
+  with `Range` + `If-Range`, so one that changed on the server starts afresh, and it gets its final name only when it is whole on the
+  storage. The transfer makes way while the player streams (`client.busy`). Every call that has an answer on this device asks the
+  server first and the store second (`orKept`), so the pages know nothing of it; when the server is gone they are made of kept titles.
+  What was watched meanwhile is a note (`Note`) that outlives the file; `settle` tells the server when it is back, and the later of two
+  places counts. `downloads/Keeper` decides when to work: a foreground service while the app is open, a persisted job when the system
+  ends that service or the network has to come first. Titles belong to the account that kept them.
 - **Home rows**: `Settings.rows` holds the viewer's order with `-` before a hidden row; a row it does not know follows its usual
   neighbour (`arrange`). Recommendations are asked for after the home page stands, one after the other, and kept for six hours:
   the server is often a phone.

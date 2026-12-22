@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.5.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): play on another device, use the phone as a remote control for the TV, and move what you watch from one to the other.
+**Beta** [2.6.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): download films, episodes and whole series to this device and watch them without the server.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

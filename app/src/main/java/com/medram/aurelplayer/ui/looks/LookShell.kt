@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
 import com.medram.aurelplayer.MiniPlayer
 import com.medram.aurelplayer.app
@@ -64,6 +65,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
             UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
             UpdatePrompts(updater, openUpdate, onUpdateOpened)
         }
+        AwayBar()
         MiniPlayer()
         ElsewhereBar(stack.top, stack::push)
         if (!wide) {

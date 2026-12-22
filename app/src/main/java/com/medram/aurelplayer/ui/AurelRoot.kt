@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
@@ -66,7 +67,9 @@ import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.LooksScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
+import com.medram.aurelplayer.ui.screens.DownloadsScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
+import com.medram.aurelplayer.ui.screens.HERE
 import com.medram.aurelplayer.ui.screens.HomeRowsScreen
 import com.medram.aurelplayer.ui.screens.HomeScreen
 import com.medram.aurelplayer.ui.screens.LibrariesScreen
@@ -99,7 +102,7 @@ class Actions(
 )
 
 @Composable
-fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
+fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, openDownloads: Boolean = false, onDownloadsOpened: () -> Unit = {}) {
     val ctx = LocalContext.current
     val session by ctx.app.settings.session.collectAsState(initial = ctx.app.client.session)
     if (session == null) {
@@ -121,6 +124,11 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     LaunchedEffect(stack) {
         // Another device turns this one to a page. The four places replace whatever is open, a title lies on top of it.
         ctx.app.receiver.pages.collect { if (it is Route.Detail || it is Route.Playlist || it is Route.Person || it is Route.Library) stack.push(it) else stack.selectTab(it) }
+    }
+    LaunchedEffect(openDownloads) {
+        if (!openDownloads) return@LaunchedEffect
+        if (stack.top != Route.Downloads) stack.push(Route.Downloads)
+        onDownloadsOpened()
     }
     val look = LocalLook.current
     val actions = remember(stack, look) {
@@ -151,6 +159,7 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Column {
+                AwayBar()
                 com.medram.aurelplayer.MiniPlayer()
                 ElsewhereBar(stack.top, stack::push)
                 if (!tv) TabBar {
@@ -204,8 +213,9 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Looks -> LooksScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
+        Route.Downloads -> DownloadsScreen(actions, onBack = back)
         is Route.Remote -> RemoteScreen(route.id, route.name, actions, onBack = back)
-        is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = back)
+        is Route.Library -> if (route.id == HERE.toString()) DownloadsScreen(actions, onBack = back) else LibraryScreen(route.id, route.name, actions, onBack = back)
         is Route.Detail -> DetailScreen(route.id, route.season, actions, onBack = back)
         is Route.Playlist -> PlaylistScreen(route.id, route.name, actions, onBack = back)
         is Route.Person -> PersonScreen(route.id, route.name, actions, onBack = back)

@@ -187,9 +187,9 @@ internal fun sources(
     similar: suspend (UUID) -> List<Item> = { emptyList() }, inside: suspend (UUID) -> List<Item> = { emptyList() }, extras: suspend (Item) -> List<Item> = { emptyList() },
 ) = Sources(ApplicationProvider.getApplicationContext<AurelApp>().client, seasons, episodes, next, similar, inside, { emptyList() }, extras)
 
-/** Presses the remote's keys one after another: L, R, U, D for the arrows and O for OK. */
+/** Presses the remote's keys one after another: L, R, U, D for the arrows and O for OK. A [dialog] is a window of its own. */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeContentTestRule.press(keys: String) = keys.forEach { c ->
+internal fun ComposeContentTestRule.press(keys: String, dialog: Boolean = false) = keys.forEach { c ->
     val key = when (c) {
         'L' -> Key.DirectionLeft
         'R' -> Key.DirectionRight
@@ -197,6 +197,6 @@ internal fun ComposeContentTestRule.press(keys: String) = keys.forEach { c ->
         'D' -> Key.DirectionDown
         else -> Key.DirectionCenter
     }
-    onRoot().performKeyInput { pressKey(key) }
+    (if (dialog) onNode(isDialog()) else onRoot()).performKeyInput { pressKey(key) }
     waitForIdle()
 }

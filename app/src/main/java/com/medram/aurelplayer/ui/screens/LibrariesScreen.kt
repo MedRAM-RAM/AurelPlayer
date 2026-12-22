@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Library
+import com.medram.aurelplayer.core.isHere
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
@@ -60,18 +64,21 @@ fun LibrariesScreen(actions: Actions, onBack: (() -> Unit)?) {
 @Composable
 internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions) {
     val state = load.state
-    if (state is Load.Fail) {
-        ErrorBox(state.message, load.reload)
-        return
-    }
+    val client = LocalContext.current.app.client
+    val kept by client.downloads.list.collectAsState()
     LazyVerticalGrid(
         GridCells.Adaptive(if (television()) 210.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
-        if (state is Load.Ok) items(state.value, key = { it.id }) { lib ->
-            Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) }
-        } else items(5) { Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) }
+        val lost = state is Load.Fail
+        // Without the server the titles on this device are all there is.
+        if (!lost) item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
+        if (kept.isNotEmpty() || !lost && !client.isHere) item(key = "downloads") { Tile(stringResource(R.string.downloads), null, PlayerIcons.Download, first = lost) { actions.go(Route.Downloads) } }
+        when (state) {
+            is Load.Ok -> items(state.value, key = { it.id }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) } }
+            is Load.Fail -> item(key = "lost", span = { GridItemSpan(maxLineSpan) }) { ErrorBox(state.message, load.reload) }
+            Load.Loading -> items(5) { Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) }
+        }
     }
 }
 

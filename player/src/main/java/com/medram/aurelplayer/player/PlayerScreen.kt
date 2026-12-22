@@ -1324,7 +1324,7 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
 @Composable
 private fun StatsPanel(state: PlayerUiState, modifier: Modifier) {
     val s = state.stats
-    val method = when (s.method) {
+    val method = if (state.stream?.local == true) stringResource(R.string.player_method_local) else when (s.method) {
         com.medram.aurelplayer.core.PlayMethod.DIRECT_PLAY -> stringResource(R.string.player_method_direct)
         com.medram.aurelplayer.core.PlayMethod.DIRECT_STREAM -> stringResource(R.string.player_method_remux)
         com.medram.aurelplayer.core.PlayMethod.TRANSCODE -> stringResource(R.string.player_method_transcode)

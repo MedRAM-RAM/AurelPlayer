@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.core.Step
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.R as PlayerR
@@ -92,6 +93,26 @@ internal fun ElsewhereBar(top: Route, open: (Route) -> Unit) {
         item.seriesName ?: item.name, stringResource(if (opening) R.string.elsewhere_opening else R.string.elsewhere_on, words.name(s.device.name)), playing = !playing.paused || opening,
         item.runtimeMs?.takeIf { it > 0 }?.let { (now.toFloat() / it).coerceIn(0f, 1f) } ?: 0f, stringResource(R.string.elsewhere_hide),
         onOpen = { open(Route.Remote(s.device.id, s.device.name)) }, onToggle = { far.send(if (playing.paused) Order.Resume else Order.Pause) }, onClose = far::leave,
+    )
+}
+
+/** Tells why only the titles on this device are to be seen. */
+@Composable
+internal fun AwayBar() {
+    val client = LocalContext.current.app.client
+    val online by client.online.collectAsState()
+    val kept by client.downloads.list.collectAsState()
+    // A server that is found again at once was never worth a word.
+    val away by produceState(false, online) {
+        value = false
+        if (online) return@produceState
+        delay(3_000)
+        value = true
+    }
+    if (!away || kept.none { it.step == Step.READY }) return
+    Text(
+        stringResource(R.string.away), Modifier.fillMaxWidth().padding(horizontal = if (television()) 48.dp else 16.dp, vertical = 9.dp),
+        style = MaterialTheme.typography.bodySmall, color = Aurel.muted,
     )
 }
 

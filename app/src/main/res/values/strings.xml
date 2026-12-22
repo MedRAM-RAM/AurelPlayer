@@ -175,6 +175,9 @@
     <string name="library_all_hint">Everything in this library</string>
     <string name="tab_library">Library</string>
     <string name="from_start">From the beginning</string>
+    <!-- One word where possible: these stand side by side under the play button. -->
+    <string name="choice_watched">Watched</string>
+    <string name="choice_restart">Restart</string>
     <string name="favorite_add">Add to favourites</string>
     <string name="favorite_in">In favourites</string>
     <string name="watched_mark">Mark as watched</string>

@@ -1,9 +1,9 @@
-What's new in 2.5.0
+What's new in 2.6.0
 
-- Play on another device: hold a title, choose Play on another device and pick the TV, another phone, a browser or any Jellyfin app that is open with your account.
-- Your phone is a remote control: play, pause, skip, seek, volume, sound and subtitles, arrow keys for a TV with Aurel Player, and typing on the phone for the TV's search. The volume keys work too.
-- Move what you are watching: Options → Continue on another device sends the film on from the same second with the same sound and subtitles, and Continue here brings it back.
-- When the TV plays something, a strip at the bottom of the phone shows it and opens the remote.
-- Other Jellyfin apps can play on Aurel Player and control it, including queues and messages.
-- Home and title pages follow what you watch on other devices without a refresh.
-- Settings → Devices lists everything that is open right now.
+- Download to watch without the server: a Download button on every film, episode, season and series, and in the menu of playlists and collections. You get the original file with its subtitles, seek previews and the parts that can be skipped.
+- For a series, take the next 3, 5 or 10 episodes, the open season, or all of it.
+- Downloads go on while the app is closed, carry on where they broke off, and make way while you stream.
+- Away from the server, the home page shows what is on this device and plays it. How far you got is told to the server when you are back.
+- Library → Downloads shows how far each title is and how much space is left. Pause, resume, change your mind or delete from there.
+- Settings → Downloads: Wi-Fi only (on by default), delete after watching, and where files go when there is an SD card or a USB drive.
+- A line at the bottom tells you when the server does not answer, and the pages come back by themselves when it does.

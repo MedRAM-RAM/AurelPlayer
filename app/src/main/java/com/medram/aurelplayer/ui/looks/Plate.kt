@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -42,10 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +99,27 @@ internal fun Plate(title: String, detail: String? = null, foot: (@Composable () 
 @Composable
 internal fun Entry(text: String, icon: ImageVector? = null, initial: Boolean = false, ready: Boolean = true, onClick: () -> Unit) {
     TextAction(text, onClick, Modifier.fillMaxWidth(), icon = icon, height = 50.dp, padding = 14.dp, start = true, initial = initial, ready = ready, style = MaterialTheme.typography.bodyLarge)
+}
+
+/** One thing to do that takes a second line to tell what it means. */
+@Composable
+internal fun LongEntry(text: String, detail: String?, icon: ImageVector? = null, initial: Boolean = false, ready: Boolean = true, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    val pressed by touches.collectIsPressedAsState()
+    val ink = if (focused) Ink else Color.White
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = if (focused) 1f else if (pressed) 0.14f else 0f))
+            .tvFocus(initial = initial, ring = false).clickable(touches, indication = null, role = Role.Button) { if (ready) onClick() }
+            .semantics { if (!ready) disabled() }.graphicsLayer { alpha = if (ready) 1f else 0.45f }.padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = ink)
+            if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = if (focused) Ink.copy(alpha = 0.74f) else Aurel.muted)
+        }
+    }
 }
 
 /** The name of a group of choices. */

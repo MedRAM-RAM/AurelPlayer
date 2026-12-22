@@ -179,6 +179,9 @@
     <string name="library_all_hint">كل ما في هذه المكتبة</string>
     <string name="tab_library">المكتبة</string>
     <string name="from_start">من البداية</string>
+    <!-- One word where possible: these stand side by side under the play button. -->
+    <string name="choice_watched">شوهد</string>
+    <string name="choice_restart">من البداية</string>
     <string name="favorite_add">إضافة إلى المفضلة</string>
     <string name="favorite_in">في المفضلة</string>
     <string name="watched_mark">تحديد كمُشاهَد</string>

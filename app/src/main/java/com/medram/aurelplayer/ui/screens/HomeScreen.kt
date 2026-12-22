@@ -1,6 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.television
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +32,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,13 +56,15 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
+import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.keptBegun
+import com.medram.aurelplayer.core.keptTitles
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.looks.LookHome
-import org.jellyfin.sdk.model.api.BaseItemKind
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.EmptyBox
@@ -76,9 +79,14 @@ import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
+import com.medram.aurelplayer.ui.looks.LookHome
 import com.medram.aurelplayer.ui.theme.Aurel
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import org.jellyfin.sdk.model.api.BaseItemKind
 
 internal data class Home(
     val resume: List<Item>,
@@ -86,29 +94,59 @@ internal data class Home(
     val libraries: List<Library>,
     val latest: List<Pair<Library, List<Item>>>,
     val favorites: List<Item> = emptyList(),
+    /** Made of the titles on this device, because the server cannot be reached. */
+    val offline: Boolean = false,
 ) {
     // Give each library a turn before taking its next title. No separate catalogue request.
     val featured = latest.flatMap { (_, items) -> items.filter { it.backdropUrl != null || it.thumbUrl != null }.take(5).withIndex() }
         .sortedBy { it.index }.map { it.value }.distinctBy { it.seriesId ?: it.id }.take(5)
 }
 
+/** Stands for the titles on this device where the home page has its libraries. */
+internal val HERE = UUID(0, 0)
+
+private suspend fun JellyfinClient.home(): Home = coroutineScope {
+    val resume = async { runCatching { this@home.resume() }.getOrDefault(emptyList()) }
+    val next = async { runCatching { nextUp() }.getOrDefault(emptyList()) }
+    val favorites = async { runCatching { items(null, filter = ItemFilter.FAVORITES, limit = 40, kinds = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)).items }.getOrDefault(emptyList()) }
+    val libs = libraries()
+    val latest = libs.filter { it.hasTitles }
+        .map { lib -> async { lib to runCatching { latest(lib.id) }.getOrDefault(emptyList()) } }
+    Home(resume.await(), next.await().filter { n -> resume.await().none { it.id == n.id } }, libs, latest.map { it.await() }, favorites.await())
+}
+
+/** The home page of what is on this device, called [name] there. Null when that is nothing. */
+private suspend fun JellyfinClient.homeHere(name: String): Home? {
+    val titles = keptTitles().ifEmpty { return null }
+    val here = Library(HERE, name, null, null)
+    return Home(keptBegun(), emptyList(), listOf(here), listOf(here to titles), offline = true)
+}
+
 @Composable
 fun HomeScreen(actions: Actions) {
     val client = LocalContext.current.app.client
+    val here = stringResource(R.string.downloads)
     val load = rememberLoad(cacheKey = "home") {
-        coroutineScope {
-            val resume = async { runCatching { client.resume() }.getOrDefault(emptyList()) }
-            val next = async { runCatching { client.nextUp() }.getOrDefault(emptyList()) }
-            val favorites = async { runCatching { client.items(null, filter = ItemFilter.FAVORITES, limit = 40, kinds = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)).items }.getOrDefault(emptyList()) }
-            val libs = client.libraries()
-            val latest = libs.filter { it.hasTitles }
-                .map { lib -> async { lib to runCatching { client.latest(lib.id) }.getOrDefault(emptyList()) } }
-            Home(resume.await(), next.await().filter { n -> resume.await().none { it.id == n.id } }, libs, latest.map { it.await() }, favorites.await())
+        try {
+            client.home()
+        } catch (e: Exception) {
+            if (e is CancellationException || client.online.value) throw e
+            client.homeHere(here) ?: throw e
         }
+    }
+    val waiting = load.state is Load.Loading
+    // It takes a while to give up on a server. What is here does not have to wait for that.
+    val early by produceState<Home?>(null, waiting) {
+        value = null
+        if (!waiting) return@produceState
+        delay(2_500)
+        value = client.homeHere(here)
     }
     ReloadOnReturn(load.reload)
     ReloadOnChange(load.reload)
-    if (LocalLook.current == Look.CLASSIC) HomeContent(load, actions) else LookHome(load, actions)
+    if ((load.state as? Load.Ok)?.value?.offline == true) ReloadOnline(load.reload)
+    val shown = early?.takeIf { waiting }?.let { Loaded(Load.Ok(it), load.reload) } ?: load
+    if (LocalLook.current == Look.CLASSIC) HomeContent(shown, actions) else LookHome(shown, actions)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

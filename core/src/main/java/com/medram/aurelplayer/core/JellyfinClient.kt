@@ -5,9 +5,13 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
@@ -77,6 +81,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     val networks = LocalNetworks(context)
     val locator = ServerLocator(context, networks)
 
+    /** The titles kept on this device for when the server is away. */
+    val downloads = Downloads({ Places.roots(context) }, ::map)
+
     /** Called when the server moved to another address (new Wi-Fi, server on this phone, ...): save the session. */
     var onSessionChanged: ((Session) -> Unit)? = null
 
@@ -98,6 +105,21 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     @Volatile internal var offset: Pair<String, Long>? = null
     @Volatile private var lastSearch = 0L
 
+    /** When the server could last not be found, on the running clock; null while it answers. */
+    @Volatile private var lost: Long? = null
+        set(value) {
+            field = value
+            _online.value = value == null
+        }
+
+    private val _online = MutableStateFlow(true)
+
+    /** False from when the server could not be found until it answers again. */
+    val online: StateFlow<Boolean> = _online.asStateFlow()
+
+    /** Right after the server could not be found nobody should have to wait for it once more. */
+    internal val away: Boolean get() = lost?.let { System.nanoTime() - it < 15_000_000_000 } == true
+
     /**
      * Looks for the server again after a request could not reach it (the phone changed network, the server's address
      * changed, Wi-Fi went away while the server is on this phone). True when the server answers again.
@@ -115,6 +137,12 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         }
     }
 
+    /** Asks only the address it had whether the server is back. Light enough to be done again and again. */
+    suspend fun knock() {
+        val s = session ?: return
+        if ((if (s.serverId.isBlank()) locator.check(s.serverUrl) else locator.candidate(s, s.origin)) != null) lost = null
+    }
+
     /**
      * After a network change: keeps the route through the right network, moves to 127.0.0.1 when the server is on this
      * phone (nothing can break that address), and looks for the server when its address stopped answering.
@@ -127,9 +155,10 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             locator.candidate(s, "http://127.0.0.1:$port")?.let { return relocating.withLock { moveTo(s, it) } }
         }
         val here = if (s.serverId.isBlank()) locator.check(s.serverUrl) else locator.candidate(s, s.origin)
+        if (here != null) lost = null
         if (here == null) {
             lastSearch = 0
-            relocate()
+            if (!relocate()) lost = System.nanoTime()
         } else if (s.serverId.isEmpty() && here.serverId.isNotEmpty()) {
             relocating.withLock { moveTo(s, here) }
         }
@@ -139,13 +168,14 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         if (session != s) return
         val next = s.at(found.origin).let { if (it.serverId.isEmpty()) it.copy(serverId = found.serverId) else it }
         networks.bindFor(Addresses.host(next.serverUrl))
+        lost = null
         if (next == s) return
         session = next
         api.update(baseUrl = next.serverUrl, accessToken = next.token)
         onSessionChanged?.invoke(next)
     }
 
-    private fun isUnreachable(e: Throwable): Boolean {
+    internal fun isUnreachable(e: Throwable): Boolean {
         var t: Throwable? = e
         var depth = 0
         while (t != null && depth++ < 8) {
@@ -250,7 +280,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     }
 
     /** The episode this user should watch next in one series: the unfinished one, or the first not seen. */
-    suspend fun nextIn(seriesId: UUID): Item? = io {
+    suspend fun nextIn(seriesId: UUID): Item? = orKept({ kept { episodes(seriesId) }.let { all -> all.firstOrNull { it.positionMs > 0 && !it.played } ?: all.firstOrNull { !it.played } } }) {
         api.showApi.getNextUp(GetNextUpRequest(userId = userId, seriesId = seriesId, limit = 1, fields = fields, enableUserData = true, enableResumable = true))
             .content.items.firstOrNull()?.let(::map)
     }
@@ -270,15 +300,20 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         kinds: List<BaseItemKind>? = null,
     ): Page = page(Query(parentId, sort, ascending, filter), start, limit, search, kinds)
 
-    suspend fun item(id: UUID): Item = io {
-        map(api.libraryApi.getItem(itemId = id, userId = userId).content)
+    suspend fun item(id: UUID): Item {
+        suspend fun ask() = map(api.libraryApi.getItem(itemId = id, userId = userId).content)
+        val here = kept { item(id) } ?: return io { ask() }
+        // The device knows enough of a title it keeps: nobody waits long for the server then.
+        val fresh = withTimeoutOrNull(PATIENCE_MS) { orKept({ here }) { ask() } } ?: return here
+        val unsaid = kept { record(id) }?.seen != null
+        return if (unsaid) fresh.copy(positionMs = here.positionMs, played = here.played) else fresh
     }
 
-    suspend fun seasons(seriesId: UUID): List<Item> = io {
+    suspend fun seasons(seriesId: UUID): List<Item> = orKept({ kept { seasons(seriesId) }.takeIf { kept { episodes(seriesId) }.isNotEmpty() } }) {
         api.showApi.getSeasons(GetSeasonsRequest(seriesId = seriesId, userId = userId, enableUserData = true)).content.items.map(::map)
     }
 
-    suspend fun episodes(seriesId: UUID, seasonId: UUID?): List<Item> = io {
+    suspend fun episodes(seriesId: UUID, seasonId: UUID?): List<Item> = orKept({ kept { episodes(seriesId, seasonId) }.ifEmpty { null } }) {
         api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, seasonId = seasonId, userId = userId, fields = fields, enableUserData = true)).content.items.map(::map)
     }
 
@@ -294,8 +329,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     suspend fun previousEpisode(episode: Item): Item? = beside(episode, -1)
 
-    private suspend fun beside(episode: Item, step: Int): Item? = io {
-        val seriesId = episode.seriesId ?: return@io null
+    private suspend fun beside(episode: Item, step: Int): Item? = orKept({ kept { beside(episode, step) } }) {
+        val seriesId = episode.seriesId ?: return@orKept null
         val list = api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, userId = userId, adjacentTo = episode.id, enableUserData = true)).content.items
         val i = list.indexOfFirst { it.id == episode.id }
         if (i < 0) null else list.getOrNull(i + step)?.let(::map)?.takeUnless { it.missing }
@@ -310,9 +345,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         Unit
     }
 
-    suspend fun setPlayed(id: UUID, played: Boolean) = io {
+    suspend fun setPlayed(id: UUID, played: Boolean) = orKept({ kept { record(id) }?.let { downloads.watched(id, 0, played) } }) {
         if (played) api.userDataApi.markPlayedItem(itemId = id, userId = userId) else api.userDataApi.markUnplayedItem(itemId = id, userId = userId)
-        Unit
+        downloads.watched(id, 0, played, known = true)
     }
 
     /** Keeps the language choices on the Jellyfin account too, when the server allows it. */
@@ -331,7 +366,13 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Playback ----
 
-    suspend fun stream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks = Picks()): StreamInfo = io {
+    /** What to play for a title: its kept file when there is one, unless it has to be converted or another version is asked for. */
+    suspend fun stream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks = Picks()): StreamInfo {
+        if (!forceTranscode) keptStream(itemId, picks)?.let { return it }
+        return serverStream(itemId, settings, forceTranscode, picks)
+    }
+
+    private suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks): StreamInfo = io {
         val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
         val maxBitrate = if (settings.maxBitrateMbps > 0) settings.maxBitrateMbps * 1_000_000 else 200_000_000
         val info = api.mediaInfoApi.getPostedPlaybackInfo(
@@ -361,15 +402,26 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             )
             else -> api.baseUrl!!.trimEnd('/') + Urls.stripCredentials(source.transcodingUrl ?: error("No transcoding URL"))
         }
+        val mapped = map(item)
+        describe(
+            mapped, url, method, source, picks, support, segments(itemId, mapped), trickplay(item, source.id),
+            source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
+        ).copy(playSessionId = info.playSessionId)
+    }
+
+    internal fun describe(
+        item: Item, url: String, method: PlayMethod, source: MediaSourceInfo, picks: Picks, support: SourceSupport,
+        segments: List<Segment>, trickplay: Trickplay?, subtitles: List<TrackInfo>,
+    ): StreamInfo {
         val streams = source.mediaStreams.orEmpty()
         val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
         val audio = streams.filter { it.type == MediaStreamType.AUDIO }
-        StreamInfo(
-            item = map(item),
+        return StreamInfo(
+            item = item,
             url = url,
             method = method,
-            mediaSourceId = source.id ?: itemId.toString(),
-            playSessionId = info.playSessionId,
+            mediaSourceId = source.id ?: item.id.toString(),
+            playSessionId = null,
             container = source.container,
             videoCodec = video?.codec,
             videoRange = video?.videoRangeType?.serialName,
@@ -377,16 +429,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             height = video?.height,
             bitrate = source.bitrate,
             audio = audio.map { track(it) },
-            subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
+            subtitles = subtitles,
             audioPick = picks.audio?.let { pick -> audio.indexOfFirst { it.index == pick }.takeIf { it >= 0 } },
             subtitlePick = picks.subtitle,
-            segments = segments(itemId, map(item)),
+            segments = segments,
             support = support,
-            trickplay = trickplay(item, source.id),
+            trickplay = trickplay,
         )
     }
 
-    private fun trickplay(item: BaseItemDto, sourceId: String?): Trickplay? {
+    internal fun trickplay(item: BaseItemDto, sourceId: String?): Trickplay? {
         val all = item.trickplay.orEmpty()
         val bySource = all[sourceId] ?: all[item.id.toString().replace("-", "")] ?: all.values.firstOrNull() ?: return null
         val (width, t) = bySource.entries.minByOrNull { it.key.toIntOrNull() ?: 0 } ?: return null
@@ -394,8 +446,15 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     }
 
     /** One tile image of the seek preview. The request carries the Authorization header, never a token in the URL. */
-    fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
+    internal fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
         api.createUrl("/Videos/$itemId/Trickplay/$width/$tile.jpg", queryParameters = mapOf("mediaSourceId" to sourceId))
+
+    /** The same for what is playing, which may have it on this device. */
+    suspend fun preview(s: StreamInfo, tile: Int): String? {
+        val width = s.trickplay?.width ?: return null
+        val here = if (s.local) kept { record(s.item.id) }?.tile(width, tile)?.takeIf { it.isFile } else null
+        return here?.let(Downloads::address) ?: trickplayUrl(s.item.id, width, tile, s.mediaSourceId)
+    }
 
     internal fun track(s: org.jellyfin.sdk.model.api.MediaStream, itemId: UUID? = null, sourceId: String? = null) = TrackInfo(
         index = s.index,
@@ -453,7 +512,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         Unit
     }
 
-    private suspend fun segments(itemId: UUID, item: Item): List<Segment> {
+    internal suspend fun segments(itemId: UUID, item: Item): List<Segment> {
         val server = runCatching {
             api.mediaSegmentApi.getItemSegments(itemId).content.items.mapNotNull {
                 val type = when (it.type) {
@@ -474,7 +533,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
      * [audio] and [subtitle] are the stream indexes in use: the server remembers them for the next time. The [volume], in
      * percent, is for other devices that control this one.
      */
-    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = quiet {
+    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = tell(s, positionMs) {
         api.sessionApi.reportPlaybackStart(
             PlaybackStartInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
@@ -485,7 +544,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         )
     }
 
-    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = quiet {
+    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = tell(s, positionMs) {
         api.sessionApi.reportPlaybackProgress(
             PlaybackProgressInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
@@ -496,13 +555,27 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         )
     }
 
-    suspend fun reportStop(s: StreamInfo, positionMs: Long) = quiet {
+    suspend fun reportStop(s: StreamInfo, positionMs: Long) {
+        tell(s, positionMs) { stopped(s, positionMs) }
+        if (s.local && downloads.tidy && kept { record(s.item.id) }?.played == true) downloads.remove(listOf(s.item.id))
+    }
+
+    private suspend fun stopped(s: StreamInfo, positionMs: Long) {
         api.sessionApi.reportPlaybackStopped(
             PlaybackStopInfo(
                 itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
                 positionTicks = Segments.msToTicks(positionMs), failed = false,
             ),
         )
+    }
+
+    /** A kept title's position is noted here first: the server may be away, and is told later then. Nobody waits long for it. */
+    private suspend fun tell(s: StreamInfo, positionMs: Long, call: suspend () -> Unit) {
+        if (!s.local) return quiet(call)
+        downloads.watched(s.item.id, positionMs)
+        if (away) return
+        val heard = withTimeoutOrNull(PATIENCE_MS) { runCatching { withContext(Dispatchers.IO) { call() } } } ?: return
+        if (heard.isSuccess) downloads.told(s.item.id) else if (isUnreachable(heard.exceptionOrNull()!!)) lost = System.nanoTime()
     }
 
     private fun PlayMethod.api() = when (this) {
@@ -666,13 +739,42 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         }
     }
 
+    /** The player needs the way to the server for itself now: what comes to be kept waits for a while. */
+    fun hurry() {
+        hurried = System.nanoTime()
+    }
+
+    @Volatile private var hurried: Long? = null
+    internal val busy: Boolean get() = hurried?.let { System.nanoTime() - it < 3_000_000_000 } == true
+
     /** Runs a server call off the main thread; one that cannot reach the server looks for it and runs once more. */
     internal suspend fun <T> io(retry: Boolean = true, block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try {
-            block()
+            block().also { if (retry) lost = null }
         } catch (e: Exception) {
-            if (e is CancellationException || !retry || session == null || !isUnreachable(e) || !relocate()) throw e
+            if (e is CancellationException || !retry || session == null || !isUnreachable(e)) throw e
+            if (!relocate()) {
+                lost = System.nanoTime()
+                throw e
+            }
             block()
+        }
+    }
+
+    /** What the signed-in user keeps on this device. */
+    internal suspend fun <T> kept(ask: suspend Downloads.() -> T): T {
+        downloads.open(session?.userId)
+        return downloads.ask()
+    }
+
+    /** The server's answer, or that of the [kept] titles while the server cannot be reached. */
+    internal suspend fun <T> orKept(kept: suspend () -> T?, block: suspend () -> T): T {
+        if (away) kept()?.let { return it }
+        return try {
+            io(block = block)
+        } catch (e: Exception) {
+            if (e is CancellationException || !isUnreachable(e)) throw e
+            kept() ?: throw e
         }
     }
 
@@ -690,6 +792,9 @@ private fun installId(context: Context): String {
     val prefs = context.getSharedPreferences("install", Context.MODE_PRIVATE)
     return prefs.getString("id", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("id", it).apply() }
 }
+
+/** How long a title that is on this device waits for what the server knows of it. */
+internal const val PATIENCE_MS = 1_500L
 
 object Urls {
     private val credential = Regex("(?i)([?&])(api_key|ApiKey)=[^&]*&?")

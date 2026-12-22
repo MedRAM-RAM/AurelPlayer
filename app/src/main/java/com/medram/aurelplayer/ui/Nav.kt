@@ -20,6 +20,7 @@ sealed interface Route : Parcelable {
     @Parcelize data object Looks : Route
     @Parcelize data object HomeRows : Route
     @Parcelize data object Devices : Route
+    @Parcelize data object Downloads : Route
     /** The remote control for the device with this session [id]. */
     @Parcelize data class Remote(val id: String, val name: String) : Route
     @Parcelize data class Library(val id: String, val name: String) : Route

@@ -40,6 +40,16 @@ data class UiSettings(
     }
 }
 
+/** How titles are kept on this device for when the server is away. */
+data class KeepSettings(
+    /** Titles come over Wi-Fi only, or over the home network when the server is on it. */
+    val wifiOnly: Boolean = true,
+    /** Takes a title away once it was watched to its end. */
+    val tidy: Boolean = false,
+    /** The folder of the storage they go to, see [Places]; empty is the device's own. */
+    val place: String = "",
+)
+
 /** Player options kept on the device. */
 data class PlayerSettings(
     val playbackMode: PlaybackMode = PlaybackMode.AUTO,
@@ -104,6 +114,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
+        val keepWifi = booleanPreferencesKey("keep_wifi_only")
+        val keepTidy = booleanPreferencesKey("keep_tidy")
+        val keepPlace = stringPreferencesKey("keep_place")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -153,6 +166,20 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
         )
+    }
+
+    val keep: Flow<KeepSettings> = store.data.map { p ->
+        val d = KeepSettings()
+        KeepSettings(p[K.keepWifi] ?: d.wifiOnly, p[K.keepTidy] ?: d.tidy, p[K.keepPlace] ?: d.place)
+    }
+
+    suspend fun updateKeep(change: (KeepSettings) -> KeepSettings) {
+        val next = change(keep.first())
+        store.edit { p ->
+            p[K.keepWifi] = next.wifiOnly
+            p[K.keepTidy] = next.tidy
+            p[K.keepPlace] = next.place
+        }
     }
 
     suspend fun currentSession(): Session? = session.first()

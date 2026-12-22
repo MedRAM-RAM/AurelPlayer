@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_none">Nothing is kept on this device</string>
+    <string name="downloads_none_hint">Open a film or an episode and choose Download. It then plays here without the internet, or while the server is off.</string>
+    <string name="downloads_coming">On their way</string>
+    <string name="downloads_films">Films</string>
+    <string name="downloads_free">%1$s free</string>
+    <string name="downloads_here">On this device</string>
+    <string name="downloads_others">Other accounts keep %1$s on this device</string>
+    <string name="downloads_others_delete">Delete what other accounts keep</string>
+    <string name="downloads_others_text">%1$s of titles that other accounts downloaded are deleted from this device. They stay on the server.</string>
+    <string name="away">The server is not available. What is on this device still plays.</string>
+    <string name="downloads_stop_all">Pause all</string>
+    <string name="downloads_go_all">Resume all</string>
+    <plurals name="downloads_waiting">
+        <item quantity="one">%1$s more waiting</item>
+        <item quantity="other">%1$s more waiting</item>
+    </plurals>
+    <string name="download">Download</string>
+    <string name="download_here">On device</string>
+    <string name="download_waiting">Waiting</string>
+    <string name="download_wifi">Waits for Wi-Fi</string>
+    <string name="download_server">Waits for the server</string>
+    <string name="download_paused">Paused</string>
+    <string name="download_stuck">Failed</string>
+    <string name="download_amount">%1$s of %2$s</string>
+    <string name="download_pause">Pause</string>
+    <string name="download_resume">Resume</string>
+    <string name="download_again">Try again</string>
+    <string name="download_cancel">Cancel the download</string>
+    <string name="download_delete">Delete from this device</string>
+    <string name="download_refused">The server did not answer, or refused.</string>
+    <string name="download_ready">Ready to watch offline</string>
+    <string name="download_failed">Not downloaded: %1$s</string>
+    <string name="offer_next">Next: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">Everything: %1$s</string>
+    <string name="offer_too_big">not enough space</string>
+    <string name="trouble_space">Not enough space on this device</string>
+    <string name="trouble_refused">This account may not download</string>
+    <string name="trouble_gone">No longer on the server</string>
+    <string name="trouble_server">The server could not send the file</string>
+    <string name="keep_wifi">Download on Wi-Fi only</string>
+    <string name="keep_wifi_hint">Mobile data is not used unless the server is on the same local network</string>
+    <string name="keep_tidy">Delete after watching</string>
+    <string name="keep_tidy_hint">A title watched here to its end leaves this device. It stays on the server.</string>
+    <string name="keep_place">Storage</string>
+    <string name="keep_place_own">This device</string>
+</resources>
