@@ -23,7 +23,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -92,7 +91,11 @@ class OfflineTest : LookTest(Look.STAGE) {
         open()
         settled("التنزيلات")
         rule.onAllNodesWithText("ربيع").onFirst().assertExists()
-        assertTrue(ScreenCache.get("home") != null)
+        // The titles may stand here before the server has been given up on.
+        rule.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ScreenCache.get("home") != null
+        }
         rule.mainClock.advanceTimeBy(4_000)
         rule.onNodeWithText("الخادم غير متاح. ما نُزِّل على هذا الجهاز يعمل.").assertExists()
         shoot("offline-phone")
