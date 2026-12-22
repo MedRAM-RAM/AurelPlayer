@@ -85,7 +85,7 @@ class DetailShotTest {
             AurelTheme {
                 DetailContent(
                     Loaded(Load.Ok(item)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},
-                    seasonsFor = { seasons }, episodesFor = { _, _ -> episodes }, similarFor = { emptyList() },
+                    sources(seasons = { seasons }, episodes = { _, _ -> episodes }),
                 )
             }
         }

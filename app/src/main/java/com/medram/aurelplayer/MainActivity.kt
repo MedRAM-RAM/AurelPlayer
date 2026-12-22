@@ -19,13 +19,16 @@ import com.medram.aurelplayer.ui.AurelRoot
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import com.medram.aurelplayer.update.UpdateJob
 
+private const val SAVED_BY = "version"
+
 class MainActivity : ComponentActivity() {
     /** The update notification was tapped: the update details open once the app has drawn. */
     private var openUpdate by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        super.onCreate(savedInstanceState)
+        // The open pages are kept in a form that only the version that wrote it can read. An update starts afresh.
+        super.onCreate(savedInstanceState?.takeIf { it.getInt(SAVED_BY) == BuildConfig.VERSION_CODE })
         openUpdate = intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)
         askNotificationsOnce()
         setContent {
@@ -36,6 +39,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(SAVED_BY, BuildConfig.VERSION_CODE)
     }
 
     override fun onNewIntent(intent: Intent) {

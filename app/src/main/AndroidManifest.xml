@@ -17,9 +17,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Aurel Server on the same phone hands over its watch link (sign-in with no input). -->
     <queries>
+        <!-- Aurel Server on the same phone hands over its watch link (sign-in with no input). -->
         <package android:name="com.medram.aurelserver" />
+        <!-- The search page offers the microphone only where something listens. -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
 
     <application

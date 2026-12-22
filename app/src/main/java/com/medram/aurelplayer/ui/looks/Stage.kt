@@ -1,9 +1,9 @@
 package com.medram.aurelplayer.ui.looks
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -80,6 +81,7 @@ import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.TitlePage
 
 /**
@@ -296,7 +298,7 @@ internal fun FramePicture(slot: Slot, ground: Color = Color(0xFF1C1C1F)) {
             is Slot.Title -> {
                 val item = slot.item
                 val still = item.thumbUrl ?: item.backdropUrl ?: item.posterUrl
-                if (still != null) AsyncImage(sized(still, 400), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = PhotoTop)
+                if (still != null) AsyncImage(sized(still, 400), null, Modifier.fillMaxSize().absent(item), contentScale = ContentScale.Crop, alignment = PhotoTop)
                 else Text(item.name, style = MaterialTheme.typography.labelMedium, color = Color.White, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(8.dp))
                 item.progress?.let { Watched(it, Modifier.align(Alignment.BottomStart)) }
             }
@@ -307,6 +309,12 @@ internal fun FramePicture(slot: Slot, ground: Color = Color(0xFF1C1C1F)) {
             is Slot.All -> Icon(PlayerIcons.Shelves, null, tint = Color.White.copy(alpha = 0.86f), modifier = Modifier.size(28.dp))
         }
     }
+}
+
+/** Puts the picture of a title in the dark that the library does not have yet. */
+internal fun Modifier.absent(item: Item?): Modifier = if (item?.missing != true) this else drawWithContent {
+    drawContent()
+    drawRect(Color.Black, alpha = 0.55f)
 }
 
 /** How much of a title was watched; fills in the reading direction, like the rest of the page. */
@@ -336,13 +344,19 @@ internal fun StageHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
 internal fun Actions.openSlot(slot: Slot) = when (slot) {
     is Slot.Title -> open(slot.item)
     is Slot.All -> library(slot.library.id.toString(), slot.library.name)
-    is Slot.Who -> Unit
+    is Slot.Who -> go(Route.Person(slot.person.id.toString(), slot.person.name))
 }
 
-/** In a title's own lists an episode plays at once: its page would say nothing new. */
+/** In a title's own lists an episode or an extra plays at once: its page would say nothing new. */
 internal fun Actions.openListed(slot: Slot) {
-    val item = (slot as? Slot.Title)?.item ?: return
-    if (item.kind == ItemKind.EPISODE) play(item, false) else open(item)
+    val item = (slot as? Slot.Title)?.item
+    when {
+        item == null -> openSlot(slot)
+        // Its series' page is already open.
+        item.missing -> Unit
+        item.kind == ItemKind.EPISODE || item.kind == ItemKind.VIDEO -> play(item, false)
+        else -> open(item)
+    }
 }
 
 /** The remote's Play key on a title. */
@@ -393,11 +407,6 @@ internal fun StageTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
     }
 }
 
-/** The episodes open at the one that is next, not at the first. */
-internal fun TitlePage.startAtNext(places: Places) {
-    if (item.kind == ItemKind.SERIES && "episodes" !in places) target?.id?.let { places.start("episodes", it.toString()) }
-}
-
 /** Three lines of the story; the remote can open the rest when it does not fit. */
 @Composable
 internal fun Synopsis(text: String?, modifier: Modifier = Modifier.widthIn(max = 600.dp), align: TextAlign = TextAlign.Center, size: Int = 18, inset: Dp = 12.dp, lines: Int = 3) {
@@ -420,16 +429,17 @@ internal fun Synopsis(text: String?, modifier: Modifier = Modifier.widthIn(max =
 /** One thing to do with a title. */
 internal class Act(val name: String, val ready: Boolean = true, val run: () -> Unit)
 
-/** Play or continue, start over, favourite, watched. */
+/** Play or continue, start over, favourite, watched, and the menu with the rest. */
 @Composable
 internal fun titleActs(page: TitlePage, actions: Actions): List<Act> {
     val target = page.target
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
     return listOfNotNull(
-        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES) Act(playLabel(page.item, target), target != null) { target?.let { actions.play(it, false) } } else null,
+        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES || page.inside != null) Act(playLabel(page.item, target), target != null) { page.play(actions) } else null,
         if (resume != null) Act(stringResource(R.string.from_start)) { actions.play(resume, true) } else null,
         Act(stringResource(if (page.favorite.checked) R.string.favorite_in else R.string.favorite_add)) { page.favorite.change(!page.favorite.checked) },
         Act(stringResource(if (page.watched.checked) R.string.watched else R.string.watched_mark)) { page.watched.change(!page.watched.checked) },
+        Act(stringResource(R.string.more)) { page.menu.value = true },
     )
 }
 
@@ -475,6 +485,7 @@ internal fun playLabel(item: Item, target: Item?): String {
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
     val episode = target?.episodeLabel?.takeIf { item.kind == ItemKind.SERIES }?.let(words::name)
     return when {
+        item.kind == ItemKind.COLLECTION -> stringResource(R.string.play_all)
         resume != null && episode != null -> stringResource(R.string.resume_episode_at, episode, PlaybackRules.formatTime(resume.positionMs))
         resume != null -> stringResource(R.string.resume_at, PlaybackRules.formatTime(resume.positionMs))
         else -> listOfNotNull(stringResource(R.string.play), episode).joinToString(" ")

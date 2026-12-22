@@ -46,9 +46,7 @@ class TitleScreenTest {
             AurelTheme {
                 DetailContent(
                     Loaded(Load.Ok(series)) {}, actions, {},
-                    seasonsFor = { listOf(first, second) },
-                    episodesFor = { _, id -> if (id == first.id) listOf(episode) else request.await() },
-                    similarFor = { emptyList() },
+                    sources(seasons = { listOf(first, second) }, episodes = { _, id -> if (id == first.id) listOf(episode) else request.await() }),
                 )
             }
         }
@@ -69,18 +67,41 @@ class TitleScreenTest {
             AurelTheme {
                 DetailContent(
                     Loaded(Load.Ok(series)) {}, actions, {},
-                    seasonsFor = { if (++calls == 1) error("Offline") else emptyList() },
-                    episodesFor = { _, id ->
-                        check(id == null)
-                        listOf(episode.copy(played = true), second)
-                    },
-                    similarFor = { emptyList() },
+                    sources(
+                        seasons = { if (++calls == 1) error("Offline") else emptyList() },
+                        episodes = { _, id ->
+                            check(id == null)
+                            listOf(episode.copy(played = true), second)
+                        },
+                    ),
                 )
             }
         }
         rule.onNodeWithText("Retry").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Play S1:E2").performClick()
         rule.runOnIdle { assertEquals(listOf(second.id to false), plays) }
+    }
+
+    @Test
+    fun aSeriesOpensAtTheSeasonThatWasAskedFor() {
+        val first = Item(UUID.randomUUID(), "Winter", ItemKind.SEASON)
+        val second = Item(UUID.randomUUID(), "Summer", ItemKind.SEASON)
+        rule.setContent {
+            AurelTheme { DetailContent(Loaded(Load.Ok(series)) {}, actions, {}, sources(seasons = { listOf(first, second) }, next = { episode.copy(seasonId = first.id) }), season = second.id) }
+        }
+        rule.onNodeWithText("Summer").assertIsSelected()
+    }
+
+    @Test
+    fun aCollectionPlaysFromItsFirstUnwatchedTitleThroughTheRest() {
+        val films = listOf("One", "Two", "Three").mapIndexed { i, name -> Item(UUID.randomUUID(), name, ItemKind.MOVIE, played = i == 0) }
+        val played = mutableListOf<Pair<List<Item>, Item>>()
+        val all = Actions({}, { _, _ -> }, { _, _ -> }, playAll = { items, first -> played += items to first })
+        rule.setContent {
+            AurelTheme { DetailContent(Loaded(Load.Ok(Item(UUID.randomUUID(), "The saga", ItemKind.COLLECTION))) {}, all, {}, sources(inside = { films })) }
+        }
+        rule.onNodeWithContentDescription("Play all").performClick()
+        rule.runOnIdle { assertEquals(listOf(films to films[1]), played) }
     }
 
     @Test
@@ -93,7 +114,7 @@ class TitleScreenTest {
         rule.setContent {
             AurelTheme {
                 Surface {
-                    DetailContent(Loaded(Load.Ok(movie)) {}, actions, {}, similarFor = { emptyList() })
+                    DetailContent(Loaded(Load.Ok(movie)) {}, actions, {}, sources())
                 }
             }
         }

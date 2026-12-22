@@ -73,7 +73,7 @@ class WallLookTest : LookTest(Look.WALL) {
         openPage(Sample.llama)
         rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
         shoot("wall-tv-series")
-        press("DDDD")
+        press("DDDDD")
         assertOn("الموسم 1")
         shoot("wall-tv-episodes")
         press("LO")

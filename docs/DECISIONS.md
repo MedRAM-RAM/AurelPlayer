@@ -41,6 +41,16 @@
   usual bedtime, one set for the afternoon counts once, and after it has passed there is none until five in the morning. `Plans` keeps
   how many episodes are meant for tonight; the player gets the number and stops there. Wide screens draw time along the reading
   direction, phones downwards. A phone's narrow banner shows the slice of the wide picture that stands out most (`Ground.slice`).
+- **Library features** (2.4.0): `core/Browse` asks (lists, choices, recommendations), `core/Lists` writes (playlists, collections, delete).
+  `ui/Nav` sends every kind of title to its page (`Item.route()`), so a new kind is added there and in `ItemKind`. The title menu
+  (`TitleMenu`) is one plate for all designs and shows only what the server lets the user do (`Rights`; an Aurel link never deletes,
+  its gateway refuses to). Playback of several titles is a list handed over once (`PlayQueue`); a playlist, a collection and "shuffle"
+  are the same thing to the player.
+- **Home rows**: `Settings.rows` holds the viewer's order with `-` before a hidden row; a row it does not know follows its usual
+  neighbour (`arrange`). Recommendations are asked for after the home page stands, one after the other, and kept for six hours:
+  the server is often a phone.
+- **Sheets** (`Plate`) are full-screen dialog windows with a centred plate. A window that follows its content is laid out without end
+  once the content animates its size or holds a text field.
 - **Built for weak TV boxes**: one full-screen picture at a time (`Backdrop` decodes the next one first, then fades), only
   transforms and opacity are animated, a row composes the few frames in sight (`Strip`), and no blur or glow anywhere.
   Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.
@@ -73,6 +83,6 @@
 ## Not done yet
 - Passthrough "always".
 
-- Playlists, collections page, trailers, card preview, blur of unwatched episodes.
+- Card preview, blur of unwatched episodes.
 - Aurel pages for requests and downloads (`/aurel/api/discover`, `/aurel/api/request`, `/aurel/api/downloads`).
 - Report a problem, anime upscaling shaders, frame-rate matching.

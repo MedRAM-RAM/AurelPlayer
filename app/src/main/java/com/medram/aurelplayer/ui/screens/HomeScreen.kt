@@ -101,7 +101,7 @@ fun HomeScreen(actions: Actions) {
             val next = async { runCatching { client.nextUp() }.getOrDefault(emptyList()) }
             val favorites = async { runCatching { client.items(null, filter = ItemFilter.FAVORITES, limit = 40, kinds = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)).items }.getOrDefault(emptyList()) }
             val libs = client.libraries()
-            val latest = libs.filter { it.type in setOf("movies", "tvshows", "homevideos", "mixed", null) }
+            val latest = libs.filter { it.hasTitles }
                 .map { lib -> async { lib to runCatching { client.latest(lib.id) }.getOrDefault(emptyList()) } }
             Home(resume.await(), next.await().filter { n -> resume.await().none { it.id == n.id } }, libs, latest.map { it.await() }, favorites.await())
         }

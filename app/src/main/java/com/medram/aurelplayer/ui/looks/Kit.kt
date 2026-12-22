@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -264,7 +266,8 @@ internal fun TitleArt(item: Item, width: Dp, height: Dp, modifier: Modifier = Mo
     val name = item.seriesName ?: item.name
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var written by remember(logo) { mutableStateOf(logo == null) }
-    Box(modifier.size(width, height), contentAlignment = align) {
+    // Two lines of a name may be taller than the box for a logo.
+    Box(modifier.width(width).then(if (written) Modifier.heightIn(min = height) else Modifier.height(height)), contentAlignment = align) {
         if (written) {
             Text(
                 name, style = style, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,

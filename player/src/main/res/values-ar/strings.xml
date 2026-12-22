@@ -3,14 +3,14 @@
     <string name="player_back">رجوع</string>
     <string name="player_play">تشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
-    <string name="player_seek_back">رجوع %1$d ثوانٍ</string>
-    <string name="player_seek_forward">تقديم %1$d ثوانٍ</string>
+    <string name="player_seek_back">رجوع %1$s ثوانٍ</string>
+    <string name="player_seek_forward">تقديم %1$s ثوانٍ</string>
     <string name="player_options">خيارات المشغّل</string>
     <string name="player_lock">قفل الشاشة</string>
     <string name="player_unlock">فتح القفل</string>
     <string name="player_pip">صورة داخل صورة</string>
     <string name="player_next">الحلقة التالية</string>
-    <string name="player_next_in">الحلقة التالية بعد %1$d</string>
+    <string name="player_next_in">الحلقة التالية بعد %1$s</string>
     <string name="player_play_now">شغّل الآن</string>
     <string name="player_cancel">إلغاء</string>
     <string name="player_skip_intro">تخطي المقدمة</string>
@@ -74,7 +74,7 @@
     <string name="player_search_language">اللغة</string>
     <string name="player_search_empty">لم يُعثر على شيء بهذه اللغة.</string>
     <string name="player_search_failed">تعذّر على الخادم البحث عن الترجمة.</string>
-    <string name="player_search_downloads">%1$d تنزيل</string>
+    <string name="player_search_downloads">%1$s تنزيل</string>
     <string name="player_search_adding">جاري الإضافة…</string>
     <string name="player_search_added">أُضيفت الترجمة</string>
     <string name="player_unknown_language">أخرى</string>
@@ -84,6 +84,6 @@
     <string name="player_chapter">فصل</string>
     <string name="tag_external">ملف</string>
     <string name="tag_image">مصوّرة</string>
-    <string name="player_minutes">%1$d د</string>
-    <string name="player_hours_minutes">%1$d س %2$d د</string>
+    <string name="player_minutes">%1$s د</string>
+    <string name="player_hours_minutes">%1$s س %2$s د</string>
 </resources>

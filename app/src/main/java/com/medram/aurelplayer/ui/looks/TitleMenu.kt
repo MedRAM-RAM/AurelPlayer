@@ -1,64 +1,296 @@
 package com.medram.aurelplayer.ui.looks
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.Rights
+import com.medram.aurelplayer.core.Version
+import com.medram.aurelplayer.core.addToCollection
+import com.medram.aurelplayer.core.addToPlaylist
+import com.medram.aurelplayer.core.collections
+import com.medram.aurelplayer.core.createCollection
+import com.medram.aurelplayer.core.createPlaylist
+import com.medram.aurelplayer.core.delete
+import com.medram.aurelplayer.core.forget
+import com.medram.aurelplayer.core.inside
+import com.medram.aurelplayer.core.playlist
+import com.medram.aurelplayer.core.playlists
+import com.medram.aurelplayer.core.refresh
+import com.medram.aurelplayer.core.rights
+import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.components.ErrorBox
+import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.route
+import com.medram.aurelplayer.ui.screens.LibraryIcons
+import com.medram.aurelplayer.ui.screens.Load
+import com.medram.aurelplayer.ui.screens.ScreenCache
+import com.medram.aurelplayer.ui.screens.TitlePage
+import com.medram.aurelplayer.ui.screens.rememberLoad
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
 import com.medram.aurelplayer.ui.theme.Aurel
+import kotlinx.coroutines.launch
+
+/** The menu's own pages; Back leads from each to the first. */
+private enum class Sheet { MAIN, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
+
+/** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
+internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
+
+private const val HOUR = 3_600_000L
 
 /** What can be done with a title without opening it: shown by holding OK or a finger on it. */
 @Composable
-internal fun TitleMenu(item: Item, actions: Actions, onChanged: () -> Unit, onDismiss: () -> Unit) {
+internal fun TitleMenu(item: Item, actions: Actions, onChanged: () -> Unit, extras: List<Extra> = emptyList(), onDismiss: () -> Unit) {
     val client = LocalContext.current.app.client
-    val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
-    val watched = rememberTitleToggle(item.id, item.played) { client.setPlayed(item.id, it); onChanged() }
-    val words = timeWords()
+    // A row knows little of its titles; the files, trailers and rights come with the whole one.
+    val load = rememberLoad(item.id, cacheKey = "item:${item.id}") { client.item(item.id) }
+    Menu((load.state as? Load.Ok)?.value ?: item, null, actions, onChanged, onGone = onChanged, extras, onDismiss)
+}
+
+/** Everything else to do with the title whose page is open. */
+@Composable
+internal fun TitleMenu(page: TitlePage, actions: Actions, onGone: () -> Unit) =
+    Menu(page.item, page, actions, page.reload, onGone, emptyList()) { page.menu.value = false }
+
+@Composable
+private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -> Unit, onGone: () -> Unit, extras: List<Extra>, onDismiss: () -> Unit) {
+    val client = LocalContext.current.app.client
+    val scope = rememberCoroutineScope()
+    var sheet by remember { mutableStateOf(Sheet.MAIN) }
+    var left by remember { mutableStateOf<Sheet?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val refused = stringResource(R.string.menu_failed)
+    val nothing = stringResource(R.string.menu_nothing)
+    val noApp = stringResource(R.string.menu_no_app)
+    val asked = stringResource(R.string.menu_refreshing)
+    val added = stringResource(R.string.menu_added)
+    fun back() {
+        left = sheet
+        sheet = Sheet.MAIN
+    }
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        note = null
+        scope.launch {
+            if (!attempt(block)) note = refused
+            busy = false
+        }
+    }
+    val uris = LocalUriHandler.current
+    fun trailer(url: String) {
+        note = if (runCatching { uris.openUri(url) }.isSuccess) null else noApp
+    }
+
+    PlateDialog(onDismiss, onBack = { if (sheet == Sheet.MAIN) onDismiss() else back() }) {
+        when (sheet) {
+            Sheet.MAIN -> Plate(item.seriesName ?: item.name, listOfNotNull(facts(item, timeWords()).ifEmpty { null }, note).joinToString("\n")) {
+                val rights = (rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }.state as? Load.Ok)?.value ?: Rights()
+                Main(
+                    item, page, rights, extras, actions, left, client, onChanged, onDismiss, run = ::run, open = { note = null; sheet = it },
+                    onTrailer = { trailer(it) }, onRefresh = { run { client.refresh(item.id); note = asked } },
+                    onShuffle = {
+                        run {
+                            val titles = client.titlesOf(item).shuffled()
+                            if (titles.isEmpty()) note = nothing else { onDismiss(); actions.playAll(titles, titles.first()) }
+                        }
+                    },
+                )
+            }
+            Sheet.TRACKS -> Tracks(item) { onDismiss(); actions.playPicked(item, it) }
+            Sheet.TRAILERS -> Plate(stringResource(R.string.menu_trailer), note) {
+                val own = if (item.localTrailers > 0) (rememberLoad(item.id) { client.trailers(item.id) }.state as? Load.Ok)?.value.orEmpty() else emptyList()
+                own.forEachIndexed { i, it -> Entry(it.name, PlayerIcons.Play, initial = i == 0) { onDismiss(); actions.play(it, true) } }
+                item.trailers.forEachIndexed { i, it -> Entry(it.name.ifBlank { stringResource(R.string.menu_trailer) }, PlayerIcons.External, initial = i == 0 && item.localTrailers == 0) { trailer(it.url) } }
+            }
+            Sheet.PLAYLIST -> Lists(
+                R.string.menu_playlist, R.string.menu_new_playlist, note, busy, load = { client.playlists() },
+                onNew = { name -> run { client.createPlaylist(name, listOf(item.id)); back(); note = added.format(name) } },
+            ) { to -> run { client.addToPlaylist(to.id, listOf(item.id)); back(); note = added.format(to.name) } }
+            Sheet.COLLECTION -> Lists(
+                R.string.menu_collection, R.string.menu_new_collection, note, busy, load = { client.collections() },
+                onNew = { name -> run { client.createCollection(name, listOf(item.id)); back(); note = added.format(name) } },
+            ) { to -> run { client.addToCollection(to.id, listOf(item.id)); back(); note = added.format(to.name) } }
+            Sheet.BROWSE -> Plate(stringResource(R.string.menu_browse)) {
+                item.genres.forEachIndexed { i, it -> Entry(it, LibraryIcons.Tag, initial = i == 0) { onDismiss(); actions.go(Route.Listing(it, studio = false)) } }
+                item.studios.take(6).forEachIndexed { i, it -> Entry(it, LibraryIcons.Film, initial = i == 0 && item.genres.isEmpty()) { onDismiss(); actions.go(Route.Listing(it, studio = true)) } }
+            }
+            Sheet.FILE -> FileSheet(item)
+            Sheet.DELETE -> Confirm(
+                stringResource(R.string.menu_delete), stringResource(R.string.menu_delete_text, item.name), note, stringResource(R.string.delete), !busy, onCancel = ::back,
+            ) {
+                run {
+                    client.delete(item.id)
+                    // Any page may still list it.
+                    ScreenCache.clear()
+                    onDismiss()
+                    onGone()
+                }
+            }
+        }
+    }
+}
+
+/** The titles to play for something that is not one itself. */
+private suspend fun JellyfinClient.titlesOf(item: Item): List<Item> = when (item.kind) {
+    ItemKind.SERIES -> episodes(item.id, null)
+    ItemKind.PLAYLIST -> playlist(item.id)
+    else -> inside(item.id)
+}.filter { it.isPlayable }
+
+@Composable
+private fun Main(
+    item: Item, page: TitlePage?, rights: Rights, extras: List<Extra>, actions: Actions, left: Sheet?, client: JellyfinClient, onChanged: () -> Unit, onDismiss: () -> Unit,
+    run: (suspend () -> Unit) -> Unit, open: (Sheet) -> Unit, onTrailer: (String) -> Unit, onRefresh: () -> Unit, onShuffle: () -> Unit,
+) {
+    val tv = television()
+    val kind = item.kind
+    val title = kind == ItemKind.MOVIE || kind == ItemKind.SERIES || kind == ItemKind.EPISODE || kind == ItemKind.VIDEO || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION
+    val version = item.versions.firstOrNull()
+    val choosable = item.isPlayable && (item.versions.size > 1 || version != null && (version.audio.size > 1 || version.subtitles.isNotEmpty()))
+    val trailers = item.localTrailers + item.trailers.size
     fun then(act: () -> Unit): () -> Unit = { onDismiss(); act() }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.widthIn(max = 380.dp).fillMaxWidth().background(Aurel.card2, RoundedCornerShape(18.dp)).padding(10.dp).verticalScroll(rememberScrollState()),
-        ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(item.seriesName ?: item.name, style = MaterialTheme.typography.titleMedium, color = Aurel.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val line = facts(item, words)
-                if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = Aurel.muted, modifier = Modifier.padding(top = 2.dp))
-            }
-            val tv = television()
-            if (item.isPlayable) {
-                val resume = item.positionMs > 0 && !item.played
-                Entry(if (resume) stringResource(R.string.resume_at, PlaybackRules.formatTime(item.positionMs)) else stringResource(R.string.play), PlayerIcons.Play, tv, then { actions.play(item, false) })
-                if (resume) Entry(stringResource(R.string.from_start), PlayerIcons.Reset, false, then { actions.play(item, true) })
-            }
-            Entry(stringResource(R.string.details), PlayerIcons.Details, tv && !item.isPlayable, then { actions.open(item) })
-            Entry(stringResource(if (favorite.checked) R.string.favorite_in else R.string.favorite_add), if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, false) { favorite.change(!favorite.checked) }
-            Entry(stringResource(if (watched.checked) R.string.watched else R.string.watched_mark), if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye, false) { watched.change(!watched.checked) }
+    val opened = page == null
+    // The remote lands on the choice it came back from, or on the first one.
+    var first = tv && left == null
+    @Composable
+    fun Do(text: Int, icon: ImageVector, to: Sheet? = null, onClick: () -> Unit) {
+        Entry(stringResource(text), icon, initial = first || tv && to != null && to == left, onClick = onClick)
+        first = false
+    }
+    if (opened && item.isPlayable) {
+        val resume = item.positionMs > 0 && !item.played
+        Entry(if (resume) stringResource(R.string.resume_at, PlaybackRules.formatTime(item.positionMs)) else stringResource(R.string.play), PlayerIcons.Play, initial = first, onClick = then { actions.play(item, false) })
+        first = false
+        if (resume) Do(R.string.from_start, PlayerIcons.Reset, onClick = then { actions.play(item, true) })
+    }
+    if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
+    if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
+    if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
+        val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
+        if (only != null) onTrailer(only.url) else open(Sheet.TRAILERS)
+    }
+    if (kind == ItemKind.EPISODE) item.seriesId?.let { series -> Do(R.string.menu_series, LibraryIcons.TV, onClick = then { actions.go(Route.Detail(series.toString(), item.seasonId?.toString())) }) }
+    if (opened) {
+        Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
+        val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
+        Do(if (favorite.checked) R.string.favorite_in else R.string.favorite_add, if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart) { favorite.change(!favorite.checked) }
+        if (title) {
+            val watched = rememberTitleToggle(item.id, item.played) { client.setPlayed(item.id, it); onChanged() }
+            Do(if (watched.checked) R.string.watched else R.string.watched_mark, if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye) { watched.change(!watched.checked) }
+        }
+    }
+    page?.season?.let { season ->
+        Entry(stringResource(if (season.played) R.string.season_unwatched else R.string.season_watched, season.name), if (season.played) PlayerIcons.Eye else PlayerIcons.Check) {
+            run { client.setPlayed(season.id, !season.played); onChanged() }
+        }
+    }
+    if (item.positionMs > 0 && !item.played) Do(R.string.menu_forget, PlayerIcons.Close, onClick = { run { client.forget(item.id); onChanged(); onDismiss() } })
+    extras.forEach { extra -> Entry(extra.name, extra.icon) { run { extra.run(); onDismiss() } } }
+    if (title) Do(R.string.menu_playlist, LibraryIcons.ListAdd, Sheet.PLAYLIST) { open(Sheet.PLAYLIST) }
+    if (rights.collections && (kind == ItemKind.MOVIE || kind == ItemKind.SERIES)) Do(R.string.menu_collection, LibraryIcons.Layers, Sheet.COLLECTION) { open(Sheet.COLLECTION) }
+    if (item.genres.isNotEmpty() || item.studios.isNotEmpty()) Do(R.string.menu_browse, LibraryIcons.Tag, Sheet.BROWSE) { open(Sheet.BROWSE) }
+    if (version != null) Do(R.string.menu_file, LibraryIcons.File, Sheet.FILE) { open(Sheet.FILE) }
+    if (rights.admin && item.route() !is Route.Person) Do(R.string.menu_refresh, LibraryIcons.Refresh, onClick = onRefresh)
+    if (rights.delete && item.canDelete) Do(R.string.menu_delete, LibraryIcons.Trash, Sheet.DELETE) { open(Sheet.DELETE) }
+}
+
+/** Which file, which sound and which subtitles to play. */
+@Composable
+private fun Tracks(item: Item, onPlay: (Picks) -> Unit) {
+    val versions = item.versions
+    var version by remember { mutableStateOf(versions.first()) }
+    var audio by remember(version) { mutableStateOf<Int?>(null) }
+    var subtitle by remember(version) { mutableStateOf<Int?>(null) }
+    val tv = television()
+    Plate(
+        stringResource(R.string.menu_tracks),
+        foot = { TextAction(stringResource(R.string.play), { onPlay(Picks(version.id.takeIf { versions.size > 1 }, audio, subtitle)) }, Modifier.fillMaxWidth(), icon = PlayerIcons.Play, solid = true) },
+    ) {
+        if (versions.size > 1) {
+            GroupName(stringResource(R.string.file_version))
+            versions.forEach { ChoiceRow(it.name, it == version, versionFacts(it), initial = tv && it == version) { version = it } }
+        }
+        if (version.audio.size > 1) {
+            GroupName(stringResource(R.string.file_audio))
+            ChoiceRow(stringResource(R.string.auto), audio == null, initial = tv && versions.size == 1) { audio = null }
+            version.audio.forEach { ChoiceRow(it.title, audio == it.index) { audio = it.index } }
+        }
+        if (version.subtitles.isNotEmpty()) {
+            GroupName(stringResource(R.string.file_subtitles))
+            ChoiceRow(stringResource(R.string.auto), subtitle == null, initial = tv && versions.size == 1 && version.audio.size <= 1) { subtitle = null }
+            ChoiceRow(stringResource(R.string.no_subtitles), subtitle == Picks.NO_SUBTITLE) { subtitle = Picks.NO_SUBTITLE }
+            version.subtitles.forEach { ChoiceRow(it.title, subtitle == it.index) { subtitle = it.index } }
+        }
+    }
+}
+
+/** Playlists or collections to put a title into, or a new one. */
+@Composable
+private fun Lists(title: Int, new: Int, note: String?, busy: Boolean, load: suspend () -> List<Item>, onNew: (String) -> Unit, onPick: (Item) -> Unit) {
+    var naming by remember { mutableStateOf(false) }
+    val lists = rememberLoad { load() }
+    Plate(stringResource(if (naming) new else title), note) {
+        if (naming) {
+            NameField(stringResource(R.string.name), stringResource(R.string.create), ready = !busy, onDone = onNew)
+            return@Plate
+        }
+        Entry(stringResource(new), PlayerIcons.Plus, initial = true) { naming = true }
+        when (val state = lists.state) {
+            Load.Loading -> repeat(3) { Skeleton(Modifier.padding(horizontal = 14.dp, vertical = 13.dp).fillMaxWidth(0.6f).height(24.dp)) }
+            is Load.Fail -> ErrorBox(state.message, lists.reload)
+            is Load.Ok -> state.value.forEach { Entry(it.name, ready = !busy) { onPick(it) } }
+        }
+    }
+}
+
+/** What the server knows of the title's files. */
+@Composable
+private fun FileSheet(item: Item) {
+    Plate(stringResource(R.string.menu_file)) {
+        item.versions.forEach { version ->
+            if (item.versions.size > 1) GroupName(version.name)
+            FileLines(version)
         }
     }
 }
 
 @Composable
-private fun Entry(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, initial: Boolean, onClick: () -> Unit) {
-    TextAction(text, onClick, Modifier.fillMaxWidth(), icon = icon, height = 50.dp, padding = 14.dp, start = true, initial = initial, style = MaterialTheme.typography.bodyLarge)
+private fun FileLines(version: Version) {
+    Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        fileLines(version).forEach { (name, value) ->
+            Column {
+                Text(stringResource(name), style = MaterialTheme.typography.labelMedium, color = Aurel.muted)
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
+            }
+        }
+    }
 }

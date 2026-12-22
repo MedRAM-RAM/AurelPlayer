@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.3.2](https://github.com/MedRAM-RAM/AurelPlayer/releases): the Tonight design, which shows every title as a bar that ends before or after your bedtime, and a sleep timer that counts episodes.
+**Beta** [2.4.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): playlists, collections and a page for each person, a menu on every title, library filters, a wider search and home rows you arrange yourself.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

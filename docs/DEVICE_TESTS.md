@@ -58,3 +58,18 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] After the bedtime the heading says so and the shortest titles come first; after five in the morning the usual time is back.
 - [ ] Player → sleep timer → after 2 episodes.
 - [ ] 12-hour and 24-hour clock, Arabic and English, tablet and a phone on its side.
+
+## 2.4.0 library
+
+- [ ] TV and phone, every design: hold a title for the menu; More on its page opens the same menu; Back goes one page of the menu back.
+- [ ] Menu → File, sound and subtitles: play the second file with other sound and no subtitles; the player starts with exactly those.
+- [ ] Trailer from the library and from the web (YouTube app installed and not installed).
+- [ ] Create a playlist from the menu, add three titles, reorder, rename, play all, shuffle, remove one, delete the playlist.
+- [ ] Add a film to a collection; the film's page shows the rest of it; play all.
+- [ ] A series with missing and coming episodes: they are dim, show their date and do not play.
+- [ ] Open a person from the cast; walk the titles with the remote, the photo stays beside them.
+- [ ] Library: filter by letter, genre and years, then shuffle; the count beside Filter is right; Clear brings everything back.
+- [ ] Search by voice on a TV with a microphone remote and on a phone; the microphone is missing on a device without speech input.
+- [ ] Settings → Interface → Home rows: hide, show and move rows; the home page follows at once.
+- [ ] With an Aurel link the menu has no Delete; with an administrator account it does, and asks first.
+- [ ] Update over 2.3.2 while the app is open in the background: it starts on the home page.

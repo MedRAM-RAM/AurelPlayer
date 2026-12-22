@@ -4,6 +4,8 @@ package com.medram.aurelplayer.player
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -46,7 +48,7 @@ internal fun ToolPanel(
     val tv = television()
     val title = when (panel) {
         Panel.CHAPTERS -> R.string.player_chapters
-        Panel.EPISODES -> R.string.player_episodes
+        Panel.EPISODES -> if (state.queue.ids.isEmpty()) R.string.player_episodes else R.string.player_queue
         Panel.SOUND -> R.string.tools_sound
         Panel.PICTURE -> R.string.player_picture
         Panel.BUTTONS -> R.string.player_customize
@@ -57,7 +59,8 @@ internal fun ToolPanel(
     GlassPanel(stringResource(title), PlayerIcons.Options, { open(null) }, scroll = !list) {
         when (panel) {
             Panel.TOOLS -> {
-                if (item.seriesId != null) PanelRow(stringResource(R.string.player_episodes), item.episodeLabel, false, { open(Panel.EPISODES) })
+                if (state.queue.ids.isNotEmpty()) PanelRow(stringResource(R.string.player_queue), "${state.queue.at + 1} / ${state.queue.ids.size}", false, { open(Panel.EPISODES) })
+                else if (item.seriesId != null) PanelRow(stringResource(R.string.player_episodes), item.episodeLabel, false, { open(Panel.EPISODES) })
                 if (item.chapters.isNotEmpty()) PanelRow(stringResource(R.string.player_chapters), null, false, { open(Panel.CHAPTERS) })
                 PanelRow(stringResource(R.string.player_sleep), null, t.episodes > 0 || t.deadline != null, { open(Panel.SLEEP) })
                 PanelRow(stringResource(R.string.player_repeat_one), null, t.repeat, { vm.updateTools(t.toggledRepeat()) })
@@ -130,9 +133,11 @@ internal fun ToolPanel(
                     state.episodeError || state.episodes?.isEmpty() == true ->
                         PanelRow(stringResource(R.string.tools_retry), null, false, vm::loadEpisodes)
                     state.episodes == null -> CircularProgressIndicator()
-                    else -> LazyColumn {
-                        items(state.episodes, key = { it.id.toString() }) { episode ->
-                            PanelRow(episode.name, episode.episodeLabel, episode.id == item.id, {
+                    else -> LazyColumn(state = rememberLazyListState((state.episodes.indexOfFirst { it.id == item.id } - 1).coerceAtLeast(0))) {
+                        // A queue can hold a title twice, so its places are told apart by number.
+                        itemsIndexed(state.episodes) { i, episode ->
+                            val here = if (state.queue.ids.isEmpty()) episode.id == item.id else i == state.queue.at
+                            PanelRow(episode.name, listOfNotNull(episode.seriesName.takeIf { state.queue.ids.isNotEmpty() }, episode.episodeLabel).joinToString(" · ").ifEmpty { null }, here, {
                                 if (episode.id != item.id) vm.playNext(item = episode)
                                 open(null)
                             })

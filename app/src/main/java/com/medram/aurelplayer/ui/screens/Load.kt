@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -22,14 +23,14 @@ sealed interface Load<out T> {
 class Loaded<T>(val state: Load<T>, val reload: () -> Unit)
 
 /**
- * What the screens loaded, kept for the whole process (newest 64 entries), so going back to a page shows it at once
+ * What the screens loaded, kept for the whole process (newest 200 entries), so going back to a page shows it at once
  * instead of loading it again. Cleared on sign-out.
  */
 object ScreenCache {
     class Entry(val value: Any?, val at: Long)
 
     private val map = object : LinkedHashMap<String, Entry>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 64
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 200
     }
     private val objects = object : LinkedHashMap<String, Any>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?) = size > 12
@@ -74,6 +75,8 @@ fun <T> rememberLoad(vararg keys: Any?, cacheKey: String? = null, freshMs: Long 
         }
         value = try {
             val v = block()
+            // A block that takes failures for "nothing found" also ends when the page is left; that is no answer to keep.
+            ensureActive()
             cacheKey?.let { ScreenCache.put(it, v) }
             Load.Ok(v)
         } catch (e: CancellationException) {

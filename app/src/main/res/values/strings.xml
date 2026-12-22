@@ -48,8 +48,8 @@
     <string name="sort_descending">Descending</string>
     <string name="home_recent">Recently added</string>
     <plurals name="library_count">
-        <item quantity="one">%1$d title</item>
-        <item quantity="other">%1$d titles</item>
+        <item quantity="one">%1$s title</item>
+        <item quantity="other">%1$s titles</item>
     </plurals>
     <string name="sort">Sort</string>
     <string name="sort_name">Name</string>
@@ -73,7 +73,7 @@
     <string name="auto">Automatic</string>
     <string name="no_limit">No limit</string>
     <string name="never">Never</string>
-    <string name="after_episodes">After %1$d episodes</string>
+    <string name="after_episodes">After %1$s episodes</string>
     <string name="set_account">Account</string>
     <string name="set_server">Server</string>
     <string name="set_user">User</string>
@@ -107,8 +107,8 @@
     <string name="set_version">Version</string>
     <string name="set_license">Licence</string>
     <string name="update_available">Update %1$s available</string>
-    <string name="update_paused">Update %1$s · download paused at %2$d%%</string>
-    <string name="update_downloading">Downloading update %1$s · %2$d%%</string>
+    <string name="update_paused">Update %1$s · download paused at %2$s%%</string>
+    <string name="update_downloading">Downloading update %1$s · %2$s%%</string>
     <string name="update_verifying">Verifying update %1$s…</string>
     <string name="update_ready">Update %1$s ready to install</string>
     <string name="update_failed">Update %1$s could not be downloaded</string>
@@ -129,14 +129,14 @@
     <string name="update_no_notes">No release notes.</string>
     <string name="update_later">Later</string>
     <string name="update_section">Updates</string>
-    <string name="update_installed">Version %1$s (build %2$d)</string>
+    <string name="update_installed">Version %1$s (build %2$s)</string>
     <string name="update_auto_hint">Stable versions download by themselves and wait for you to install them. Interrupted downloads resume.</string>
     <string name="update_beta">Beta builds</string>
     <string name="update_beta_hint">Also get test builds as soon as they are published</string>
     <string name="update_wifi">Download on Wi-Fi only</string>
     <string name="update_wifi_hint">Do not use mobile data for automatic downloads</string>
     <string name="update_interval">Background check</string>
-    <string name="update_interval_value">Every %1$d hours</string>
+    <string name="update_interval_value">Every %1$s hours</string>
     <string name="update_stop">Stop updates</string>
     <string name="update_stop_hint">No checks, downloads, notifications or update bar</string>
     <string name="update_channel">App updates</string>
@@ -165,9 +165,9 @@
     <string name="look_tonight_hint">What ends before your bedtime</string>
     <string name="look_classic">Classic</string>
     <string name="look_classic_hint">The interface before version 2.3</string>
-    <string name="time_hours_minutes">%1$d h %2$d min</string>
-    <string name="time_hours">%1$d h</string>
-    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours_minutes">%1$s h %2$s min</string>
+    <string name="time_hours">%1$s h</string>
+    <string name="time_minutes">%1$s min</string>
     <string name="time_left">%1$s left</string>
     <string name="shelf_resume_short">Continue</string>
     <string name="shelf_recent_short">New</string>
@@ -185,12 +185,12 @@
     <string name="shelf_resume">Continue</string>
     <string name="resume_episode_at">Resume %1$s from %2$s</string>
     <plurals name="titles_count">
-        <item quantity="one">%1$d title</item>
-        <item quantity="other">%1$d titles</item>
+        <item quantity="one">%1$s title</item>
+        <item quantity="other">%1$s titles</item>
     </plurals>
     <plurals name="tonight_fit">
-        <item quantity="one">%1$d title ends before your bedtime</item>
-        <item quantity="other">%1$d titles end before your bedtime</item>
+        <item quantity="one">%1$s title ends before your bedtime</item>
+        <item quantity="other">%1$s titles end before your bedtime</item>
     </plurals>
     <string name="tonight_none">Nothing ends before your bedtime</string>
     <string name="tonight_passed">It is past your bedtime</string>
@@ -206,8 +206,8 @@
     <string name="tonight_after">%1$s after bed</string>
     <string name="tonight_just">Right at bedtime</string>
     <plurals name="episodes_count">
-        <item quantity="one">%1$d episode</item>
-        <item quantity="other">%1$d episodes</item>
+        <item quantity="one">%1$s episode</item>
+        <item quantity="other">%1$s episodes</item>
     </plurals>
     <string name="tonight_episode_hint">Left and right change the number</string>
     <string name="tonight_fewer">One episode less</string>

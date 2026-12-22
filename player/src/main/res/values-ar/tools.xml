@@ -2,12 +2,12 @@
     <string name="player_repeat_one">تكرار هذا الملف</string>
     <string name="player_sleep">مؤقّت النوم</string>
     <string name="player_sleep_off">إيقاف</string>
-    <string name="player_sleep_min">%1$d دقيقة</string>
+    <string name="player_sleep_min">%1$s دقيقة</string>
     <string name="player_ab">تكرار المقطع A–B</string>
     <string name="player_ab_a">حُدّدت A، اضغط لتحديد B</string>
     <string name="player_frame_step">الإطار التالي</string>
     <string name="player_chapters">الفصول</string>
-    <string name="player_chapter_n">الفصل %1$d</string>
+    <string name="player_chapter_n">الفصل %1$s</string>
     <string name="player_episodes">الحلقات</string>
     <string name="player_audio_delay">تأخير الصوت</string>
     <string name="player_boost">رفع مستوى الصوت</string>
@@ -71,8 +71,11 @@
         <item quantity="zero">بلا حلقات</item>
         <item quantity="one">بعد حلقة</item>
         <item quantity="two">بعد حلقتين</item>
-        <item quantity="few">بعد %1$d حلقات</item>
-        <item quantity="many">بعد %1$d حلقة</item>
-        <item quantity="other">بعد %1$d حلقة</item>
+        <item quantity="few">بعد %1$s حلقات</item>
+        <item quantity="many">بعد %1$s حلقة</item>
+        <item quantity="other">بعد %1$s حلقة</item>
     </plurals>
+    <string name="player_queue">قائمة التشغيل</string>
+    <string name="player_next_title">التالي</string>
+    <string name="player_next_title_in">التالي بعد %1$s</string>
 </resources>

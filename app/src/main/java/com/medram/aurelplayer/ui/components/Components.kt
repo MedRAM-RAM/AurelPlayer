@@ -1,7 +1,5 @@
 package com.medram.aurelplayer.ui.components
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +20,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -51,6 +52,9 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.ui.looks.absent
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.Locale
 
@@ -93,8 +97,9 @@ internal fun Artwork(url: String?, modifier: Modifier) {
 /** A clean 2:3 poster with its title and year underneath. */
 @Composable
 fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp else 112.dp, modifier: Modifier = Modifier) {
-    Column(modifier.width(width).pressable(onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(artworkShape)) {
+    val touches = remember { MutableInteractionSource() }
+    Column(modifier.width(width).pressable(onClick, touches = touches)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
             Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
@@ -106,9 +111,10 @@ fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp
 /** A 16:9 still for "continue watching" and "next up", title underneath. */
 @Composable
 fun WideCard(item: Item, onClick: () -> Unit, width: Dp = if (television()) 264.dp else 248.dp, modifier: Modifier = Modifier) {
-    Column(modifier.width(width).pressable(onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(artworkShape)) {
-            Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
+    val touches = remember { MutableInteractionSource() }
+    Column(modifier.width(width).pressable(onClick, touches = touches)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches).clip(artworkShape)) {
+            Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize().absent(item))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
         }
         Caption(item.seriesName ?: item.name, if (item.seriesName != null) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString())
@@ -192,10 +198,10 @@ fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun <T> CardRow(title: String, items: List<T>, key: (T) -> Any, card: @Composable (T) -> Unit) {
+fun <T> CardRow(title: String, items: List<T>, key: (T) -> Any, state: LazyListState = rememberLazyListState(), card: @Composable (T) -> Unit) {
     if (items.isEmpty()) return
     SectionTitle(title)
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(items, key = key, contentType = { "card" }) { card(it) }
     }
 }

@@ -66,7 +66,7 @@ class IndexLookTest : LookTest(Look.INDEX) {
         open()
         openPage(Sample.llama)
         shoot("index-tv-series")
-        press("DDDD")
+        press("DDDDD")
         assertOn("الموسم 1, 2. طريق الجنوب")
         shoot("index-tv-episodes")
         press("DO")

@@ -1,10 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.displayMode
-import com.medram.aurelplayer.player.setDisplayMode
-import com.medram.aurelplayer.player.R as PlayerR
-import com.medram.aurelplayer.PlayerActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,18 +32,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.BuildConfig
+import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Passthrough
 import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
-import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.player.R as PlayerR
+import com.medram.aurelplayer.player.displayMode
+import com.medram.aurelplayer.player.setDisplayMode
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.looks.title
+import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateState
 import com.medram.aurelplayer.update.WhatsNewDialog
 import kotlinx.coroutines.launch
@@ -108,10 +109,13 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         val still = stringResource(R.string.set_still_watching)
     }
 
+    val look = LocalLook.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { PageHeading(stringResource(R.string.tab_settings), onBack) }
 
-        item { Clickable(stringResource(R.string.set_look), stringResource(LocalLook.current.title)) { actions.go(Route.Looks) } }
+        item { Clickable(stringResource(R.string.set_look), stringResource(look.title)) { actions.go(Route.Looks) } }
+        // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
+        if (look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) item { Clickable(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint)) { actions.go(Route.HomeRows) } }
 
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,12 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Because
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Reason
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
@@ -33,7 +38,10 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
+import com.medram.aurelplayer.ui.screens.More
 import com.medram.aurelplayer.ui.screens.TitlePage
+import com.medram.aurelplayer.ui.screens.arrange
+import com.medram.aurelplayer.ui.screens.rememberMore
 
 /** The colour a look's pages stand on. */
 internal val Look.ground: Color
@@ -62,9 +70,12 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
             val names = ShelfNames(
                 resume = stringResource(if (long) R.string.home_continue else R.string.shelf_resume_short),
                 recent = stringResource(if (long) R.string.home_recent else R.string.shelf_recent_short),
-                favorites = stringResource(R.string.tab_favorites),
+                favorites = stringResource(R.string.tab_favorites), suggested = stringResource(R.string.row_suggested), upcoming = stringResource(R.string.row_upcoming),
+                because = because(),
             )
-            val rows = remember(state.value, names.resume) { shelves(state.value, names) }
+            val ui by LocalContext.current.app.ui.collectAsState()
+            val more = if (look == Look.TONIGHT) More() else rememberMore(ui.rows)
+            val rows = remember(state.value, more, ui.rows, names.resume) { arrange(shelves(state.value, names, more), ui.rows) { it.key } }
             when {
                 rows.isEmpty() -> Notice(wide, actions, stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
                 look == Look.WALL && tv -> WallHome(rows, actions, onHold = { held = it })
@@ -78,6 +89,23 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
         }
     }
     held?.let { TitleMenu(it, actions, onChanged = load.reload) { held = null } }
+}
+
+/** Says why titles are recommended: "Because you watched Dune". */
+@Composable
+private fun because(): (Because) -> String {
+    val words = Reason.entries.associateWith {
+        stringResource(
+            when (it) {
+                Reason.WATCHED -> R.string.because_watched
+                Reason.LIKED -> R.string.because_liked
+                Reason.DIRECTOR -> R.string.because_director
+                Reason.ACTOR -> R.string.because_actor
+            },
+        )
+    }
+    val names = timeWords()
+    return { words.getValue(it.reason).format(names.name(it.name)) }
 }
 
 /** The evening's titles against the clock, on any screen. */
@@ -122,9 +150,10 @@ internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page
                 wide -> StageTitle(title, actions, onHold = { held = it })
                 else -> TouchTitle(title, actions, onBack, TitleStyle(look.ground))
             }
+            if (title.menu.value) TitleMenu(title, actions, onGone = onBack)
+            held?.let { TitleMenu(it, actions, onChanged = title.reload) { held = null } }
         }
     }
-    held?.let { TitleMenu(it, actions, onChanged = load.reload) { held = null } }
 }
 
 /** Nothing to show yet: the bare stage, so the first picture fades in from dark instead of replacing a grey mock-up. */
