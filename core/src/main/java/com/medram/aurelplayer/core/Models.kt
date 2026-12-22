@@ -86,6 +86,8 @@ data class Item(
     val childCount: Int? = null,
     /** An episode the server knows of without having its file, such as one that is not out yet. */
     val missing: Boolean = false,
+    /** Its id at IMDb, known only on its own page. */
+    val imdb: String? = null,
 ) {
     val progress: Float?
         get() = runtimeMs?.takeIf { it > 0 && positionMs > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) }
