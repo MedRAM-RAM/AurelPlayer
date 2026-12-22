@@ -142,7 +142,8 @@ class JukeboxTest {
         box.play(songs.take(2))
         until("it gives up") { box.now.value!!.failed }
         assertFalse(box.now.value!!.on)
-        serve(songs[1], wave(3))
+        // Long, so that it cannot be over before the server has heard of it.
+        serve(songs[1], wave(30))
         box.toggle()
         until("it plays once the server has it again") { box.now.value!!.on && told("") == listOf(songs[1].id) }
         assertFalse(box.now.value!!.failed)
