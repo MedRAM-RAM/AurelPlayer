@@ -1,23 +1,14 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
 import android.app.Activity
-import android.content.pm.PackageManager
-import androidx.activity.compose.BackHandler
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.text.font.FontWeight
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.coroutineContext
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,17 +23,20 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,8 +45,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -61,16 +57,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
-import com.medram.aurelplayer.core.AurelLink
 import com.medram.aurelplayer.core.Addresses
+import com.medram.aurelplayer.core.AurelLink
+import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.ServerLocator
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.player.AurelIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.theme.Aurel
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
-private enum class Mode { SERVERS, ADVANCED, LINK, ACCOUNT, QUICK }
+private enum class Mode { WHO, SERVERS, ADVANCED, LINK, ACCOUNT, QUICK }
 
 private const val LAN_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -83,7 +85,13 @@ fun LoginScreen() {
     val client = ctx.app.client
     val settings = ctx.app.settings
     val scope = rememberCoroutineScope()
-    var mode by remember { mutableStateOf(Mode.SERVERS) }
+    val people = ctx.app.accounts
+    val accounts by people.all.collectAsState()
+    var chosen by remember { mutableStateOf<Mode?>(null) }
+    // Whoever has been here before comes in with one tap.
+    val start = if (accounts.isEmpty()) Mode.SERVERS else Mode.WHO
+    var entering by remember { mutableStateOf<Session?>(null) }
+    val mode = chosen ?: start
     var link by remember { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
@@ -114,8 +122,7 @@ fun LoginScreen() {
 
     suspend fun finish(s: Session) {
         coroutineContext.ensureActive()
-        client.use(s)
-        settings.saveSession(s)
+        people.welcome(s)
     }
 
     fun run(block: suspend () -> Unit) {
@@ -150,7 +157,7 @@ fun LoginScreen() {
         }
     }
     LaunchedEffect(Unit) {
-        if (serverOnPhone && !autoTried && settings.allowAutoLogin()) {
+        if (serverOnPhone && !autoTried && accounts.isEmpty() && settings.allowAutoLogin()) {
             autoTried = true
             runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
         }
@@ -178,7 +185,7 @@ fun LoginScreen() {
         error = null
         profiles = emptyList()
         selected = item
-        mode = Mode.ACCOUNT
+        chosen = Mode.ACCOUNT
     }
 
     LaunchedEffect(selected) {
@@ -193,7 +200,7 @@ fun LoginScreen() {
             val srv = client.probe(item.base)
             if (!srv.serverId.equals(item.serverId, true)) throw java.io.IOException("Server changed")
             if (!client.quickConnectEnabled(srv)) {
-                mode = Mode.ACCOUNT
+                chosen = Mode.ACCOUNT
                 error = errQuick
                 return@LaunchedEffect
             }
@@ -208,12 +215,12 @@ fun LoginScreen() {
             }
             if (approved == true) finish(client.quickConnectLogin(srv, secret))
             else {
-                mode = Mode.ACCOUNT
+                chosen = Mode.ACCOUNT
                 error = ctx.getString(R.string.pair_timeout)
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            mode = Mode.ACCOUNT
+            chosen = Mode.ACCOUNT
             error = errServer
         } finally {
             code = null
@@ -225,13 +232,41 @@ fun LoginScreen() {
         if (busy) return
         error = null
         password = ""
-        mode = when (mode) {
+        chosen = when (mode) {
             Mode.QUICK -> Mode.ACCOUNT
             Mode.LINK -> Mode.ADVANCED
+            Mode.SERVERS -> Mode.WHO
             else -> { selected = null; Mode.SERVERS }
         }
     }
-    BackHandler(enabled = mode != Mode.SERVERS) { back() }
+    val signedIn = client.session != null
+    BackHandler(enabled = mode != start || signedIn) { if (mode != start) back() else if (entering == null) people.choosing.value = false }
+
+    if (mode == Mode.WHO) {
+        val errExpired = stringResource(R.string.who_expired)
+        WhoContent(
+            accounts, entering, error,
+            onPick = { account ->
+                error = null
+                entering = account
+                scope.launch {
+                    val answer = people.enter(account)
+                    if (answer == JellyfinClient.Welcome.REFUSED) {
+                        if (account.isAurelLink) error = errGone else run {
+                            select(client.probe(account.serverUrl))
+                            user = account.userName
+                            error = errExpired
+                        }
+                    }
+                    entering = null
+                }
+            },
+            // Signing in talks to another server with the same line, so the account in use steps back first.
+            onAdd = { error = null; scope.launch { if (client.session != null) people.leave(); chosen = Mode.SERVERS } },
+            onRemove = { scope.launch { people.remove(it) } },
+        )
+        return
+    }
 
     val tv = television()
     Row(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
@@ -252,6 +287,9 @@ fun LoginScreen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (mode == Mode.SERVERS && start == Mode.WHO) {
+                    TextButton(modifier = Modifier.align(Alignment.Start).tvFocus(), onClick = ::back, enabled = !busy) { Text(stringResource(R.string.back)) }
+                }
                 if (mode == Mode.SERVERS && !tv) {
                     Box(Modifier.size(62.dp).clip(CircleShape).background(Aurel.accent), contentAlignment = Alignment.Center) {
                         Icon(AurelIcons.Play, null, tint = Aurel.accentInk, modifier = Modifier.size(34.dp))
@@ -297,7 +335,7 @@ fun LoginScreen() {
                             Text(stringResource(if (searching) R.string.login_searching else R.string.login_no_servers),
                                 color = Aurel.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
-                        TextButton(modifier = Modifier.tvFocus(), onClick = { mode = Mode.ADVANCED; error = null }, enabled = !busy) {
+                        TextButton(modifier = Modifier.tvFocus(), onClick = { chosen = Mode.ADVANCED; error = null }, enabled = !busy) {
                             Icon(AurelIcons.Tune, null, Modifier.size(18.dp))
                             Text(stringResource(R.string.login_advanced), Modifier.padding(horizontal = 8.dp))
                         }
@@ -311,7 +349,7 @@ fun LoginScreen() {
                         PrimaryButton(stringResource(R.string.login_connect), busy, server.isNotBlank()) {
                             run { select(client.probe(server)) }
                         }
-                        TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; mode = Mode.LINK }, enabled = !busy) {
+                        TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; chosen = Mode.LINK }, enabled = !busy) {
                             Text(stringResource(R.string.login_tab_link))
                         }
                     }
@@ -346,7 +384,7 @@ fun LoginScreen() {
                         PrimaryButton(stringResource(R.string.login_sign_in), busy, user.isNotBlank()) {
                             run { finish(client.login(item.base, user.trim(), password, item.serverId)) }
                         }
-                        OutlinedButton(onClick = { password = ""; error = null; mode = Mode.QUICK },
+                        OutlinedButton(onClick = { password = ""; error = null; chosen = Mode.QUICK },
                             enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).tvFocus()) {
                             Text(stringResource(R.string.login_quick_start), textAlign = TextAlign.Center)
                         }

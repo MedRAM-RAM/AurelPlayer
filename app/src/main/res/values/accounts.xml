@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">Who is watching?</string>
+    <string name="who_which">Which account should go?</string>
+    <string name="who_add">Add account</string>
+    <string name="who_remove">Remove an account</string>
+    <string name="who_remove_title">Remove %1$s from this device?</string>
+    <string name="who_remove_text">The account stays on the server, and so does everything it has watched.</string>
+    <string name="who_remove_do">Remove</string>
+    <string name="who_expired">This account has been signed out. Its password is needed once more.</string>
+    <string name="who_switch">Switch account</string>
+    <string name="who_ask">Ask who is watching when the app opens</string>
+    <string name="admit">Sign in another device</string>
+    <string name="admit_hint">With the code it shows</string>
+    <string name="admit_text">On the other device choose to sign in with a code (Quick Connect), then type the code here. It comes in with your account.</string>
+    <string name="admit_code">Code</string>
+    <string name="admit_do">Let it in</string>
+    <string name="admit_unknown">No device shows this code. It may have expired; ask for a new one there.</string>
+    <string name="admit_done">The device is signed in</string>
+</resources>

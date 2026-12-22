@@ -63,6 +63,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var gathering: Gathering
         private set
+    lateinit var accounts: Accounts
+        private set
 
     /** Aurel Server's own side of the library, where one runs it. */
     lateinit var aurel: AurelServer
@@ -81,8 +83,9 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         // Restore the session before the first screen draws, so a signed-in user never sees the login page.
         client.use(runBlocking { settings.currentSession() })
         ui = settings.ui.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.currentUi() })
+        accounts = Accounts(this, scope)
         // The server's address follows the network: a move found by the client is saved for the next start.
-        client.onSessionChanged = { s -> scope.launch { settings.saveSession(s) } }
+        client.onSessionChanged = { s -> scope.launch { settings.moveSession(s) } }
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

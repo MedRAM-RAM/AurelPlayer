@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">من يشاهد؟</string>
+    <string name="who_which">أي حساب يُزال؟</string>
+    <string name="who_add">إضافة حساب</string>
+    <string name="who_remove">إزالة حساب</string>
+    <string name="who_remove_title">إزالة %1$s من هذا الجهاز؟</string>
+    <string name="who_remove_text">يبقى الحساب على الخادم مع كل ما شوهد به.</string>
+    <string name="who_remove_do">إزالة</string>
+    <string name="who_expired">انتهى دخول هذا الحساب، وكلمة مروره مطلوبة مرة أخرى.</string>
+    <string name="who_switch">تبديل الحساب</string>
+    <string name="who_ask">السؤال عمّن يشاهد عند فتح التطبيق</string>
+    <string name="admit">إدخال جهاز آخر</string>
+    <string name="admit_hint">بالرمز الظاهر عليه</string>
+    <string name="admit_text">اختر على الجهاز الآخر الدخول برمز (Quick Connect)، ثم اكتب الرمز هنا. سيدخل بحسابك.</string>
+    <string name="admit_code">الرمز</string>
+    <string name="admit_do">السماح بالدخول</string>
+    <string name="admit_unknown">لا يوجد جهاز يعرض هذا الرمز. ربما انتهى، فاطلب رمزًا جديدًا هناك.</string>
+    <string name="admit_done">دخل الجهاز</string>
+</resources>

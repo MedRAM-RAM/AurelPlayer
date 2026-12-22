@@ -117,6 +117,12 @@
 - **Cinema intros** run only before a film that starts at its beginning, never in a group. The server gets 2.5 s to name them; whatever goes
   wrong with one leads straight to the film.
 
+- **Several accounts** (2.9.0, `Accounts.kt`): one is in use, the others wait in `SettingsStore.accounts` with what they searched for and asked for.
+  Leaving an account always comes before the next one enters, because signing in talks over the same line. `moveSession` and not
+  `saveSession` takes a new address, or an account that was just left would come back. Downloads belong to their user already.
+- **No "Watch next" on the television's own home page**: Google TV shows that row only for apps it has let in, not for one installed from
+  a file, and the interface for it is on its way out.
+
 ## Not done yet
 - Passthrough "always".
 

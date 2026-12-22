@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.core
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -12,6 +13,8 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class Passthrough { DEFAULT, OFF }
 
@@ -86,6 +89,8 @@ data class PlayerSettings(
 class SettingsStore(private val store: DataStore<Preferences>) {
     private object K {
         val signedOut = booleanPreferencesKey("signed_out")
+        val accounts = stringPreferencesKey("accounts")
+        val asksWho = booleanPreferencesKey("asks_who")
         val server = stringPreferencesKey("server_url")
         val serverName = stringPreferencesKey("server_name")
         val userId = stringPreferencesKey("user_id")
@@ -126,11 +131,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val keepPlace = stringPreferencesKey("keep_place")
     }
 
-    val session: Flow<Session?> = store.data.map { p ->
-        val url = p[K.server] ?: return@map null
-        val token = p[K.token] ?: return@map null
-        val id = p[K.userId]?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return@map null
-        Session(
+    val session: Flow<Session?> = store.data.map(::current)
+
+    private fun current(p: Preferences): Session? {
+        val url = p[K.server] ?: return null
+        val token = p[K.token] ?: return null
+        val id = p[K.userId]?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return null
+        return Session(
             url, p[K.serverName].orEmpty(), id, p[K.userName].orEmpty(), token,
             serverId = p[K.serverId].orEmpty(),
             addresses = p[K.addresses].orEmpty().split('\n').filter { it.isNotBlank() },
@@ -227,33 +234,102 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun allowAutoLogin(): Boolean = store.data.first()[K.signedOut] != true
 
+    /** Everyone who has signed in on this device and not signed out, in that order. */
+    val accounts: Flow<List<Session>> = store.data.map { p -> records(p).map { it.session } }
+
+    /** Whether the app asks who is watching when it opens; null as long as nobody chose. */
+    val asksWho: Flow<Boolean?> = store.data.map { it[K.asksWho] }
+
+    suspend fun setAsksWho(on: Boolean) { store.edit { it[K.asksWho] = on } }
+
+    /** Goes on as [s]. What the one before looked for and asked for is kept with that account. */
     suspend fun saveSession(s: Session) {
         store.edit { p ->
+            val all = stashed(p)
+            val mine = all.firstOrNull { it.session.isSameAccount(s) }
+            keep(p, if (mine == null) all + Record(s) else all.map { if (it === mine) it.copy(session = s) else it })
             p.remove(K.signedOut)
-            p[K.server] = s.serverUrl
-            p[K.serverName] = s.serverName
-            p[K.userId] = s.userId.toString()
-            p[K.userName] = s.userName
-            p[K.token] = s.token
-            p[K.serverId] = s.serverId
-            p[K.addresses] = s.addresses.joinToString("\n")
+            p.write(s)
+            p[K.searches] = mine?.searches.orEmpty()
+            p[K.asked] = mine?.asked.orEmpty()
         }
     }
 
+    /** Remembers the new address of an account that is still in use; one that was left meanwhile does not come back. */
+    suspend fun moveSession(s: Session) {
+        store.edit { p ->
+            val all = records(p).map { if (it.session.isSameAccount(s)) it.copy(session = s) else it }
+            if (current(p)?.isSameAccount(s) == true) p.write(s)
+            keep(p, all)
+        }
+    }
+
+    /** Nobody is signed in then, and the account stays to come back to. */
+    suspend fun leaveSession() {
+        store.edit { p ->
+            keep(p, stashed(p))
+            p.clearCurrent()
+        }
+    }
+
+    /** Signs out: the account is forgotten with what it looked for and asked for. */
     suspend fun clearSession() {
         store.edit { p ->
-            p[K.signedOut] = true
-            p.remove(K.server)
-            p.remove(K.serverName)
-            p.remove(K.userId)
-            p.remove(K.userName)
-            p.remove(K.token)
-            p.remove(K.serverId)
-            p.remove(K.addresses)
-            // The next account must not see what this one looked for or asked for.
-            p.remove(K.searches)
-            p.remove(K.asked)
+            val gone = current(p)
+            keep(p, records(p).filterNot { gone != null && it.session.isSameAccount(gone) })
+            p.clearCurrent()
         }
+    }
+
+    /** Forgets an account that is not in use. */
+    suspend fun forget(s: Session) { store.edit { p -> keep(p, records(p).filterNot { it.session.isSameAccount(s) }) } }
+
+    private data class Record(val session: Session, val searches: String = "", val asked: String = "")
+
+    private fun MutablePreferences.write(s: Session) {
+        this[K.server] = s.serverUrl
+        this[K.serverName] = s.serverName
+        this[K.userId] = s.userId.toString()
+        this[K.userName] = s.userName
+        this[K.token] = s.token
+        this[K.serverId] = s.serverId
+        this[K.addresses] = s.addresses.joinToString("\n")
+    }
+
+    private fun MutablePreferences.clearCurrent() {
+        this[K.signedOut] = true
+        listOf(K.server, K.serverName, K.userId, K.userName, K.token, K.serverId, K.addresses, K.searches, K.asked).forEach { remove(it) }
+    }
+
+    private fun records(p: Preferences): List<Record> {
+        val kept = runCatching {
+            val all = JSONArray(p[K.accounts] ?: "[]")
+            List(all.length()) { all.getJSONObject(it) }.map { o ->
+                Record(
+                    Session(
+                        o.getString("url"), o.optString("server"), UUID.fromString(o.getString("user")), o.optString("name"), o.getString("token"), o.optString("id"),
+                        o.optString("addresses").split('\n').filter { it.isNotBlank() },
+                    ),
+                    o.optString("searches"), o.optString("asked"),
+                )
+            }
+        }.getOrDefault(emptyList())
+        // Whoever signed in before there was a list belongs to it as well.
+        val now = current(p)
+        return if (now == null || kept.any { it.session.isSameAccount(now) }) kept else kept + Record(now)
+    }
+
+    /** The accounts, the one in use with what it looked for and asked for until now. */
+    private fun stashed(p: Preferences): List<Record> {
+        val now = current(p)
+        return records(p).map { if (now != null && it.session.isSameAccount(now)) Record(now, p[K.searches].orEmpty(), p[K.asked].orEmpty()) else it }
+    }
+
+    private fun keep(p: MutablePreferences, all: List<Record>) {
+        p[K.accounts] = JSONArray(all.map { (s, searches, asked) ->
+            JSONObject().put("url", s.serverUrl).put("server", s.serverName).put("user", s.userId.toString()).put("name", s.userName).put("token", s.token)
+                .put("id", s.serverId).put("addresses", s.addresses.joinToString("\n")).put("searches", searches).put("asked", asked)
+        }).toString()
     }
 
     suspend fun updatePlayer(change: (PlayerSettings) -> PlayerSettings) {

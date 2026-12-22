@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -159,17 +160,18 @@ internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, 
     }
 }
 
-/** Asks for a name. */
+/** Asks for a name, or for a number of so many [digits]. */
 @Composable
-internal fun NameField(label: String, confirm: String, start: String = "", ready: Boolean = true, onDone: (String) -> Unit) {
+internal fun NameField(label: String, confirm: String, start: String = "", ready: Boolean = true, digits: Int = 0, onDone: (String) -> Unit) {
     var name by remember { mutableStateOf(start) }
-    val done = { if (name.isNotBlank() && ready) onDone(name.trim()) }
+    val whole = if (digits > 0) name.length == digits else name.isNotBlank()
+    val done = { if (whole && ready) onDone(name.trim()) }
     Column(Modifier.padding(horizontal = 14.dp)) {
         OutlinedTextField(
-            name, { name = it }, Modifier.fillMaxWidth().tvFocus(initial = true, ring = false), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(10.dp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { done() },
+            name, { name = if (digits > 0) it.mapNotNull { c -> Character.digit(c, 10).takeIf { d -> d >= 0 } }.take(digits).joinToString("") else it }, Modifier.fillMaxWidth().tvFocus(initial = true, ring = false), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(10.dp),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, keyboardType = if (digits > 0) KeyboardType.Number else KeyboardType.Text, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { done() },
         )
-        TextAction(confirm, done, Modifier.padding(top = 12.dp, bottom = 6.dp).fillMaxWidth(), solid = true, ready = name.isNotBlank() && ready)
+        TextAction(confirm, done, Modifier.padding(top = 12.dp, bottom = 6.dp).fillMaxWidth(), solid = true, ready = whole && ready)
     }
 }
 

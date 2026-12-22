@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpClientOptions
+import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
 import org.jellyfin.sdk.api.client.extensions.authenticationApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
@@ -262,6 +263,33 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         if (!AurelLink.matchesServer(found.serverId, info.id.orEmpty())) throw java.io.IOException("Unexpected server")
         val me = api.userApi.getCurrentUser().content
         Session(base, info.serverName ?: "Aurel", me.id, me.name.orEmpty(), AurelLink.PLACEHOLDER_TOKEN, info.id.orEmpty(), listOf(found.origin))
+    }
+
+    /** What the server says to the account that is signed in. */
+    enum class Welcome { WELCOME, REFUSED, AWAY }
+
+    suspend fun welcome(): Welcome = try {
+        withTimeoutOrNull(8_000) { io { api.userApi.getCurrentUser() }; Welcome.WELCOME } ?: Welcome.AWAY
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: InvalidStatusException) {
+        // A link that was taken back answers 404.
+        if (e.status in listOf(401, 403, 404)) Welcome.REFUSED else Welcome.AWAY
+    } catch (_: Exception) {
+        Welcome.AWAY
+    }
+
+    /** Lets in the device that shows [code]. False when no device shows it, or no longer. */
+    suspend fun admit(code: String): Boolean = try {
+        io(retry = false) { api.authenticationApi.authorizeQuickConnect(code).content }
+    } catch (e: InvalidStatusException) {
+        if (e.status == 404 || e.status == 400) false else throw e
+    }
+
+    /** Ends the session of an account that is not in use, if its server can be reached. */
+    suspend fun end(other: Session) {
+        if (other.isAurelLink) return
+        withTimeoutOrNull(4_000) { runCatching { jellyfin.createApi(baseUrl = other.serverUrl, accessToken = other.token).sessionApi.reportSessionEnded() } }
     }
 
     suspend fun logout() {

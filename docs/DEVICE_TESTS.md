@@ -132,3 +132,14 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] A trailer on a TV: OK pauses, left and right skip, down reaches the player's own buttons (an advertisement's Skip), back closes.
 - [ ] A TV box without a web view: the trailer opens in YouTube.
 - [ ] A server with an intro plug-in: the intro runs before a film from its beginning, Skip leads to the film; none when the film goes on, none when switched off.
+
+## 2.9.0 Accounts
+
+- [ ] Settings → Switch account → Add account: sign in as a second person; home, favorites, searches and downloads are theirs.
+- [ ] Back to the first: one tap, no password, everything as it was.
+- [ ] TV with two accounts: the question comes when the app opens; back closes it with the last account still in.
+- [ ] Change a password on the server so that a session ends, then choose that account: the app asks for the password once.
+- [ ] Airplane mode: switching still works and shows that person's downloads.
+- [ ] Two accounts on two servers: the server's name stands below each.
+- [ ] Settings → Sign in another device: the code of a TV app, and a wrong one.
+- [ ] An Aurel link as one of the accounts; take the link back on the server and choose it.
