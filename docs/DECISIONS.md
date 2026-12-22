@@ -29,6 +29,13 @@
 - **Designs** (2.3.0, `ui/looks`, `core/Look`): one setting, `LocalLook`, decides how home, title pages and the player are laid
   out; the data (`Home`, `TitlePage`, `Actions`) is the same for all, so a feature is written once. The other pages (library,
   search, settings) are shared. `CLASSIC` is the interface before 2.3 and keeps its own code path.
+- **Wall** (`Wall.kt`, `WallTouch.kt`): the focused poster opens into a wide card. The posters after it are pushed aside with a
+  transform and the card is cut out of a surface that always has its full width, so opening one never lays anything out again.
+  The title page grows out of the card (`Scene.openFrom`, `LocalGrown`).
+- **Index** (`Index.kt`): names in a snapping list, the page takes the colour of the title. `core/Ground` works it out from the
+  picture's BlurHash, which every item already carries, so no picture is analysed on the device and the colour is there
+  before the picture. Dimmed names are mixed with the ground instead of made transparent, because the joined letters of
+  Lalezar and Zain overlap and transparency shows it.
 - **Built for weak TV boxes**: one full-screen picture at a time (`Backdrop` decodes the next one first, then fades), only
   transforms and opacity are animated, a row composes the few frames in sight (`Strip`), and no blur or glow anywhere.
   Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.

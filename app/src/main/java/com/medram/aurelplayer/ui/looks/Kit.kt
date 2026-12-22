@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.asPainter
+import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -136,6 +138,12 @@ internal fun TallFrame(modifier: Modifier = Modifier, content: @Composable BoxSc
 /** The page's part in a change of pages; null where a page stands alone. */
 internal val LocalPageScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
+/** The page was left with Back, unlike one that another page covers. */
+internal val LocalPopped = compositionLocalOf { false }
+
+/** The page opens out of the one below it, and draws that opening itself. */
+internal val LocalGrown = compositionLocalOf { false }
+
 /** False for a page that is on its way out: it may still draw, but no longer decides what stands behind the pages. */
 @Composable
 internal fun pageShown(): Boolean = LocalPageScope.current?.let { it.transition.targetState == EnterExitState.Visible } ?: true
@@ -167,22 +175,37 @@ private fun Context.lowMemory() = (getSystemService(Context.ACTIVITY_SERVICE) as
 /** Width in pixels a full-screen picture is fetched and decoded at. */
 private fun Context.pictureWidth(): Int = if (lowMemory() || max(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) < 1600) 1280 else 1920
 
+/** A request for [url] at [width] pixels that finds what [Prefetch] or a [Backdrop] has already decoded, in the same frame. */
+@Composable
+internal fun rememberPicture(url: String?, width: Int): ImageRequest? {
+    val ctx = LocalContext.current
+    val address = sized(url, width) ?: return null
+    return remember(address) { ImageRequest.Builder(ctx).data(address).memoryCacheKey(address).build() }
+}
+
+/** The address under which a [Backdrop] of the full size keeps its picture. */
+@Composable
+internal fun shownPicture(url: String?): String? = sized(url, LocalContext.current.pictureWidth())
+
 /**
  * A full-screen picture that changes without a dark moment: the next one is decoded first and then fades in over the last,
- * easing down to rest. Two pictures are in memory only while the fade runs.
+ * easing down to rest unless it is [still]. Two pictures are in memory only while the fade runs. [first] is a smaller
+ * version that another page has already decoded; it stands in from the first frame. [width] is for pictures that do not
+ * fill the screen.
  */
 @Composable
-internal fun Backdrop(url: String?, modifier: Modifier = Modifier, alignment: Alignment = PhotoTop, fadeMs: Int = 500) {
+internal fun Backdrop(url: String?, modifier: Modifier = Modifier, alignment: Alignment = PhotoTop, fadeMs: Int = 500, still: Boolean = false, first: String? = null, width: Int? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val light = remember(ctx) { ctx.lowMemory() }
+    val light = remember(ctx) { still || ctx.lowMemory() }
     var below by remember { mutableStateOf<Painter?>(null) }
-    var above by remember { mutableStateOf<Painter?>(null) }
+    var above by remember { mutableStateOf(first?.let { SingletonImageLoader.get(ctx).memoryCache?.get(MemoryCache.Key(it))?.image?.asPainter(ctx) }) }
     val fade = remember { Animatable(1f) }
     val ease = remember { Animatable(1f) }
-    LaunchedEffect(url) {
+    LaunchedEffect(url, width) {
         val next = if (url == null) null else {
-            val request = ImageRequest.Builder(ctx).data(sized(url, ctx.pictureWidth())).allowRgb565(light).build()
+            val address = sized(url, width ?: ctx.pictureWidth())
+            val request = ImageRequest.Builder(ctx).data(address).memoryCacheKey(address).allowRgb565(light).build()
             (SingletonImageLoader.get(ctx).execute(request) as? SuccessResult)?.image?.asPainter(ctx) ?: return@LaunchedEffect
         }
         below = above
@@ -203,7 +226,7 @@ internal fun Backdrop(url: String?, modifier: Modifier = Modifier, alignment: Al
                     // One picture, nothing overlaps: blend it directly instead of through a buffer of its own.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     alpha = fade.value
-                    val z = 1.06f - 0.04f * ease.value
+                    val z = if (still) 1f else 1.06f - 0.04f * ease.value
                     scaleX = z; scaleY = z
                 },
             )
@@ -211,16 +234,21 @@ internal fun Backdrop(url: String?, modifier: Modifier = Modifier, alignment: Al
     }
 }
 
-/** Fetches what the next step will show: the pictures reach the disk cache only, the logos are kept decoded. */
+/**
+ * Fetches what the next step will show. Full-screen pictures reach the disk cache only; smaller ones, [width] pixels wide,
+ * and the logos are kept decoded.
+ */
 @Composable
-internal fun Prefetch(items: List<Item>, picture: (Item) -> String? = Item::picture) {
+internal fun Prefetch(items: List<Item>, width: Int? = null) {
     val ctx = LocalContext.current
     LaunchedEffect(items.map { it.id }) {
-        delay(350)
+        delay(if (width != null) 200 else 350)
         val loader = SingletonImageLoader.get(ctx)
         items.forEach { item ->
-            picture(item)?.let {
-                loader.enqueue(ImageRequest.Builder(ctx).data(sized(it, ctx.pictureWidth())).size(64).memoryCachePolicy(CachePolicy.DISABLED).build())
+            item.picture?.let {
+                val address = sized(it, width ?: ctx.pictureWidth())
+                val request = ImageRequest.Builder(ctx).data(address).memoryCacheKey(address)
+                loader.enqueue((if (width != null) request else request.size(64).memoryCachePolicy(CachePolicy.DISABLED)).build())
             }
             item.logoUrl?.let { loader.enqueue(ImageRequest.Builder(ctx).data(it).build()) }
         }

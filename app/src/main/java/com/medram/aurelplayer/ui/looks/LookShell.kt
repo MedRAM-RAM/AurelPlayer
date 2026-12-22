@@ -45,47 +45,62 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     val look = LocalLook.current
     val wide = wideLook()
     val scene = remember { Scene() }
-    val staged = wide && look == Look.STAGE
+    val tv = television()
+    // The stage's picture and the index's window belong to no page: going from home to a title moves them.
+    val staged = wide && (look == Look.STAGE || look == Look.INDEX)
+    // A poster of the television's wall grows into the page of its title, and so does the picture above the phone's index.
+    val grown = { depth: Int, route: Route ->
+        route is Route.Detail && (look == Look.WALL && tv || look == Look.INDEX && !wide && depth == 2 && stack.tab == Route.Home)
+    }
     LaunchedEffect(Unit) { updater.checkIfDue() }
     Column(Modifier.fillMaxSize().background(look.ground)) {
+        if (look == Look.INDEX) SceneGround(scene)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             CompositionLocalProvider(LocalScene provides scene) {
-                if (staged) StageScene(scene)
-                Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) })
+                if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
+                Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
             }
             UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
             UpdatePrompts(updater, openUpdate, onUpdateOpened)
         }
         MiniPlayer()
-        if (!wide) LookBar(stack, if (stack.top == Route.Home) look.ground else Aurel.bg)
+        if (!wide) {
+            val own = stack.top == Route.Home || stack.top is Route.Detail
+            LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }
+        }
     }
 }
 
 /**
  * The open page. A [bare] page has no ground of its own and lets the scene show through, so going between two of them
- * moves only their parts; every other page fades in over the last one, and fades away from it.
+ * moves only their parts. A [grown] page opens over the last one and closes into it by itself. Every other page fades in
+ * over the last one, and fades away from it. The deeper page always lies on top.
  */
 @Composable
-private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean) {
+private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean, grown: (depth: Int, Route) -> Boolean) {
     val tv = television()
     AnimatedContent(
         targetState = stack.entries.size to stack.top,
         contentKey = { (depth, route) -> "${depth - 1}:$route" },
         transitionSpec = {
             val back = targetState.first < initialState.first
+            val from = initialState.second
+            val to = targetState.second
             when {
-                bare(initialState.second) && bare(targetState.second) -> EnterTransition.None togetherWith ExitTransition.None
-                back -> (EnterTransition.None togetherWith fadeOut(tween(180))).apply { targetContentZIndex = -1f }
-                else -> fadeIn(tween(220)) togetherWith ExitTransition.KeepUntilTransitionsFinished
-            }
+                bare(from) && bare(to) || back && grown(initialState.first, from) -> EnterTransition.None togetherWith ExitTransition.None
+                back -> EnterTransition.None togetherWith fadeOut(tween(180))
+                else -> (if (grown(targetState.first, to)) EnterTransition.None else fadeIn(tween(220))) togetherWith ExitTransition.KeepUntilTransitionsFinished
+            }.apply { targetContentZIndex = targetState.first.toFloat() }
         },
         label = "page",
     ) { (depth, route) ->
         saved.SaveableStateProvider("${depth - 1}:$route") {
-            CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
+            // Decided when the page opens: while it folds away the stack below it has already changed.
+            val opens = remember { grown(depth, route) }
+            CompositionLocalProvider(LocalPageScope provides this@AnimatedContent, LocalPopped provides (stack.entries.size < depth), LocalGrown provides opens) {
                 val own = route == Route.Home || route is Route.Detail
                 Box(
-                    if (bare(route)) Modifier.fillMaxSize()
+                    if (bare(route) || opens) Modifier.fillMaxSize()
                     else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
                         .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
                 ) { PageOf(route, stack, actions) }

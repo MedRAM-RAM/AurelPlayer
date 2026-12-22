@@ -1,8 +1,6 @@
-What's new in 2.3.0
+What's new in 2.3.1
 
-- New Stage design: one title fills the screen with its own picture and logo, on phones, tablets and TV. Settings → Interface switches between it and the classic design at any time.
-- On a TV, left and right walk through a row, up and down change rows, and OK opens the title. Hold OK to play, add to favourites or mark as watched without opening it.
-- Title pages open on the same picture, with resume, play from the beginning, favourites and watched, then episodes, similar titles and cast one step below. Quality, sound and subtitle languages of the file are listed.
-- New player controls for this design: the title's picture shows while the stream loads, the timeline takes the remote first, and the end time and current tracks are always in view.
-- Seeking with a remote now moves the time at once and loads the video when you stop pressing. OK skips an intro or starts the next episode while the controls are hidden.
-- A new Library page gathers your libraries and favourites.
+- New Wall design: posters side by side in rows. On a TV the focused poster opens into a wide card with the logo, year, length and progress, and OK lets that card grow into the title page. On phones and tablets a tap opens the title right under its row.
+- New Index design: the names of your films and series in large type, with the page in the colour of the title you stand on.
+- Both work on phones, tablets, foldables and TV. Choose between Stage, Wall, Index and Classic in Settings → Interface.
+- Pictures that were already loaded for a row appear at once when a title is opened.

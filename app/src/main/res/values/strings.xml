@@ -183,4 +183,8 @@
     <string name="list_separator">", "</string>
     <string name="shelf_resume">Continue</string>
     <string name="resume_episode_at">Resume %1$s from %2$s</string>
+    <plurals name="titles_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
 </resources>

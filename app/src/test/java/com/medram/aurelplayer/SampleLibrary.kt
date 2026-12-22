@@ -30,11 +30,30 @@ internal object SampleLibrary {
 
     private fun art(name: String) = dir?.resolve(name)?.takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
 
+    /** BlurHashes of the stills, as a Jellyfin server stores them. */
+    private val hashes = mapOf(
+        "charge" to "WD4DAIL}kpadtRRQogWAozV@kCfPMIt,aLozV@oyo~aKV@o|aKj]",
+        "sintel" to "WwFWOJ\$\$\$\$NInQV]}XxYxYNInjaM-9fis-WDf8jIX5R+oJf8W;oL",
+        "tears-of-steel" to "WiF\$eO%MtRjsjYof~Vt5j]j[WVf6%1RjWBayWWf6tRbHofkCj@ay",
+        "cosmos-laundromat" to "W34Lax9ERP-=D~xw%iMwa\$xuM^o#jWWYj[oHR.t5s%S7j[nzS7oI",
+        "spring" to "WOBCDZ0|ae-AJUR%={EMn\$t6R-WBxZNbxDS3R+xFoeR,s,S4WCs.",
+        "hero" to "W35E%7WA9Dx^-:IT%Oo#NHngt6WFNGo#xZWANHt7R:j?xZW?M{s:",
+        "singularity" to "W95YmXDgMc%Na_Rk%iMwjYo#WAWBISt8tRRjV@t8axogV@o#V@of",
+        "wing-it" to "WCCitOS4B;Mxx^\$g1hW?+aXUR\$OY\$+IWx?W=XUnh-6IoTKt7v|ai",
+        "sprite-fright" to "WF7B\$jI79D-Dt8OaNDsFt8NZV[t1D}s;%4SuadaKtAR%e+sqX9aP",
+        "agent-327" to "WIBxTT0}E2-pbHRP5k\$*t7aKR*X8R*oKs:NaoJs:ahkBjsWBkCoe",
+        "coffee-run" to "WBELmV4;9u-7xvN24UXVt3nNNLxt9Y-iN1xujWWB-.ITj]t8V@WA",
+        "elephants-dream" to "WIB3E30L%L%1E2%M%LIoxaazIp%1Ip%1jYWWWVoKs:ayoKofR*of",
+        "big-buck-bunny" to "WI9@YKOZNI~AI9IpW-xtxWV@WAs+NGoet6NIoft6k9a_WVj?oJWB",
+        "dailydweebs" to "W4B34;ITI8}A0yWA?KwG=Eoy,pxHEQsoS1S#-BNZXKtRoNE1baw|",
+        "caminandes-3" to "W74x_BM{8w.7yDD%tRadRPo}t7VsS2s.soNHfixYR+j[oJWBkCof",
+    )
+
     private fun film(key: String, name: String, year: Int, minutes: Int, genre: String, story: String, seen: Float = 0f, kind: ItemKind = ItemKind.MOVIE) = Item(
         UUID.nameUUIDFromBytes(key.toByteArray()), name, kind, overview = story, year = year, runtimeMs = if (kind == ItemKind.SERIES) null else minutes * 60_000L,
         rating = 7.9f, officialRating = "PG-13", genres = listOf(genre), positionMs = (minutes * 60_000L * seen).toLong(),
         posterUrl = art("poster-$key.jpg"), backdropUrl = art("bg-$key.jpg"), logoUrl = art("logo-$key.png"),
-        tech = MediaTech("4K", "HDR10", "5.1", listOf("ara", "eng")),
+        tech = MediaTech("4K", "HDR10", "5.1", listOf("ara", "eng")), hash = hashes[key],
         people = listOf("Colin Levy", "Hjalti Hjálmarsson", "Beau Gerbrands", "Pablo Vazquez").mapIndexed { i, n -> Person(UUID(7, i.toLong()), n, listOf("إخراج", "تحريك", "إضاءة", "صوت")[i], null) },
     )
 
@@ -59,7 +78,7 @@ internal object SampleLibrary {
         Item(
             UUID(4, i.toLong()), name, ItemKind.EPISODE, seriesId = llama.id, seriesName = llama.name, seasonId = season.id, index = i + 1, parentIndex = 1,
             runtimeMs = 48 * 60_000L, positionMs = if (i == 1) 14 * 60_000L else 0, played = i == 0, logoUrl = llama.logoUrl, backdropUrl = llama.backdropUrl,
-            thumbUrl = listOf(art("bg-caminandes-3.jpg"), art("bg-caminandes-2.jpg"))[i % 2], posterUrl = llama.posterUrl, overview = llama.overview,
+            thumbUrl = listOf(art("bg-caminandes-3.jpg"), art("bg-caminandes-2.jpg"))[i % 2], posterUrl = llama.posterUrl, overview = llama.overview, hash = llama.hash,
         )
     }
 

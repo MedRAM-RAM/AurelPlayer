@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -7,29 +8,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,7 +36,6 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,9 +64,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -81,11 +80,8 @@ import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.screens.DetailBack
-import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.TitleToggleState
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
-import com.medram.aurelplayer.ui.screens.titleSections
 import kotlin.math.abs
 
 private val pageShade = Brush.verticalGradient(
@@ -172,7 +168,7 @@ private fun PhoneTitleBlock(item: Item, actions: Actions, open: () -> Unit) {
     Line(facts(item, timeWords()), Modifier.padding(top = 16.dp))
     item.overview?.takeIf { it.isNotBlank() }?.let {
         Text(
-            it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 25.sp, lineBreak = LineBreak.Paragraph), color = Color.White,
+            it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 25.sp, lineBreak = LineBreak.Paragraph, textDirection = TextDirection.Content), color = Color.White,
             textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).widthIn(max = 316.dp),
         )
     }
@@ -191,10 +187,10 @@ private fun PhoneTitleBlock(item: Item, actions: Actions, open: () -> Unit) {
 }
 
 @Composable
-internal fun Line(text: String, modifier: Modifier = Modifier) {
+internal fun Line(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
     if (text.isNotEmpty()) Text(
         text, modifier, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 24.sp), color = Color.White.copy(alpha = 0.86f),
-        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        textAlign = align, maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -247,88 +243,4 @@ private fun PageMarks(pager: PagerState, modifier: Modifier) {
             Box(Modifier.width(3.dp).height(tall.dp).background(Color.White.copy(alpha = if (on) 1f else 0.42f), RoundedCornerShape(2.dp)))
         }
     }
-}
-
-private val coverShade = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.55f), 0.2f to Color.Transparent, 0.5f to Color.Transparent, 0.8f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black,
-)
-
-/** A title on a phone: its picture and logo as on the page it came from, then the lists. */
-@Composable
-internal fun StagePhoneTitle(page: TitlePage, actions: Actions, onBack: () -> Unit) {
-    val item = page.item
-    TallFrame(Modifier.background(Color.Black)) { height ->
-        val list = rememberLazyListState()
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
-            item(key = "cover") {
-                Box(Modifier.fillMaxWidth().height(height * 0.58f).clipToBounds()) {
-                    AsyncImage(
-                        sized(item.picture, 1920), null, contentScale = ContentScale.Crop, alignment = if (item.backdropUrl != null) Alignment.Center else PhotoTop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            if (list.firstVisibleItemIndex == 0) translationY = list.firstVisibleItemScrollOffset * 0.35f
-                        },
-                    )
-                    Box(Modifier.fillMaxSize().background(coverShade))
-                    TitleArt(item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
-                }
-            }
-            item(key = "about") { PhoneAbout(page, actions) }
-            titleSections(page, actions)
-        }
-        DetailBack(onBack)
-    }
-}
-
-@Composable
-private fun PhoneAbout(page: TitlePage, actions: Actions) {
-    val item = page.item
-    val target = page.target
-    val resume = target?.takeIf { it.positionMs > 0 && !it.played }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Line(facts(item, timeWords()), Modifier.padding(top = 10.dp))
-        val tech = item.tech ?: target?.tech
-        listOfNotNull(fileFacts(item, tech, subtitles = false).ifEmpty { null }, subtitleFacts(tech)).forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 21.sp), color = Color.White.copy(alpha = 0.66f), textAlign = TextAlign.Center)
-        }
-        if (item.isPlayable || target != null || page.seasons != null) TextAction(
-            playLabel(item, target), { target?.let { actions.play(it, false) } }, Modifier.padding(top = 18.dp).widthIn(max = 420.dp).fillMaxWidth(),
-            icon = PlayerIcons.Play, corner = 14.dp, solid = true, ready = target != null, style = MaterialTheme.typography.titleMedium,
-        )
-        resume?.progress?.let {
-            Box(Modifier.padding(top = 12.dp).widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
-        }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), page.favorite)
-            PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), page.watched)
-            if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.from_start)) { actions.play(resume, true) }
-        }
-        item.overview?.takeIf { it.isNotBlank() }?.let { Story(it) }
-    }
-}
-
-/** An icon over its name, for the choices beside the play button. */
-@Composable
-internal fun PhoneChoice(icon: ImageVector, label: String, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
-    val touches = remember { MutableInteractionSource() }
-    Column(
-        Modifier.widthIn(min = 84.dp).heightIn(min = 60.dp).then(
-            if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
-            else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
-        ).padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
-    }
-}
-
-/** The story, four lines until it is tapped. */
-@Composable
-internal fun Story(text: String, modifier: Modifier = Modifier) {
-    var open by rememberSaveable(text) { mutableStateOf(false) }
-    Text(
-        text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 26.sp), color = Color.White.copy(alpha = 0.9f),
-        maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp).clickable(remember { MutableInteractionSource() }, indication = null) { open = !open },
-    )
 }

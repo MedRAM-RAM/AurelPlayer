@@ -1,7 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,10 +24,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +46,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +61,8 @@ import com.medram.aurelplayer.core.Person
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
@@ -70,6 +72,7 @@ import com.medram.aurelplayer.ui.components.Poster
 import com.medram.aurelplayer.ui.components.ProgressLine
 import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.looks.LookTitle
@@ -129,8 +132,8 @@ internal fun DetailContent(
     }
 }
 
-/** What follows the header of an upright title page: seasons and episodes, cast, similar titles. */
-internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions) {
+/** What follows the header of a title page: seasons and episodes, cast, similar titles. On a [wide] page the episodes stand side by side. */
+internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false) {
     val item = page.item
     if (item.kind == ItemKind.SERIES) {
         item(key = "seasons") {
@@ -148,6 +151,7 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions) {
                 Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
             }
             page.episodeList.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
+            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(page.episodeList, page.target) { actions.open(it) } }
             else -> items(page.episodeList, key = { it.id }, contentType = { "episode" }) { ep ->
                 EpisodeRow(ep) { actions.open(ep) }
             }
@@ -215,6 +219,14 @@ private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
             Text(listOfNotNull(ep.index?.let { "$it." }, ep.name).joinToString(" "), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             ep.overview?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
+    }
+}
+
+@Composable
+private fun EpisodeCards(episodes: List<Item>, next: Item?, onOpen: (Item) -> Unit) {
+    val row = rememberLazyListState(episodes.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
+    LazyRow(Modifier.padding(top = 8.dp), state = row, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(episodes, key = { it.id }, contentType = { "episode" }) { WideCard(it, { onOpen(it) }) }
     }
 }
 

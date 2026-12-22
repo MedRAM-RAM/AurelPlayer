@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -37,11 +39,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -54,6 +62,7 @@ import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.ui.theme.indexFace
 import kotlinx.coroutines.launch
 
 internal val Look.title: Int
@@ -75,7 +84,7 @@ private val Look.hint: Int
     }
 
 /** The designs that are ready to use. */
-internal val looks: List<Look> = listOf(Look.STAGE, Look.CLASSIC)
+internal val looks: List<Look> = listOf(Look.STAGE, Look.WALL, Look.INDEX, Look.CLASSIC)
 
 /** Choosing the interface: each design drawn small with this library's own pictures. The choice applies at once. */
 @Composable
@@ -118,7 +127,7 @@ internal fun LookGrid(current: Look, art: List<Item>, onPick: (Look) -> Unit) {
     }
 }
 
-/** A sketch of one design, a tenth of its size: real pictures, no text. */
+/** A sketch of one design, a tenth of its size, with real pictures. Only the index shows words: they are its design. */
 @Composable
 private fun Preview(look: Look, wide: Boolean, art: List<Item>) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -138,6 +147,42 @@ private fun Preview(look: Look, wide: Boolean, art: List<Item>) {
                     Row(Modifier.padding(start = u * 5), horizontalArrangement = Arrangement.spacedBy(u * 3)) { repeat(4) { Poster(art, it + 4, Modifier.size(u * 25, u * 37)) } }
                 }
                 BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+            }
+            Look.WALL -> if (wide) {
+                Column(Modifier.fillMaxSize().padding(start = u * 26, top = u * 12), verticalArrangement = Arrangement.spacedBy(u * 2)) {
+                    repeat(3) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                            if (row == 0) Art(art, 0, Modifier.border(u * 0.7f, Color.White, RoundedCornerShape(u * 2)).padding(u * 0.7f).size(u * 51, u * 28))
+                            repeat(if (row == 0) 4 else 7) { Poster(art, row * 7 + it + 1, Modifier.requiredSize(u * 19, u * 29).graphicsLayer { alpha = if (row == 0) 1f else 0.7f }) }
+                        }
+                    }
+                }
+                Column(Modifier.padding(start = u * 7, top = u * 24), verticalArrangement = Arrangement.spacedBy(u * 29)) { repeat(3) { Box(Modifier.size(u * 13, u * 2).background(Color.White.copy(alpha = if (it == 0) 1f else 0.4f), RoundedCornerShape(1.dp))) } }
+            } else {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(u * 1)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(u * 1)) {
+                        Poster(art, 0, Modifier.size(u * 59, u * 89), square = true)
+                        Column(verticalArrangement = Arrangement.spacedBy(u * 1)) { repeat(2) { Poster(art, it + 1, Modifier.size(u * 30, u * 44), square = true) } }
+                    }
+                    Spacer(Modifier.height(u * 9))
+                    Row(horizontalArrangement = Arrangement.spacedBy(u * 1)) { repeat(3) { Poster(art, it + 3, Modifier.size(u * 29.4f, u * 44), square = true) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(u * 1)) { repeat(3) { Poster(art, it + 6, Modifier.size(u * 29.4f, u * 44), square = true) } }
+                }
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(u * 14).background(look.ground))
+                BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+            }
+            Look.INDEX -> {
+                val shown = art.getOrNull(1 % art.size.coerceAtLeast(1))
+                val names = art.map { it.seriesName ?: it.name }.ifEmpty { listOf("", "", "") }
+                Box(Modifier.fillMaxSize().background(groundOf(shown)))
+                if (wide) {
+                    Art(art, 1, Modifier.align(Alignment.TopEnd).padding(top = u * 15, end = u * 8).size(u * 73, u * 42))
+                    PreviewNames(names, u, Modifier.align(Alignment.CenterStart).padding(start = u * 8).width(u * 66), big = u * 13)
+                } else {
+                    Art(art, 1, Modifier.fillMaxWidth().height(u * 66), square = true)
+                    PreviewNames(names.drop(1) + names.take(1), u, Modifier.padding(start = u * 6, top = u * 78).width(u * 78), big = u * 13, first = true)
+                    BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+                }
             }
             else -> if (wide) {
                 Art(art, 0, Modifier.fillMaxSize())
@@ -162,18 +207,33 @@ private fun Preview(look: Look, wide: Boolean, art: List<Item>) {
 private val previewShade = Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))
 private val previewPhoneShade = Brush.verticalGradient(0.34f to Color.Transparent, 0.74f to Color.Black, 1f to Color.Black)
 
+/** Three names of the library in the index's face; the second one large, or the [first]. */
 @Composable
-private fun Art(art: List<Item>, n: Int, modifier: Modifier) {
+private fun PreviewNames(names: List<String>, u: Dp, modifier: Modifier, big: Dp, first: Boolean = false) {
+    val type = LocalDensity.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(u * 1)) {
+        repeat(3) { n ->
+            val on = n == if (first) 0 else 1
+            Text(
+                names[n % names.size], style = indexFace, fontSize = with(type) { (if (on) big else big * 0.62f).toSp() }, lineHeight = with(type) { (if (on) big * 1.3f else big * 0.9f).toSp() },
+                color = Color.White.copy(alpha = if (on) 1f else 0.6f), maxLines = 1, overflow = TextOverflow.Clip, softWrap = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Art(art: List<Item>, n: Int, modifier: Modifier, square: Boolean = false) {
     val item = art.getOrNull(if (art.isEmpty()) 0 else n % art.size)
-    Box(modifier.clip(RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
+    Box(modifier.clip(if (square) RectangleShape else RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
         if (item != null) AsyncImage(sized(item.backdropUrl, 640), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
 @Composable
-private fun Poster(art: List<Item>, n: Int, modifier: Modifier) {
+private fun Poster(art: List<Item>, n: Int, modifier: Modifier, square: Boolean = false) {
     val item = art.getOrNull(if (art.isEmpty()) 0 else n % art.size)
-    Box(modifier.clip(RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
+    Box(modifier.clip(if (square) RectangleShape else RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
         if (item != null) AsyncImage(item.posterUrl ?: item.backdropUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
