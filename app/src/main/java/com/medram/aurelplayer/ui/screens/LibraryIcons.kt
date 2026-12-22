@@ -34,5 +34,12 @@ internal object LibraryIcons {
     val Pencil = outline("pencil", "M16.5 4.5l3 3L8 19l-4 1 1 -4zM14 7l3 3")
     val Person = outline("person", "M12 12a4 4 0 1 0 0 -8a4 4 0 0 0 0 8zM5 20.5a7 7 0 0 1 14 0")
     val Clock = outline("clock", "M12 21a9 9 0 1 0 0 -18a9 9 0 0 0 0 18zM12 7.5V12l3 2")
+    /** A screen with waves coming in from its corner. */
+    val Elsewhere = outline("elsewhere", "M3 8V6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20v0.01")
+    val Phone = outline("phone", "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1 -2 2H8a2 2 0 0 1 -2 -2v-15a2 2 0 0 1 2 -2zM11 18.5h2")
+    val Computer = outline("computer", "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2zM2 20h20")
+    val Globe = outline("globe", "M12 21a9 9 0 1 0 0 -18a9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0 -18z")
+    val Keyboard = outline("keyboard", "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2V8a2 2 0 0 1 2 -2zM6.5 10v0.01M10 10v0.01M14 10v0.01M17.5 10v0.01M8 14h8")
+    val Pad = outline("pad", "M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z")
     val Mic = outline("mic", "M12 14.5a3 3 0 0 0 3 -3V6a3 3 0 0 0 -6 0v5.5a3 3 0 0 0 3 3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21")
 }

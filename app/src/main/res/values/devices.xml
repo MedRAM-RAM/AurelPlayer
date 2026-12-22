@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">Devices</string>
+    <string name="devices_hint">Play on a TV or another phone, and control it from here</string>
+    <string name="devices_none">No other device is open right now</string>
+    <string name="devices_none_hint">Open Aurel Player or a Jellyfin app on the TV or another phone, with the same account. It appears here by itself.</string>
+    <string name="devices_old_server">This Aurel Server counts all devices on one link as the same device. Update it to 5.1.74 or newer, and they appear here.</string>
+    <string name="device_plays">Playing %1$s</string>
+    <string name="device_idle">Nothing is playing</string>
+    <string name="menu_elsewhere">Play on another device</string>
+    <string name="elsewhere_on">On %1$s</string>
+    <string name="elsewhere_opening">Opening on %1$s</string>
+    <string name="elsewhere_hide">Hide</string>
+    <string name="remote_idle">Nothing is playing here</string>
+    <string name="remote_idle_hint">Hold any title in the library, then choose “Play on another device”.</string>
+    <string name="remote_gone">This device is no longer connected</string>
+    <string name="remote_gone_hint">Open the app on it and you can control it again.</string>
+    <string name="remote_here">Continue here</string>
+    <string name="remote_stop">Stop</string>
+    <string name="remote_previous">Previous</string>
+    <string name="remote_next">Next</string>
+    <string name="remote_volume">Volume</string>
+    <string name="remote_mute">Mute</string>
+    <string name="remote_unmute">Sound on</string>
+    <string name="remote_louder">Louder</string>
+    <string name="remote_quieter">Quieter</string>
+    <string name="remote_arrows">Arrows</string>
+    <string name="remote_picture">What is playing</string>
+    <string name="remote_type">Type</string>
+    <string name="remote_type_title">Search on %1$s</string>
+    <string name="remote_send">Send</string>
+    <string name="key_up">Up</string>
+    <string name="key_down">Down</string>
+    <string name="key_left">Left</string>
+    <string name="key_right">Right</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">Menu</string>
+</resources>

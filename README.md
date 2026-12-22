@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.4.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): playlists, collections and a page for each person, a menu on every title, library filters, a wider search and home rows you arrange yourself.
+**Beta** [2.5.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): play on another device, use the phone as a remote control for the TV, and move what you watch from one to the other.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

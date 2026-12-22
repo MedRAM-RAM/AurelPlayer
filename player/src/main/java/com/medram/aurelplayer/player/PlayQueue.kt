@@ -7,6 +7,8 @@ import java.util.UUID
 data class PlayRequest(
     val item: UUID,
     val fromStart: Boolean = false,
+    /** Where to begin when another device names the place; it goes before [fromStart]. */
+    val startMs: Long? = null,
     /** What the page that starts it already shows, so the player opens with it instead of a black screen. */
     val opening: Opening = Opening(),
     /** Playback stops by itself after this many episodes; 0 is no limit. */
@@ -26,6 +28,13 @@ data class PlayQueue(val ids: List<UUID> = emptyList(), val at: Int = 0) {
         val later = rest.indexOf(id)
         val place = if (later >= 0) at + 1 + later else ids.indexOf(id)
         return if (place >= 0) copy(at = place) else PlayQueue()
+    }
+
+    /** The queue with [more] behind it, or right after what is playing. What plays without a queue is its first title. */
+    fun plus(more: List<UUID>, playing: UUID, end: Boolean): PlayQueue {
+        val all = ids.ifEmpty { listOf(playing) }
+        val place = if (end) all.size else at + 1
+        return PlayQueue(all.take(place) + more + all.drop(place), at)
     }
 
     companion object {

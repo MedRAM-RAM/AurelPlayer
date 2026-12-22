@@ -1,0 +1,178 @@
+package com.medram.aurelplayer
+
+import android.os.SystemClock
+import com.medram.aurelplayer.core.Device
+import com.medram.aurelplayer.core.DeviceKind
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.NowPlaying
+import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.core.device
+import com.medram.aurelplayer.core.devices
+import com.medram.aurelplayer.core.send
+import com.medram.aurelplayer.ui.looks.attempt
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** What is known of the device that is steered: nothing yet, what it told, or that it has left. */
+enum class Contact { WAITING, HERE, GONE }
+
+/** [device] as it was at [at], on the clock that runs while this device sleeps too. */
+class Seen(val device: Device, val contact: Contact = Contact.HERE, private val at: Long = SystemClock.elapsedRealtime()) {
+    /** Where it is by now: a film goes on between two answers. */
+    fun positionMs(now: Long = SystemClock.elapsedRealtime()): Long {
+        val playing = device.playing ?: return 0
+        val end = playing.item.runtimeMs?.takeIf { it > 0 } ?: Long.MAX_VALUE
+        return (playing.positionMs + if (playing.paused) 0 else now - at).coerceIn(0, end)
+    }
+
+    /** As it will be once it has done [order]. */
+    fun after(order: Order, now: Long = SystemClock.elapsedRealtime()): Seen {
+        val playing = device.playing?.copy(positionMs = positionMs(now)) ?: return this
+        val next = when (order) {
+            Order.Pause -> playing.copy(paused = true)
+            Order.Resume -> playing.copy(paused = false)
+            Order.Toggle -> playing.copy(paused = !playing.paused)
+            Order.Stop -> null
+            is Order.Seek -> playing.copy(positionMs = order.positionMs)
+            is Order.Volume -> playing.copy(volume = order.percent, muted = order.percent == 0)
+            is Order.Mute -> playing.copy(muted = order.on ?: !playing.muted)
+            is Order.Audio -> playing.copy(audio = order.index)
+            is Order.Subtitle -> playing.copy(subtitle = order.index.takeIf { it >= 0 })
+            else -> playing
+        }
+        return Seen(device.copy(playing = next), contact, now)
+    }
+}
+
+/** After an order the server still tells the old state for a moment. */
+private const val HOLD_MS = 1_500L
+private const val OPENING_MS = 8_000L
+
+/** The device that plays for this one, asked again and again while the app is on screen. */
+class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow<Boolean>, private val scope: CoroutineScope, private val television: Boolean) {
+    private val chosen = MutableStateFlow<String?>(null)
+    private val _seen = MutableStateFlow<Seen?>(null)
+    val seen: StateFlow<Seen?> = _seen.asStateFlow()
+
+    /** How many pages show the device: they want to know more often. */
+    private var pages = 0
+    private val hurry = Channel<Unit>(Channel.CONFLATED)
+    private var holdUntil = 0L
+
+    private class Asked(val device: String, val order: Order, val before: Seen)
+
+    /** Orders leave one after the other, or two quick presses could arrive the wrong way round. */
+    private val outbox = Channel<Asked>(Channel.UNLIMITED)
+    private val _refused = MutableStateFlow(false)
+
+    /** The last order did not reach the device. */
+    val refused: StateFlow<Boolean> = _refused.asStateFlow()
+
+    /** The title a device was told to open, until it says so itself. */
+    private var opening: UUID? = null
+    private var dismissed: Pair<String, UUID?>? = null
+
+    fun start() {
+        scope.launch { for (asked in outbox) deliver(asked) }
+        scope.launch { combine(chosen, shown) { id, on -> id.takeIf { on } }.distinctUntilChanged().collectLatest { if (it != null) watch(it) } }
+        // A phone picked up while the television plays offers itself as the remote.
+        if (!television) scope.launch {
+            shown.collectLatest { on ->
+                if (!on) return@collectLatest
+                delay(1_200)
+                if (chosen.value == null && client.session != null) attempt {
+                    client.devices().firstOrNull { it.playing != null && it.user == client.session?.userName && it.id to it.playing?.item?.id != dismissed }?.let(::follow)
+                }
+            }
+        }
+    }
+
+    private suspend fun watch(id: String) {
+        var idle = 0
+        while (true) {
+            var device: Device? = null
+            val answered = attempt { device = client.device(id) }
+            val held = SystemClock.elapsedRealtime() < holdUntil && (opening == null || device?.playing?.item?.id != opening)
+            if (answered && !held) {
+                opening = null
+                val last = _seen.value
+                _seen.value = device?.let { Seen(it) } ?: last?.let { Seen(it.device.copy(playing = null), Contact.GONE) }
+                idle = if (device?.playing == null) idle + 1 else 0
+            }
+            if (pages == 0 && idle >= 4) return leave()
+            withTimeoutOrNull(if (pages > 0) 2_000 else 5_000) { hurry.receive() }
+        }
+    }
+
+    fun follow(device: Device) {
+        if (chosen.value == device.id) return
+        _refused.value = false
+        _seen.value = Seen(device)
+        chosen.value = device.id
+    }
+
+    /** Follows the device a page was opened for; the page knows it by name only. */
+    fun follow(id: String, name: String) {
+        if (chosen.value == id) return
+        _refused.value = false
+        _seen.value = Seen(Device(id, name, "", DeviceKind.PHONE), Contact.WAITING)
+        chosen.value = id
+    }
+
+    /** Lets go of the device, which plays on. */
+    fun leave() {
+        _seen.value?.device?.let { dismissed = it.id to it.playing?.item?.id }
+        _seen.value = null
+        chosen.value = null
+    }
+
+    fun open() { pages++; hurry.trySend(Unit) }
+
+    fun close() { pages-- }
+
+    /** Plays [item], or what [order] names for it, on [device] and stays with it. */
+    suspend fun play(device: Device, item: Item, order: Order.Play) {
+        client.send(device.id, order)
+        opening = item.id
+        holdUntil = SystemClock.elapsedRealtime() + OPENING_MS
+        _seen.value = Seen(device.copy(playing = NowPlaying(item, order.positionMs ?: 0, paused = true)), Contact.WAITING)
+        chosen.value = device.id
+    }
+
+    /** Asks the device for [order] and shows the outcome before it tells. */
+    fun send(order: Order) {
+        val last = _seen.value ?: return
+        if (order !is Order.Key) {
+            _seen.value = last.after(order)
+            holdUntil = SystemClock.elapsedRealtime() + HOLD_MS
+        }
+        outbox.trySend(Asked(last.device.id, order, last))
+    }
+
+    private suspend fun deliver(asked: Asked) {
+        val done = attempt { client.send(asked.device, asked.order) }
+        _refused.value = !done
+        if (!done) {
+            holdUntil = 0
+            if (_seen.value?.device?.id == asked.device) _seen.value = asked.before
+        }
+        scope.launch { delay(HOLD_MS); hurry.trySend(Unit) }
+    }
+
+    /** One step louder or quieter. */
+    fun step(up: Boolean) {
+        val volume = _seen.value?.device?.playing?.volume
+        send(if (volume == null) Order.VolumeStep(up) else Order.Volume((volume + if (up) 5 else -5).coerceIn(0, 100)))
+    }
+}

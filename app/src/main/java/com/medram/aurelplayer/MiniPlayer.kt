@@ -3,32 +3,42 @@ package com.medram.aurelplayer
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.player.AurelIcons
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.R as PlayerR
-import androidx.compose.ui.res.stringResource
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.delay
 
@@ -54,16 +64,51 @@ fun MiniPlayer() {
         }
     }
     val s = st ?: return
-    Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable { ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
-            IconButton(modifier = Modifier.tvFocus(), onClick = { PlayerActivity.live?.get()?.miniPlayer?.let { if (it.isPlaying) it.pause() else it.play() } }) {
-                Icon(if (s.playing) AurelIcons.Pause else AurelIcons.Play, stringResource(if (s.playing) PlayerR.string.player_pause else PlayerR.string.player_play), Modifier.size(26.dp), tint = Aurel.text)
-            }
-            IconButton(modifier = Modifier.tvFocus(), onClick = { PlayerActivity.live?.get()?.finish() }) {
-                Icon(AurelIcons.Close, stringResource(PlayerR.string.tools_stopped), Modifier.size(22.dp), tint = Aurel.muted)
-            }
+    Strip(
+        s.title, null, s.playing, s.progress, stringResource(PlayerR.string.tools_stopped),
+        onOpen = { ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
+        onToggle = { PlayerActivity.live?.get()?.miniPlayer?.let { if (it.isPlaying) it.pause() else it.play() } },
+    ) { PlayerActivity.live?.get()?.finish() }
+}
+
+/** The same strip for what plays on another device; tapping opens its remote control, the cross only hides the strip. */
+@Composable
+internal fun ElsewhereBar(top: Route, open: (Route) -> Unit) {
+    val far = LocalContext.current.app.elsewhere
+    val seen by far.seen.collectAsState()
+    val s = seen ?: return
+    val playing = s.device.playing ?: return
+    if (top is Route.Remote) return
+    val item = playing.item
+    val words = timeWords()
+    val now by produceState(s.positionMs(), s) {
+        while (true) {
+            value = s.positionMs()
+            delay(1_000)
         }
-        LinearProgressIndicator(progress = { s.progress }, Modifier.fillMaxWidth(), color = Aurel.accent, trackColor = Aurel.line)
+    }
+    val opening = s.contact == Contact.WAITING
+    Strip(
+        item.seriesName ?: item.name, stringResource(if (opening) R.string.elsewhere_opening else R.string.elsewhere_on, words.name(s.device.name)), playing = !playing.paused || opening,
+        item.runtimeMs?.takeIf { it > 0 }?.let { (now.toFloat() / it).coerceIn(0f, 1f) } ?: 0f, stringResource(R.string.elsewhere_hide),
+        onOpen = { open(Route.Remote(s.device.id, s.device.name)) }, onToggle = { far.send(if (playing.paused) Order.Resume else Order.Pause) }, onClose = far::leave,
+    )
+}
+
+@Composable
+private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: () -> Unit, onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable(onClick = onOpen)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = if (detail != null) 6.dp else 0.dp)) {
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
+                if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Aurel.muted)
+            }
+            IconButton(modifier = Modifier.tvFocus(), onClick = onToggle) {
+                Icon(if (playing) AurelIcons.Pause else AurelIcons.Play, stringResource(if (playing) PlayerR.string.player_pause else PlayerR.string.player_play), Modifier.size(26.dp), tint = Aurel.text)
+            }
+            IconButton(modifier = Modifier.tvFocus(), onClick = onClose) { Icon(AurelIcons.Close, close, Modifier.size(22.dp), tint = Aurel.muted) }
+        }
+        val done = if (LocalLook.current == Look.CLASSIC) Aurel.accent else Color.White
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Color(0x33FFFFFF))) { Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(done)) }
     }
 }

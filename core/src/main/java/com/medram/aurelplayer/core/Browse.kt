@@ -102,6 +102,20 @@ suspend fun JellyfinClient.inside(parent: UUID): List<Item> = io {
     api.libraryApi.getItems(GetItemsRequest(userId = userId, parentId = parent, fields = fields, enableUserData = true)).content.items.map(::map)
 }
 
+/** The titles to play for something that is not one itself. */
+suspend fun JellyfinClient.titlesOf(item: Item): List<Item> = when (item.kind) {
+    ItemKind.SERIES -> episodes(item.id, null)
+    ItemKind.PLAYLIST -> playlist(item.id)
+    else -> inside(item.id)
+}.filter { it.isPlayable }
+
+/** What to play for [item], which may stand for many titles, from the one that comes next: the first not seen yet. */
+suspend fun JellyfinClient.unfold(item: Item): List<Item> {
+    if (item.isPlayable) return listOf(item)
+    val titles = titlesOf(item)
+    return titles.drop(titles.indexOfFirst { !it.played }.coerceAtLeast(0))
+}
+
 /** The collections a title belongs to. */
 suspend fun JellyfinClient.collectionsOf(id: UUID): List<Item> = io {
     api.libraryApi.getItemCollections(GetItemCollectionsRequest(itemId = id, userId = userId, fields = fields)).content.items.map(::map)

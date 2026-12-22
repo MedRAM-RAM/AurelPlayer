@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -39,6 +40,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Set while a page steers another device: the volume keys are that device's then. */
+    var onVolumeKey: ((up: Boolean) -> Unit)? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val turn = onVolumeKey
+        if (turn == null || event.keyCode != KeyEvent.KEYCODE_VOLUME_UP && event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN) turn(event.keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+        return true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

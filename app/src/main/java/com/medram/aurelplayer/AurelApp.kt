@@ -2,6 +2,10 @@ package com.medram.aurelplayer
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkRequest
 import androidx.datastore.preferences.preferencesDataStore
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -11,16 +15,14 @@ import coil3.request.crossfade
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.UiSettings
+import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
-import android.net.ConnectivityManager
-import android.net.LinkProperties
-import android.net.Network
-import android.net.NetworkRequest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +43,11 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var http: OkHttpClient
         private set
     lateinit var updater: Updater
+        private set
+
+    lateinit var receiver: Receiver
+        private set
+    lateinit var elsewhere: Elsewhere
         private set
 
     /** Known before the first screen draws, so the chosen look never follows a flash of another. */
@@ -71,6 +78,11 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
                 }
             }
             .build()
+        val main = MainScope()
+        receiver = Receiver(this, main)
+        elsewhere = Elsewhere(client, receiver.shown, main, isTelevision())
+        receiver.start()
+        elsewhere.start()
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
         UpdateJob.schedule(this)

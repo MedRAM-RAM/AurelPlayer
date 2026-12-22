@@ -92,6 +92,7 @@ fun DetailScreen(id: String, season: String?, actions: Actions, onBack: () -> Un
     val itemId = remember(id) { UUID.fromString(id) }
     val load = rememberLoad(itemId, cacheKey = "item:$itemId", freshMs = 0) { client.item(itemId) }
     ReloadOnReturn(load.reload)
+    ReloadOnChange(load.reload)
     DetailContent(load, actions, onBack, season = remember(season) { season?.let(UUID::fromString) })
 }
 

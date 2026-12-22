@@ -24,6 +24,7 @@ import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.Rights
 import com.medram.aurelplayer.core.Version
@@ -34,12 +35,12 @@ import com.medram.aurelplayer.core.createCollection
 import com.medram.aurelplayer.core.createPlaylist
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.forget
-import com.medram.aurelplayer.core.inside
-import com.medram.aurelplayer.core.playlist
 import com.medram.aurelplayer.core.playlists
 import com.medram.aurelplayer.core.refresh
 import com.medram.aurelplayer.core.rights
+import com.medram.aurelplayer.core.titlesOf
 import com.medram.aurelplayer.core.trailers
+import com.medram.aurelplayer.core.unfold
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
@@ -48,6 +49,7 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.route
+import com.medram.aurelplayer.ui.screens.DevicePlate
 import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.ScreenCache
@@ -58,7 +60,7 @@ import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
-private enum class Sheet { MAIN, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
+private enum class Sheet { MAIN, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
 
 /** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
 internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
@@ -82,6 +84,7 @@ internal fun TitleMenu(page: TitlePage, actions: Actions, onGone: () -> Unit) =
 @Composable
 private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -> Unit, onGone: () -> Unit, extras: List<Extra>, onDismiss: () -> Unit) {
     val client = LocalContext.current.app.client
+    val elsewhere = LocalContext.current.app.elsewhere
     val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf(Sheet.MAIN) }
     var left by remember { mutableStateOf<Sheet?>(null) }
@@ -125,6 +128,16 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                     },
                 )
             }
+            Sheet.DEVICES -> DevicePlate(note, busy) { device ->
+                run {
+                    val titles = client.unfold(item)
+                    val first = titles.firstOrNull()
+                    if (first == null) note = nothing else {
+                        elsewhere.play(device, first, Order.Play(titles.map { it.id }, positionMs = if (first.played) 0 else first.positionMs))
+                        onDismiss()
+                    }
+                }
+            }
             Sheet.TRACKS -> Tracks(item) { onDismiss(); actions.playPicked(item, it) }
             Sheet.TRAILERS -> Plate(stringResource(R.string.menu_trailer), note) {
                 val own = if (item.localTrailers > 0) (rememberLoad(item.id) { client.trailers(item.id) }.state as? Load.Ok)?.value.orEmpty() else emptyList()
@@ -159,13 +172,6 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
     }
 }
 
-/** The titles to play for something that is not one itself. */
-private suspend fun JellyfinClient.titlesOf(item: Item): List<Item> = when (item.kind) {
-    ItemKind.SERIES -> episodes(item.id, null)
-    ItemKind.PLAYLIST -> playlist(item.id)
-    else -> inside(item.id)
-}.filter { it.isPlayable }
-
 @Composable
 private fun Main(
     item: Item, page: TitlePage?, rights: Rights, extras: List<Extra>, actions: Actions, left: Sheet?, client: JellyfinClient, onChanged: () -> Unit, onDismiss: () -> Unit,
@@ -193,6 +199,9 @@ private fun Main(
         if (resume) Do(R.string.from_start, PlayerIcons.Reset, onClick = then { actions.play(item, true) })
     }
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
+    if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
+        Do(R.string.menu_elsewhere, LibraryIcons.Elsewhere, Sheet.DEVICES) { open(Sheet.DEVICES) }
+    }
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }

@@ -12,6 +12,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // The server of prepared answers, shared with the app's tests.
+    sourceSets.named("test") { kotlin.directories += "../testing" }
 }
 
 kotlin { jvmToolchain(17) }

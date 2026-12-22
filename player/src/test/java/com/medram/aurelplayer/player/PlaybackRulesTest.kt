@@ -50,6 +50,18 @@ class PlaybackRulesTest {
     }
 
     @Test
+    fun theServerIsToldAtOnceWhatItCannotGuess() {
+        val told = Told(paused = false, positionMs = 60_000, volume = 40, at = 0)
+        assertFalse(told.isOld(false, 64_000, 40, 1f, now = 4_000))
+        assertFalse("at twice the speed", told.isOld(false, 68_000, 40, 2f, now = 4_000))
+        assertTrue("paused", told.isOld(true, 61_000, 40, 1f, now = 1_000))
+        assertTrue("moved", told.isOld(false, 90_000, 40, 1f, now = 1_000))
+        assertTrue("louder", told.isOld(false, 61_000, 50, 1f, now = 1_000))
+        assertTrue("a while ago", told.isOld(false, 70_000, 40, 1f, now = 10_000))
+        assertFalse("still where it was paused", Told(true, 60_000, 40, 0).isOld(true, 60_000, 40, 1f, now = 9_000))
+    }
+
+    @Test
     fun volumeStepWaitsForAWholeStep() {
         assertEquals(7, PlaybackRules.volumeStep(0.45f, 15))
         assertEquals(8, PlaybackRules.volumeStep(0.52f, 15))

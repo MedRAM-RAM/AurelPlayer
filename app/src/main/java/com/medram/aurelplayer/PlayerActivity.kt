@@ -7,7 +7,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
-import com.medram.aurelplayer.player.isTelevision
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Rational
@@ -16,37 +15,47 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.session.MediaSession
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.player.Opening
 import com.medram.aurelplayer.player.PlayRequest
 import com.medram.aurelplayer.player.PlayerHost
 import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
-import com.medram.aurelplayer.ui.theme.AurelTheme
-import java.util.UUID
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import com.medram.aurelplayer.player.R as PlayerR
+import com.medram.aurelplayer.player.isTelevision
+import com.medram.aurelplayer.ui.looks.PlateDialog
+import com.medram.aurelplayer.ui.looks.attempt
+import com.medram.aurelplayer.ui.screens.DevicePlate
+import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.lang.ref.WeakReference
+import java.util.UUID
+import kotlinx.coroutines.launch
 
 class PlayerActivity : ComponentActivity(), PlayerHost {
     companion object {
         var live: WeakReference<PlayerActivity>? = null
             private set
+        val playing: Boolean get() = live?.get()?.let { !it.isFinishing && it.vm.player?.isPlaying == true } == true
         const val EXTRA_ID = "item_id"
         const val EXTRA_FROM_START = "from_start"
+        private const val EXTRA_START = "start"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_LOGO = "logo"
         private const val EXTRA_PICTURE = "picture"
@@ -60,23 +69,27 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         private const val QUEUE_LIMIT = 500
 
         /** Plays [item]; with a number of [episodes] it stops after that many, with a [queue] it goes on through it. */
-        fun intent(ctx: Context, item: Item, fromStart: Boolean, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks()): Intent {
-            val from = (queue.indexOf(item) - QUEUE_LIMIT / 2).coerceIn(0, (queue.size - QUEUE_LIMIT).coerceAtLeast(0))
+        fun intent(
+            ctx: Context, item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<UUID> = emptyList(), picks: Picks = Picks(), startMs: Long? = null,
+        ): Intent {
+            val from = (queue.indexOf(item.id) - QUEUE_LIMIT / 2).coerceIn(0, (queue.size - QUEUE_LIMIT).coerceAtLeast(0))
             return Intent(ctx, PlayerActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                 .putExtra(EXTRA_ID, item.id.toString()).putExtra(EXTRA_FROM_START, fromStart)
                 .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
                 .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl).putExtra(EXTRA_EPISODES, episodes)
-                .putExtra(EXTRA_QUEUE, queue.drop(from).take(QUEUE_LIMIT).map { it.id.toString() }.toTypedArray())
+                .putExtra(EXTRA_QUEUE, queue.drop(from).take(QUEUE_LIMIT).map { it.toString() }.toTypedArray())
                 .putExtra(EXTRA_VERSION, picks.version).apply {
                     picks.audio?.let { putExtra(EXTRA_AUDIO, it) }
                     picks.subtitle?.let { putExtra(EXTRA_SUBTITLE, it) }
+                    startMs?.let { putExtra(EXTRA_START, it) }
                 }
         }
 
         private fun request(intent: Intent): PlayRequest? = PlayRequest(
             item = intent.getStringExtra(EXTRA_ID).uuid() ?: return null,
             fromStart = intent.getBooleanExtra(EXTRA_FROM_START, false),
+            startMs = if (intent.hasExtra(EXTRA_START)) intent.getLongExtra(EXTRA_START, 0) else null,
             opening = Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
             episodes = intent.getIntExtra(EXTRA_EPISODES, 0),
             queue = intent.getStringArrayExtra(EXTRA_QUEUE).orEmpty().mapNotNull { it.uuid() },
@@ -96,6 +109,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     val miniPlayer get() = vm.player
     private var session: MediaSession? = null
     private var inPip by mutableStateOf(false)
+    private var handingOver by mutableStateOf(false)
 
     private val pickSubtitle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@registerForActivityResult
@@ -138,7 +152,10 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         }
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
-            AurelTheme(ui.look) { PlayerScreen(vm, this, inPip) }
+            AurelTheme(ui.look) {
+                PlayerScreen(vm, this, inPip)
+                if (handingOver) HandOver()
+            }
         }
     }
 
@@ -257,6 +274,33 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     }
 
     override fun close() = finish()
+
+    override val canHandOver: Boolean get() = true
+
+    override fun handOver() { handingOver = true }
+
+    /** Another device goes on from here, and this one closes. */
+    @Composable
+    private fun HandOver() {
+        val scope = rememberCoroutineScope()
+        var busy by remember { mutableStateOf(false) }
+        var note by remember { mutableStateOf<String?>(null) }
+        val refused = stringResource(R.string.menu_failed)
+        PlateDialog({ handingOver = false }) {
+            DevicePlate(note, busy) { device ->
+                val item = vm.state.value.stream?.item ?: return@DevicePlate
+                val order = vm.handOver() ?: return@DevicePlate
+                busy = true
+                scope.launch {
+                    if (attempt { app.elsewhere.play(device, item, order) }) finish() else note = refused
+                    busy = false
+                }
+            }
+        }
+    }
+
+    /** Does what another device asks of the player. */
+    fun order(order: Order) = if (order == Order.Stop) finish() else vm.order(order)
 
     override fun rotate() {
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE

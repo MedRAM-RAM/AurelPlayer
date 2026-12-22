@@ -117,6 +117,8 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
         if (look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) item { Clickable(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint)) { actions.go(Route.HomeRows) } }
 
+        item { Clickable(stringResource(R.string.devices), stringResource(R.string.devices_hint)) { actions.go(Route.Devices) } }
+
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }
         item { Info(stringResource(R.string.set_user), session?.userName.orEmpty()) }
