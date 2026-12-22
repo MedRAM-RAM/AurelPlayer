@@ -1,5 +1,29 @@
-What's new in 2.13.1
+What's new in 2.14.0
 
-- Signing in with Aurel Server on the same phone works on slow phones too, and while the server is being updated. The player stays open and asks again by itself.
-- The timing panel shows the whole number on narrow phones.
-- Nothing is cut off in Settings and Downloads on small phones or with large letters.
+Subtitles
+- They come in time by themselves. The player listens for when people speak in the film and moves an added subtitle to the right moment at once, also when it was made for another film speed. When it is not certain, it changes nothing and says so.
+- The subtitle you chose last for a title comes back, with its timing. Otherwise the language comes from your settings, then from your account on the server, then from the language of the app.
+- Held upright, they stand in the middle of the black area below the picture. Held sideways, they stay between the pause button and the timeline while the controls show.
+- Nine fonts for Arabic and Latin scripts, and ready-made styles to pick in one tap. The app itself can use these fonts too.
+
+Player
+- New panels for subtitles, sound, quality and the rest.
+- Intros and credits are recognized from the sound of neighbouring episodes when the server has not marked them. This works on the home network.
+- The design of the player is chosen apart from the design of the app.
+
+Aurel Server
+- With Aurel Server 5.5.0 on the same phone, open the player and tap your name. There is no link to type, and the library is started when it is off.
+- Guests who come in through your link can have an account and a watch history of their own (Aurel Server 5.5.0). You can also switch off saving what is watched on a device.
+
+Phone and TV
+- What plays on your TV shows on your phone. Pause it there, or go on watching from the same second.
+- On a TV the app starts in Arabic. Change the language on the sign-in page or in Settings > Appearance.
+- Discover is no longer shown on a TV.
+
+Look
+- New settings: one short page for each subject.
+- A new logo, and a short opening that you can switch off in Settings > Appearance.
+
+Usage statistics
+- Anonymous usage statistics, so we can see which devices are in use and where playback fails. While the app is open it sends the app version, device model, country, settings in use, and how long was watched. It never sends titles, your server's address or your accounts.
+- Turn them off at any time in Settings > Updates and about > Usage statistics.
