@@ -164,7 +164,10 @@ internal object SampleLibrary {
             )
         }
 
-    /** Waits until the screen stops changing, then writes it to SHOT_DIR. Does nothing without it. A sheet is a [dialog] too: a window of its own. */
+    /**
+     * Waits until the screen stops changing, then writes it to SHOT_DIR, with the texts that did not fit beside it. Does nothing without it.
+     * A sheet is a [dialog] too: a window of its own.
+     */
     fun shoot(rule: ComposeContentTestRule, name: String, dialog: Boolean = false) {
         val out = dir?.resolve("out")?.apply { mkdirs() } ?: return
         val until = System.currentTimeMillis() + 9000
@@ -178,6 +181,7 @@ internal object SampleLibrary {
             last = now
         }
         out.resolve("$name.png").outputStream().use { last?.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        rule.cutTexts().takeIf { it.isNotEmpty() }?.let { out.resolve("$name.cut.txt").writeText(it.joinToString("\n")) }
     }
 }
 

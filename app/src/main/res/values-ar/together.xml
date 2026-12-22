@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">المشاهدة معًا</string>
-    <string name="together_short">الفيلم نفسه على عدة أجهزة في اللحظة نفسها</string>
+    <string name="together_short">الفيلم نفسه على عدة أجهزة معًا</string>
     <string name="together_hint">الفيلم نفسه في اللحظة نفسها على عدة أجهزة، والإيقاف أو التقديم من أي جهاز يسري على الجميع.</string>
     <string name="together_name">مجموعة %1$s</string>
     <string name="together_new">مجموعة جديدة</string>

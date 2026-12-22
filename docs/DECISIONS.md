@@ -21,7 +21,8 @@
 - **Same-phone sign-in** (`ServerHere`, 2.13.0): the sign-in page asks Aurel Server's `PlayerLinkProvider` who has an account there and
   gets that person's link on `127.0.0.1:8097`. The way before, its `LINK_PLAYER` activity, needs a phone that lets one app open a window
   of the other, and gave up when the library was not running. The provider starts the library and is asked again until it answers.
-  Aurel checks our package and certificate. An Aurel Server older than 5.4.01 still gets the activity.
+  Aurel checks our package and certificate. An Aurel Server older than 5.4.01 still gets the activity. The provider is asked through an
+  unstable client (2.13.1): Android ends an app together with a provider it holds on to, and the server may be updated or fall over meanwhile.
 - **Device id** is a random id kept in app storage, not ANDROID_ID.
 - **Signing:** the owner's release key from GitHub secrets (`docs/SIGNING.md`), 2.11.0 on. Builds before it used a public
   debug key, so moving to it needs one uninstall.

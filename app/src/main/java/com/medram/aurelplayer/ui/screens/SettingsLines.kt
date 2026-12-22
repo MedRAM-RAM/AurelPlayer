@@ -90,7 +90,8 @@ internal fun SetSwitch(title: String, hint: String? = null, checked: Boolean, on
             .tvFocus(ring = false).toggleable(checked, touches, indication = null, role = Role.Switch, onValueChange = onChange).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Words(title, hint, if (focused) Ink else Color.White, focused, 4, Modifier.weight(1f))
+        // What a switch does is said in full, however large the letters are.
+        Words(title, hint, if (focused) Ink else Color.White, focused, 9, Modifier.weight(1f))
         // On the white line of the remote a white switch would not show.
         val colors = if (focused) SwitchDefaults.colors(checkedTrackColor = Ink, checkedThumbColor = Color.White, uncheckedTrackColor = Color(0xFFD4D4D8), uncheckedThumbColor = Color(0xFF71717A), uncheckedBorderColor = Color(0xFF71717A)) else SwitchDefaults.colors()
         Switch(checked, onCheckedChange = null, colors = colors)

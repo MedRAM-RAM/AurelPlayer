@@ -140,7 +140,7 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
 
     @Composable
     fun line(part: SettingsPart, value: String?) = SetRow(
-        stringResource(part.title), value, part.icon, leads = open == null, lit = part == open, lines = 1,
+        stringResource(part.title), value, part.icon, leads = open == null, lit = part == open, lines = 2,
         modifier = (if (part == SettingsPart.LOOK && first != null) Modifier.focusRequester(first) else Modifier).then(if (open != null && television()) Modifier.onFocusChanged { if (it.isFocused) onOpen(part) } else Modifier),
         initial = television() && part == start,
     ) { onOpen(part) }
@@ -157,14 +157,14 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
         if (!app.client.isHere || kept.isNotEmpty()) line(SettingsPart.DOWNLOADS, if (here == 0) stringResource(R.string.downloads_none) else pluralStringResource(R.plurals.titles_count, here, here))
     }
     SetGroup {
-        SetRow(stringResource(R.string.devices), stringResource(R.string.devices_hint), LibraryIcons.Elsewhere, leads = open == null, lines = 1) { actions.go(Route.Devices) }
-        SetRow(stringResource(R.string.together), stringResource(R.string.together_short), PlayerIcons.Cast, leads = open == null, lines = 1) { actions.go(Route.Together) }
+        SetRow(stringResource(R.string.devices), stringResource(R.string.devices_hint), LibraryIcons.Elsewhere, leads = open == null, lines = 2) { actions.go(Route.Devices) }
+        SetRow(stringResource(R.string.together), stringResource(R.string.together_short), PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Together) }
         val version = when (host) {
             is Host.Aurel -> stringResource(R.string.server_version, words.name(host.version))
             is Host.Old -> stringResource(R.string.server_old, words.name(host.version))
             Host.Jellyfin, Host.Unknown -> null
         }
-        if (version != null) SetRow("Aurel Server", version, LibraryIcons.Server, leads = open == null, lines = 1) { actions.go(Route.Server) }
+        if (version != null) SetRow("Aurel Server", version, LibraryIcons.Server, leads = open == null, lines = 2) { actions.go(Route.Server) }
     }
     SetGroup { line(SettingsPart.APP, stringResource(R.string.set_version) + " " + words.name(BuildConfig.VERSION_NAME)) }
 }
@@ -187,7 +187,7 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
         }
         Column(Modifier.weight(1f)) {
             Text(session.userName, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOf(stringResource(R.string.part_account), words.name(session.serverName)).filter { it.isNotBlank() }.joinToString(DOT), style = MaterialTheme.typography.bodySmall, color = if (focused) Ink.copy(alpha = 0.74f) else Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOf(stringResource(R.string.part_account), words.name(session.serverName)).filter { it.isNotBlank() }.joinToString(DOT), style = MaterialTheme.typography.bodySmall, color = if (focused) Ink.copy(alpha = 0.74f) else Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (!wideLook()) Icon(PlayerIcons.Back, null, tint = Aurel.dim, modifier = Modifier.size(18.dp).graphicsLayer { scaleX = -1f })
     }

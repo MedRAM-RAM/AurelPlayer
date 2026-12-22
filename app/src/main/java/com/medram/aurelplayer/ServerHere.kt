@@ -1,7 +1,6 @@
 package com.medram.aurelplayer
 
 import android.content.Context
-import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import com.medram.aurelplayer.core.AurelLink
@@ -59,22 +58,35 @@ class ServerHere(private val ctx: Context, private val client: JellyfinClient) {
     /** Asks until there is something to [read]: the library can take a minute to start. */
     private suspend fun <T : Any> ask(method: String, arg: String?, onStarting: () -> Unit, read: (Bundle) -> T?): T {
         val end = SystemClock.elapsedRealtime() + PATIENCE_MS
+        var silent = 0
         while (true) {
-            val b = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.call(Uri.parse("content://$AUTHORITY"), method, arg, null) }.getOrNull() }
-                ?: throw Refused(Why.FAILED)
-            read(b)?.let { return it }
-            when (b.getString("error")) {
-                "starting" -> onStarting()
-                "off" -> throw Refused(Why.OFF)
-                "gateway" -> throw Refused(Why.GATEWAY)
-                "no_user" -> throw Refused(Why.NO_USER)
-                "caller" -> throw Refused(Why.CALLER)
-                else -> throw Refused(Why.FAILED)
+            val b = withContext(Dispatchers.IO) { call(method, arg) }
+            if (b == null) {
+                // It is being updated, or its first start went wrong: Android has it back in a moment.
+                if (++silent == TRIES) throw Refused(Why.FAILED)
+            } else {
+                silent = 0
+                read(b)?.let { return it }
+                when (b.getString("error")) {
+                    "starting" -> onStarting()
+                    "off" -> throw Refused(Why.OFF)
+                    "gateway" -> throw Refused(Why.GATEWAY)
+                    "no_user" -> throw Refused(Why.NO_USER)
+                    "caller" -> throw Refused(Why.CALLER)
+                    else -> throw Refused(Why.FAILED)
+                }
             }
             if (SystemClock.elapsedRealtime() > end) throw Refused(Why.SLOW)
             delay(1_500)
         }
     }
+
+    /** One question. "Unstable" is Android's word for: when the other app dies meanwhile, this one lives on and gets no answer. */
+    private fun call(method: String, arg: String?): Bundle? = runCatching {
+        ctx.contentResolver.acquireUnstableContentProviderClient(AUTHORITY)?.let { server ->
+            try { server.call(method, arg, null) } finally { server.close() }
+        }
+    }.getOrNull()
 
     companion object {
         const val AUTHORITY = "com.medram.aurelserver.player"

@@ -16,8 +16,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,7 +78,10 @@ class SettingsPagesTest {
         rule.waitForIdle()
     }
 
-    private fun shoot(name: String, dialog: Boolean = false) = SampleLibrary.shoot(rule, name, dialog)
+    private fun shoot(name: String, dialog: Boolean = false) {
+        SampleLibrary.shoot(rule, name, dialog)
+        assertEquals("cut off in $name", emptyList<String>(), rule.cutTexts())
+    }
 
     /** A choice is written before it shows. */
     private fun becomes(what: (PlayerSettings) -> Boolean) {
@@ -163,4 +169,22 @@ class SettingsPagesTest {
         for (next in listOf("CONTROLS", "APP")) { rule.runOnIdle { part = next }; rule.waitForIdle(); shoot("settings-${next.lowercase()}-phone") }
         rule.onNodeWithText("التحقق", substring = true).assertExists()
     }
+
+    /** Every page from top to bottom. */
+    private fun nothingIsCut(size: String) {
+        val pages = listOf("", "ACCOUNT", "LOOK", "SUBTITLES", "PLAYBACK", "CONTROLS", "APP")
+        var part by mutableStateOf("")
+        show { key(part) { if (part.isEmpty()) SettingsScreen(actions) else SettingsPartScreen(part, actions) {} } }
+        for (next in pages) {
+            rule.runOnIdle { part = next }
+            shoot("settings-$size-${next.lowercase()}-1")
+            for (n in 2..4) {
+                rule.onRoot().performTouchInput { swipeUp() }
+                shoot("settings-$size-${next.lowercase()}-$n")
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi") fun nothingIsCutOnASmallPhone() = nothingIsCut("small")
+    @Test @Config(qualifiers = "en-w360dp-h780dp-xhdpi", fontScale = 1.3f) fun nothingIsCutInLargeEnglishLetters() = nothingIsCut("large")
 }

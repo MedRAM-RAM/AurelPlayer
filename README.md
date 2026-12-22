@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest beta** [2.13.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): subtitles that come in time by themselves, recognized intros, a watch history for everyone, sign-in without a link on the server's own phone, and new settings, panels and fonts.
+**Latest beta** [2.13.1](https://github.com/MedRAM-RAM/AurelPlayer/releases): subtitles that come in time by themselves, recognized intros, a watch history for everyone, sign-in without a link on the server's own phone, and new settings, panels and fonts.
 **Latest stable release** [2.11.0](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, and several accounts. Signed with a new key: uninstall an older version first.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
