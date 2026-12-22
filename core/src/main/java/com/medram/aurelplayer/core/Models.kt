@@ -33,9 +33,14 @@ data class Item(
     val people: List<Person> = emptyList(),
     val chapters: List<Chapter> = emptyList(),
     val resolution: String? = null,
+    val tech: MediaTech? = null,
 ) {
     val progress: Float?
         get() = runtimeMs?.takeIf { it > 0 && positionMs > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) }
+
+    /** What is left to watch: the whole runtime for a title not started or already seen. */
+    val leftMs: Long?
+        get() = runtimeMs?.takeIf { it > 0 }?.let { if (played && positionMs == 0L) it else (it - positionMs).coerceAtLeast(0) }
 
     val isPlayable: Boolean get() = kind == ItemKind.MOVIE || kind == ItemKind.EPISODE || kind == ItemKind.VIDEO
 

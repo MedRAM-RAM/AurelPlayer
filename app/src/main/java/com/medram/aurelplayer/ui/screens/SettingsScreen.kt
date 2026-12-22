@@ -44,6 +44,11 @@ import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.PageHeading
+import com.medram.aurelplayer.ui.looks.title
 import com.medram.aurelplayer.update.UpdateState
 import com.medram.aurelplayer.update.WhatsNewDialog
 import kotlinx.coroutines.launch
@@ -54,7 +59,7 @@ private class Choice<T>(val value: T, val label: String)
 private val languages = listOf("", "ara", "eng", "fre", "spa", "ger", "ita", "por", "tur", "rus", "jpn", "kor", "chi", "hin", "per", "urd")
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val settings = ctx.app.settings
     val client = ctx.app.client
@@ -103,8 +108,10 @@ fun SettingsScreen() {
         val still = stringResource(R.string.set_still_watching)
     }
 
-    LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { PageHeading(stringResource(R.string.tab_settings), onBack) }
+
+        item { Clickable(stringResource(R.string.set_look), stringResource(LocalLook.current.title)) { actions.go(Route.Looks) } }
 
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }

@@ -9,7 +9,11 @@ android {
     compileSdkMinor = 1
     defaultConfig { minSdk = 24 }
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Whole screens are drawn with real pictures; Gradle's 512 MB is not enough for that.
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

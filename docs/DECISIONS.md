@@ -24,7 +24,18 @@
 - **Signing:** a public debug key committed in `app/aurel-debug.keystore`, so every build installs over the last one.
   Moving to a private release key later means one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
-  Fonts bundled: Inter and IBM Plex Sans Arabic (OFL, see `licenses/`). Player controls stay left-to-right.
+  Fonts bundled: Inter and IBM Plex Sans Arabic for text; Zain, Lalezar and Alexandria for the titles of the Wall, Index
+  and Tonight designs (OFL, see `licenses/`). Player controls stay left-to-right.
+- **Designs** (2.3.0, `ui/looks`, `core/Look`): one setting, `LocalLook`, decides how home, title pages and the player are laid
+  out; the data (`Home`, `TitlePage`, `Actions`) is the same for all, so a feature is written once. The other pages (library,
+  search, settings) are shared. `CLASSIC` is the interface before 2.3 and keeps its own code path.
+- **Built for weak TV boxes**: one full-screen picture at a time (`Backdrop` decodes the next one first, then fades), only
+  transforms and opacity are animated, a row composes the few frames in sight (`Strip`), and no blur or glow anywhere.
+  Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.
+- **Remote keys** go to the strip as a whole (`Modifier.remote`), not to each poster, so a held key never loses its place. OK acts on
+  release and holding it opens the title menu.
+- **Player controls** (`LookControls.kt`): `Controls` works out what to show once, the design only arranges it. Remote seeking
+  collects steps and seeks when the key rests.
 - **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
   logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
   timeline; narrow screens stack the title above the icons. The default balanced layout includes audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and

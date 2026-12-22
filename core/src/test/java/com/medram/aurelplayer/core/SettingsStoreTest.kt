@@ -50,6 +50,15 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun theChosenLookAndBedtimeAreKept() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(UiSettings(Look.STAGE, 23 * 60 + 30), s.currentUi())
+        s.updateUi { it.copy(look = Look.CLASSIC) }
+        s.updateUi { it.copy(bedtime = 15) }
+        assertEquals(UiSettings(Look.CLASSIC, 15), s.currentUi())
+    }
+
+    @Test
     fun sessionSaveAndClear() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         val session = Session("http://h:8097/k/abc", "Home", UUID.randomUUID(), "me", AurelLink.PLACEHOLDER_TOKEN)

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import kotlinx.parcelize.Parcelize
 
@@ -13,6 +14,8 @@ sealed interface Route : Parcelable {
     @Parcelize data object Search : Route
     @Parcelize data object Favorites : Route
     @Parcelize data object Settings : Route
+    @Parcelize data object Libraries : Route
+    @Parcelize data object Looks : Route
     @Parcelize data class Library(val id: String, val name: String) : Route
     @Parcelize data class Detail(val id: String) : Route
 }
@@ -37,5 +40,5 @@ fun rememberBackStack(): BackStack {
     val list = rememberSaveable(
         saver = listSaver<SnapshotStateList<Route>, Route>(save = { it.toList() }, restore = { mutableStateListOf<Route>().apply { addAll(it) } }),
     ) { mutableStateListOf<Route>(Route.Home) }
-    return BackStack(list)
+    return remember(list) { BackStack(list) }
 }

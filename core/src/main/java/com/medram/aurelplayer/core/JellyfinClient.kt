@@ -246,6 +246,12 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         api.showApi.getNextUp(GetNextUpRequest(userId = userId, limit = 20, fields = fields, enableUserData = true)).content.items.map(::map)
     }
 
+    /** The episode this user should watch next in one series: the unfinished one, or the first not seen. */
+    suspend fun nextIn(seriesId: UUID): Item? = io {
+        api.showApi.getNextUp(GetNextUpRequest(userId = userId, seriesId = seriesId, limit = 1, fields = fields, enableUserData = true, enableResumable = true))
+            .content.items.firstOrNull()?.let(::map)
+    }
+
     suspend fun latest(libraryId: UUID): List<Item> = io {
         api.libraryApi.getLatestMedia(GetLatestMediaRequest(userId = userId, parentId = libraryId, limit = 20, fields = fields, enableUserData = true)).content.map(::map)
     }
@@ -573,6 +579,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             ?: d.mediaSources?.firstOrNull()?.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
         val width = video?.width ?: 0
         val height = video?.height ?: 0
+        val streams = d.mediaStreams ?: d.mediaSources?.firstOrNull()?.mediaStreams
+        val tech = streams?.let { all ->
+            val sound = all.filter { it.type == MediaStreamType.AUDIO }.let { a -> a.firstOrNull { it.isDefault } ?: a.firstOrNull() }
+            MediaTech(
+                quality = MediaTech.quality(width, height),
+                range = MediaTech.range(video?.videoRangeType?.serialName),
+                sound = MediaTech.sound(sound?.channels, sound?.audioSpatialFormat?.serialName),
+                subtitles = all.filter { it.type == MediaStreamType.SUBTITLE }.mapNotNull { it.language }.distinct(),
+            ).takeUnless { it.isEmpty }
+        }
         return Item(
             id = d.id,
             name = d.name.orEmpty(),
@@ -593,6 +609,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             positionMs = user?.playbackPositionTicks?.let(Segments::ticksToMs) ?: 0,
             unplayedCount = user?.unplayedItemCount,
             resolution = if (width > 0 && height > 0) "${width}×$height" else null,
+            tech = tech,
             posterUrl = poster,
             thumbUrl = thumb,
             backdropUrl = backdrop,

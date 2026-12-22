@@ -80,6 +80,8 @@ data class PlayerUiState(
     val subtitle: String? = null,
     /** The title logo Jellyfin has for the film or series, if any. */
     val logoUrl: String? = null,
+    /** The title's wide picture, shown until the first frame. */
+    val cover: String? = null,
     val loading: Boolean = true,
     val error: String? = null,
     val canRetryTranscode: Boolean = false,
@@ -111,6 +113,9 @@ data class PlayerUiState(
     val detectFailed: Boolean = false,
     val search: SubtitleSearch = SubtitleSearch(),
 )
+
+/** What is known about a title before its stream is. */
+data class Opening(val title: String = "", val logo: String? = null, val picture: String? = null)
 
 data class SubtitleSearch(
     val language: String = "",
@@ -164,9 +169,11 @@ class PlayerViewModel(
     /** The chosen text subtitle's lines; the screen shows them at the playback position plus the offset. */
     val cues: StateFlow<List<Timed<List<Cue>>>> = _cues.asStateFlow()
 
-    fun start(itemId: UUID, fromStart: Boolean) {
+    /** [opening] is what the page that starts the title already shows, so the player opens with it instead of a black screen. */
+    fun start(itemId: UUID, fromStart: Boolean, opening: Opening = Opening()) {
         if (started) return
         started = true
+        _state.update { it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture) }
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
@@ -253,6 +260,7 @@ class PlayerViewModel(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
                     subtitle = if (item.kind == ItemKind.EPISODE) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString(),
                     logoUrl = item.logoUrl,
+                    cover = it.cover ?: item.backdropUrl ?: item.thumbUrl,
                     stream = s,
                     loading = false,
                 )

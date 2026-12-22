@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +29,8 @@ class MainActivity : ComponentActivity() {
         openUpdate = intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)
         askNotificationsOnce()
         setContent {
-            AurelTheme {
+            val ui by app.ui.collectAsState()
+            AurelTheme(ui.look) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     AurelRoot(openUpdate = openUpdate, onUpdateOpened = { openUpdate = false })
                 }

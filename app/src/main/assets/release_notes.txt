@@ -1,7 +1,8 @@
-What's new in 2.2.0
+What's new in 2.3.0
 
-- Choose TV or TV Box mode in Settings on devices that report themselves as phones. The remote Menu button opens playback tools. Channel up and down navigate chapters.
-- Open Player options → Playback tools for episodes, chapters, sleep timer, repeat, A–B looping and frame stepping. Choose a button layout or customize your shortcuts.
-- See the estimated finish time and preview frames while seeking when the server has Trickplay images. Crop black bars manually or detect them from these images.
-- Adjust sound with five equalizer bands, presets and volume boost. Browse with the mini player or enable background audio and notification controls.
-- ExoPlayer remains the default. On Android 8 and later, direct playback can use MPV for styled subtitles, audio sync, color and scaling controls, and screenshots. Automatic mode can retry a direct file with MPV. Server streams that require conversion stay on ExoPlayer.
+- New Stage design: one title fills the screen with its own picture and logo, on phones, tablets and TV. Settings → Interface switches between it and the classic design at any time.
+- On a TV, left and right walk through a row, up and down change rows, and OK opens the title. Hold OK to play, add to favourites or mark as watched without opening it.
+- Title pages open on the same picture, with resume, play from the beginning, favourites and watched, then episodes, similar titles and cast one step below. Quality, sound and subtitle languages of the file are listed.
+- New player controls for this design: the title's picture shows while the stream loads, the timeline takes the remote first, and the end time and current tracks are always in view.
+- Seeking with a remote now moves the time at once and loads the video when you stop pressing. OK skips an intro or starts the next episode while the controls are hidden.
+- A new Library page gathers your libraries and favourites.

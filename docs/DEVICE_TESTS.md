@@ -28,3 +28,13 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Verify auto fallback, volume boost, equalizer, cropping and screenshot output on both ARM ABIs.
 - [ ] Enable background audio, switch apps, pause from notification, return and compare with PiP when disabled. Minimize, restore, switch titles, sign out.
 - [ ] Check sleep and A–B playback near the end of an episode with auto-next enabled.
+
+## 2.3.0 designs
+
+- [ ] Settings → Interface: switch between Stage and Classic; the choice is kept after a restart.
+- [ ] TV, Stage: hold left and right on a long row, change rows, hold OK for the menu, open a title and come back to the same frame.
+- [ ] TV: a series opens on its next episode; Down shows the season, similar titles and cast.
+- [ ] TV player: opening a title never shows a black screen; hold right to seek, then release; OK during an intro skips it; Back hides the controls and then leaves.
+- [ ] Phone, Stage: swipe up and down between titles and sideways between rows; hold a title for its menu.
+- [ ] Tablet in both rotations, a foldable open and closed, a phone on its side.
+- [ ] Arabic and English on each of the above.

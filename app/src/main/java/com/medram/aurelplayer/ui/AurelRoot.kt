@@ -1,6 +1,6 @@
 package com.medram.aurelplayer.ui
 
-import android.content.Intent
+import android.app.ActivityOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -51,6 +51,12 @@ import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.ui.looks.LookShell
+import com.medram.aurelplayer.ui.looks.LooksScreen
+import com.medram.aurelplayer.ui.screens.LibrariesScreen
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
@@ -70,7 +76,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 /** Opens an item: playable ones go to its page too, playback starts from the page's button. */
-class Actions(val open: (Item) -> Unit, val play: (Item, Boolean) -> Unit, val library: (String, String) -> Unit)
+class Actions(
+    val open: (Item) -> Unit, val play: (Item, Boolean) -> Unit, val library: (String, String) -> Unit,
+    /** Opens one of the app's own pages on top of this one. */
+    val go: (Route) -> Unit = {},
+)
 
 @Composable
 fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
@@ -91,15 +101,26 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
         keys.retainAll(live.toSet())
         keys.addAll(live)
     }
-    BackHandler(enabled = stack.entries.size > 1) { stack.pop() }
-    val actions = remember(stack) {
+    BackHandler(enabled = stack.entries.size > 1 || stack.tab != Route.Home) { if (!stack.pop()) stack.selectTab(Route.Home) }
+    val look = LocalLook.current
+    val actions = remember(stack, look) {
         Actions(
-            open = { stack.push(Route.Detail(it.id.toString())) },
+            open = {
+                ScreenCache.seed("item:${it.id}", it)
+                stack.push(Route.Detail(it.id.toString()))
+            },
             play = { item, fromStart ->
-                ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra(PlayerActivity.EXTRA_ID, item.id.toString()).putExtra(PlayerActivity.EXTRA_FROM_START, fromStart))
+                // The player opens on the picture already behind the title, so a fade joins the two pages.
+                val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
+                ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart), fade)
             },
             library = { id, name -> stack.push(Route.Library(id, name)) },
+            go = stack::push,
         )
+    }
+    if (look != Look.CLASSIC) {
+        LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
+        return
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -133,20 +154,30 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
                     label = "nav",
                 ) { (d, route) ->
                     saved.SaveableStateProvider("${d - 1}:$route") {
-                    when (route) {
-                        Route.Home -> HomeScreen(actions)
-                        Route.Search -> SearchScreen(actions)
-                        Route.Favorites -> FavoritesScreen(actions)
-                        Route.Settings -> SettingsScreen()
-                        is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = { stack.pop() })
-                        is Route.Detail -> DetailScreen(route.id, actions, onBack = { stack.pop() })
-                    }
+                        PageOf(route, stack, actions)
                     }
                 }
                 UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
                 UpdatePrompts(ctx.app.updater, openUpdate, onUpdateOpened)
             }
         }
+    }
+}
+
+@Composable
+internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
+    val back: () -> Unit = { stack.pop() }
+    // A tab has nothing to go back to; the same page opened from another one does.
+    val backIfPushed = remember(route) { back.takeIf { stack.entries.size > 1 && stack.tab != route } }
+    when (route) {
+        Route.Home -> HomeScreen(actions)
+        Route.Search -> SearchScreen(actions, backIfPushed)
+        Route.Favorites -> FavoritesScreen(actions, backIfPushed)
+        Route.Settings -> SettingsScreen(actions, backIfPushed)
+        Route.Libraries -> LibrariesScreen(actions, backIfPushed)
+        Route.Looks -> LooksScreen(back)
+        is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = back)
+        is Route.Detail -> DetailScreen(route.id, actions, onBack = back)
     }
 }
 
