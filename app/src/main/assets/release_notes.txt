@@ -1,8 +1,3 @@
-What's new in 2.10.0
+What's new in 2.10.1
 
-- Music: a music library opens with its albums, artists, songs, playlists and favourites. Albums and artists have pages of their own, with shuffle and a mix that the server puts together.
-- The music goes on while you use another page, another app, or the screen is off, with controls among the notifications and on the lock screen.
-- The page of the song that plays shows its cover, its lyrics and what comes next. Lyrics with times follow the song, and a tap on a line plays from there.
-- The queue can be changed while it plays: play next, add, move, remove, shuffle and repeat. A sleep timer fades the music out.
-- Songs play as they are on the server. A kind of file your device cannot play is converted by the server.
-- Search finds albums, artists and songs, and songs can be added to playlists or sent to another device.
+- Live TV of the server is no longer listed among the libraries. The app keeps to films, series and music.

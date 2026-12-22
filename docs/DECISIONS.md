@@ -129,6 +129,9 @@
   is gone is skipped, and after three of them the music stops and says so. The server is told one thing after another, never two at once.
   Home and Favourites stay with films and series.
 
+- **Films, series and music only** (the owner's word, 2026-12-22): no live TV, no guide, no recordings, no photo pages. `libraries()` leaves the server's
+  Live TV out. Do not bring them back unasked.
+
 ## Not done yet
 - Songs kept on the device, and Android Auto.
 - Passthrough "always".
