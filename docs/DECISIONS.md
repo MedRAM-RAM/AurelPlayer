@@ -21,8 +21,8 @@
 - **Same-phone sign-in**: with Aurel Server installed, the login screen starts its `LINK_PLAYER` activity for a result
   and gets the main user's link key (Aurel checks our package and certificate), then signs in at `127.0.0.1:8097`.
 - **Device id** is a random id kept in app storage, not ANDROID_ID.
-- **Signing:** a public debug key committed in `app/aurel-debug.keystore`, so every build installs over the last one.
-  Moving to a private release key later means one uninstall.
+- **Signing:** the owner's release key from GitHub secrets (`docs/SIGNING.md`), 2.11.0 on. Builds before it used a public
+  debug key, so moving to it needs one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
   Fonts bundled: Inter and IBM Plex Sans Arabic for text; Zain, Lalezar and Alexandria for the titles of the Wall, Index
   and Tonight designs (OFL, see `licenses/`). Player controls stay left-to-right.

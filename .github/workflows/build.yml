@@ -42,16 +42,39 @@ jobs:
       - name: Tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
+      - name: Release key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AURELPLAYER_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The secret AURELPLAYER_KEYSTORE_BASE64 is missing. Add the four signing secrets (docs/SIGNING.md)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
       - name: Build APKs
-        run: ./gradlew :app:assembleDebug
+        if: github.event_name != 'pull_request'
+        env:
+          AURELPLAYER_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          AURELPLAYER_KEYSTORE_PASSWORD: ${{ secrets.AURELPLAYER_KEYSTORE_PASSWORD }}
+          AURELPLAYER_KEY_ALIAS: ${{ secrets.AURELPLAYER_KEY_ALIAS }}
+          AURELPLAYER_KEY_PASSWORD: ${{ secrets.AURELPLAYER_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease
+          for f in app/build/outputs/apk/release/*.apk; do
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$f"
+          done
 
       - name: Checksums
+        if: github.event_name != 'pull_request'
         run: |
-          cd app/build/outputs/apk/debug
+          cd app/build/outputs/apk/release
           for f in *.apk; do sha256sum "$f" > "$f.sha256"; done
           ls -l
 
       - name: Release text
+        if: github.event_name != 'pull_request'
         run: |
           code=$(sed -n 's/^val appVersionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
           { cat app/src/main/assets/release_notes.txt; printf '\n\nversionCode: %s\n' "$code"; } > "$RUNNER_TEMP/notes.md"
@@ -64,7 +87,7 @@ jobs:
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           tag="v$version"
-          files=(app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/*.sha256)
+          files=(app/build/outputs/apk/release/*.apk app/build/outputs/apk/release/*.sha256)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
             gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
@@ -80,12 +103,12 @@ jobs:
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           tag="build-${{ github.run_number }}-$version"
-          files=(app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/*.sha256)
+          files=(app/build/outputs/apk/release/*.apk app/build/outputs/apk/release/*.sha256)
           gh release create "$tag" "${files[@]}" --title "Aurel Player $version (beta ${{ github.run_number }})" \
             --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --prerelease --latest=false
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: apks
-          path: app/build/outputs/apk/debug/*
+          path: app/build/outputs/apk/release/*
