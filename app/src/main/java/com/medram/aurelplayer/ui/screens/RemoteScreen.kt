@@ -271,7 +271,7 @@ private fun Timeline(seen: Seen, playing: NowPlaying, onSeek: (Long) -> Unit) {
 /** A thin white line with a knob that grows under a finger or the remote. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Bar(value: Float, name: String, thick: Int, onChange: (Float) -> Unit, modifier: Modifier = Modifier, onDone: () -> Unit) {
+internal fun Bar(value: Float, name: String, thick: Int, onChange: (Float) -> Unit, modifier: Modifier = Modifier, onDone: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val dragged by touches.collectIsDraggedAsState()
@@ -312,7 +312,7 @@ private fun Transport(playing: NowPlaying, step: Int, seen: Seen, send: (Order) 
 
 /** A plain symbol; under a television's remote a white plate with a dark one, like the choices everywhere. */
 @Composable
-private fun Symbol(icon: ImageVector, name: String, size: Int, modifier: Modifier = Modifier, button: Int = 52, initial: Boolean = false, onClick: () -> Unit) {
+internal fun Symbol(icon: ImageVector, name: String, size: Int, modifier: Modifier = Modifier, button: Int = 52, initial: Boolean = false, onClick: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()

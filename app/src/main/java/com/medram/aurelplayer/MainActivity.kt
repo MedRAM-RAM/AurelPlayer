@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.medram.aurelplayer.ui.AurelRoot
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.Titled
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import com.medram.aurelplayer.update.UpdateJob
@@ -28,8 +29,8 @@ class MainActivity : ComponentActivity() {
     /** The update notification was tapped: the update details open once the app has drawn. */
     private var openUpdate by mutableStateOf(false)
 
-    /** So was the one about downloads. */
-    private var openDownloads by mutableStateOf(false)
+    /** A page that a note leads to: the downloads, or the music that plays. */
+    private var openPage by mutableStateOf<Route?>(null)
 
     /** A title to open: one that has come, or one that Aurel Server on this device sends here. */
     private var openTitle by mutableStateOf<Titled?>(null)
@@ -39,15 +40,17 @@ class MainActivity : ComponentActivity() {
         // The open pages are kept in a form that only the version that wrote it can read. An update starts afresh.
         super.onCreate(savedInstanceState?.takeIf { it.getInt(SAVED_BY) == BuildConfig.VERSION_CODE })
         openUpdate = intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)
-        openDownloads = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)
-        if (savedInstanceState == null) openTitle = intent.title()
+        if (savedInstanceState == null) {
+            openPage = intent.page()
+            openTitle = intent.title()
+        }
         askNotificationsOnce()
         setContent {
             val ui by app.ui.collectAsState()
             AurelTheme(ui.look) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     AurelRoot(
-                        openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openDownloads = openDownloads, onDownloadsOpened = { openDownloads = false },
+                        openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openPage = openPage, onPageOpened = { openPage = null },
                         openTitle = openTitle, onTitleOpened = { openTitle = null },
                     )
                 }
@@ -73,7 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)) openUpdate = true
-        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloads = true
+        intent.page()?.let { openPage = it }
         intent.title()?.let { openTitle = it }
     }
 
@@ -96,6 +99,12 @@ class MainActivity : ComponentActivity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
     }
 
+    private fun Intent.page(): Route? = when {
+        getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false) -> Route.Downloads
+        getBooleanExtra(EXTRA_OPEN_MUSIC, false) -> Route.Listening.takeIf { app.jukebox.now.value != null }
+        else -> null
+    }
+
     /** Any app can send this, so nothing but a well-formed id is taken from it, and all it does is open a page. */
     private fun Intent.title(): Titled? {
         val item = runCatching { getStringExtra(EXTRA_ITEM) }.getOrNull()?.toUUIDOrNull() ?: return null
@@ -107,5 +116,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ITEM = "item"
         const val EXTRA_SERVER = "server"
         const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
+        const val EXTRA_OPEN_MUSIC = "open_music"
     }
 }

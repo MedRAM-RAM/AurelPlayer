@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -64,6 +65,7 @@ import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Choices
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
+import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Page
 import com.medram.aurelplayer.core.Query
 import com.medram.aurelplayer.core.SortBy
@@ -80,6 +82,9 @@ import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.LibraryCard
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.rememberLanding
+import com.medram.aurelplayer.ui.looks.DOT
+import com.medram.aurelplayer.ui.looks.PageHeading
+import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -97,10 +102,14 @@ fun LibraryScreen(id: String, name: String, actions: Actions, onBack: () -> Unit
         val type = (libraries.state as? Load.Ok)?.value?.find { it.id == parent }?.type
         // Collections and playlists have no genres or years of their own to look for.
         val titles = type != "boxsets" && type != "playlists"
-        LibraryBrowser(
-            name, actions, onBack, remember { Query(parent) }, cacheKey = "library:$id", series = type != "movies",
-            choices = if (titles) suspend { client.choices(parent) } else null, shuffle = if (titles) { { client.shuffled(it) } } else null,
-        ) { query, start -> client.page(query, start) }
+        when {
+            libraries.state is Load.Loading -> PageHeading(name, onBack)
+            type == "music" -> MusicScreen(parent, name, actions, onBack)
+            else -> LibraryBrowser(
+                name, actions, onBack, remember { Query(parent) }, cacheKey = "library:$id", series = type != "movies",
+                choices = if (titles) suspend { client.choices(parent) } else null, shuffle = if (titles) { { client.shuffled(it) } } else null,
+            ) { query, start -> client.page(query, start) }
+        }
     }
 }
 
@@ -130,6 +139,11 @@ internal fun LibraryBrowser(
     series: Boolean = true,
     choices: (suspend () -> Choices)? = null,
     shuffle: (suspend (Query) -> List<Item>)? = null,
+    /** Shows a list and never posters. */
+    rows: Boolean = false,
+    count: Int = R.plurals.library_count,
+    /** Stands in the place of the usual filters and gets the one chosen. */
+    tabs: (@Composable (ItemFilter, (ItemFilter) -> Unit) -> Unit)? = null,
     loadPage: suspend (Query, Int) -> Page,
 ) {
     var sort by rememberSaveable { mutableStateOf(base.sort) }
@@ -140,7 +154,7 @@ internal fun LibraryBrowser(
     var narrowing by rememberSaveable { mutableStateOf(false) }
     val query = remember(base, sort, ascending, filter, narrow) { base.copy(sort = sort, ascending = ascending, filter = filter, narrow = narrow) }
     // The loaded pages and the scroll position outlive the screen: back from a title shows the library as it was.
-    val results = remember(query) { cacheKey?.let { ScreenCache.obtain("$it:$query") { LibraryResults() } } ?: LibraryResults() }
+    val results = remember(query, cacheKey) { cacheKey?.let { ScreenCache.obtain("$it:$query") { LibraryResults() } } ?: LibraryResults() }
     var attempt by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -151,8 +165,8 @@ internal fun LibraryBrowser(
 
     Column(Modifier.fillMaxSize().background(Aurel.bg).windowInsetsPadding(WindowInsets.statusBars)) {
         LibraryToolbar(
-            name, results.total, query, list,
-            onBack = onBack, onLayout = { list = !list },
+            name, results.total, query, list, count,
+            onBack = onBack, onLayout = if (rows) null else { { list = !list } },
             onNarrow = if (choices != null) { { narrowing = true } } else null,
             onShuffle = shuffle?.let { draw ->
                 {
@@ -168,8 +182,8 @@ internal fun LibraryBrowser(
                 sort = it
             },
         )
-        LibraryFilters(filter) { filter = it }
-        LibraryGrid(results, list, actions, stringResource(if (narrow.count > 0 || filter != ItemFilter.ALL) R.string.narrow_none else R.string.empty), onRetry = { attempt++ })
+        if (tabs != null) tabs(filter) { filter = it } else LibraryFilters(filter) { filter = it }
+        LibraryGrid(results, list || rows, actions, stringResource(if (narrow.count > 0 || filter != ItemFilter.ALL) R.string.narrow_none else R.string.empty), onRetry = { attempt++ })
     }
     if (narrowing && choices != null) NarrowSheet(rememberLoad(cacheKey = cacheKey?.let { "choices:$it" }, freshMs = DAY) { choices() }, narrow, series) {
         narrow = it
@@ -222,8 +236,8 @@ internal class LibraryResults {
 
 @Composable
 private fun LibraryToolbar(
-    name: String, total: Int, query: Query, list: Boolean,
-    onBack: () -> Unit, onLayout: () -> Unit, onNarrow: (() -> Unit)?, onShuffle: (() -> Unit)?, onSort: (SortBy) -> Unit,
+    name: String, total: Int, query: Query, list: Boolean, count: Int,
+    onBack: () -> Unit, onLayout: (() -> Unit)?, onNarrow: (() -> Unit)?, onShuffle: (() -> Unit)?, onSort: (SortBy) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val sort = query.sort
@@ -240,14 +254,14 @@ private fun LibraryToolbar(
         }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
             Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val count = if (total >= 0) pluralStringResource(R.plurals.library_count, total, total) else null
+            val all = if (total >= 0) pluralStringResource(count, total, total) else null
             val arrow = when {
                 sort == SortBy.RANDOM -> ""
                 ascending -> " ↑"
                 else -> " ↓"
             }
             Text(
-                listOfNotNull(count, sortName + arrow).joinToString("  ·  "),
+                listOfNotNull(all, sortName + arrow).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -263,7 +277,7 @@ private fun LibraryToolbar(
                 )
             }
         }
-        IconButton(onClick = onLayout, modifier = Modifier.size(48.dp).tvFocus()) {
+        if (onLayout != null) IconButton(onClick = onLayout, modifier = Modifier.size(48.dp).tvFocus()) {
             Crossfade(list, animationSpec = tween(160), label = "library layout") { inList ->
                 Icon(
                     if (inList) LibraryIcons.Grid else LibraryIcons.List,
@@ -326,6 +340,9 @@ internal fun LibraryGrid(results: LibraryResults, list: Boolean, actions: Action
     val itemFade = remember { tween<Float>(180) }
     val itemMove = remember { spring<IntOffset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
     val landing = rememberLanding(items.isNotEmpty())
+    val heard = heardSong()
+    var held by remember { mutableStateOf<Item?>(null) }
+    held?.let { TitleMenu(it, actions, onChanged = {}) { held = null } }
     val at = remember(results, items.isEmpty()) { items.find { it.id == results.opened }?.id ?: items.firstOrNull()?.id }
     LazyVerticalGrid(
         columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(if (tv) 138.dp else minWidth),
@@ -345,7 +362,10 @@ internal fun LibraryGrid(results: LibraryResults, list: Boolean, actions: Action
                 if (list) Skeleton(Modifier.fillMaxWidth().height(126.dp)) else PosterSkeleton()
             }
             else -> items(items, key = { it.id }, contentType = { if (list) "row" else "poster" }) { item ->
-                LibraryCard(
+                if (item.kind == ItemKind.SONG && list) SongRow(
+                    item, listOfNotNull(item.track?.artist, item.track?.album).joinToString(DOT), item.id == heard, { results.opened = item.id; actions.playAll(items.toList(), item) }, { held = item },
+                    Modifier.offset(x = (-8).dp), if (item.id == at) Modifier.focusRequester(landing) else Modifier,
+                ) else LibraryCard(
                     item, { results.opened = item.id; actions.open(item) },
                     Modifier.animateItem(fadeInSpec = itemFade, placementSpec = itemMove, fadeOutSpec = null).then(if (item.id == at) Modifier.focusRequester(landing) else Modifier), list,
                 )
