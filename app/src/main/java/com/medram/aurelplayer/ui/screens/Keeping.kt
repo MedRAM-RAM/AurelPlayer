@@ -83,7 +83,7 @@ internal fun rememberKept(item: Item): List<Download> {
 @Composable
 internal fun mayKeep(item: Item, kept: List<Download>): Boolean {
     val client = LocalContext.current.app.client
-    val kind = item.kind == ItemKind.SERIES || item.kind == ItemKind.SEASON || item.kind == ItemKind.COLLECTION || item.kind == ItemKind.PLAYLIST || item.isPlayable && item.kind != ItemKind.SONG
+    val kind = item.kind == ItemKind.SERIES || item.kind == ItemKind.SEASON || item.kind == ItemKind.COLLECTION || item.kind == ItemKind.PLAYLIST || item.isPlayable
     val rights = rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }.state
     return kept.isNotEmpty() || kind && !client.isHere && (rights !is Load.Ok || rights.value.download)
 }
@@ -159,7 +159,7 @@ internal data class Offer(val which: Which, val titles: List<Item>) {
 
 /** What makes sense to take along of a series: some episodes from where the viewer is, the open season, or all that is not [here]. */
 internal fun offers(titles: List<Item>, season: Item?, here: Set<UUID>): List<Offer> {
-    val missing = titles.filter { it.isPlayable && it.kind != ItemKind.SONG && it.id !in here }
+    val missing = titles.filter { it.isPlayable && it.id !in here }
     val ahead = titles.drop(titles.indexOfLast { it.played } + 1).filter { it in missing && it.parentIndex != 0 }
     val unseen = ahead.ifEmpty { missing.filter { !it.played && it.parentIndex != 0 } }
     val ofSeason = missing.filter { season != null && it.seasonId == season.id }

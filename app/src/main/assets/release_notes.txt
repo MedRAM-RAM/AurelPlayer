@@ -12,6 +12,5 @@ Since 2.2.0:
 - Discover films and series outside your library and ask for them (needs Aurel Server 5.3.02 or newer).
 - Several accounts on one device, and signing in another device with a code.
 - Trailers from YouTube play inside the app, and cinema intros run before films.
-- Music: albums, artists, lyrics and playback in the background.
-- Live TV is no longer listed among the libraries.
+- Music libraries and Live TV are no longer listed. The app is for films and series.
 - New downloads besides ARM: x86_64, and a universal APK that installs on any of them.

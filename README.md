@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.11.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, several accounts and music. Signed with a new key: uninstall an older version first.
+**Latest release** [2.11.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, and several accounts. Signed with a new key: uninstall an older version first.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

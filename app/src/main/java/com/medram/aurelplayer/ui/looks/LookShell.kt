@@ -26,7 +26,6 @@ import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
 import com.medram.aurelplayer.GroupBar
 import com.medram.aurelplayer.MiniPlayer
-import com.medram.aurelplayer.MusicBar
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.LocalLook
@@ -69,10 +68,9 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         }
         AwayBar()
         MiniPlayer()
-        MusicBar(stack.top, stack::push)
         ElsewhereBar(stack.top, stack::push)
         GroupBar(stack.top, stack::push)
-        if (!wide && stack.top != Route.Listening) {
+        if (!wide) {
             val own = stack.top.own
             LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }
         }
@@ -80,7 +78,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
 }
 
 /** A page that fills the screen with the look's own ground. */
-private val Route.own: Boolean get() = this == Route.Home || this is Route.Detail || this is Route.Wish || this == Route.Listening
+private val Route.own: Boolean get() = this == Route.Home || this is Route.Detail || this is Route.Wish
 
 /**
  * The open page. A [bare] page has no ground of its own and lets the scene show through, so going between two of them

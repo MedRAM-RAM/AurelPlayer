@@ -302,9 +302,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     internal val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO, ItemFields.CHILD_COUNT)
 
-    /** The libraries this account sees. Live TV is one of them on the server, and no part of this app. */
+    /** The libraries this account sees. Music and Live TV are no part of this app. */
     suspend fun libraries(): List<Library> = io {
-        api.userViewApi.getUserViews(userId = userId).content.items.filter { it.collectionType != CollectionType.LIVETV }.map {
+        api.userViewApi.getUserViews(userId = userId).content.items.filter { it.collectionType != CollectionType.LIVETV && it.collectionType != CollectionType.MUSIC }.map {
             Library(it.id, it.name.orEmpty(), it.collectionType?.serialName, image(it.id, ImageType.PRIMARY, it.imageTags?.get(ImageType.PRIMARY), 600))
         }
     }
@@ -671,9 +671,6 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             BaseItemKind.BOX_SET -> ItemKind.COLLECTION
             BaseItemKind.PLAYLIST -> ItemKind.PLAYLIST
             BaseItemKind.PERSON -> ItemKind.PERSON
-            BaseItemKind.MUSIC_ARTIST -> ItemKind.ARTIST
-            BaseItemKind.MUSIC_ALBUM -> ItemKind.ALBUM
-            BaseItemKind.AUDIO -> ItemKind.SONG
             BaseItemKind.FOLDER, BaseItemKind.COLLECTION_FOLDER -> ItemKind.FOLDER
             BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO, BaseItemKind.TRAILER -> ItemKind.VIDEO
             else -> ItemKind.OTHER
@@ -681,15 +678,12 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         val tags = d.imageTags.orEmpty()
         val poster = when {
             tags[ImageType.PRIMARY] != null && kind != ItemKind.EPISODE -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 480)
-            kind == ItemKind.SONG -> d.albumId?.let { image(it, ImageType.PRIMARY, d.albumPrimaryImageTag, 480) }
             d.seriesId != null && d.seriesPrimaryImageTag != null -> image(d.seriesId!!, ImageType.PRIMARY, d.seriesPrimaryImageTag, 480)
             else -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 480)
         }
         val backdrop = d.backdropImageTags?.firstOrNull()?.let { image(d.id, ImageType.BACKDROP, it, 1280) }
             ?: d.parentBackdropImageTags?.firstOrNull()?.let { image(d.parentBackdropItemId ?: d.id, ImageType.BACKDROP, it, 1280) }
-        val music = kind == ItemKind.SONG || kind == ItemKind.ALBUM || kind == ItemKind.ARTIST
         val thumb = when (kind) {
-            ItemKind.SONG, ItemKind.ALBUM, ItemKind.ARTIST -> poster
             ItemKind.EPISODE -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 640)
             else -> image(d.id, ImageType.THUMB, tags[ImageType.THUMB], 640)
                 ?: d.parentThumbImageTag?.let { image(d.parentThumbItemId ?: d.id, ImageType.THUMB, it, 640) }
@@ -722,7 +716,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             unplayedCount = user?.unplayedItemCount,
             resolution = if (width > 0 && height > 0) "${width}×$height" else null,
             tech = tech,
-            hash = d.imageBlurHashes?.let { all -> (all[ImageType.PRIMARY].takeIf { music } ?: all[ImageType.BACKDROP] ?: all[ImageType.THUMB] ?: all[ImageType.PRIMARY])?.values?.firstOrNull() },
+            hash = d.imageBlurHashes?.let { all -> (all[ImageType.BACKDROP] ?: all[ImageType.THUMB] ?: all[ImageType.PRIMARY])?.values?.firstOrNull() },
             posterUrl = poster,
             thumbUrl = thumb,
             backdropUrl = backdrop,
@@ -743,13 +737,6 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             childCount = d.childCount,
             missing = d.locationType == LocationType.VIRTUAL,
             imdb = d.providerIds?.entries?.firstOrNull { it.key.equals("imdb", true) }?.value?.takeIf { it.startsWith("tt") },
-            track = if (kind != ItemKind.SONG && kind != ItemKind.ALBUM) null else {
-                val by = d.artistItems?.firstOrNull().takeIf { kind == ItemKind.SONG } ?: d.albumArtists?.firstOrNull() ?: d.artistItems?.firstOrNull()
-                Track(
-                    artist = d.artists?.filter { it.isNotBlank() }?.takeIf { kind == ItemKind.SONG && it.isNotEmpty() }?.joinToString(", ") ?: d.albumArtist ?: by?.name, artistId = by?.id,
-                    album = d.album, albumId = d.albumId, words = d.hasLyrics == true, gain = d.normalizationGain,
-                )
-            },
             chapters = d.chapters.orEmpty().map { Chapter(it.name.orEmpty(), Segments.ticksToMs(it.startPositionTicks)) },
         )
     }

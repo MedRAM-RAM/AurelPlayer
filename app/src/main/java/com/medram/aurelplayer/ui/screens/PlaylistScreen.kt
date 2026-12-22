@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
-import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.moveInPlaylist
 import com.medram.aurelplayer.core.playlist
@@ -100,7 +99,6 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
     val playable = remember(titles) { titles.filter { it.isPlayable } }
     var menu by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf<Item?>(null) }
-    val heard = heardSong()
     val landing = rememberLanding(playable.isNotEmpty())
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
         PageHeading(name, onBack)
@@ -117,7 +115,7 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (playable.isNotEmpty()) {
                             TextAction(stringResource(R.string.play), { actions.playAll(playable, playable.first()) }, Modifier.focusRequester(landing), icon = PlayerIcons.Play, solid = true, height = 48.dp)
-                            TextAction(stringResource(R.string.shuffle), { actions.playMixed(playable) }, icon = LibraryIcons.Shuffle, height = 48.dp)
+                            TextAction(stringResource(R.string.shuffle), { playable.shuffled().let { actions.playAll(it, it.first()) } }, icon = LibraryIcons.Shuffle, height = 48.dp)
                         }
                         Spacer(Modifier.weight(1f))
                         RowButton(LibraryIcons.More, stringResource(R.string.more)) { menu = true }
@@ -125,9 +123,7 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
                 }
                 if (titles.isEmpty()) item(key = "empty") { EmptyBox(stringResource(R.string.playlist_empty)) }
                 items(titles, key = { it.entryId ?: it.id }, contentType = { "title" }) { item ->
-                    if (item.kind == ItemKind.SONG) SongRow(
-                        item, listOfNotNull(item.track?.artist, item.track?.album).joinToString(DOT), item.id == heard, { actions.playAll(playable, item) }, { held = item }, Modifier.animateItem(),
-                    ) else TitleRow(
+                    TitleRow(
                         item, item.seriesName ?: item.name, facts(item, timeWords()), { if (item.isPlayable) actions.playAll(playable, item) else actions.open(item) },
                         onMenu = { held = item }, Modifier.animateItem(),
                     )
