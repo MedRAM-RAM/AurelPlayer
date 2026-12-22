@@ -36,6 +36,7 @@ import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.BaseItemPerson
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.DeviceProfile
 import org.jellyfin.sdk.model.api.DirectPlayProfile
 import org.jellyfin.sdk.model.api.DlnaProfileType
@@ -301,8 +302,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     internal val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO, ItemFields.CHILD_COUNT)
 
+    /** The libraries this account sees. Live TV is one of them on the server, and no part of this app. */
     suspend fun libraries(): List<Library> = io {
-        api.userViewApi.getUserViews(userId = userId).content.items.map {
+        api.userViewApi.getUserViews(userId = userId).content.items.filter { it.collectionType != CollectionType.LIVETV }.map {
             Library(it.id, it.name.orEmpty(), it.collectionType?.serialName, image(it.id, ImageType.PRIMARY, it.imageTags?.get(ImageType.PRIMARY), 600))
         }
     }

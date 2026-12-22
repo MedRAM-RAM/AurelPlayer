@@ -50,6 +50,11 @@ class ClientTest {
         assertNull(sent.query["includeitemtypes"])
     }
 
+    @Test fun liveTelevisionIsNoLibraryOfThisApp() {
+        server.on("GET /UserViews", list(item(film, "Films", "CollectionFolder", "\"CollectionType\":\"movies\""), item(library, "Live TV", "UserView", "\"CollectionType\":\"livetv\"")))
+        assertEquals(listOf("Films"), ask { libraries() }.map { it.name })
+    }
+
     @Test fun narrowingLooksThroughTheWholeLibrary() {
         server.on("GET /Items", list())
         val narrow = Narrow("س", setOf("Drama", "Comedy"), setOf(1990), setOf("PG-13"), subtitles = setOf("ara"), traits = setOf(Trait.UHD, Trait.ENDED))
