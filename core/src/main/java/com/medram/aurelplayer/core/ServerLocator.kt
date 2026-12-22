@@ -46,8 +46,14 @@ import org.json.JSONObject
 class ServerLocator(context: Context, private val nets: LocalNetworks) {
     private val app = context.applicationContext
 
-    /** A server that answered: [origin] is `http://host:port`. [apart]: a link's gateway that tells the apps on it apart. */
-    data class Found(val origin: String, val serverId: String, val name: String, val aurel: Boolean = false, val base: String = origin, val apart: Boolean = false)
+    /**
+     * A server that answered: [origin] is `http://host:port`. Of a gateway: [apart] tells the apps on a link apart, [api] is
+     * the level of its own calls and [version] that of Aurel Server.
+     */
+    data class Found(
+        val origin: String, val serverId: String, val name: String, val aurel: Boolean = false, val base: String = origin, val apart: Boolean = false,
+        val api: Int = 0, val version: String = "",
+    )
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(2, TimeUnit.SECONDS)
@@ -73,7 +79,7 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
                 val id = o.optString("Id")
                 if (gateway && o.optString("Service") != "Aurel Server") return null
                 if (!AurelLink.matchesServer(serverId, id)) return null
-                Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'), apart = o.optBoolean("Devices"))
+                Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'), apart = o.optBoolean("Devices"), api = o.optInt("Api"), version = o.optString("Version"))
             }
         } catch (e: Exception) {
             if (reportFailure || e is kotlinx.coroutines.CancellationException) throw e

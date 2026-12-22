@@ -698,6 +698,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             place = d.productionLocations?.firstOrNull { it.isNotBlank() }.takeIf { kind == ItemKind.PERSON },
             childCount = d.childCount,
             missing = d.locationType == LocationType.VIRTUAL,
+            imdb = d.providerIds?.entries?.firstOrNull { it.key.equals("imdb", true) }?.value?.takeIf { it.startsWith("tt") },
             chapters = d.chapters.orEmpty().map { Chapter(it.name.orEmpty(), Segments.ticksToMs(it.startPositionTicks)) },
         )
     }
