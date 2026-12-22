@@ -1,9 +1,12 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.core.Because
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.Person
 import com.medram.aurelplayer.ui.screens.Home
+import com.medram.aurelplayer.ui.screens.More
+import com.medram.aurelplayer.ui.screens.Rows
 
 /** One named row of titles. A row with a [library] ends in the door to all of it; [slots] is for rows of something else. */
 internal data class Shelf(val key: String, val name: String, val items: List<Item>, val library: Library? = null, private val slots: List<Slot>? = null) {
@@ -19,24 +22,31 @@ internal sealed interface Slot {
     data class Who(val person: Person) : Slot { override val id get() = "${person.id}:${person.role}" }
 }
 
-internal class ShelfNames(val resume: String, val recent: String, val favorites: String)
+internal class ShelfNames(
+    val resume: String, val recent: String, val favorites: String, val suggested: String = "", val upcoming: String = "",
+    /** The words for why titles are recommended, with a place for the title's or the person's name. */
+    val because: (Because) -> String = { it.name },
+)
 
 /**
- * The home rows in reading order: what is unfinished, what is new, each library, the favourites. A title shown as new is
- * not repeated in its library's row unless that would leave the row nearly empty.
+ * The home rows in their usual order: what is unfinished, what is new, each library, what the server recommends, the
+ * favourites. A title shown as new is not repeated in its library's row unless that would leave the row nearly empty.
  */
-internal fun shelves(home: Home, names: ShelfNames): List<Shelf> {
+internal fun shelves(home: Home, names: ShelfNames, more: More = More()): List<Shelf> {
     val recent = recent(home.latest.map { it.second })
     val shown = recent.mapTo(hashSetOf()) { it.id }
     val single = home.latest.count { it.second.isNotEmpty() } == 1
     return buildList {
-        add(Shelf("resume", names.resume, unfinished(home.resume, home.nextUp)))
-        if (!single) add(Shelf("recent", names.recent, recent))
+        add(Shelf(Rows.RESUME, names.resume, unfinished(home.resume, home.nextUp)))
+        if (!single) add(Shelf(Rows.RECENT, names.recent, recent))
         home.latest.forEach { (library, items) ->
             val rest = items.filter { it.id !in shown }
             add(Shelf(library.id.toString(), library.name, if (!single && rest.size >= 5) rest else items, library))
         }
-        add(Shelf("favorites", names.favorites, home.favorites))
+        more.because.forEachIndexed { i, it -> add(Shelf("${Rows.BECAUSE}:$i", names.because(it), it.items)) }
+        add(Shelf(Rows.SUGGESTED, names.suggested, more.suggested))
+        add(Shelf(Rows.UPCOMING, names.upcoming, more.upcoming))
+        add(Shelf(Rows.FAVORITES, names.favorites, home.favorites))
     }.filter { it.items.isNotEmpty() }
 }
 

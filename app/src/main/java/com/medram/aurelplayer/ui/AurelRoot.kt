@@ -1,79 +1,84 @@
 package com.medram.aurelplayer.ui
 
 import android.app.ActivityOptions
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import com.medram.aurelplayer.player.television
-import com.medram.aurelplayer.player.tvFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.LooksScreen
-import com.medram.aurelplayer.ui.screens.LibrariesScreen
-import com.medram.aurelplayer.ui.screens.ScreenCache
-import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
+import com.medram.aurelplayer.ui.screens.HomeRowsScreen
 import com.medram.aurelplayer.ui.screens.HomeScreen
+import com.medram.aurelplayer.ui.screens.LibrariesScreen
 import com.medram.aurelplayer.ui.screens.LibraryScreen
+import com.medram.aurelplayer.ui.screens.ListingScreen
 import com.medram.aurelplayer.ui.screens.LoginScreen
+import com.medram.aurelplayer.ui.screens.PersonScreen
+import com.medram.aurelplayer.ui.screens.PlaylistScreen
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SearchScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateBar
 import com.medram.aurelplayer.update.UpdatePrompts
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 /** Opens an item: playable ones go to its page too, playback starts from the page's button. */
 class Actions(
@@ -82,6 +87,10 @@ class Actions(
     val go: (Route) -> Unit = {},
     /** Plays an episode and the ones after it, that many in all, and stops. */
     val playSeveral: (Item, Int) -> Unit = { item, _ -> play(item, false) },
+    /** Plays the file and the tracks picked for a title. */
+    val playPicked: (Item, Picks) -> Unit = { item, _ -> play(item, false) },
+    /** Plays titles one after the other, beginning with the second argument. */
+    val playAll: (List<Item>, Item) -> Unit = { _, item -> play(item, false) },
 )
 
 @Composable
@@ -106,20 +115,22 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     BackHandler(enabled = stack.entries.size > 1 || stack.tab != Route.Home) { if (!stack.pop()) stack.selectTab(Route.Home) }
     val look = LocalLook.current
     val actions = remember(stack, look) {
-        fun play(item: Item, fromStart: Boolean, episodes: Int) {
+        fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks()) {
             // The player opens on the picture already behind the title, so a fade joins the two pages.
             val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
-            ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes), fade)
+            ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes, queue, picks), fade)
         }
         Actions(
             open = {
                 ScreenCache.seed("item:${it.id}", it)
-                stack.push(Route.Detail(it.id.toString()))
+                stack.push(it.route())
             },
-            play = { item, fromStart -> play(item, fromStart, 0) },
+            play = { item, fromStart -> play(item, fromStart) },
             library = { id, name -> stack.push(Route.Library(id, name)) },
             go = stack::push,
-            playSeveral = { item, episodes -> play(item, false, episodes) },
+            playSeveral = { item, episodes -> play(item, episodes = episodes) },
+            playPicked = { item, picks -> play(item, picks = picks) },
+            playAll = { items, first -> play(first, queue = items) },
         )
     }
     if (look != Look.CLASSIC) {
@@ -180,8 +191,12 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Settings -> SettingsScreen(actions, backIfPushed)
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         Route.Looks -> LooksScreen(back)
+        Route.HomeRows -> HomeRowsScreen(back)
         is Route.Library -> LibraryScreen(route.id, route.name, actions, onBack = back)
-        is Route.Detail -> DetailScreen(route.id, actions, onBack = back)
+        is Route.Detail -> DetailScreen(route.id, route.season, actions, onBack = back)
+        is Route.Playlist -> PlaylistScreen(route.id, route.name, actions, onBack = back)
+        is Route.Person -> PersonScreen(route.id, route.name, actions, onBack = back)
+        is Route.Listing -> ListingScreen(route.name, route.studio, actions, onBack = back)
     }
 }
 

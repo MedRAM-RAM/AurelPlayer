@@ -128,13 +128,7 @@ internal fun StagePhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
 @Composable
 private fun PhonePage(slot: Slot, height: Dp, pager: PagerState, page: Int, actions: Actions, onHold: (Item) -> Unit) {
     val item = (slot as? Slot.Title)?.item
-    val open: () -> Unit = {
-        when (slot) {
-            is Slot.Title -> actions.open(slot.item)
-            is Slot.All -> actions.library(slot.library.id.toString(), slot.library.name)
-            is Slot.Who -> Unit
-        }
-    }
+    val open: () -> Unit = { actions.openSlot(slot) }
     Box(Modifier.fillMaxSize().clipToBounds()) {
         val picture = item?.picture ?: (slot as? Slot.All)?.library?.imageUrl
         AsyncImage(

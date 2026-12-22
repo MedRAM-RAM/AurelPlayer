@@ -27,17 +27,21 @@ import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.DeviceProfile
 import org.jellyfin.sdk.model.api.DirectPlayProfile
 import org.jellyfin.sdk.model.api.DlnaProfileType
 import org.jellyfin.sdk.model.api.EncodingContext
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
-import org.jellyfin.sdk.model.api.ItemFilter as ApiFilter
+import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamProtocol
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PersonKind
+import org.jellyfin.sdk.model.api.PlayMethod as ApiPlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackOrder
 import org.jellyfin.sdk.model.api.PlaybackProgressInfo
@@ -45,19 +49,16 @@ import org.jellyfin.sdk.model.api.PlaybackStartInfo
 import org.jellyfin.sdk.model.api.PlaybackStopInfo
 import org.jellyfin.sdk.model.api.QuickConnectDto
 import org.jellyfin.sdk.model.api.RepeatMode
-import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.SubtitleProfile
 import org.jellyfin.sdk.model.api.TranscodeSeekInfo
 import org.jellyfin.sdk.model.api.TranscodingProfile
 import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
-import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.api.request.GetLatestMediaRequest
 import org.jellyfin.sdk.model.api.request.GetNextUpRequest
 import org.jellyfin.sdk.model.api.request.GetResumeItemsRequest
 import org.jellyfin.sdk.model.api.request.GetSeasonsRequest
 import org.jellyfin.sdk.model.api.request.GetSimilarItemsRequest
-import org.jellyfin.sdk.model.api.PlayMethod as ApiPlayMethod
 
 /** All server calls. Never logs URLs, tokens or keys. */
 class JellyfinClient(context: Context, appName: String, appVersion: String) {
@@ -82,7 +83,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     var session: Session? = null
         private set
 
-    private val userId: UUID get() = session?.userId ?: error("Not signed in")
+    internal val userId: UUID get() = session?.userId ?: error("Not signed in")
 
     fun use(s: Session?) {
         session = s
@@ -230,7 +231,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Browsing ----
 
-    private val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO, ItemFields.CHILD_COUNT)
+    internal val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO, ItemFields.CHILD_COUNT)
 
     suspend fun libraries(): List<Library> = io {
         api.userViewApi.getUserViews(userId = userId).content.items.map {
@@ -265,31 +266,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         start: Int = 0,
         limit: Int = 60,
         kinds: List<BaseItemKind>? = null,
-    ): Page = io {
-        val r = api.libraryApi.getItems(
-            GetItemsRequest(
-                userId = userId,
-                parentId = parentId,
-                recursive = parentId == null || search != null || filter == ItemFilter.FAVORITES || kinds != null,
-                searchTerm = search,
-                sortBy = listOf(org.jellyfin.sdk.model.api.ItemSortBy.fromName(sort.api), org.jellyfin.sdk.model.api.ItemSortBy.SORT_NAME),
-                sortOrder = listOf(if (ascending) SortOrder.ASCENDING else SortOrder.DESCENDING),
-                filters = when (filter) {
-                    ItemFilter.ALL -> null
-                    ItemFilter.PLAYED -> listOf(ApiFilter.IS_PLAYED)
-                    ItemFilter.UNPLAYED -> listOf(ApiFilter.IS_UNPLAYED)
-                    ItemFilter.FAVORITES -> listOf(ApiFilter.IS_FAVORITE)
-                },
-                includeItemTypes = kinds ?: if (search != null || filter == ItemFilter.FAVORITES) listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES, BaseItemKind.EPISODE) else null,
-                fields = fields,
-                enableUserData = true,
-                startIndex = start,
-                limit = limit,
-                enableTotalRecordCount = true,
-            ),
-        ).content
-        Page(r.items.map(::map), r.totalRecordCount)
-    }
+    ): Page = page(Query(parentId, sort, ascending, filter), start, limit, search, kinds)
 
     suspend fun item(id: UUID): Item = io {
         map(api.libraryApi.getItem(itemId = id, userId = userId).content)
@@ -307,7 +284,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     suspend fun following(episode: Item, limit: Int): List<Item> = io {
         val seriesId = episode.seriesId ?: return@io emptyList()
         api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, userId = userId, startItemId = episode.id, limit = limit + 1, enableUserData = true))
-            .content.items.map(::map).filter { it.id != episode.id }.take(limit)
+            .content.items.map(::map).filter { it.id != episode.id && !it.missing }.take(limit)
     }
 
     /** The episode after [episode] in the series, or null. */
@@ -315,7 +292,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         val seriesId = episode.seriesId ?: return@io null
         val list = api.showApi.getEpisodes(GetEpisodesRequest(seriesId = seriesId, userId = userId, adjacentTo = episode.id, enableUserData = true)).content.items
         val i = list.indexOfFirst { it.id == episode.id }
-        list.getOrNull(i + 1)?.let(::map)
+        list.getOrNull(i + 1)?.let(::map)?.takeUnless { it.missing }
     }
 
     suspend fun similar(id: UUID): List<Item> = io {
@@ -348,7 +325,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Playback ----
 
-    suspend fun stream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean): StreamInfo = io {
+    suspend fun stream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks = Picks()): StreamInfo = io {
         val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
         val maxBitrate = if (settings.maxBitrateMbps > 0) settings.maxBitrateMbps * 1_000_000 else 200_000_000
         val info = api.mediaInfoApi.getPostedPlaybackInfo(
@@ -356,6 +333,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             PlaybackInfoDto(
                 userId = userId,
                 maxStreamingBitrate = maxBitrate,
+                mediaSourceId = picks.version,
+                audioStreamIndex = picks.audio,
+                subtitleStreamIndex = picks.subtitle,
                 deviceProfile = deviceProfile(maxBitrate),
                 enableDirectPlay = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
                 enableDirectStream = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
@@ -363,7 +343,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 autoOpenLiveStream = true,
             ),
         ).content
-        val source = info.mediaSources.firstOrNull() ?: error("No media source")
+        val source = info.mediaSources.firstOrNull { it.id == picks.version } ?: info.mediaSources.firstOrNull() ?: error("No media source")
         val support = SourceSupport(source.supportsDirectPlay, source.supportsDirectStream, source.transcodingUrl)
         val method = StreamDecision.choose(support, settings.playbackMode, forceTranscode) ?: error("This file cannot be played")
         val url = when (method) {
@@ -377,6 +357,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         }
         val streams = source.mediaStreams.orEmpty()
         val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val audio = streams.filter { it.type == MediaStreamType.AUDIO }
         StreamInfo(
             item = map(item),
             url = url,
@@ -389,8 +370,10 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             width = video?.width,
             height = video?.height,
             bitrate = source.bitrate,
-            audio = streams.filter { it.type == MediaStreamType.AUDIO }.map { track(it) },
+            audio = audio.map { track(it) },
             subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
+            audioPick = picks.audio?.let { pick -> audio.indexOfFirst { it.index == pick }.takeIf { it >= 0 } },
+            subtitlePick = picks.subtitle,
             segments = segments(itemId, map(item)),
             support = support,
             trickplay = trickplay(item, source.id),
@@ -408,7 +391,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
         api.createUrl("/Videos/$itemId/Trickplay/$width/$tile.jpg", queryParameters = mapOf("mediaSourceId" to sourceId))
 
-    private fun track(s: org.jellyfin.sdk.model.api.MediaStream, itemId: UUID? = null, sourceId: String? = null) = TrackInfo(
+    internal fun track(s: org.jellyfin.sdk.model.api.MediaStream, itemId: UUID? = null, sourceId: String? = null) = TrackInfo(
         index = s.index,
         title = s.displayTitle ?: s.title ?: s.language ?: "#${s.index}",
         language = s.language,
@@ -481,20 +464,23 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         return Segments.merge(server, Segments.fromChapters(item.chapters, item.runtimeMs ?: 0))
     }
 
-    suspend fun reportStart(s: StreamInfo, positionMs: Long) = quiet {
+    /** [audio] and [subtitle] are the stream indexes in use: the server remembers them for the next time. */
+    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null) = quiet {
         api.sessionApi.reportPlaybackStart(
             PlaybackStartInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
+                audioStreamIndex = audio, subtitleStreamIndex = subtitle,
                 positionTicks = Segments.msToTicks(positionMs), isPaused = false, isMuted = false,
                 playMethod = s.method.api(), repeatMode = RepeatMode.REPEAT_NONE, playbackOrder = PlaybackOrder.DEFAULT,
             ),
         )
     }
 
-    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean) = quiet {
+    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null) = quiet {
         api.sessionApi.reportPlaybackProgress(
             PlaybackProgressInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
+                audioStreamIndex = audio, subtitleStreamIndex = subtitle,
                 positionTicks = Segments.msToTicks(positionMs), isPaused = paused, isMuted = false,
                 playMethod = s.method.api(), repeatMode = RepeatMode.REPEAT_NONE, playbackOrder = PlaybackOrder.DEFAULT,
             ),
@@ -547,7 +533,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Mapping ----
 
-    private fun image(id: UUID, type: ImageType, tag: String?, maxWidth: Int): String? = tag?.let {
+    internal fun image(id: UUID, type: ImageType, tag: String?, maxWidth: Int): String? = tag?.let {
         api.createUrl(
             "/Items/{itemId}/Images/{imageType}",
             pathParameters = mapOf("itemId" to id, "imageType" to type.serialName),
@@ -563,8 +549,10 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             BaseItemKind.SEASON -> ItemKind.SEASON
             BaseItemKind.EPISODE -> ItemKind.EPISODE
             BaseItemKind.BOX_SET -> ItemKind.COLLECTION
+            BaseItemKind.PLAYLIST -> ItemKind.PLAYLIST
+            BaseItemKind.PERSON -> ItemKind.PERSON
             BaseItemKind.FOLDER, BaseItemKind.COLLECTION_FOLDER -> ItemKind.FOLDER
-            BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO -> ItemKind.VIDEO
+            BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO, BaseItemKind.TRAILER -> ItemKind.VIDEO
             else -> ItemKind.OTHER
         }
         val tags = d.imageTags.orEmpty()
@@ -586,16 +574,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             ?: d.mediaSources?.firstOrNull()?.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
         val width = video?.width ?: 0
         val height = video?.height ?: 0
-        val streams = d.mediaStreams ?: d.mediaSources?.firstOrNull()?.mediaStreams
-        val tech = streams?.let { all ->
-            val sound = all.filter { it.type == MediaStreamType.AUDIO }.let { a -> a.firstOrNull { it.isDefault } ?: a.firstOrNull() }
-            MediaTech(
-                quality = MediaTech.quality(width, height),
-                range = MediaTech.range(video?.videoRangeType?.serialName),
-                sound = MediaTech.sound(sound?.channels, sound?.audioSpatialFormat?.serialName),
-                subtitles = all.filter { it.type == MediaStreamType.SUBTITLE }.mapNotNull { it.language }.distinct(),
-            ).takeUnless { it.isEmpty }
-        }
+        val tech = (d.mediaStreams ?: d.mediaSources?.firstOrNull()?.mediaStreams)?.let(::tech)
         return Item(
             id = d.id,
             name = d.name.orEmpty(),
@@ -623,15 +602,63 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             backdropUrl = backdrop,
             logoUrl = image(d.id, ImageType.LOGO, tags[ImageType.LOGO], 600)
                 ?: d.parentLogoImageTag?.let { image(d.parentLogoItemId ?: d.id, ImageType.LOGO, it, 600) },
-            people = d.people.orEmpty().take(20).map {
-                Person(it.id, it.name.orEmpty(), it.role, image(it.id, ImageType.PRIMARY, it.primaryImageTag, 240))
-            },
+            people = people(d.people.orEmpty()),
+            tagline = d.taglines?.firstOrNull { it.isNotBlank() },
+            studios = d.studios.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) },
+            versions = d.mediaSources.orEmpty().mapNotNull(::version),
+            trailers = d.remoteTrailers.orEmpty().mapNotNull { t -> t.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { Trailer(t.name.orEmpty(), it) } },
+            localTrailers = d.localTrailerCount ?: 0,
+            extras = d.specialFeatureCount ?: 0,
+            canDelete = d.canDelete == true,
+            entryId = d.playlistItemId,
+            since = d.premiereDate?.epochDay(),
+            until = d.endDate?.epochDay(),
+            place = d.productionLocations?.firstOrNull { it.isNotBlank() }.takeIf { kind == ItemKind.PERSON },
+            childCount = d.childCount,
+            missing = d.locationType == LocationType.VIRTUAL,
             chapters = d.chapters.orEmpty().map { Chapter(it.name.orEmpty(), Segments.ticksToMs(it.startPositionTicks)) },
         )
     }
 
+    private fun tech(all: List<MediaStream>): MediaTech? {
+        val video = all.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val sound = all.filter { it.type == MediaStreamType.AUDIO }.let { a -> a.firstOrNull { it.isDefault } ?: a.firstOrNull() }
+        return MediaTech(
+            quality = MediaTech.quality(video?.width ?: 0, video?.height ?: 0),
+            range = MediaTech.range(video?.videoRangeType?.serialName),
+            sound = MediaTech.sound(sound?.channels, sound?.audioSpatialFormat?.serialName),
+            subtitles = all.filter { it.type == MediaStreamType.SUBTITLE }.mapNotNull { it.language }.distinct(),
+        ).takeUnless { it.isEmpty }
+    }
+
+    private fun version(s: MediaSourceInfo): Version? {
+        val streams = s.mediaStreams.orEmpty()
+        val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
+        return Version(
+            id = s.id ?: return null,
+            name = s.name.orEmpty(),
+            tech = tech(streams),
+            container = s.container,
+            bytes = s.size,
+            bitrate = s.bitrate,
+            path = s.path,
+            video = video?.let { VideoInfo(it.codec, it.width ?: 0, it.height ?: 0, it.averageFrameRate ?: it.realFrameRate, it.bitDepth, MediaTech.range(it.videoRangeType.serialName), it.bitRate) },
+            audio = streams.filter { it.type == MediaStreamType.AUDIO }.map { track(it) },
+            subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { track(it) },
+        )
+    }
+
+    /** The cast, then the few behind the camera a viewer looks for. */
+    private fun people(all: List<BaseItemPerson>): List<Person> {
+        val jobs = mapOf(PersonKind.DIRECTOR to Job.DIRECTOR, PersonKind.CREATOR to Job.WRITER, PersonKind.WRITER to Job.WRITER, PersonKind.PRODUCER to Job.PRODUCER, PersonKind.COMPOSER to Job.COMPOSER)
+        val (crew, cast) = all.partition { it.type in jobs }
+        return (cast.take(20) + crew.sortedBy { jobs.getValue(it.type).ordinal }.take(8)).map {
+            Person(it.id, it.name.orEmpty(), it.role?.takeIf(String::isNotBlank), image(it.id, ImageType.PRIMARY, it.primaryImageTag, 240), jobs[it.type])
+        }
+    }
+
     /** Runs a server call off the main thread; one that cannot reach the server looks for it and runs once more. */
-    private suspend fun <T> io(retry: Boolean = true, block: suspend () -> T): T = withContext(Dispatchers.IO) {
+    internal suspend fun <T> io(retry: Boolean = true, block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try {
             block()
         } catch (e: Exception) {

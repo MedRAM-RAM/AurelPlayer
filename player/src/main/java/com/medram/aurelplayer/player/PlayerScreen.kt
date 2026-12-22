@@ -856,7 +856,7 @@ internal fun Controls(
     }
     val chosen = if (state.subtitles.isEmpty()) null else state.subtitles.find { it.key == state.subtitleKey }?.let { Languages.displayName(it.language) ?: it.label } ?: stringResource(R.string.player_off)
     val actions = Shortcut.resolve(state.settings.buttons).mapNotNull { action ->
-        val label = stringResource(action.label)
+        val label = stringResource(if (action == Shortcut.NEXT && state.nextEpisode?.kind != ItemKind.EPISODE) R.string.player_next_title else action.label)
         when (action) {
             Shortcut.AUDIO -> Ctl(PlayerIcons.Audio, label, audio, onClick = onAudio)
             Shortcut.SUBS -> Ctl(PlayerIcons.Captions, label, chosen, onClick = onSubtitles)
@@ -864,7 +864,7 @@ internal fun Controls(
             Shortcut.LOCK -> if (!tv) Ctl(PlayerIcons.Lock, label, onClick = onLock) else null
             Shortcut.NEXT -> if (state.nextEpisode != null) Ctl(PlayerIcons.Next, label, onClick = onNext) else null
             Shortcut.CHAPTERS -> if (item?.chapters.isNullOrEmpty()) null else Ctl(AurelIcons.Library, label) { onAction(action) }
-            Shortcut.EPISODES -> if (item?.seriesId == null) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
+            Shortcut.EPISODES -> if (item?.seriesId == null && state.queue.ids.isEmpty()) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
             Shortcut.SLEEP -> Ctl(PlayerIcons.Timing, label) { onAction(action) }
             Shortcut.ROTATE -> if (tv) null else Ctl(AurelIcons.Rotate, label) { onAction(action) }
             Shortcut.MINI -> Ctl(PlayerIcons.Chevron, label) { onAction(action) }
@@ -1299,7 +1299,7 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(digits(R.string.player_next_in, seconds), color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = TextShadow))
+            Text(digits(if (item?.kind == ItemKind.EPISODE) R.string.player_next_in else R.string.player_next_title_in, seconds), color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = TextShadow))
             Text(item?.let { listOfNotNull(it.episodeLabel, it.name).joinToString(" · ") }.orEmpty(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

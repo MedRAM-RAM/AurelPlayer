@@ -51,9 +51,9 @@
         <item quantity="zero">لا أعمال</item>
         <item quantity="one">عمل واحد</item>
         <item quantity="two">عملان</item>
-        <item quantity="few">%1$d أعمال</item>
-        <item quantity="many">%1$d عملًا</item>
-        <item quantity="other">%1$d عمل</item>
+        <item quantity="few">%1$s أعمال</item>
+        <item quantity="many">%1$s عملًا</item>
+        <item quantity="other">%1$s عمل</item>
     </plurals>
     <string name="sort">ترتيب</string>
     <string name="sort_name">الاسم</string>
@@ -77,7 +77,7 @@
     <string name="auto">تلقائي</string>
     <string name="no_limit">بلا حد</string>
     <string name="never">أبداً</string>
-    <string name="after_episodes">بعد %1$d حلقات</string>
+    <string name="after_episodes">بعد %1$s حلقات</string>
     <string name="set_account">الحساب</string>
     <string name="set_server">الخادم</string>
     <string name="set_user">المستخدم</string>
@@ -111,8 +111,8 @@
     <string name="set_version">الإصدار</string>
     <string name="set_license">الترخيص</string>
     <string name="update_available">التحديث %1$s متاح</string>
-    <string name="update_paused">التحديث %1$s · التنزيل متوقف عند %2$d%%</string>
-    <string name="update_downloading">جاري التنزيل %1$s · %2$d%%</string>
+    <string name="update_paused">التحديث %1$s · التنزيل متوقف عند %2$s%%</string>
+    <string name="update_downloading">جاري التنزيل %1$s · %2$s%%</string>
     <string name="update_verifying">جاري التحقق من التحديث %1$s…</string>
     <string name="update_ready">التحديث %1$s جاهز للتثبيت</string>
     <string name="update_failed">تعذّر تنزيل التحديث %1$s</string>
@@ -133,14 +133,14 @@
     <string name="update_no_notes">لا توجد ملاحظات إصدار.</string>
     <string name="update_later">لاحقًا</string>
     <string name="update_section">التحديثات</string>
-    <string name="update_installed">الإصدار %1$s (البناء %2$d)</string>
+    <string name="update_installed">الإصدار %1$s (البناء %2$s)</string>
     <string name="update_auto_hint">تُنزَّل الإصدارات المستقرة تلقائيًا وتنتظر أن تثبّتها. يُستأنف التنزيل المنقطع.</string>
     <string name="update_beta">الإصدارات التجريبية</string>
     <string name="update_beta_hint">احصل أيضًا على النسخ التجريبية فور نشرها</string>
     <string name="update_wifi">التنزيل عبر Wi-Fi فقط</string>
     <string name="update_wifi_hint">لا تستخدم بيانات الجوال للتنزيل التلقائي</string>
     <string name="update_interval">الفحص في الخلفية</string>
-    <string name="update_interval_value">كل %1$d ساعة</string>
+    <string name="update_interval_value">كل %1$s ساعة</string>
     <string name="update_stop">إيقاف التحديثات</string>
     <string name="update_stop_hint">بلا فحص أو تنزيل أو إشعارات أو شريط تحديث</string>
     <string name="update_channel">تحديثات التطبيق</string>
@@ -169,9 +169,9 @@
     <string name="look_tonight_hint">ما ينتهي قبل نومك</string>
     <string name="look_classic">الكلاسيكية</string>
     <string name="look_classic_hint">الواجهة قبل الإصدار 2.3</string>
-    <string name="time_hours_minutes">%1$d س %2$d د</string>
-    <string name="time_hours">%1$d س</string>
-    <string name="time_minutes">%1$d د</string>
+    <string name="time_hours_minutes">%1$s س %2$s د</string>
+    <string name="time_hours">%1$s س</string>
+    <string name="time_minutes">%1$s د</string>
     <string name="time_left">باقي %1$s</string>
     <string name="shelf_resume_short">تابع</string>
     <string name="shelf_recent_short">جديد</string>
@@ -192,17 +192,17 @@
         <item quantity="zero">لا عناوين</item>
         <item quantity="one">عنوان واحد</item>
         <item quantity="two">عنوانان</item>
-        <item quantity="few">%1$d عناوين</item>
-        <item quantity="many">%1$d عنوانًا</item>
-        <item quantity="other">%1$d عنوان</item>
+        <item quantity="few">%1$s عناوين</item>
+        <item quantity="many">%1$s عنوانًا</item>
+        <item quantity="other">%1$s عنوان</item>
     </plurals>
     <plurals name="tonight_fit">
         <item quantity="zero">لا شيء ينتهي قبل نومك</item>
         <item quantity="one">عنوان واحد ينتهي قبل نومك</item>
         <item quantity="two">عنوانان ينتهيان قبل نومك</item>
-        <item quantity="few">%1$d عناوين تنتهي قبل نومك</item>
-        <item quantity="many">%1$d عنوانًا ينتهي قبل نومك</item>
-        <item quantity="other">%1$d عنوان ينتهي قبل نومك</item>
+        <item quantity="few">%1$s عناوين تنتهي قبل نومك</item>
+        <item quantity="many">%1$s عنوانًا ينتهي قبل نومك</item>
+        <item quantity="other">%1$s عنوان ينتهي قبل نومك</item>
     </plurals>
     <string name="tonight_none">لا شيء ينتهي قبل نومك</string>
     <string name="tonight_passed">فات وقت نومك</string>
@@ -221,9 +221,9 @@
         <item quantity="zero">بلا حلقات</item>
         <item quantity="one">حلقة واحدة</item>
         <item quantity="two">حلقتان</item>
-        <item quantity="few">%1$d حلقات</item>
-        <item quantity="many">%1$d حلقة</item>
-        <item quantity="other">%1$d حلقة</item>
+        <item quantity="few">%1$s حلقات</item>
+        <item quantity="many">%1$s حلقة</item>
+        <item quantity="other">%1$s حلقة</item>
     </plurals>
     <string name="tonight_episode_hint">السهمان لإضافة حلقة أو حذفها</string>
     <string name="tonight_fewer">حلقة أقل</string>

@@ -8,11 +8,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.Choices
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Library
+import com.medram.aurelplayer.core.Narrow
 import com.medram.aurelplayer.core.Page
+import com.medram.aurelplayer.core.Query
 import com.medram.aurelplayer.core.SortBy
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.DetailContent
@@ -36,6 +39,7 @@ class LibraryScreenTest {
 
     private val film = Item(UUID.randomUUID(), "Moonrise", ItemKind.MOVIE, genres = listOf("Drama"))
     private val other = Item(UUID.randomUUID(), "Sunset", ItemKind.MOVIE)
+    private val none = Actions({}, { _, _ -> }, { _, _ -> })
 
     @Test
     fun switchingLayoutKeepsResultsAndFiltersRestartAtZero() {
@@ -43,9 +47,9 @@ class LibraryScreenTest {
         var opened: Item? = null
         rule.setContent {
             AurelTheme {
-                LibraryBrowser("Movies", {}, { opened = it }) { _, _, filter, start ->
-                    requests += filter to start
-                    if (filter == ItemFilter.ALL) Page(listOf(film), 1) else Page(emptyList(), 0)
+                LibraryBrowser("Movies", Actions({ opened = it }, { _, _ -> }, { _, _ -> }), {}) { query, start ->
+                    requests += query.filter to start
+                    if (query.filter == ItemFilter.ALL) Page(listOf(film), 1) else Page(emptyList(), 0)
                 }
             }
         }
@@ -55,7 +59,7 @@ class LibraryScreenTest {
         rule.runOnIdle { assertEquals(film, opened) }
         rule.onNodeWithText("Favourites").performScrollTo().performClick()
         rule.onNodeWithText("Favourites").assertIsSelected()
-        rule.onNodeWithText("Nothing here yet").assertIsDisplayed()
+        rule.onNodeWithText("Nothing matches these choices.").assertIsDisplayed()
         rule.onNodeWithContentDescription("Show posters").assertIsDisplayed()
         assertEquals(listOf(ItemFilter.ALL to 0, ItemFilter.FAVORITES to 0), requests)
     }
@@ -65,8 +69,8 @@ class LibraryScreenTest {
         val requests = mutableListOf<Pair<SortBy, Boolean>>()
         rule.setContent {
             AurelTheme {
-                LibraryBrowser("Movies", {}, {}) { sort, ascending, _, _ ->
-                    requests += sort to ascending
+                LibraryBrowser("Movies", none, {}) { query, _ ->
+                    requests += query.sort to query.ascending
                     Page(listOf(film), 1)
                 }
             }
@@ -84,7 +88,7 @@ class LibraryScreenTest {
         val offsets = mutableListOf<Int>()
         rule.setContent {
             AurelTheme {
-                LibraryBrowser("Movies", {}, {}) { _, _, _, start ->
+                LibraryBrowser("Movies", none, {}) { _, start ->
                     offsets += start
                     when (offsets.size) {
                         1 -> Page(listOf(film), 3)
@@ -99,6 +103,49 @@ class LibraryScreenTest {
         rule.onNodeWithText("Moonrise").assertIsDisplayed()
         rule.onNodeWithText("Sunset").assertIsDisplayed()
         assertEquals(listOf(0, 1, 1), offsets)
+    }
+
+    @Test
+    fun choicesOfTheFilterSheetHoldWhenItClosesAndAreCounted() {
+        val asked = mutableListOf<Narrow>()
+        rule.setContent {
+            AurelTheme {
+                LibraryBrowser("Movies", none, {}, choices = { Choices(genres = listOf("Action", "Drama"), decades = listOf(2020)) }) { query, _ ->
+                    asked += query.narrow
+                    Page(listOf(film), 1)
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Filter").performClick()
+        rule.onNodeWithText("Drama").performClick()
+        rule.onNodeWithText("2020–2029").performClick()
+        // Nothing is asked for while the choices still change.
+        assertEquals(1, asked.size)
+        rule.onNodeWithText("Show results").performClick()
+        rule.runOnIdle { assertEquals(Narrow(genres = setOf("Drama"), decades = setOf(2020)), asked.last()) }
+        rule.onNodeWithContentDescription("Filter, 2 chosen").performClick()
+        rule.onNodeWithText("Drama").assertIsSelected().performClick()
+        rule.onNodeWithText("Clear").performClick()
+        rule.onNodeWithText("Show results").performClick()
+        rule.onNodeWithContentDescription("Filter").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(Narrow(), asked.last()) }
+    }
+
+    @Test
+    fun shuffleDrawsFromWhatIsShownAndPlaysItAll() {
+        var from: Query? = null
+        val played = mutableListOf<List<Item>>()
+        val actions = Actions({}, { _, _ -> }, { _, _ -> }, playAll = { items, first -> played += items; assertEquals(items.first(), first) })
+        rule.setContent {
+            AurelTheme { LibraryBrowser("Movies", actions, {}, shuffle = { from = it; listOf(other, film) }) { _, _ -> Page(listOf(film), 1) } }
+        }
+        rule.onNodeWithText("Favourites").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Sort").performClick()
+        rule.onNodeWithText("Shuffle").performClick()
+        rule.runOnIdle {
+            assertEquals(ItemFilter.FAVORITES, from?.filter)
+            assertEquals(listOf(listOf(other, film)), played)
+        }
     }
 
     @Test

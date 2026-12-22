@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
 import kotlinx.parcelize.Parcelize
 
 sealed interface Route : Parcelable {
@@ -16,8 +18,25 @@ sealed interface Route : Parcelable {
     @Parcelize data object Settings : Route
     @Parcelize data object Libraries : Route
     @Parcelize data object Looks : Route
+    @Parcelize data object HomeRows : Route
     @Parcelize data class Library(val id: String, val name: String) : Route
-    @Parcelize data class Detail(val id: String) : Route
+    /** A title's page; a series opens at [season] when one is named. */
+    @Parcelize data class Detail(val id: String, val season: String? = null) : Route
+    @Parcelize data class Playlist(val id: String, val name: String) : Route
+    @Parcelize data class Person(val id: String, val name: String) : Route
+    /** Everything of one genre or studio. */
+    @Parcelize data class Listing(val name: String, val studio: Boolean) : Route
+}
+
+/** The page that shows this. */
+internal fun Item.route(): Route = when {
+    kind == ItemKind.PLAYLIST -> Route.Playlist(id.toString(), name)
+    kind == ItemKind.FOLDER -> Route.Library(id.toString(), name)
+    kind == ItemKind.PERSON -> Route.Person(id.toString(), name)
+    // A season is a part of its series' page, and so is an episode without a file.
+    kind == ItemKind.SEASON && seriesId != null -> Route.Detail(seriesId.toString(), id.toString())
+    missing && seriesId != null -> Route.Detail(seriesId.toString(), seasonId?.toString())
+    else -> Route.Detail(id.toString())
 }
 
 /** A plain back stack: tabs replace the stack, everything else is pushed. */

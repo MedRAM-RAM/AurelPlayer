@@ -14,6 +14,7 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.wallClock
 import com.medram.aurelplayer.ui.rememberBackStack
+import com.medram.aurelplayer.ui.route
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.Calendar
 import kotlinx.coroutines.runBlocking
@@ -46,7 +47,11 @@ abstract class LookTest(private val look: Look) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()
-                val actions = Actions({ stack.push(Route.Detail(it.id.toString())) }, { item, _ -> played += item.name }, { id, name -> stack.push(Route.Library(id, name)) }, stack::push) { item, episodes -> played += "${item.name} x$episodes" }
+                val actions = Actions(
+                    { stack.push(it.route()) }, { item, _ -> played += item.name }, { id, name -> stack.push(Route.Library(id, name)) }, stack::push,
+                    playSeveral = { item, episodes -> played += "${item.name} x$episodes" }, playPicked = { item, picks -> played += "${item.name} $picks" },
+                    playAll = { items, first -> played += "${first.name} of ${items.size}" },
+                )
                 LookShell(stack, actions, rememberSaveableStateHolder(), false) {}
             }
         }

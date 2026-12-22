@@ -447,6 +447,7 @@ internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
     WideFrame { height ->
         // A phone on its side has room for the choices and a little of the story.
         val roomy = height >= 520.dp
+        val many = page.resumable
         AnimatedVisibility(!under, Modifier.align(Alignment.CenterStart), enter = enter, exit = exit) {
             Column(Modifier.part(enter, exit).padding(start = 48.dp).width(388.dp)) {
                 FitTitle(page.item.name, if (roomy) 72f else 60f, 380.dp)
@@ -454,14 +455,14 @@ internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
                     facts(page.item, timeWords()).wholeFacts(), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
                     color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Synopsis(page.item.overview, Modifier.padding(top = 8.dp).offset(x = (-8).dp).width(396.dp), TextAlign.Start, size = 17, inset = 8.dp, lines = if (roomy) 3 else 2)
+                Synopsis(page.item.overview, Modifier.padding(top = 8.dp).offset(x = (-8).dp).width(396.dp), TextAlign.Start, size = 17, inset = 8.dp, lines = if (!roomy) 1 else if (many) 2 else 3)
                 val file = fileFacts(page.item, page.item.tech ?: page.target?.tech)
                 if (file.isNotEmpty() && roomy) Text(
                     file, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp), color = Color.White.copy(alpha = 0.78f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 TitleChoices(
-                    page, actions, Modifier.padding(top = 18.dp).offset(x = (-18).dp).width(286.dp), height = if (roomy) 48.dp else 44.dp,
+                    page, actions, Modifier.padding(top = 18.dp).offset(x = (-18).dp).width(286.dp), height = if (roomy && !many) 48.dp else 44.dp,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
                 ) { if (rows.isNotEmpty()) { below = true; true } else false }
             }

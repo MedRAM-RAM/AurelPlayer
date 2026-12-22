@@ -2,12 +2,12 @@
     <string name="player_repeat_one">Repeat this file</string>
     <string name="player_sleep">Sleep timer</string>
     <string name="player_sleep_off">Off</string>
-    <string name="player_sleep_min">%1$d minutes</string>
+    <string name="player_sleep_min">%1$s minutes</string>
     <string name="player_ab">A–B loop</string>
     <string name="player_ab_a">A set, tap for B</string>
     <string name="player_frame_step">Next frame</string>
     <string name="player_chapters">Chapters</string>
-    <string name="player_chapter_n">Chapter %1$d</string>
+    <string name="player_chapter_n">Chapter %1$s</string>
     <string name="player_episodes">Episodes</string>
     <string name="player_audio_delay">Audio delay</string>
     <string name="player_boost">Volume boost</string>
@@ -68,7 +68,10 @@
     <string name="tools_phone">Touch</string>
     <string name="tools_box">TV or TV Box</string>
     <plurals name="tools_sleep_episodes">
-        <item quantity="one">After %1$d episode</item>
-        <item quantity="other">After %1$d episodes</item>
+        <item quantity="one">After %1$s episode</item>
+        <item quantity="other">After %1$s episodes</item>
     </plurals>
+    <string name="player_queue">Queue</string>
+    <string name="player_next_title">Next</string>
+    <string name="player_next_title_in">Next in %1$s</string>
 </resources>

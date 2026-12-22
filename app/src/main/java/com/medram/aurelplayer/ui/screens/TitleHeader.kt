@@ -75,10 +75,8 @@ internal fun DetailBack(onBack: () -> Unit) {
 }
 
 @Composable
-internal fun TitleHeader(
-    item: Item, target: Item?, coverHeight: Dp, actions: Actions,
-    favorite: TitleToggleState, watched: TitleToggleState, onBack: () -> Unit,
-) {
+internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onBack: () -> Unit) {
+    val item = page.item
     val covers = remember(item) {
         listOfNotNull(item.backdropUrl, item.thumbUrl, item.posterUrl).filter(String::isNotBlank).distinct()
     }
@@ -106,7 +104,7 @@ internal fun TitleHeader(
         DetailBack(onBack)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        TitleActions(item, target, actions, favorite, watched)
+        TitleActions(page, actions)
         TitleFacts(item)
         if (item.genres.isNotEmpty()) {
             Text(
@@ -181,20 +179,21 @@ private fun TitleFacts(item: Item) {
 }
 
 @Composable
-private fun TitleActions(
-    item: Item, target: Item?, actions: Actions, favorite: TitleToggleState, watched: TitleToggleState,
-) {
+private fun TitleActions(page: TitlePage, actions: Actions) {
+    val item = page.item
+    val target = page.target
+    val favorite = page.favorite
+    val watched = page.watched
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (item.isPlayable || item.kind == ItemKind.SERIES) {
+        if (item.isPlayable || item.kind == ItemKind.SERIES || item.kind == ItemKind.COLLECTION) {
             val label = when {
+                item.kind == ItemKind.COLLECTION -> stringResource(R.string.play_all)
                 resume != null -> stringResource(R.string.resume_at, PlaybackRules.formatTime(resume.positionMs))
                 item.kind == ItemKind.SERIES -> listOfNotNull(stringResource(R.string.play), target?.episodeLabel).joinToString(" ")
                 else -> stringResource(R.string.play)
             }
-            ActionIcon(PlayerIcons.Play, label, size = 34.dp, enabled = target != null) {
-                target?.let { actions.play(it, false) }
-            }
+            ActionIcon(PlayerIcons.Play, label, size = 34.dp, enabled = target != null) { page.play(actions) }
         }
         if (resume != null) {
             ActionIcon(AurelIcons.Replay, stringResource(R.string.play_from_start)) { actions.play(resume, true) }
@@ -204,6 +203,7 @@ private fun TitleActions(
             stringResource(R.string.favorite), toggle = favorite,
         )
         ActionIcon(if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), toggle = watched)
+        ActionIcon(LibraryIcons.More, stringResource(R.string.more)) { page.menu.value = true }
     }
     resume?.progress?.let { position ->
         LinearProgressIndicator(

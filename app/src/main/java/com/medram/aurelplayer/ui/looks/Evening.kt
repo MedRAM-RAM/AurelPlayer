@@ -106,7 +106,7 @@ internal fun Actions.planned(plans: Plans): Actions = remember(this, plans) {
     Actions(open, { item, fromStart ->
         val count = plans.of(item).size
         if (count > 1 && !fromStart) playSeveral(item, count) else play(item, fromStart)
-    }, library, go, playSeveral)
+    }, library, go, playSeveral, playPicked, playAll)
 }
 
 /** The first episodes of new series nobody has begun: a series by itself has no end. */

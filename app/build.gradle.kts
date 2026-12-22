@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 25
-val appVersionName = "2.3.2"
+val appVersionCode = 26
+val appVersionName = "2.4.0"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -59,12 +59,17 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // The Jellyfin SDK reads dates with java.time, which Android has only from 8.0 on; many TV boxes are older.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Whole pages are drawn with real pictures; Gradle's 512 MB is not enough for that.
-        unitTests.all { it.maxHeapSize = "2g" }
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+        }
     }
 
     packaging {
@@ -85,6 +90,7 @@ androidComponents {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar)
     implementation("com.google.zxing:core:3.5.3")
     implementation(project(":player"))
     implementation(libs.androidx.core)

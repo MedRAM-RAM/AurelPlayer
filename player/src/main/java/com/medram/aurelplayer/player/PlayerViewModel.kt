@@ -35,6 +35,8 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Passthrough
+import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.items
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.RemoteSubtitle
@@ -101,8 +103,10 @@ data class PlayerUiState(
     val subtitleLoading: Boolean = false,
     val subtitleFailed: Boolean = false,
     val tools: PlaybackTools = PlaybackTools(),
+    /** The series' episodes, or the queue's titles while one is played. */
     val episodes: List<Item>? = null,
     val episodeError: Boolean = false,
+    val queue: PlayQueue = PlayQueue(),
     val mpv: Boolean = false,
     val mpvFailed: Boolean = false,
     val audioOnly: Boolean = false,
@@ -161,6 +165,9 @@ class PlayerViewModel(
     private var countdownJob: Job? = null
     private var nextDismissed = false
     private var started = false
+    private var picks = Picks()
+    /** The sound track picked before playing, until the file is open and it can be chosen. */
+    private var audioPick: Int? = null
     private var lastNetworkRetry = 0L
     private var subtitleJob: Job? = null
     private var fileCount = 0
@@ -169,20 +176,20 @@ class PlayerViewModel(
     /** The chosen text subtitle's lines; the screen shows them at the playback position plus the offset. */
     val cues: StateFlow<List<Timed<List<Cue>>>> = _cues.asStateFlow()
 
-    /**
-     * [opening] is what the page that starts the title already shows, so the player opens with it instead of a black screen.
-     * Playback stops by itself after that many [episodes]; 0 is no limit.
-     */
-    fun start(itemId: UUID, fromStart: Boolean, opening: Opening = Opening(), episodes: Int = 0) {
+    fun start(request: PlayRequest) {
         if (started) return
         started = true
-        _state.update { it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture, tools = PlaybackTools(episodes = episodes)) }
+        picks = request.picks
+        val opening = request.opening
+        _state.update {
+            it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture, tools = PlaybackTools(episodes = request.episodes), queue = PlayQueue.of(request))
+        }
         viewModelScope.launch {
             settings = settingsStore.currentPlayer()
             _state.update { it.copy(settings = settings) }
             exo = buildPlayer(settings)
             viewModelScope.launch { tick() }
-            load(itemId, if (fromStart) 0 else null, forceTranscode = false)
+            load(request.item, if (request.fromStart) 0 else null, forceTranscode = false)
         }
         viewModelScope.launch { settingsStore.player.collect { s -> settings = s; _state.update { it.copy(settings = s) } } }
     }
@@ -243,13 +250,14 @@ class PlayerViewModel(
             detection?.cancel()
             episodeRequest?.cancel()
             previewCache = null
-            _state.update { it.copy(tools = if (current == null) it.tools else it.tools.next(), episodes = null,
+            if (current != null) picks = Picks()
+            _state.update { it.copy(tools = if (current == null) it.tools else it.tools.next(), episodes = it.episodes.takeIf { _ -> it.queue.ids.isNotEmpty() },
                 episodeError = false, picture = PictureOptions(), detecting = false, detectFailed = false,
                 fallbackNotice = false, audioDelay = 0, mpvFailed = false) }
         }
         _state.update { it.copy(loading = true, error = null, canRetryTranscode = false, nextEpisode = null, countdown = null, activeSegment = null) }
         try {
-            val s = client.stream(itemId, settings, forceTranscode)
+            val s = client.stream(itemId, settings, forceTranscode, picks)
             if (generation != loadGeneration || !viewModelScope.isActive) return
             current = s
             dropped = 0
@@ -257,6 +265,8 @@ class PlayerViewModel(
             val item = s.item
             val start = startMs ?: item.positionMs
             triedMpv = false
+            // A transcoded stream holds only the track asked for.
+            audioPick = s.audioPick.takeIf { s.method == PlayMethod.DIRECT_PLAY }
             begin(s, start, preferred(s, settings.engine), play = true)
             _state.update {
                 it.copy(
@@ -269,15 +279,37 @@ class PlayerViewModel(
                 )
             }
             setupSubtitles(s)
-            client.reportStart(s, start)
-            if (item.kind == ItemKind.EPISODE) {
-                val next = runCatching { client.nextEpisode(item) }.getOrNull()
-                if (current === s) _state.update { it.copy(nextEpisode = next) }
-            }
+            client.reportStart(s, start, audioIndex(), subtitleIndex())
+            val next = following(item)
+            if (current === s) _state.update { it.copy(nextEpisode = next) }
         } catch (e: Exception) {
             if (generation != loadGeneration || !viewModelScope.isActive) return
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
+    }
+
+    /** What plays after [item]: the queue's next title the server still has, or the next episode of the series. */
+    private suspend fun following(item: Item): Item? {
+        val queue = state.value.queue
+        if (queue.ids.isEmpty()) return if (item.kind == ItemKind.EPISODE) runCatching { client.nextEpisode(item) }.getOrNull() else null
+        return queue.rest.firstNotNullOfOrNull { runCatching { client.item(it) }.getOrNull() }
+    }
+
+    /** The server's number of the sound track being heard; it remembers it for the next time. */
+    private fun audioIndex(): Int? = if (current?.method == PlayMethod.DIRECT_PLAY) audioAt()?.let { current?.audio?.getOrNull(it) }?.index else picks.audio
+
+    /** Its place among the file's sound tracks. */
+    private fun audioAt(): Int? {
+        val engine = mpv
+        val at = if (engine != null) engine.tracks().filter { it.type == TrackType.AUDIO }.indexOfFirst { it.selected }
+        else exo?.currentTracks?.groups.orEmpty().filter { it.type == C.TRACK_TYPE_AUDIO }.indexOfFirst { it.isSelected }
+        return at.takeIf { it >= 0 }
+    }
+
+    /** The same for the subtitles; none for a file of the phone's own, which the server does not know. */
+    private fun subtitleIndex(): Int? {
+        val key = state.value.subtitleKey ?: return Picks.NO_SUBTITLE
+        return key.removePrefix("s:").toIntOrNull()
     }
 
     private fun preferred(s: StreamInfo, choice: EngineChoice) =
@@ -292,6 +324,7 @@ class PlayerViewModel(
         if ((mpv != null) == (kind == EngineKind.MPV)) return
         val speed = p.playbackParameters.speed
         triedMpv = false
+        audioPick = audioAt()
         begin(s, p.currentPosition, kind, p.playWhenReady)
         player?.setPlaybackSpeed(speed)
         selectSubtitle(state.value.subtitleKey)
@@ -325,6 +358,7 @@ class PlayerViewModel(
                 bridge.onNext = { playNext() }
                 bridge.title = s.item.name
                 bridge.artist = s.item.seriesName
+                audioPick?.let { m.selectTrack(TrackType.AUDIO, (it + 1).toString()) }
                 m.load(MediaSpec(s.item.id.toString(), s.url, s.item.name, null, false, start, emptyList()))
                 if (!play) m.pause()
                 m.setEqualizer(Eq.parse(settings.equalizer))
@@ -384,7 +418,14 @@ class PlayerViewModel(
         fileCount = 0
         val list = options(s.subtitles)
         _state.update { it.copy(subtitles = list, subtitleOffsetMs = 0, search = SubtitleSearch()) }
-        selectSubtitle(SubtitleChoice.default(list, settings.subtitleLanguage)?.key)
+        val pick = s.subtitlePick
+        selectSubtitle(
+            when {
+                pick == Picks.NO_SUBTITLE -> null
+                pick != null && list.any { it.key == "s:$pick" } -> "s:$pick"
+                else -> SubtitleChoice.default(list, settings.subtitleLanguage)?.key
+            },
+        )
     }
 
     fun selectSubtitle(key: String?) {
@@ -432,6 +473,13 @@ class PlayerViewModel(
     }
 
     override fun onTracksChanged(tracks: Tracks) {
+        audioPick?.let { pick ->
+            val group = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.getOrNull(pick) ?: return@let
+            audioPick = null
+            val p = exo ?: return@let
+            if (!group.isSelected && group.isSupported) p.trackSelectionParameters =
+                p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0)).build()
+        }
         // Picture tracks become known only after the file is opened.
         val ordinal = _state.value.subtitles.firstOrNull { it.key == _state.value.subtitleKey }?.imageOrdinal ?: return
         val group = imageGroups(tracks).getOrNull(ordinal) ?: return
@@ -576,14 +624,16 @@ class PlayerViewModel(
                 sinceReport = 0
                 if (reporting?.isActive != true && !advancing && !state.value.loading) {
                     val paused = !p.isPlaying
-                    reporting = viewModelScope.launch { client.reportProgress(s, pos, paused) }
+                    val audio = audioIndex()
+                    val subtitle = subtitleIndex()
+                    reporting = viewModelScope.launch { client.reportProgress(s, pos, paused, audio, subtitle) }
                 }
             }
         }
     }
 
-    /** Whether the next episode starts by itself: always when a number of them was asked for. */
-    private fun goesOn() = settings.autoNextEpisode || state.value.tools.episodes > 1
+    /** Whether the next title starts by itself: always when a number of episodes or a queue was asked for. */
+    private fun goesOn() = settings.autoNextEpisode || state.value.tools.episodes > 1 || state.value.queue.ids.isNotEmpty()
 
     private fun checkNext(p: Player, s: StreamInfo, pos: Long) {
         val next = _state.value.nextEpisode ?: return
@@ -631,8 +681,13 @@ class PlayerViewModel(
                 pendingNext = next
                 return@launch
             }
-            load(next.id, 0, forceTranscode = false)
+            loadNext(next)
         }
+    }
+
+    private suspend fun loadNext(next: Item) {
+        _state.update { it.copy(queue = it.queue.to(next.id)) }
+        load(next.id, 0, forceTranscode = false)
     }
 
     private var pendingNext: Item? = null
@@ -642,7 +697,7 @@ class PlayerViewModel(
         autoPlayedInARow = 0
         val next = pendingNext ?: return
         pendingNext = null
-        if (yes) viewModelScope.launch { load(next.id, 0, forceTranscode = false) }
+        if (yes) viewModelScope.launch { loadNext(next) }
     }
 
     fun skipSegment() {
@@ -747,11 +802,12 @@ class PlayerViewModel(
 
     fun loadEpisodes() {
         val item = current?.item ?: return
-        val series = item.seriesId ?: return
+        val queue = state.value.queue.ids
+        if (queue.isEmpty() && item.seriesId == null) return
         if (state.value.episodes != null || episodeRequest?.isActive == true) return
         _state.update { it.copy(episodeError = false) }
         episodeRequest = viewModelScope.launch {
-            val result = runCatching { client.episodes(series, null) }
+            val result = runCatching { if (queue.isEmpty()) client.episodes(item.seriesId!!, null) else client.items(queue) }
             if (isActive && item.id == current?.item?.id)
                 _state.update { it.copy(episodes = result.getOrNull(), episodeError = result.isFailure) }
         }

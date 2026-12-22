@@ -1,7 +1,9 @@
-What's new in 2.3.2
+What's new in 2.4.0
 
-- New Tonight design: every title is a bar that runs from now to the minute it ends, with your bedtime as a line across them. What still fits comes first. Choose it in Settings → Interface.
-- Move the bedtime with the arrows on a TV, or drag the line on a phone or tablet. Tap it to pick a time. The app remembers it.
-- A series can take up to six episodes for the evening. The end time follows, and playback stops after the last one.
-- Title pages in this design show when the title would end and how long before or after bed that is.
-- The sleep timer in the player can now stop after one, two or three episodes.
+- Every title has a menu now: choose the file, sound and subtitles before playing, watch the trailer, add it to a playlist or a collection, see its file information, take it off Continue watching, refresh its details or delete it from the server. Open it with More on the title's page, or hold a title anywhere.
+- Playlists and collections have pages of their own. Play them all or shuffled, and create, rename, reorder and delete playlists.
+- Title pages show trailers and extras, the rest of the collection a film belongs to, and episodes that are missing or still to come, with their date.
+- Each person has a page with everything of theirs in your library.
+- Filter a library by first letter, genre, years, age rating and language, or play what is left in random order.
+- Search finds episodes, people, collections and playlists too, remembers your last searches and listens to your voice.
+- New home rows: because you watched, suggested for you and coming episodes. Choose the rows and their order in Settings → Interface → Home rows.

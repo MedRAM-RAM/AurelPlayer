@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -64,8 +67,10 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.DetailBack
+import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.TitleToggleState
 import com.medram.aurelplayer.ui.screens.titleSections
@@ -99,17 +104,25 @@ internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, s
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(cover)) {
                     if (style.written) Unit
-                    else if (style.ends) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                    else if (style.ends) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
                         Box(Modifier.weight(1f)) { TitleArt(page.item, 190.dp, 96.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium) }
                         page.target?.let { EndTime(it, 42) }
                     }
-                    else if (style.start) TitleArt(page.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
+                    else if (style.start) TitleArt(page.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
                     else TitleArt(page.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
                 }
             }
             item(key = "about") { About(page, actions, style) }
             titleSections(page, actions)
         }
+        // Once the picture has left, the text goes out under a shade instead of running through the back arrow.
+        val shade = remember(style.ground) { Brush.verticalGradient(0.6f to style.ground, 1f to style.ground.copy(alpha = 0f)) }
+        Box(
+            Modifier.fillMaxWidth().drawBehind {
+                val gone = if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / cover.toPx() - 0.6f) / 0.3f
+                if (gone > 0f) drawRect(shade, alpha = gone.coerceAtMost(1f))
+            }.windowInsetsPadding(WindowInsets.statusBars).height(72.dp),
+        )
         Box(Modifier.graphicsLayer { alpha = open() }) { DetailBack(onBack) }
     }
 }
@@ -152,25 +165,35 @@ private fun About(page: TitlePage, actions: Actions, style: TitleStyle) {
     val start = style.start
     val item = page.item
     val target = page.target
-    val resume = target?.takeIf { it.positionMs > 0 && !it.played }
     val align = if (start) TextAlign.Start else TextAlign.Center
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
         if (style.written) FitTitle(item.name, 58f, 342.dp, Modifier.padding(top = 16.dp))
         Line(facts(item, timeWords()), Modifier.padding(top = if (style.written) 2.dp else 10.dp), align)
         FileLines(item, target, align)
-        if (item.isPlayable || target != null || page.seasons != null) TextAction(
-            playLabel(item, target), { target?.let { actions.play(it, false) } }, Modifier.padding(top = 18.dp).widthIn(max = 420.dp).fillMaxWidth(),
+        TouchChoices(page, actions, start, Modifier.padding(top = 18.dp).widthIn(max = 420.dp))
+        item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, align = align) }
+    }
+}
+
+/** What to do with a title, for fingers: the play button, and the rest as icons under it. */
+@Composable
+private fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modifier: Modifier) {
+    val target = page.target
+    val resume = target?.takeIf { it.positionMs > 0 && !it.played }
+    Column(modifier, horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
+        if (page.item.isPlayable || target != null || page.seasons != null || page.inside != null) TextAction(
+            playLabel(page.item, target), { page.play(actions) }, Modifier.fillMaxWidth(),
             icon = PlayerIcons.Play, corner = if (start) 8.dp else 14.dp, solid = true, ready = target != null, style = MaterialTheme.typography.titleMedium,
         )
         resume?.progress?.let {
-            Box(Modifier.padding(top = 12.dp).widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
+            Box(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), page.favorite)
             PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), page.watched)
             if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.from_start)) { actions.play(resume, true) }
+            PhoneChoice(LibraryIcons.More, stringResource(R.string.more)) { page.menu.value = true }
         }
-        item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, align = align) }
     }
 }
 
@@ -202,8 +225,9 @@ private fun TouchTitleWide(page: TitlePage, actions: Actions, onBack: () -> Unit
                         TitleArt(page.item, 300.dp, 100.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.displaySmall)
                         Line(facts(page.item, timeWords()), Modifier.padding(top = 18.dp), TextAlign.Start)
                         FileLines(page.item, page.target, TextAlign.Start)
-                        page.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it) }
-                        TitleChoices(page, actions, Modifier.padding(top = 14.dp).offset(x = (-18).dp).width(318.dp), style = MaterialTheme.typography.titleMedium) { false }
+                        // A phone on its side has little height to spare.
+                        page.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, lines = if (height < 480.dp) 2 else 4) }
+                        TouchChoices(page, actions, start = true, Modifier.padding(top = 14.dp).width(330.dp))
                     }
                     if (style.ends) page.target?.let { EndTime(it, 64, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp)) }
                 }
@@ -225,7 +249,7 @@ internal fun sideShade(ground: Color, width: Float, rtl: Boolean): Brush {
 internal fun PhoneChoice(icon: ImageVector, label: String, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
     val touches = remember { MutableInteractionSource() }
     Column(
-        Modifier.widthIn(min = 84.dp).heightIn(min = 60.dp).then(
+        Modifier.widthIn(min = 76.dp).heightIn(min = 60.dp).then(
             if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
             else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
         ).padding(vertical = 8.dp),
@@ -236,13 +260,13 @@ internal fun PhoneChoice(icon: ImageVector, label: String, toggle: TitleToggleSt
     }
 }
 
-/** The story, four lines until it is tapped. */
+/** The story, a few [lines] until it is opened. */
 @Composable
-internal fun Story(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
+internal fun Story(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start, lines: Int = 4) {
     var open by rememberSaveable(text) { mutableStateOf(false) }
     Text(
         text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 26.sp, textDirection = TextDirection.Content), color = Color.White.copy(alpha = 0.9f),
-        maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp).clickable(remember { MutableInteractionSource() }, indication = null) { open = !open },
+        maxLines = if (open) Int.MAX_VALUE else lines, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp).tvFocus().clickable(remember { MutableInteractionSource() }, indication = null) { open = !open },
     )
 }

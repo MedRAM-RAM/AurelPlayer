@@ -30,7 +30,15 @@ data class UiSettings(
     val bedtime: Int = 23 * 60 + 30,
     /** A bedtime set for one day, as a moment in time; it counts until it has passed. See [Bedtime]. */
     val bedtimeOnce: Long = 0,
-)
+    /** The home rows in the viewer's own order, by key; a hidden one has [HIDDEN] in front. Empty is the usual order. */
+    val rows: List<String> = emptyList(),
+    /** What was searched for, the newest first. */
+    val searches: List<String> = emptyList(),
+) {
+    companion object {
+        const val HIDDEN = "-"
+    }
+}
 
 /** Player options kept on the device. */
 data class PlayerSettings(
@@ -94,6 +102,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val look = stringPreferencesKey("look")
         val bedtime = intPreferencesKey("bedtime")
         val bedtimeOnce = longPreferencesKey("bedtime_once")
+        val rows = stringPreferencesKey("home_rows")
+        val searches = stringPreferencesKey("searches")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -140,6 +150,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             look = p[K.look]?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: d.look,
             bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
             bedtimeOnce = p[K.bedtimeOnce] ?: d.bedtimeOnce,
+            rows = p[K.rows].lines(),
+            searches = p[K.searches].lines(),
         )
     }
 
@@ -153,8 +165,12 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.look] = next.look.name
             p[K.bedtime] = next.bedtime
             p[K.bedtimeOnce] = next.bedtimeOnce
+            p[K.rows] = next.rows.joinToString("\n")
+            p[K.searches] = next.searches.joinToString("\n")
         }
     }
+
+    private fun String?.lines(): List<String> = this?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
 
     suspend fun currentPlayer(): PlayerSettings = player.first()
 
@@ -183,6 +199,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p.remove(K.token)
             p.remove(K.serverId)
             p.remove(K.addresses)
+            // The next account must not see what this one looked for.
+            p.remove(K.searches)
         }
     }
 

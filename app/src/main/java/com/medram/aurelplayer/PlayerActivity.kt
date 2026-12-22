@@ -27,7 +27,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.session.MediaSession
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.player.Opening
+import com.medram.aurelplayer.player.PlayRequest
 import com.medram.aurelplayer.player.PlayerHost
 import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
@@ -49,13 +51,41 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         private const val EXTRA_LOGO = "logo"
         private const val EXTRA_PICTURE = "picture"
         private const val EXTRA_EPISODES = "episodes"
+        private const val EXTRA_QUEUE = "queue"
+        private const val EXTRA_VERSION = "version"
+        private const val EXTRA_AUDIO = "audio"
+        private const val EXTRA_SUBTITLE = "subtitle"
 
-        /** Plays [item]; with a number of [episodes] it stops after that many. */
-        fun intent(ctx: Context, item: Item, fromStart: Boolean, episodes: Int = 0): Intent = Intent(ctx, PlayerActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            .putExtra(EXTRA_ID, item.id.toString()).putExtra(EXTRA_FROM_START, fromStart)
-            .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
-            .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl).putExtra(EXTRA_EPISODES, episodes)
+        /** An intent carries a megabyte at most, together with every other one on its way. */
+        private const val QUEUE_LIMIT = 500
+
+        /** Plays [item]; with a number of [episodes] it stops after that many, with a [queue] it goes on through it. */
+        fun intent(ctx: Context, item: Item, fromStart: Boolean, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks()): Intent {
+            val from = (queue.indexOf(item) - QUEUE_LIMIT / 2).coerceIn(0, (queue.size - QUEUE_LIMIT).coerceAtLeast(0))
+            return Intent(ctx, PlayerActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(EXTRA_ID, item.id.toString()).putExtra(EXTRA_FROM_START, fromStart)
+                .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
+                .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl).putExtra(EXTRA_EPISODES, episodes)
+                .putExtra(EXTRA_QUEUE, queue.drop(from).take(QUEUE_LIMIT).map { it.id.toString() }.toTypedArray())
+                .putExtra(EXTRA_VERSION, picks.version).apply {
+                    picks.audio?.let { putExtra(EXTRA_AUDIO, it) }
+                    picks.subtitle?.let { putExtra(EXTRA_SUBTITLE, it) }
+                }
+        }
+
+        private fun request(intent: Intent): PlayRequest? = PlayRequest(
+            item = intent.getStringExtra(EXTRA_ID).uuid() ?: return null,
+            fromStart = intent.getBooleanExtra(EXTRA_FROM_START, false),
+            opening = Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
+            episodes = intent.getIntExtra(EXTRA_EPISODES, 0),
+            queue = intent.getStringArrayExtra(EXTRA_QUEUE).orEmpty().mapNotNull { it.uuid() },
+            picks = Picks(intent.getStringExtra(EXTRA_VERSION), intent.number(EXTRA_AUDIO), intent.number(EXTRA_SUBTITLE)),
+        )
+
+        private fun String?.uuid(): UUID? = this?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+        private fun Intent.number(key: String): Int? = if (hasExtra(key)) getIntExtra(key, 0) else null
     }
 
     private val vm: PlayerViewModel by viewModels {
@@ -87,14 +117,10 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
                 else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
-        val id = intent.getStringExtra(EXTRA_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-        if (id == null) { finish(); return }
+        val request = request(intent)
+        if (request == null) { finish(); return }
         live = WeakReference(this)
-        vm.start(
-            id, intent.getBooleanExtra(EXTRA_FROM_START, false),
-            Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
-            intent.getIntExtra(EXTRA_EPISODES, 0),
-        )
+        vm.start(request)
         lifecycleScope.launch {
             vm.state.collect { state ->
                 val player = vm.player ?: return@collect

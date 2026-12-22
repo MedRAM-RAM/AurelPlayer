@@ -3,6 +3,7 @@ package com.medram.aurelplayer.ui.screens
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +65,7 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.EmptyBox
@@ -74,18 +76,23 @@ import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.artworkShape
+import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.components.photoShade
+import com.medram.aurelplayer.ui.components.pressable
 import com.medram.aurelplayer.ui.looks.LookTitle
+import com.medram.aurelplayer.ui.looks.TitleMenu
+import com.medram.aurelplayer.ui.looks.absent
+import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
 
 @Composable
-fun DetailScreen(id: String, actions: Actions, onBack: () -> Unit) {
+fun DetailScreen(id: String, season: String?, actions: Actions, onBack: () -> Unit) {
     val client = LocalContext.current.app.client
     val itemId = remember(id) { UUID.fromString(id) }
     val load = rememberLoad(itemId, cacheKey = "item:$itemId", freshMs = 0) { client.item(itemId) }
     ReloadOnReturn(load.reload)
-    DetailContent(load, actions, onBack)
+    DetailContent(load, actions, onBack, season = remember(season) { season?.let(UUID::fromString) })
 }
 
 @Composable
@@ -93,13 +100,11 @@ internal fun DetailContent(
     load: Loaded<Item>,
     actions: Actions,
     onBack: () -> Unit,
-    seasonsFor: suspend (UUID) -> List<Item> = LocalContext.current.app.client::seasons,
-    episodesFor: suspend (UUID, UUID?) -> List<Item> = LocalContext.current.app.client::episodes,
-    similarFor: suspend (UUID) -> List<Item> = LocalContext.current.app.client::similar,
-    nextFor: suspend (UUID) -> Item? = LocalContext.current.app.client::nextIn,
+    from: Sources = LocalContext.current.app.client.let { remember(it) { Sources(it) } },
+    season: UUID? = null,
 ) {
     if (LocalLook.current != Look.CLASSIC) {
-        LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, seasonsFor, episodesFor, similarFor, nextFor) }
+        LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, from, season) }
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
@@ -119,20 +124,21 @@ internal fun DetailContent(
                 DetailBack(onBack)
             }
             is Load.Ok -> {
-                val page = rememberTitlePage(state.value, load.reload, seasonsFor, episodesFor, similarFor, nextFor)
+                val page = rememberTitlePage(state.value, load.reload, from, season)
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                     item(key = "title") {
-                        TitleHeader(page.item, page.target, coverHeight, actions, page.favorite, page.watched, onBack)
+                        TitleHeader(page, coverHeight, actions, onBack)
                         Synopsis(page.item)
                     }
                     titleSections(page, actions)
                 }
+                if (page.menu.value) TitleMenu(page, actions, onBack)
             }
         }
     }
 }
 
-/** What follows the header of a title page: seasons and episodes, cast, similar titles. On a [wide] page the episodes stand side by side. */
+/** What follows the header of a title page, down to the people and similar titles. On a [wide] page the episodes stand side by side. */
 internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false) {
     val item = page.item
     if (item.kind == ItemKind.SERIES) {
@@ -151,16 +157,33 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
                 Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
             }
             page.episodeList.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
-            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(page.episodeList, page.target) { actions.open(it) } }
+            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(page.episodeList, page.target) { if (!it.missing) actions.open(it) } }
             else -> items(page.episodeList, key = { it.id }, contentType = { "episode" }) { ep ->
-                EpisodeRow(ep) { actions.open(ep) }
+                EpisodeRow(ep) { if (!ep.missing) actions.open(ep) }
             }
         }
     }
-    if (item.people.isNotEmpty()) item(key = "cast") { CastRow(item.people) }
+    page.inside?.let { inside ->
+        when (val state = inside.state) {
+            is Load.Fail -> item { ErrorBox(state.message, inside.reload) }
+            else -> item(key = "inside") { TitleRow(stringResource(R.string.collection_titles), page.insideList, actions) }
+        }
+    }
+    items(page.sets, key = { "set:${it.first.id}" }, contentType = { "row" }) { (set, titles) -> TitleRow(set.name, titles, actions, at = item) }
+    if (page.extras.isNotEmpty()) item(key = "extras") {
+        CardRow(stringResource(R.string.extras), page.extras, key = { it.id }) { WideCard(it, { actions.play(it, false) }) }
+    }
+    if (page.people.isNotEmpty()) item(key = "cast") { CastRow(page.people) { actions.go(Route.Person(it.id.toString(), it.name)) } }
     if (page.similar.isNotEmpty()) item(key = "similar") {
         CardRow(stringResource(R.string.similar), page.similar, key = { it.id }) { Poster(it, { actions.open(it) }) }
     }
+}
+
+/** Posters that open at the title [at] when it is among them. */
+@Composable
+private fun TitleRow(name: String, titles: List<Item>, actions: Actions, at: Item? = null) {
+    val row = rememberLazyListState(titles.indexOfFirst { it.id == at?.id }.coerceAtLeast(0))
+    CardRow(name, titles, key = { it.id }, state = row) { Poster(it, { if (it.id != at?.id) actions.open(it) }) }
 }
 
 @Composable
@@ -202,7 +225,7 @@ private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape)) {
-            Artwork(ep.thumbUrl ?: ep.backdropUrl, Modifier.matchParentSize())
+            Artwork(ep.thumbUrl ?: ep.backdropUrl, Modifier.matchParentSize().absent(ep))
             Box(Modifier.matchParentSize().background(photoShade))
             Row(
                 Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -217,6 +240,7 @@ private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(ep.index?.let { "$it." }, ep.name).joinToString(" "), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (ep.missing) Text(timeWords().airing(ep), style = MaterialTheme.typography.bodySmall, color = Aurel.text)
             ep.overview?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
     }
@@ -231,12 +255,13 @@ private fun EpisodeCards(episodes: List<Item>, next: Item?, onOpen: (Item) -> Un
 }
 
 @Composable
-private fun CastRow(people: List<Person>) {
+private fun CastRow(people: List<Person>, onOpen: (Person) -> Unit) {
     SectionTitle(stringResource(R.string.cast))
-    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(people, contentType = { "person" }) { person ->
-            Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(72.dp).clip(CircleShape).background(Aurel.line), contentAlignment = Alignment.Center) {
+            val touches = remember { MutableInteractionSource() }
+            Column(Modifier.width(80.dp).pressable({ onOpen(person) }, touches = touches), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(72.dp).framed(touches, corner = 36.dp).clip(CircleShape).background(Aurel.line), contentAlignment = Alignment.Center) {
                     if (person.imageUrl == null) {
                         Text(person.name.take(1), style = MaterialTheme.typography.headlineSmall, color = Aurel.muted)
                     } else {

@@ -342,7 +342,7 @@ private fun Slot.picture(still: Boolean): String? = when (this) {
 @Composable
 internal fun BoxScope.PosterFace(slot: Slot, still: Boolean) {
     val url = slot.picture(still)
-    if (url != null) AsyncImage(sized(url, if (still) CARD_PIXELS else 300), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = if (slot is Slot.Who) PhotoTop else Alignment.Center)
+    if (url != null) AsyncImage(sized(url, if (still) CARD_PIXELS else 300), null, Modifier.fillMaxSize().absent((slot as? Slot.Title)?.item), contentScale = ContentScale.Crop, alignment = if (slot is Slot.Who) PhotoTop else Alignment.Center)
     when {
         still -> Text((slot as? Slot.Title)?.item?.index?.toString().orEmpty(), Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.headlineLarge, color = Color.White)
         slot is Slot.All -> Column(Modifier.align(Alignment.Center).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -376,7 +376,7 @@ private fun BoxScope.CardFace(slot: Slot, still: Boolean, amount: () -> Float) {
     if (wide != null) {
         AsyncImage(
             rememberPicture(wide, CARD_PIXELS), null, contentScale = ContentScale.Crop, alignment = PhotoTop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = amount() },
+            modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = amount() }.absent(item),
         )
         Box(Modifier.fillMaxSize().drawBehind { drawRect(cardShade, alpha = amount()) })
     }
@@ -397,7 +397,7 @@ private fun BoxScope.CardFace(slot: Slot, still: Boolean, amount: () -> Float) {
         if (name != null) Text(name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
         else if (item != null) TitleArt(item, if (beside > 0.dp) 158.dp else 150.dp, 54.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.titleLarge)
         val line = when (slot) {
-            is Slot.Title -> if (still) slot.item.leftMs?.takeIf { slot.item.positionMs > 0 }?.let(words::left) ?: slot.item.runtimeMs?.takeIf { it > 0 }?.let(words::duration).orEmpty() else facts(slot.item, words)
+            is Slot.Title -> if (slot.item.missing) words.airing(slot.item) else if (still) slot.item.leftMs?.takeIf { slot.item.positionMs > 0 }?.let(words::left) ?: slot.item.runtimeMs?.takeIf { it > 0 }?.let(words::duration).orEmpty() else facts(slot.item, words)
             is Slot.Who -> slot.person.role.orEmpty()
             is Slot.All -> stringResource(R.string.library_all_hint)
         }
@@ -484,14 +484,15 @@ internal fun WallTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Unit
                     facts(page.item, timeWords()).wholeFacts(), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
                     color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Synopsis(page.item.overview, Modifier.padding(top = 6.dp).offset(x = (-8).dp).width(408.dp), TextAlign.Start, size = 17, inset = 8.dp)
+                val many = page.resumable
+                Synopsis(page.item.overview, Modifier.padding(top = 6.dp).offset(x = (-8).dp).width(408.dp), TextAlign.Start, size = 17, inset = 8.dp, lines = if (many) 2 else 3)
                 val file = fileFacts(page.item, page.item.tech ?: page.target?.tech)
                 if (file.isNotEmpty()) Text(
                     file, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp), color = Color.White.copy(alpha = 0.72f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 TitleChoices(
-                    page, actions, Modifier.padding(top = 16.dp).offset(x = (-18).dp).width(318.dp),
+                    page, actions, Modifier.padding(top = 16.dp).offset(x = (-18).dp).width(318.dp), height = if (many) 44.dp else 48.dp,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 ) { if (rows.isNotEmpty()) { below = true; true } else false }
             }
