@@ -81,6 +81,9 @@ internal class Places(row: String? = null, saved: Map<String, Spot> = emptyMap()
         if (ids.isNotEmpty()) spots[key] = Spot(at, ids[at.mod(ids.size)])
     }
 
+    /** The same place counted from the start of the row, for looks whose rows have two ends. */
+    fun index(key: String, ids: List<String>): Int = if (ids.isEmpty()) 0 else at(key, ids).mod(ids.size)
+
     /** Sets where a row opens the first time. */
     fun start(key: String, id: String) {
         if (key !in spots) spots[key] = Spot(0, id)

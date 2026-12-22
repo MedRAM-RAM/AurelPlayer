@@ -1,0 +1,243 @@
+package com.medram.aurelplayer.ui.looks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import coil3.compose.AsyncImage
+import com.medram.aurelplayer.R
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.screens.DetailBack
+import com.medram.aurelplayer.ui.screens.TitlePage
+import com.medram.aurelplayer.ui.screens.TitleToggleState
+import com.medram.aurelplayer.ui.screens.titleSections
+
+/**
+ * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
+ * text starts. A [written] title has its name in large letters below a sharp-edged picture instead of the logo on it.
+ * [from] is the picture's share of the page this one grows out of.
+ */
+internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null)
+
+private val coverTop = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.2f to Color.Transparent)
+
+/** A title for fingers: its picture and logo as on the page it came from, then everything else on one scrolling page. */
+@Composable
+internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, style: TitleStyle) {
+    if (wideLook()) {
+        TouchTitleWide(page, actions, onBack, style)
+        return
+    }
+    val opening = if (style.from != null) pageOpening() else null
+    val open = { opening?.value ?: 1f }
+    TallFrame(Modifier.drawBehind { drawRect(style.ground, alpha = (open() * 2.5f).coerceAtMost(1f)) }) { height ->
+        val list = rememberLazyListState()
+        val cover = height * style.cover
+        Cover(page.item, cover, list, style, open)
+        LazyColumn(
+            Modifier.fillMaxSize().graphicsLayer { alpha = ((open() - 0.2f) / 0.6f).coerceIn(0f, 1f); translationY = (1f - open()) * 30.dp.toPx() },
+            state = list, contentPadding = PaddingValues(bottom = 32.dp),
+        ) {
+            item(key = "cover") {
+                Box(Modifier.fillMaxWidth().height(cover)) {
+                    if (style.written) Unit
+                    else if (style.start) TitleArt(page.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
+                    else TitleArt(page.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
+                }
+            }
+            item(key = "about") { About(page, actions, style) }
+            titleSections(page, actions)
+        }
+        Box(Modifier.graphicsLayer { alpha = open() }) { DetailBack(onBack) }
+    }
+}
+
+/** The picture under the page's first item. It leaves with it, a little slower than the text, and is cut where the item ends. */
+
+@Composable
+private fun Cover(item: Item, height: Dp, list: LazyListState, style: TitleStyle, open: () -> Float) {
+    val foot = remember(style) { if (style.written) null else Brush.verticalGradient(0.42f to Color.Transparent, 0.8f to style.ground.copy(alpha = 0.72f), 1f to style.ground) }
+    fun small() = lerp((style.from ?: style.cover) / style.cover, 1f, open())
+    Box(
+        Modifier.fillMaxWidth().height(height).graphicsLayer {
+            val gone = if (list.firstVisibleItemIndex > 0) size.height else list.firstVisibleItemScrollOffset.toFloat()
+            translationY = -gone
+            alpha = if (gone >= size.height) 0f else 1f
+            clip = true
+            shape = UpperPart(small())
+        },
+    ) {
+        val picture = Modifier.fillMaxSize().graphicsLayer {
+            if (list.firstVisibleItemIndex == 0) translationY = list.firstVisibleItemScrollOffset * 0.35f
+            transformOrigin = TransformOrigin(0.5f, 0f)
+            scaleX = small(); scaleY = small()
+        }
+        val alignment = if (item.backdropUrl != null) Alignment.Center else PhotoTop
+        // The picture of the page below is already decoded, so this one starts from it.
+        if (style.from != null) Backdrop(item.picture, picture.requiredWidthIn(min = height * 16 / 9), alignment, still = true, first = shownPicture(item.picture))
+        else AsyncImage(sized(item.picture, 1920), null, picture, contentScale = ContentScale.Crop, alignment = alignment)
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(coverTop); foot?.let(::drawRect) })
+    }
+}
+
+/** The upper [part] of a box, across its whole width. */
+private class UpperPart(private val part: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rectangle(Rect(0f, 0f, size.width, size.height * part))
+}
+
+@Composable
+private fun About(page: TitlePage, actions: Actions, style: TitleStyle) {
+    val start = style.start
+    val item = page.item
+    val target = page.target
+    val resume = target?.takeIf { it.positionMs > 0 && !it.played }
+    val align = if (start) TextAlign.Start else TextAlign.Center
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
+        if (style.written) FitTitle(item.name, 58f, 342.dp, Modifier.padding(top = 16.dp))
+        Line(facts(item, timeWords()), Modifier.padding(top = if (style.written) 2.dp else 10.dp), align)
+        FileLines(item, target, align)
+        if (item.isPlayable || target != null || page.seasons != null) TextAction(
+            playLabel(item, target), { target?.let { actions.play(it, false) } }, Modifier.padding(top = 18.dp).widthIn(max = 420.dp).fillMaxWidth(),
+            icon = PlayerIcons.Play, corner = if (start) 8.dp else 14.dp, solid = true, ready = target != null, style = MaterialTheme.typography.titleMedium,
+        )
+        resume?.progress?.let {
+            Box(Modifier.padding(top = 12.dp).widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
+        }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), page.favorite)
+            PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), page.watched)
+            if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.from_start)) { actions.play(resume, true) }
+        }
+        item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, align = align) }
+    }
+}
+
+@Composable
+private fun FileLines(item: Item, target: Item?, align: TextAlign) {
+    val tech = item.tech ?: target?.tech
+    listOfNotNull(fileFacts(item, tech, subtitles = false).ifEmpty { null }, subtitleFacts(tech)).forEach {
+        Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 21.sp), color = Color.White.copy(alpha = 0.66f), textAlign = align)
+    }
+}
+
+/** The same on a screen wider than tall: the picture fills the first screen with the words at its start side, the lists follow below. */
+@Composable
+private fun TouchTitleWide(page: TitlePage, actions: Actions, onBack: () -> Unit, style: TitleStyle) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val ground = style.ground
+    val foot = remember(ground) { Brush.verticalGradient(0.7f to Color.Transparent, 1f to ground) }
+    WideFrame(Modifier.background(ground)) { height ->
+        val list = rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
+            item(key = "cover") {
+                Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+                    AsyncImage(
+                        sized(page.item.picture, 1920), null, contentScale = ContentScale.Crop, alignment = PhotoTop,
+                        modifier = Modifier.fillMaxSize().graphicsLayer { if (list.firstVisibleItemIndex == 0) translationY = list.firstVisibleItemScrollOffset * 0.35f },
+                    )
+                    Box(Modifier.fillMaxSize().drawBehind { drawRect(sideShade(ground, size.width, rtl)); drawRect(foot) })
+                    Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp).width(400.dp)) {
+                        TitleArt(page.item, 300.dp, 100.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.displaySmall)
+                        Line(facts(page.item, timeWords()), Modifier.padding(top = 18.dp), TextAlign.Start)
+                        FileLines(page.item, page.target, TextAlign.Start)
+                        page.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it) }
+                        TitleChoices(page, actions, Modifier.padding(top = 14.dp).offset(x = (-18).dp).width(318.dp), style = MaterialTheme.typography.titleMedium) { false }
+                    }
+                }
+            }
+            titleSections(page, actions, wide = true)
+        }
+        DetailBack(onBack)
+    }
+}
+
+/** Darkens the start side of a picture for the words on it. */
+internal fun sideShade(ground: Color, width: Float, rtl: Boolean): Brush {
+    val from = if (rtl) width else 0f
+    return Brush.horizontalGradient(0f to ground.copy(alpha = 0.9f), 0.38f to ground.copy(alpha = 0.66f), 0.72f to ground.copy(alpha = 0f), startX = from, endX = width - from)
+}
+
+/** An icon over its name, for the choices beside the play button. */
+@Composable
+internal fun PhoneChoice(icon: ImageVector, label: String, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
+    val touches = remember { MutableInteractionSource() }
+    Column(
+        Modifier.widthIn(min = 84.dp).heightIn(min = 60.dp).then(
+            if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
+            else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
+        ).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+    }
+}
+
+/** The story, four lines until it is tapped. */
+@Composable
+internal fun Story(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
+    var open by rememberSaveable(text) { mutableStateOf(false) }
+    Text(
+        text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 26.sp, textDirection = TextDirection.Content), color = Color.White.copy(alpha = 0.9f),
+        maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp).clickable(remember { MutableInteractionSource() }, indication = null) { open = !open },
+    )
+}

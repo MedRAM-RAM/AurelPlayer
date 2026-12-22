@@ -610,6 +610,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             unplayedCount = user?.unplayedItemCount,
             resolution = if (width > 0 && height > 0) "${width}×$height" else null,
             tech = tech,
+            hash = d.imageBlurHashes?.let { all -> (all[ImageType.BACKDROP] ?: all[ImageType.THUMB] ?: all[ImageType.PRIMARY])?.values?.firstOrNull() },
             posterUrl = poster,
             thumbUrl = thumb,
             backdropUrl = backdrop,

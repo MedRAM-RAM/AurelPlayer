@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.3.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): the new Stage design for phones, tablets and TV, switched in Settings → Interface.
+**Beta** [2.3.1](https://github.com/MedRAM-RAM/AurelPlayer/releases): two more designs, Wall and Index, next to Stage and Classic in Settings → Interface.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

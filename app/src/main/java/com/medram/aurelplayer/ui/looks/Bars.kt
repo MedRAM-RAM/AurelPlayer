@@ -2,7 +2,8 @@ package com.medram.aurelplayer.ui.looks
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -40,21 +40,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.player.PlayerIcons
-import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.clock
+import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.theme.figures
 
-/** Name, the other pages and the time, on one line above a wide home. [below] is where Down leads. */
+/** Name, the other pages and the time, on one line above a wide home. [below] is where Down leads, [start] stands in place of the name. */
 @Composable
 internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier = Modifier, enter: FocusRequester = remember { FocusRequester() }, start: (@Composable () -> Unit)? = null) {
     val ctx = LocalContext.current
@@ -63,9 +64,8 @@ internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier 
         modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(top = 27.dp).height(40.dp).focusGroup(),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (start != null) start()
-        else Text("Aurel", style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White)
-        Spacer(Modifier.weight(1f))
+        if (start != null) Box(Modifier.weight(1f)) { start() }
+        else Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White)
         TopItem(stringResource(R.string.tab_search), Modifier.focusRequester(enter), below) { actions.go(Route.Search) }
         TopItem(stringResource(R.string.tab_library), Modifier, below) { actions.go(Route.Libraries) }
         TopItem(stringResource(R.string.tab_settings), Modifier, below) { actions.go(Route.Settings) }
@@ -83,9 +83,9 @@ private fun TopItem(text: String, modifier: Modifier, below: FocusRequester, onC
 
 /** The phone's four places as plain icons on the page's own ground. */
 @Composable
-internal fun LookBar(stack: BackStack, ground: Color) {
+internal fun LookBar(stack: BackStack, ground: () -> Color) {
     Row(
-        Modifier.fillMaxWidth().background(ground).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp).height(60.dp),
+        Modifier.fillMaxWidth().drawBehind { drawRect(ground()) }.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp).height(60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Place(stack, Route.Home, PlayerIcons.Home, R.string.tab_home)
@@ -98,7 +98,7 @@ internal fun LookBar(stack: BackStack, ground: Color) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Place(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
     val selected = stack.tab == route
-    val tint by animateColorAsState(if (selected) Color.White else Color(0xFF9A9AA2), tween(200), label = "place")
+    val tint by animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = 0.62f), tween(200), label = "place")
     Box(
         Modifier.weight(1f).fillMaxHeight().selectable(selected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
             if (selected) { while (stack.pop()) Unit } else stack.selectTab(route)

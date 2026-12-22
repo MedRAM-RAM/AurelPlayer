@@ -27,6 +27,7 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.Load
@@ -46,20 +47,28 @@ internal val Look.ground: Color
 /** The home of the chosen look, with its waiting, failed and empty states. */
 @Composable
 internal fun LookHome(load: Loaded<Home>, actions: Actions) {
+    val look = LocalLook.current
+    val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
     when (val state = load.state) {
         Load.Loading -> Waiting(wide)
         is Load.Fail -> Notice(wide, actions, stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
         is Load.Ok -> {
+            // Where the rows' names stand side by side they are the short ones on every screen.
+            val long = wide && look != Look.INDEX && (tv || look != Look.WALL)
             val names = ShelfNames(
-                resume = stringResource(if (wide) R.string.home_continue else R.string.shelf_resume_short),
-                recent = stringResource(if (wide) R.string.home_recent else R.string.shelf_recent_short),
+                resume = stringResource(if (long) R.string.home_continue else R.string.shelf_resume_short),
+                recent = stringResource(if (long) R.string.home_recent else R.string.shelf_recent_short),
                 favorites = stringResource(R.string.tab_favorites),
             )
             val rows = remember(state.value, names.resume) { shelves(state.value, names) }
             when {
                 rows.isEmpty() -> Notice(wide, actions, stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
+                look == Look.WALL && tv -> WallHome(rows, actions, onHold = { held = it })
+                look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
+                look == Look.INDEX && wide -> IndexHome(rows, actions, onHold = { held = it })
+                look == Look.INDEX -> IndexPhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
                 wide -> StageHome(rows, actions, onHold = { held = it })
                 else -> StagePhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
             }
@@ -71,6 +80,8 @@ internal fun LookHome(load: Loaded<Home>, actions: Actions) {
 /** A title page in the chosen look. [page] is asked for only once the title itself is known. */
 @Composable
 internal fun LookTitle(load: Loaded<Item>, actions: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {
+    val look = LocalLook.current
+    val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
     when (val state = load.state) {
@@ -78,8 +89,18 @@ internal fun LookTitle(load: Loaded<Item>, actions: Actions, onBack: () -> Unit,
         is Load.Fail -> Notice(wide, null, stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
         is Load.Ok -> {
             val title = page(state.value)
-            if (wide) StageTitle(title, actions, onHold = { held = it })
-            else StagePhoneTitle(title, actions, onBack)
+            when {
+                look == Look.WALL && tv -> WallTitle(title, actions, onHold = { held = it })
+                look == Look.WALL -> TouchTitle(title, actions, onBack, TitleStyle(look.ground, cover = 0.5f, start = true))
+                look == Look.INDEX && wide -> IndexTitle(title, actions, onHold = { held = it })
+                look == Look.INDEX -> {
+                    val scene = LocalScene.current
+                    if (pageShown()) SideEffect { scene.show(title.item, "") }
+                    TouchTitle(title, actions, onBack, TitleStyle(groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }))
+                }
+                wide -> StageTitle(title, actions, onHold = { held = it })
+                else -> TouchTitle(title, actions, onBack, TitleStyle(look.ground))
+            }
         }
     }
     held?.let { TitleMenu(it, actions, onChanged = load.reload) { held = null } }

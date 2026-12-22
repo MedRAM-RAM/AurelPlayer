@@ -3,6 +3,7 @@ package com.medram.aurelplayer.ui.looks
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -60,9 +61,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -72,6 +75,7 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.tvFocus
@@ -93,12 +97,28 @@ internal class Scene {
     var facts by mutableStateOf("")
         private set
 
+    /** The picture shown for it, where that is not simply the title's own. */
+    var picture by mutableStateOf<String?>(null)
+        private set
+
     /** A title page is open: the logo stands higher and larger. */
     var raised by mutableStateOf(false)
         private set
 
-    fun show(item: Item?, facts: String, raised: Boolean = false, name: String? = null) {
+    /** The colour behind the index's pages. Read it while drawing: it changes on every frame between two titles. */
+    val ground = Animatable(Look.INDEX.ground)
+
+    /** Where the card of the title being opened stands: start edge, top, width and height in dp of the frame. */
+    private var card: FloatArray? = null
+
+    fun openFrom(start: Float, top: Float, width: Float, height: Float) { card = floatArrayOf(start, top, width, height) }
+
+    /** Hands the card to the page that opens from it, once. */
+    fun takeCard(): FloatArray? = card.also { card = null }
+
+    fun show(item: Item?, facts: String, raised: Boolean = false, name: String? = null, picture: String? = item?.picture) {
         this.item = item
+        this.picture = picture
         this.facts = facts
         this.raised = raised
         this.name = name
@@ -304,17 +324,26 @@ internal fun StageHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
         TopBar(actions, below = strip, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200))), enter = top)
         StageRows(
             rows, places, strip, up = top, onHold = onHold,
-            onOpen = { slot ->
-                when (slot) {
-                    is Slot.Title -> actions.open(slot.item)
-                    is Slot.All -> actions.library(slot.library.id.toString(), slot.library.name)
-                    is Slot.Who -> Unit
-                }
-            },
-            onPlay = { if (it.isPlayable) actions.play(it, false) else actions.open(it) },
+            onOpen = actions::openSlot, onPlay = actions::start,
         )
     }
 }
+
+/** Opens what a place in a row on the home page stands for. */
+internal fun Actions.openSlot(slot: Slot) = when (slot) {
+    is Slot.Title -> open(slot.item)
+    is Slot.All -> library(slot.library.id.toString(), slot.library.name)
+    is Slot.Who -> Unit
+}
+
+/** In a title's own lists an episode plays at once: its page would say nothing new. */
+internal fun Actions.openListed(slot: Slot) {
+    val item = (slot as? Slot.Title)?.item ?: return
+    if (item.kind == ItemKind.EPISODE) play(item, false) else open(item)
+}
+
+/** The remote's Play key on a title. */
+internal fun Actions.start(item: Item) = if (item.isPlayable) play(item, false) else open(item)
 
 /** A title on a wide screen: what it is and what to do with it. Its episodes, similar titles and cast are the rows below. */
 @Composable
@@ -324,8 +353,7 @@ internal fun StageTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
     val words = timeWords()
     val rows = page.rows()
     val places = rememberPlaces()
-    // The episodes open at the one that is next, not at the first.
-    page.target?.id?.toString()?.let { next -> if (page.item.kind == ItemKind.SERIES && "episodes" !in places) places.start("episodes", next) }
+    page.startAtNext(places)
     var below by rememberSaveable { mutableStateOf(false) }
     val under = below && rows.isNotEmpty()
     val strip = remember { FocusRequester() }
@@ -354,53 +382,86 @@ internal fun StageTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
                 )
             }
         }
-        if (!under && rows.isNotEmpty()) {
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp).height(32.dp).part(fadeIn(tween(300, 200)), fadeOut(tween(160)))
-                    .focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null) { below = true },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(rows.first().name, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.74f))
-                Icon(PlayerIcons.Chevron, null, tint = Color.White.copy(alpha = 0.74f), modifier = Modifier.size(18.dp))
-            }
-        }
+        if (!under && rows.isNotEmpty()) BelowHint(rows.first().name, Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp)) { below = true }
         if (under) StageRows(
             rows, places, strip, onUp = { below = false }, behind = page.item, onHold = onHold,
-            onOpen = { slot -> (slot as? Slot.Title)?.item?.let { if (it.kind == ItemKind.EPISODE) actions.play(it, false) else actions.open(it) } },
-            onPlay = { if (it.isPlayable) actions.play(it, false) else actions.open(it) },
+            onOpen = actions::openListed, onPlay = actions::start,
         )
     }
 }
 
+/** The episodes open at the one that is next, not at the first. */
+internal fun TitlePage.startAtNext(places: Places) {
+    if (item.kind == ItemKind.SERIES && "episodes" !in places) target?.id?.let { places.start("episodes", it.toString()) }
+}
+
 /** Three lines of the story; the remote can open the rest when it does not fit. */
 @Composable
-private fun Synopsis(text: String?) {
+internal fun Synopsis(text: String?, modifier: Modifier = Modifier.widthIn(max = 600.dp), align: TextAlign = TextAlign.Center, size: Int = 18, inset: Dp = 12.dp, lines: Int = 3) {
     if (text.isNullOrBlank()) return
     var cut by remember(text) { mutableStateOf(false) }
     var open by remember(text) { mutableStateOf(false) }
-    val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 30.sp, lineBreak = LineBreak.Paragraph)
+    val style = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = size.sp, lineHeight = (size * 5 / 3).sp, lineBreak = LineBreak.Paragraph, textDirection = TextDirection.Content,
+    )
     Text(
-        text, style = style, color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+        text, style = style, color = Color.White, textAlign = align, maxLines = lines, overflow = TextOverflow.Ellipsis,
         onTextLayout = { cut = it.hasVisualOverflow },
-        modifier = Modifier.widthIn(max = 600.dp).then(
+        modifier = modifier.then(
             if (cut) Modifier.clip(RoundedCornerShape(10.dp)).tvFocus().clickable(remember { MutableInteractionSource() }, indication = null) { open = true } else Modifier,
-        ).padding(horizontal = 12.dp),
+        ).padding(horizontal = inset),
     )
     if (open) FullText(text) { open = false }
 }
 
+/** One thing to do with a title. */
+internal class Act(val name: String, val ready: Boolean = true, val run: () -> Unit)
+
 /** Play or continue, start over, favourite, watched. */
 @Composable
-internal fun TitleButtons(page: TitlePage, actions: Actions, modifier: Modifier = Modifier, onDown: () -> Boolean = { false }) {
+internal fun titleActs(page: TitlePage, actions: Actions): List<Act> {
     val target = page.target
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
+    return listOfNotNull(
+        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES) Act(playLabel(page.item, target), target != null) { target?.let { actions.play(it, false) } } else null,
+        if (resume != null) Act(stringResource(R.string.from_start)) { actions.play(resume, true) } else null,
+        Act(stringResource(if (page.favorite.checked) R.string.favorite_in else R.string.favorite_add)) { page.favorite.change(!page.favorite.checked) },
+        Act(stringResource(if (page.watched.checked) R.string.watched else R.string.watched_mark)) { page.watched.change(!page.watched.checked) },
+    )
+}
+
+/** The title's choices side by side. */
+@Composable
+internal fun TitleButtons(page: TitlePage, actions: Actions, modifier: Modifier = Modifier, onDown: () -> Boolean = { false }) {
     Row(modifier.remote(onMove = { it == Move.DOWN && onDown() }, consumeOk = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES) {
-            TextAction(playLabel(page.item, target), { target?.let { actions.play(it, false) } }, solid = true, initial = true, ready = target != null)
+        titleActs(page, actions).forEachIndexed { i, act -> TextAction(act.name, act.run, solid = i == 0, initial = i == 0, ready = act.ready) }
+    }
+}
+
+/** The title's choices one below the other; Down from the last one goes on to the lists. */
+@Composable
+internal fun TitleChoices(page: TitlePage, actions: Actions, modifier: Modifier = Modifier, height: Dp = 48.dp, style: TextStyle, onDown: () -> Boolean) {
+    val acts = titleActs(page, actions)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        acts.forEachIndexed { i, act ->
+            TextAction(
+                act.name, act.run, Modifier.fillMaxWidth().then(if (i == acts.lastIndex) Modifier.remote(onMove = { it == Move.DOWN && onDown() }, consumeOk = false) else Modifier),
+                height = height, corner = 8.dp, padding = 18.dp, start = true, solid = i == 0, initial = i == 0, ready = act.ready, style = style,
+            )
         }
-        if (resume != null) TextAction(stringResource(R.string.from_start), { actions.play(resume, true) })
-        TextAction(stringResource(if (page.favorite.checked) R.string.favorite_in else R.string.favorite_add), { page.favorite.change(!page.favorite.checked) })
-        TextAction(stringResource(if (page.watched.checked) R.string.watched else R.string.watched_mark), { page.watched.change(!page.watched.checked) })
+    }
+}
+
+/** Says at the foot of a title page that its lists wait below, and goes there when it is tapped. */
+@Composable
+internal fun BelowHint(name: String, modifier: Modifier, alpha: Float = 0.74f, onClick: () -> Unit) {
+    Row(
+        modifier.height(32.dp).part(fadeIn(tween(300, 200)), fadeOut(tween(160)))
+            .focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = alpha))
+        Icon(PlayerIcons.Chevron, null, tint = Color.White.copy(alpha = alpha), modifier = Modifier.size(18.dp))
     }
 }
 

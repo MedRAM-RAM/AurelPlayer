@@ -94,6 +94,9 @@ private val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
 private fun alexandriaWeight(w: FontWeight) = Font(R.font.alexandria, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
 private val alexandria = FontFamily(alexandriaWeight(FontWeight.Normal), alexandriaWeight(FontWeight.Medium), alexandriaWeight(FontWeight.SemiBold), alexandriaWeight(FontWeight.Bold))
 
+/** The index's large face, for a sketch of it drawn inside another look. */
+internal val indexFace = TextStyle(fontFamily = lalezar)
+
 /** Figures that must not jump while they count: clock times and end times. */
 val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
 

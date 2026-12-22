@@ -34,6 +34,8 @@ data class Item(
     val chapters: List<Chapter> = emptyList(),
     val resolution: String? = null,
     val tech: MediaTech? = null,
+    /** BlurHash of the widest picture, see [Ground]. */
+    val hash: String? = null,
 ) {
     val progress: Float?
         get() = runtimeMs?.takeIf { it > 0 && positionMs > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) }

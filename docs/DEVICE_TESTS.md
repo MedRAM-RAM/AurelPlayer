@@ -38,3 +38,12 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Phone, Stage: swipe up and down between titles and sideways between rows; hold a title for its menu.
 - [ ] Tablet in both rotations, a foldable open and closed, a phone on its side.
 - [ ] Arabic and English on each of the above.
+
+## 2.3.1 Wall and Index
+
+- [ ] Settings → Interface shows Stage, Wall, Index and Classic; each opens at once without a restart.
+- [ ] TV, Wall: hold left on a long row, go down through all rows, press OK on an open card; the picture grows to the title page and Back folds it into the same card.
+- [ ] TV, Index: hold down through a long list, change lists with left and right, open a title and come back to the same name.
+- [ ] Phone, Wall: the row names stay on top while scrolling; a tap opens the panel under the row and marks the poster, a second tap closes it, Details opens the title page.
+- [ ] Phone, Index: the list snaps to a name; the page and the bottom bar change colour together.
+- [ ] Both designs on a tablet, a phone on its side, in Arabic and English, and with a film that has no picture.

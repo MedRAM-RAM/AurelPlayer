@@ -65,6 +65,9 @@ internal fun facts(item: Item, words: TimeWords, left: Boolean = true): String {
     }.joinToString(DOT)
 }
 
+/** The same line, which may only break between two facts. */
+internal fun String.wholeFacts(): String = split(DOT).joinToString(DOT) { it.replace(' ', '\u00A0') }
+
 /** The quiet line under the actions: age rating, score and what the file offers, then [subtitles] when they fit there. */
 @Composable
 internal fun fileFacts(item: Item, tech: MediaTech? = item.tech, subtitles: Boolean = true): String {

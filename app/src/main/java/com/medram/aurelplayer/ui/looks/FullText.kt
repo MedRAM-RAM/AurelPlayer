@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -43,6 +44,6 @@ internal fun FullText(text: String, onDismiss: () -> Unit) {
                     },
                     onOk = onDismiss,
                 ).focusable().verticalScroll(scroll).padding(28.dp),
-        ) { Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 32.sp), color = Aurel.text) }
+        ) { Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 32.sp, textDirection = TextDirection.Content), color = Aurel.text) }
     }
 }
