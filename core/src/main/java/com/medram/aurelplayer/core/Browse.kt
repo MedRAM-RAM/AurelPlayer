@@ -107,7 +107,6 @@ suspend fun JellyfinClient.inside(parent: UUID): List<Item> = io {
 suspend fun JellyfinClient.titlesOf(item: Item): List<Item> = when (item.kind) {
     ItemKind.SERIES -> episodes(item.id, null)
     ItemKind.PLAYLIST -> playlist(item.id)
-    ItemKind.ALBUM, ItemKind.ARTIST -> songsOf(item)
     else -> inside(item.id)
 }.filter { it.isPlayable }
 
@@ -115,8 +114,6 @@ suspend fun JellyfinClient.titlesOf(item: Item): List<Item> = when (item.kind) {
 suspend fun JellyfinClient.unfold(item: Item): List<Item> {
     if (item.isPlayable) return listOf(item)
     val titles = titlesOf(item)
-    // Nobody goes on with an album where it was left weeks ago.
-    if (titles.firstOrNull()?.kind == ItemKind.SONG) return titles
     return titles.drop(titles.indexOfFirst { !it.played }.coerceAtLeast(0))
 }
 

@@ -123,17 +123,9 @@
 - **No "Watch next" on the television's own home page**: Google TV shows that row only for apps it has let in, not for one installed from
   a file, and the interface for it is on its way out.
 
-- **Music** (2.10.0): `player/Jukebox.kt` plays it, apart from the video player, and `MusicService` keeps it going out of sight. The songs in its
-  queue have addresses of their own (`aurel://song/<id>`) that become the server's only when a song is opened, so a server that moves does not
-  break the queue and other apps never read an address of the server. A file this device cannot read is asked for again converted; a song that
-  is gone is skipped, and after three of them the music stops and says so. The server is told one thing after another, never two at once.
-  Home and Favourites stay with films and series.
-
-- **Films, series and music only** (the owner's word, 2026-12-22): no live TV, no guide, no recordings, no photo pages. `libraries()` leaves the server's
-  Live TV out. Do not bring them back unasked.
-
+- **Films and series only** (the owner's word, 2026-12-22): no music, no live TV, no guide, no recordings, no photo pages. `libraries()`
+  leaves the server's music and Live TV out. Do not bring them back unasked.
 ## Not done yet
-- Songs kept on the device, and Android Auto.
 - Passthrough "always".
 
 - Card preview, blur of unwatched episodes.

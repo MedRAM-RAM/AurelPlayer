@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,14 +26,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Step
@@ -77,25 +73,6 @@ fun MiniPlayer() {
         onOpen = { ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
         onToggle = { PlayerActivity.live?.get()?.miniPlayer?.let { if (it.isPlaying) it.pause() else it.play() } },
     ) { PlayerActivity.live?.get()?.finish() }
-}
-
-/** The song that is heard while another page is open; tapping opens its page, the cross ends the music. */
-@Composable
-internal fun MusicBar(top: Route, open: (Route) -> Unit) {
-    val box = LocalContext.current.app.jukebox
-    val tune by box.now.collectAsState()
-    val t = tune ?: return
-    if (top == Route.Listening) return
-    val at by produceState(box.positionMs, t.song.id, t.on) {
-        while (true) {
-            value = box.positionMs
-            delay(1_000)
-        }
-    }
-    Strip(
-        t.song.name, t.song.track?.artist, t.on, t.song.runtimeMs?.takeIf { it > 0 }?.let { (at.toFloat() / it).coerceIn(0f, 1f) } ?: 0f, stringResource(R.string.music_stop),
-        onOpen = { open(Route.Listening) }, onToggle = box::toggle, cover = t.song.posterUrl, onClose = { box.stop() },
-    )
 }
 
 /** The same strip for what plays on another device; tapping opens its remote control, the cross only hides the strip. */
@@ -160,10 +137,9 @@ internal fun AwayBar() {
 }
 
 @Composable
-private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: (() -> Unit)?, cover: String? = null, onClose: () -> Unit) {
+private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable(onClick = onOpen)) {
-        Row(Modifier.fillMaxWidth().padding(start = if (cover != null) 8.dp else 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (cover != null) AsyncImage(cover, null, Modifier.padding(end = 12.dp).size(40.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = if (detail != null) 6.dp else 0.dp)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
                 if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Aurel.muted)

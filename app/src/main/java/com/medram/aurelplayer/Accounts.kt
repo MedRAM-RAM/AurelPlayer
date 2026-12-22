@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The people who share this device, and the way from one to another. */
 class Accounts(private val app: AurelApp, scope: CoroutineScope) {
@@ -48,7 +47,6 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
     /** Ends what goes on here for the account in use, which stays on this device. */
     suspend fun leave() {
         PlayerActivity.live?.get()?.finish()
-        quiet()
         if (app.together.party.value != null) attempt { app.together.leave() }
         app.elsewhere.leave()
         ScreenCache.clear()
@@ -58,17 +56,11 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
 
     suspend fun signOut() {
         PlayerActivity.live?.get()?.finish()
-        quiet()
         app.elsewhere.leave()
         app.client.logout()
         ScreenCache.clear()
         settings.clearSession()
         choosing.value = false
-    }
-
-    /** Ends the music while the server still knows whose it was. */
-    private suspend fun quiet() {
-        withTimeoutOrNull(2_000) { app.jukebox.stop()?.join() }
     }
 
     /** Signs [account] out here and on its server. */

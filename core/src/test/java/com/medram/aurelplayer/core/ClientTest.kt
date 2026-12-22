@@ -50,8 +50,8 @@ class ClientTest {
         assertNull(sent.query["includeitemtypes"])
     }
 
-    @Test fun liveTelevisionIsNoLibraryOfThisApp() {
-        server.on("GET /UserViews", list(item(film, "Films", "CollectionFolder", "\"CollectionType\":\"movies\""), item(library, "Live TV", "UserView", "\"CollectionType\":\"livetv\"")))
+    @Test fun musicAndLiveTelevisionAreNoLibrariesOfThisApp() {
+        server.on("GET /UserViews", list(item(film, "Films", "CollectionFolder", "\"CollectionType\":\"movies\""), item(library, "Live TV", "UserView", "\"CollectionType\":\"livetv\""), item(library, "Songs", "CollectionFolder", "\"CollectionType\":\"music\"")))
         assertEquals(listOf("Films"), ask { libraries() }.map { it.name })
     }
 
@@ -197,47 +197,6 @@ class ClientTest {
         server.on("GET /Items/$film/Intros", list(item(library, "Coming soon", "Trailer"), item(user, "Our cinema", "Video")))
         assertEquals(listOf(library, user), ask { intros(film) })
         assertEquals(user.toString().replace("-", ""), server.last("/Items/$film/Intros").one("userid")!!.replace("-", ""))
-    }
-
-    @Test fun aSongKnowsItsAlbumAndWhoSingsIt() {
-        val album = UUID(0, 7)
-        server.on("GET /Items", list(
-            item(film, "Low Tide", "Audio", """"Artists":["Rima Said","Omar"],"ArtistItems":[{"Name":"Rima Said","Id":"${UUID(0, 8)}"}],"AlbumArtist":"Rima Said","Album":"Harbour Lights","AlbumId":"$album","AlbumPrimaryImageTag":"abc","IndexNumber":2,"ParentIndexNumber":1,"HasLyrics":true,"NormalizationGain":-6.5"""),
-        ))
-        val song = ask { songsOf(Item(album, "Harbour Lights", ItemKind.ALBUM)) }.single()
-        assertEquals(Track("Rima Said, Omar", UUID(0, 8), "Harbour Lights", album, words = true, gain = -6.5f), song.track)
-        assertTrue(song.isPlayable && song.isMusic)
-        assertTrue(song.posterUrl!!, "/Items/$album/Images/Primary" in song.posterUrl!!)
-        assertEquals(listOf("ParentIndexNumber", "IndexNumber", "SortName"), server.last("/Items").query.getValue("sortby").flatMap { it.split(',') })
-    }
-
-    @Test fun theShelvesOfAMusicLibrary() {
-        server.on("GET /Items", list(item(film, "Paper Moon", "MusicAlbum", """"AlbumArtist":"The Quiet Hours""""))).on("GET /Artists/AlbumArtists", list(item(film, "Rima Said", "MusicArtist")))
-        val albums = ask { shelf(Shelf.ALBUMS, Query(library)) }
-        assertEquals(ItemKind.ALBUM, albums.items.single().kind)
-        assertEquals("The Quiet Hours", albums.items.single().track?.artist)
-        assertEquals("MusicAlbum", server.last("/Items").one("includeitemtypes"))
-        assertEquals("true", server.last("/Items").one("recursive"))
-        ask { shelf(Shelf.PLAYLISTS, Query(library, filter = ItemFilter.FAVORITES)) }
-        assertEquals("Audio", server.last("/Items").one("mediatypes"))
-        assertEquals("true", server.last("/Items").one("isfavorite"))
-        // Playlists lie outside every library.
-        assertNull(server.last("/Items").query["parentid"])
-        val artists = ask { shelf(Shelf.ARTISTS, Query(library), start = 60) }
-        assertEquals(ItemKind.ARTIST, artists.items.single().kind)
-        assertEquals("60", server.last("/Artists/AlbumArtists").one("startindex"))
-    }
-
-    @Test fun aSongMayHaveNoWords() {
-        assertEquals(emptyList<Verse>(), ask { words(film) })
-        server.on("GET /Audio/$film/Lyrics", """{"Metadata":{},"Lyrics":[{"Text":" The water leaves ","Start":15000000},{"Text":"and comes back","Start":40000000},{"Text":""}]}""")
-        assertEquals(listOf(Verse(1_500, "The water leaves"), Verse(4_000, "and comes back")), ask { words(film) })
-    }
-
-    @Test fun theLineThatIsSung() {
-        val verses = listOf(Verse(1_500, "one"), Verse(4_000, ""), Verse(6_000, "two"))
-        assertEquals(listOf(-1, 0, 0, 1, 2), listOf(0L, 1_500L, 3_999L, 4_000L, 90_000L).map { Verses.at(verses, it) })
-        assertEquals(-1, Verses.at(listOf(Verse(null, "no times")), 5_000))
     }
 
     @Test fun theFilmBehindAYoutubeAddress() {

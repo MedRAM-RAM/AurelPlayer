@@ -90,8 +90,6 @@ internal fun facts(item: Item, words: TimeWords, left: Boolean = true): String {
             item.episodeLabel?.let(words::name), item.name.takeIf { it.isNotBlank() }?.let(words::name),
             if (item.missing) words.airing(item).ifEmpty { null } else remaining ?: item.runtimeMs?.takeIf { it > 0 }?.let(words::duration),
         )
-        ItemKind.SONG -> listOfNotNull(item.track?.artist?.let(words::name), item.track?.album?.let(words::name))
-        ItemKind.ALBUM -> listOfNotNull(item.track?.artist?.let(words::name), item.year?.toString())
         ItemKind.SERIES -> listOfNotNull(item.year?.toString()) + item.genres.take(2).map(words::name)
         else -> listOfNotNull(item.year?.toString(), item.runtimeMs?.takeIf { it > 0 }?.let(words::duration), item.genres.firstOrNull()?.let(words::name), remaining)
     }.joinToString(DOT)

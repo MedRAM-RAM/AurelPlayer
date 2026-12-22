@@ -14,16 +14,13 @@ import android.view.inspector.WindowInspector
 import android.widget.Toast
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import com.medram.aurelplayer.core.Change
-import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.RemoteKey
 import com.medram.aurelplayer.core.announce
 import com.medram.aurelplayer.core.changes
 import com.medram.aurelplayer.core.connected
-import com.medram.aurelplayer.core.items
 import com.medram.aurelplayer.core.orders
 import com.medram.aurelplayer.core.unfold
-import com.medram.aurelplayer.player.Jukebox
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.attempt
@@ -85,7 +82,7 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun awake(): Flow<Boolean> = shown.transformLatest { on ->
-        if (!on) do delay(LINGER_MS) while (PlayerActivity.playing || app.jukebox.now.value != null)
+        if (!on) do delay(LINGER_MS) while (PlayerActivity.playing)
         emit(on)
     }.distinctUntilChanged()
 
@@ -101,7 +98,7 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         val player = PlayerActivity.live?.get()?.takeUnless { it.isFinishing }
         when (order) {
             is Order.Play -> play(order)
-            is Order.Queue -> if (player != null) player.order(order) else if (app.jukebox.now.value != null) app.jukebox.add(app.client.items(order.items).filter { it.kind == ItemKind.SONG }, order.end) else play(Order.Play(order.items))
+            is Order.Queue -> if (player != null) player.order(order) else play(Order.Play(order.items))
             is Order.Volume, is Order.VolumeStep, is Order.Mute -> volume(order)
             is Order.Key -> front?.get()?.let { press(it, order.key) }
             is Order.Text -> { typed.value = order.text; show(Route.Search) }
@@ -111,7 +108,7 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
             Order.Home -> show(Route.Home)
             Order.Settings -> show(Route.Settings)
             Order.Search -> show(Route.Search)
-            else -> if (player != null) player.order(order) else app.jukebox.order(order)
+            else -> player?.order(order)
         }
     }
 
@@ -125,11 +122,6 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         // A series or a list stands for its titles, and goes on where it was left.
         val titles = app.client.unfold(asked)
         val item = titles.firstOrNull() ?: return
-        if (item.kind == ItemKind.SONG) {
-            val songs = if (asked.kind == ItemKind.SONG) app.client.items(order.items).filter { it.kind == ItemKind.SONG } else titles
-            PlayerActivity.live?.get()?.finish()
-            return app.jukebox.play(songs, songs.find { it.id == item.id }, order.positionMs ?: 0)
-        }
         val queue = if (asked.isPlayable) order.items else titles.map { it.id }
         if (app.gathering.play(item, order.positionMs ?: item.positionMs, queue)) return
         val from = front?.get() ?: return
@@ -166,19 +158,6 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit
-}
-
-private fun Jukebox.order(order: Order) = when (order) {
-    Order.Pause -> pause()
-    Order.Resume -> play()
-    Order.Toggle -> toggle()
-    Order.Stop -> stop()
-    Order.Next -> next()
-    Order.Previous -> previous()
-    Order.Rewind -> seek((positionMs - 10_000).coerceAtLeast(0))
-    Order.Forward -> seek(positionMs + 10_000)
-    is Order.Seek -> seek(order.positionMs)
-    else -> Unit
 }
 
 /** Presses [key] in the window of this app that has the focus, as the television's own remote would. */

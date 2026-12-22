@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,13 +50,11 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
-import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.absent
-import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.Locale
 
@@ -87,34 +84,29 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /** Artwork that crossfades in, over a flat surface; an icon when there is none. */
 @Composable
-internal fun Artwork(url: String?, modifier: Modifier, icon: ImageVector = AurelIcons.Library) {
+internal fun Artwork(url: String?, modifier: Modifier) {
     Box(modifier.background(Aurel.card), contentAlignment = Alignment.Center) {
         if (url == null) {
-            Icon(icon, null, tint = Aurel.dim, modifier = Modifier.size(28.dp))
+            Icon(AurelIcons.Library, null, tint = Aurel.dim, modifier = Modifier.size(28.dp))
         } else {
             AsyncImage(url, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
     }
 }
 
-/** A clean 2:3 poster with its title and year underneath, or a square cover with who made it. */
+/** A clean 2:3 poster with its title and year underneath. */
 @Composable
 fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp else 112.dp, modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
     Column(modifier.width(width).pressable(onClick, touches = touches)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(item.shape).framed(touches).clip(artworkShape)) {
-            Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize(), item.sign)
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
+            Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
         }
-        Caption(item.name, if (item.isMusic) item.track?.artist else item.year?.toString())
+        Caption(item.name, item.year?.toString())
     }
 }
-
-private val Item.shape: Float get() = if (isMusic) 1f else 2f / 3f
-
-/** What stands in for a picture that is not there. */
-private val Item.sign: ImageVector get() = if (kind == ItemKind.ARTIST) LibraryIcons.Person else if (isMusic) LibraryIcons.Note else AurelIcons.Library
 
 /** A 16:9 still for "continue watching" and "next up", title underneath. */
 @Composable
@@ -137,8 +129,8 @@ internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, li
         return
     }
     Row(modifier.fillMaxWidth().pressable(onClick, scaleTo = 0.985f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.width(84.dp).aspectRatio(item.shape).clip(artworkShape)) {
-            Artwork(item.posterUrl ?: item.thumbUrl, Modifier.matchParentSize(), item.sign)
+        Box(Modifier.width(84.dp).aspectRatio(2f / 3f).clip(artworkShape)) {
+            Artwork(item.posterUrl ?: item.thumbUrl, Modifier.matchParentSize())
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
         }
         Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
