@@ -17,7 +17,7 @@
     <string name="login_tab_link">Aurel link</string>
     <string name="login_tab_account">Account</string>
     <string name="login_tab_quick">Quick Connect</string>
-    <string name="login_link_help">Paste the watch link from Aurel Server (Settings › Watch links). No password needed.</string>
+    <string name="login_link_help">Paste the watch link from Aurel Server (Settings › Watch in other apps › Links). No password needed.</string>
     <string name="login_link">Watch link</string>
     <string name="login_connect">Connect</string>
     <string name="login_server">Server address</string>
@@ -25,7 +25,7 @@
     <string name="login_password">Password</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_quick_start">Quick Connect · Show QR and code</string>
-    <string name="login_quick_code">Approve this code in Aurel Server (Settings › Watch links › Quick Connect) or in a signed-in Jellyfin app:</string>
+    <string name="login_quick_code">Approve this code in Aurel Server (Settings › Watch in other apps › Links › Sign in a player with its number) or in a signed-in Jellyfin app:</string>
     <string name="login_quick_waiting">Waiting for approval…</string>
     <string name="login_error_link">That is not an Aurel link. It looks like http://&lt;ip&gt;:8097/k/&lt;key&gt;.</string>
     <string name="login_error_server">Could not reach the server. Check the address and that the phone is on the same network.</string>
@@ -33,9 +33,9 @@
     <string name="login_this_phone">Connect to Aurel Server on this phone</string>
     <string name="login_found">Found on your network:</string>
     <string name="login_found_here">this phone</string>
-    <string name="login_error_link_gone">This link was replaced or removed in Aurel Server. Copy the new one from Settings › Watch links.</string>
+    <string name="login_error_link_gone">This link was replaced or removed in Aurel Server. Copy the new one from Settings › Watch in other apps › Links.</string>
     <string name="login_error_server_down">Aurel Server answered, but Jellyfin is not running or this user could not sign in. Start Jellyfin in Aurel Server.</string>
-    <string name="login_error_local">Aurel Server on this phone could not give a link. Turn on Settings › Watch links › Watch-link server and start Jellyfin.</string>
+    <string name="login_error_local">Aurel Server on this phone could not give a link. Switch on Settings › Watch in other apps › Links › Links work, and start the library.</string>
     <string name="login_error_quick">Quick Connect is turned off on this server.</string>
     <string name="home_continue">Continue watching</string>
     <string name="home_next_up">Next up</string>
@@ -146,7 +146,7 @@
     <string name="update_notify_available">Aurel Player %1$s is available</string>
     <string name="update_permission">Allow Aurel Player to install updates, then tap Install again.</string>
     <string name="details">Details</string>
-    <string name="scan_pair">In Aurel Server, open Settings › Watch links. Under your account, tap Scan QR or enter these six digits in Quick Connect.</string>
+    <string name="scan_pair">In Aurel Server, open Settings › Watch in other apps › Links. Under your account, scan this code or type these six digits.</string>
     <string name="pair_timeout">Pairing timed out. Request a new code.</string>
     <string name="login_choose_server">Choose a server to start watching</string>
     <string name="login_nearby">Local network</string>

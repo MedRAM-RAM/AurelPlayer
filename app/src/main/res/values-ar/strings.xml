@@ -17,7 +17,7 @@
     <string name="login_tab_link">رابط Aurel</string>
     <string name="login_tab_account">حساب</string>
     <string name="login_tab_quick">Quick Connect</string>
-    <string name="login_link_help">الصق رابط المشاهدة من Aurel Server (الإعدادات › روابط المشاهدة). لا حاجة لكلمة سر.</string>
+    <string name="login_link_help">الصق رابط المشاهدة من Aurel Server (الإعدادات › المشاهدة في تطبيقات أخرى › الروابط). لا حاجة لكلمة سر.</string>
     <string name="login_link">رابط المشاهدة</string>
     <string name="login_connect">اتصال</string>
     <string name="login_server">عنوان الخادم</string>
@@ -25,7 +25,7 @@
     <string name="login_password">كلمة السر</string>
     <string name="login_sign_in">دخول</string>
     <string name="login_quick_start">Quick Connect · عرض QR والرمز</string>
-    <string name="login_quick_code">وافق على هذا الرمز في Aurel Server (الإعدادات › روابط المشاهدة › Quick Connect) أو في تطبيق Jellyfin مسجّل الدخول:</string>
+    <string name="login_quick_code">وافق على هذا الرمز في Aurel Server (الإعدادات › المشاهدة في تطبيقات أخرى › الروابط › أدخل مشغّلًا برقمه) أو في تطبيق Jellyfin مسجّل الدخول:</string>
     <string name="login_quick_waiting">بانتظار الموافقة…</string>
     <string name="login_error_link">هذا ليس رابط Aurel. شكله http://&lt;ip&gt;:8097/k/&lt;مفتاح&gt;.</string>
     <string name="login_error_server">تعذّر الوصول إلى الخادم. تحقق من العنوان ومن أن الهاتف على نفس الشبكة.</string>
@@ -33,9 +33,9 @@
     <string name="login_this_phone">الاتصال بـ Aurel Server على هذا الهاتف</string>
     <string name="login_found">وُجد على شبكتك:</string>
     <string name="login_found_here">هذا الهاتف</string>
-    <string name="login_error_link_gone">هذا الرابط استُبدل أو حُذف في Aurel Server. انسخ الجديد من الإعدادات › روابط المشاهدة.</string>
+    <string name="login_error_link_gone">هذا الرابط استُبدل أو حُذف في Aurel Server. انسخ الجديد من الإعدادات › المشاهدة في تطبيقات أخرى › الروابط.</string>
     <string name="login_error_server_down">ردّ Aurel Server لكن Jellyfin لا يعمل أو تعذّر دخول هذا المستخدم. شغّل Jellyfin من Aurel Server.</string>
-    <string name="login_error_local">تعذّر على Aurel Server في هذا الهاتف إعطاء رابط. فعّل الإعدادات › روابط المشاهدة › خادم روابط المشاهدة وشغّل Jellyfin.</string>
+    <string name="login_error_local">تعذّر على Aurel Server في هذا الهاتف إعطاء رابط. فعّل الإعدادات › المشاهدة في تطبيقات أخرى › الروابط › الروابط تعمل، وشغّل المكتبة.</string>
     <string name="login_error_quick">Quick Connect معطّل على هذا الخادم.</string>
     <string name="home_continue">متابعة المشاهدة</string>
     <string name="home_next_up">الحلقة التالية</string>
@@ -150,7 +150,7 @@
     <string name="update_notify_available">Aurel Player %1$s متاح</string>
     <string name="update_permission">اسمح لـ Aurel Player بتثبيت التحديثات ثم اضغط تثبيت مجددًا.</string>
     <string name="details">التفاصيل</string>
-    <string name="scan_pair">في Aurel Server افتح الإعدادات ← روابط المشاهدة. تحت حسابك اختر مسح رمز QR أو أدخل الأرقام الستة في Quick Connect.</string>
+    <string name="scan_pair">في Aurel Server افتح الإعدادات › المشاهدة في تطبيقات أخرى › الروابط. تحت حسابك امسح هذا الرمز أو اكتب هذه الأرقام الستة.</string>
     <string name="pair_timeout">انتهت مهلة الاقتران. اطلب رمزًا جديدًا.</string>
     <string name="login_choose_server">اختر سيرفر لبدء المشاهدة</string>
     <string name="login_nearby">الشبكة المحلية</string>

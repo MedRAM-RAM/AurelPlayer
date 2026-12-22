@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -84,6 +85,8 @@ class SettingsPagesTest {
 
     @Test fun everySubjectOpensItsPage() {
         show { SettingsScreen(actions) }
+        // The account is read from the device, which can take a moment.
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("سلمى").fetchSemanticsNodes().isNotEmpty() }
         shoot("settings-phone")
         rule.onNodeWithText("سلمى").performClick()
         rule.onNodeWithText("المظهر").performClick()

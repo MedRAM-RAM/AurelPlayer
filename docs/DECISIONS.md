@@ -18,14 +18,25 @@
   `_aurel._tcp` NSD announcement and a /24 scan, all at once with short timeouts), moves the session and runs again;
   the same check runs after every network change, and a server found on 127.0.0.1 is always preferred. A Wi-Fi that
   reaches the server but is not Android's default network (no internet, mobile data on) gets the process bound to it.
-- **Same-phone sign-in**: with Aurel Server installed, the login screen starts its `LINK_PLAYER` activity for a result
-  and gets the main user's link key (Aurel checks our package and certificate), then signs in at `127.0.0.1:8097`.
+- **Same-phone sign-in** (`ServerHere`, 2.13.0): the sign-in page asks Aurel Server's `PlayerLinkProvider` who has an account there and
+  gets that person's link on `127.0.0.1:8097`. The way before, its `LINK_PLAYER` activity, needs a phone that lets one app open a window
+  of the other, and gave up when the library was not running. The provider starts the library and is asked again until it answers.
+  Aurel checks our package and certificate. An Aurel Server older than 5.4.01 still gets the activity.
 - **Device id** is a random id kept in app storage, not ANDROID_ID.
 - **Signing:** the owner's release key from GitHub secrets (`docs/SIGNING.md`), 2.11.0 on. Builds before it used a public
   debug key, so moving to it needs one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
   Fonts bundled: Inter and IBM Plex Sans Arabic for text; Zain, Lalezar and Alexandria for the titles of the Wall, Index
   and Tonight designs (OFL, see `licenses/`). Player controls stay left-to-right.
+- **Fonts to choose from** (2.13.0, `Face`, `Faces.kt`): nine and the device's own. Each is one file for Arabic and for every language in Latin
+  letters, made by `tools/fonts/build_faces.py`. The two halves of a file are brought to the same size and all files share one line height, so a font can be
+  changed without anything moving. Subtitles start with Noto Naskh on every device: a television's own Arabic font is often
+  a poor one. "Plex" is a reserved name, so the files made from it are called Aurel.
+- **Language** (2.13.0, `core/Language`): a phone's app follows the device. A television's starts in Arabic, because few of them were ever set
+  to it, and looks as on the phone. The sign-in page and Settings > Appearance change it. Every activity extends `AurelActivity`.
+- **Interface and player** each have a design (`UiSettings.look`, `playerLook`; null goes along with the interface).
+- **Settings** (2.13.0, `SettingsParts.kt`): six subjects, a page each on a phone, list and page side by side on a television. The lines are in
+  `SettingsLines.kt`. A subject is drawn by one function on `Desk`; a new setting goes into the subject it belongs to.
 - **Designs** (2.3.0, `ui/looks`, `core/Look`): one setting, `LocalLook`, decides how home, title pages and the player are laid
   out; the data (`Home`, `TitlePage`, `Actions`) is the same for all, so a feature is written once. The other pages (library,
   search, settings) are shared. `CLASSIC` is the interface before 2.3 and keeps its own code path.
@@ -82,6 +93,31 @@
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
   the newest release or beta tag (beta tags such as `build-9-1.4.0` count too), then `main` builds the stable release.
 
+- **Where subtitles stand** (2.13.0, `SubtitlePlace`): upright in the middle of the black area below the picture; sideways near the lower edge, and
+  while the controls are up between the button in the middle and the first row at the foot, smaller if two lines have no room there.
+  What the controls leave free is measured (`FreeBand`), not assumed. The places a file asks for at the lower edge are left out.
+- **Panels** lie on one flat, nearly opaque ground with a hairline, lighter for what is chosen. No blur, no gradient.
+- **The subtitles of a title** (2.13.0, `core/Subtitled`): what was chosen last comes back, with its timing, also "none" and files of this device; a
+  series passes its choice on to the next episode. The server is told too, so it holds on other devices. Without a choice the language set in
+  the app decides, else the account's on the server (`Habits`; Aurel Server sets it for everyone), else the language the app speaks.
+- **Subtitles come in time by themselves** (2.13.0). An added subtitle is compared with the sound of the film and moved at once.
+  `core/Ear` has the server send the sound alone, 8 kHz and one channel. `core/Voice` says 31 times a second how likely somebody
+  speaks: the detector of Silero VAD, worked out in plain Kotlin from `voice.bin` (443 kB, 16-bit numbers; with 8 bits it
+  heard differently). `core/Speech` looks for the timing under which lines appear when somebody speaks, for all seven speeds films are
+  shown at and up to two minutes either way. It hears two minutes at a time, first near the ends, for they tell the speed, then up to
+  eight parts, and stops when it is certain.
+  - Certain means `sure >= 5.4`, `clear >= 1.6` and `ahead >= 1.1`. Trials on whole films, with subtitles shifted, stretched, and of other
+    films: Tears of Steel 12 of 12, House on Haunted Hill 8 of 8, Suddenly 8 of 8, Carnival of Souls 6 of 8, His Girl Friday 7 of 12, two old
+    sitcoms 7 of 8 and 3 of 8. All others were "not certain", none was wrong, and no subtitle of another film was ever taken.
+    Lower limits only after such trials: a wrong move is worse than none.
+  - Not certain: nothing changes and the panel says so. Fits already (under 0.25 s): left as it is. Moved by the viewer: never touched again.
+  - A text subtitle inside the file is taken for the sound when there is one, which needs no listening. Such subtitles are not moved themselves.
+  - Only near the server or off a metered network. Settings > Subtitles and sound switches it off; the player's timing panel starts it by hand.
+- **Intros and credits the server does not mark** (2.13.0, `Recognizer`, `core/Sound`): what the sound of an episode has in common with its
+  neighbours', as a print of 32 bits every eighth of a second. Up to the first ten and the last seven minutes are heard once, only near the
+  server; the prints stay in the cache, and what is found counts for the neighbours too. On six real episodes every edge was right to the picture. A series
+  that changes its intro, and films, have none. What the server marks always comes first.
+
 - **Text subtitles are drawn by the app** (1.7.0): the server delivers every text subtitle (embedded ones extracted),
   Media3's parsers read it, and a second `SubtitleView` shows the lines at position − offset, so the timing can move
   while playing. ExoPlayer's text output stays off except for picture subtitles (PGS, VobSub). Logic in
@@ -90,7 +126,13 @@
 - **In-app updates** (`update/Updater.kt`): GitHub's latest stable release, the APK for the phone's ABI, SHA-256 checked,
   installed through a FileProvider; checked every 6 h and from Settings > Updates.
 
-- **TV mode.** Support Leanback and D-pad navigation with a manual override for TV boxes.
+- **The opening** (2.13.0, `ui/Opening.kt`): 1.2 s from the launcher only, drawn by the app from the logo's own shapes. A tap or a key ends it, a
+  title opened from outside and a rotation skip it, and Android's setting for no animations switches it off, as does Settings > Appearance.
+  The system's splash shows its first picture, so nothing jumps between the two.
+- **The logo** is Aurel Server's house, folded out of three planes around the play button (`docs/logo.svg`). The server's icon is the same house.
+
+- **TV mode.** Support Leanback and D-pad navigation with a manual override for TV boxes. No Discover on a television (the owner's word,
+  2.13.0), neither in the library nor in the search nor in the settings.
   The timeline keeps symmetric margins. Lock, rotation and picture in picture are touch-only actions.
 - **Background playback.** Off by default. MediaSessionService attaches to the activity session when
   the user enables background audio or minimizes to the library. Sign-out closes playback.
@@ -122,6 +164,12 @@
   `saveSession` takes a new address, or an account that was just left would come back. Downloads belong to their user already.
 - **No "Watch next" on the television's own home page**: Google TV shows that row only for apps it has let in, not for one installed from
   a file, and the interface for it is on its way out.
+
+- **A history for everyone** (2.13.0, `People`): Jellyfin keeps what was watched per account, so whoever comes in through the owner's link shares the
+  owner's. On the first way in through a link the app asks who will watch here; a guest gets an account of their own from Aurel Server 5.4.01 (`/aurel/api/person`)
+  with the same library. Settings > Account can do that later, keep nothing at all, or switch between people.
+- **Seen on one device, there on the others** (2.13.0, `Elsewhere`): a device of the same account that plays shows above the phone's bar, to pause it, open
+  its remote or go on here from the same second. Home's rows are asked for again when a player closes anywhere.
 
 - **Films and series only** (the owner's word, 2026-12-22): no music, no live TV, no guide, no recordings, no photo pages. `libraries()`
   leaves the server's music and Live TV out. Do not bring them back unasked.

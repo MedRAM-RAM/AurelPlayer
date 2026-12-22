@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest beta** [2.12.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): anonymous usage statistics with a switch in Settings.
+**Latest beta** [2.13.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): subtitles that come in time by themselves, recognized intros, a watch history for everyone, sign-in without a link on the server's own phone, and new settings, panels and fonts.
 **Latest stable release** [2.11.0](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, and several accounts. Signed with a new key: uninstall an older version first.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
@@ -23,13 +23,27 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - Press Back to close a panel, hide the controls, or leave playback.
 
 - Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
-- On a box that displays the phone layout, choose Settings → TV and remote mode → TV or TV Box. Automatic detection remains the default.
+- The app starts in Arabic on a TV. The sign-in page and Settings → Appearance have the other languages.
+- On a box that displays the phone layout, choose Settings → Appearance → TV and remote mode → TV or TV Box. Automatic detection remains the default.
 
 ## Playback tools
 
 Go to Player options → Playback tools to select chapters or episodes, set a sleep timer, repeat a segment, adjust sound, crop the picture or customize shortcuts. The advanced layout scrolls horizontally. A server with Trickplay images enables thumbnail previews and automatic cropping.
 
 The default engine is ExoPlayer with FFmpeg audio. Direct files can also use MPV on Android 8 or newer. Automatic mode tries MPV for styled or bitmap subtitle tracks and can retry an ExoPlayer error. The MPV picture panel includes color, scaling and screenshot controls. Choosing background audio overrides automatic picture in picture. The mini player can be opened separately while browsing the library.
+
+## Subtitles and intros
+
+An added subtitle is compared with the sound of the film and moved to the right time at once; the timing panel shows what was done and
+moves it by hand. Nothing changes when the right time is not certain. Intros and credits that the server has not marked are found by comparing the sound
+of neighbouring episodes. The server only sends the sound for this, and everything is worked out on the device. Both have a switch in Settings, and
+`docs/DECISIONS.md` tells how they work and how they were tried.
+
+## People
+
+With Aurel Server 5.4.01 on the same phone, the sign-in page shows who has an account there; one tap signs in. Whoever comes in through somebody's link
+is asked who will watch, and can go on with an account and a watch history of their own. Settings → Account and watch history has the rest: saving nothing
+on this device, switching between people, and going on with an account of one's own later.
 
 ## Usage statistics
 

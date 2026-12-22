@@ -143,3 +143,24 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Two accounts on two servers: the server's name stands below each.
 - [ ] Settings → Sign in another device: the code of a TV app, and a wrong one.
 - [ ] An Aurel link as one of the accounts; take the link back on the server and choose it.
+
+## 2.13.0 Subtitles in time, people, settings, opening
+
+- [ ] A film with an added subtitle that is early or late: it is right within about half a minute, a note at the top says by how much, and the next time it is right from the start.
+- [ ] The subtitle of another cut or another film: nothing moves, the timing panel says that it is not sure.
+- [ ] Move the subtitle by hand: it stays there, also after closing the player. Automatic in the timing panel puts it right again.
+- [ ] Mobile data: no listening unless the server is near. Settings → Subtitles and sound: the switch stops it.
+- [ ] A series without marks on the server: from the second episode on, Skip appears at the intro and at the credits, in time.
+- [ ] Choose a subtitle, close, open the same title: it comes back. The next episode has the same language. "None" is remembered too. Then on another device of the account.
+- [ ] A phone upright: the lines stand in the middle of the black area below the picture. Sideways with the controls up: between the pause button and the timeline, also with two lines and the largest size.
+- [ ] Every font in Arabic, with vowel signs, and in English, French and Turkish. The size stays about the same from one to the next.
+- [ ] Aurel Server 5.4.01 on the same phone, stopped: open the player, tap a name; the library starts by itself and the home page comes. The same without Wi-Fi and without internet.
+- [ ] Aurel Server 5.4.0 on the same phone: signing in still works through its own window.
+- [ ] A second phone comes in with the owner's link, answers "Somebody else": a new account with the same library; neither sees what the other one watched. Remove that person in Aurel Server.
+- [ ] Settings → Account and watch history: switch saving off, watch something: nothing appears under Continue watching anywhere.
+- [ ] TV starts a film: within about ten seconds the phone shows it above its bar. Pause from there, then Continue here: the same second, and the TV stops.
+- [ ] TV: the first start is in Arabic; English on the sign-in page and back. No Discover in the library, search and settings.
+- [ ] TV: walk the settings with the remote; the page follows the list, left goes into it and back comes out.
+- [ ] Settings → Appearance: one design for the app and another for the player.
+- [ ] The opening on a phone, on a TV box, with a tap in the middle of it, with animations switched off in Android, and when a title is opened from Aurel Server.
+- [ ] The launcher icon round, square and themed; the banner on the TV.
