@@ -1,16 +1,7 @@
-What's new in 2.7.0
+What's new in 2.8.0
 
-These need Aurel Server 5.3.02 or newer:
-
-- Discover: films and series from outside your library, by popularity, rating, genre or year.
-- Ask for a film, or for as much of a series as you like: all of it, the latest season, the first one, only what is still to come, or the seasons you pick.
-- Requests: what is on its way and how far it is, and what is still being looked for, with the day it comes out.
-- Search goes on outside your library when it does not have what you typed.
-- You are told when something you asked for can be watched. A tap opens it.
-- With an administrator account: look for another copy, cancel a download, take a request back, and see the server's space and services in Settings > Aurel Server.
-- Signing in with a code: the Aurel Server phone shows a notification, so there is nothing to scan or type.
-- Aurel Server on the same device can open a title of the library here.
-
-Also new:
-
-- Long names without a logo are shown whole on a title's page.
+- Watch together: the same title at the same moment on several devices. Pausing, skipping or changing the title on one does it for everyone. Start a group from a title's menu, from the player's options, or in Library > Watch together. It works with other Jellyfin apps that can watch in groups too.
+- A device that has to load waits only as long as it must, and one that leaves for a moment finds the others where they are.
+- Trailers from YouTube play inside the app, with the remote as well.
+- Cinema intros: what your server shows before a film now runs here too, with a button to skip it. It can be switched off in Settings.
+- Orders from another device no longer get lost when several arrive at once, and the line to the server comes back by itself.

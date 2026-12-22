@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,10 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.TrailerActivity
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
@@ -30,6 +31,7 @@ import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.Rights
 import com.medram.aurelplayer.core.Step
+import com.medram.aurelplayer.core.Trailer
 import com.medram.aurelplayer.core.Version
 import com.medram.aurelplayer.core.addToCollection
 import com.medram.aurelplayer.core.addToPlaylist
@@ -44,6 +46,7 @@ import com.medram.aurelplayer.core.rights
 import com.medram.aurelplayer.core.titlesOf
 import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.core.unfold
+import com.medram.aurelplayer.core.youtubeId
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
@@ -118,9 +121,9 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             busy = false
         }
     }
-    val uris = LocalUriHandler.current
-    fun trailer(url: String) {
-        note = if (runCatching { uris.openUri(url) }.isSuccess) null else noApp
+    val context = LocalContext.current
+    fun trailer(it: Trailer) {
+        note = if (TrailerActivity.open(context, it.url, item.seriesName ?: item.name)) null else noApp
     }
 
     PlateDialog(onDismiss, onBack = { if (sheet == Sheet.MAIN) onDismiss() else back() }) {
@@ -153,7 +156,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             Sheet.TRAILERS -> Plate(stringResource(R.string.menu_trailer), note) {
                 val own = if (item.localTrailers > 0) (rememberLoad(item.id) { client.trailers(item.id) }.state as? Load.Ok)?.value.orEmpty() else emptyList()
                 own.forEachIndexed { i, it -> Entry(it.name, PlayerIcons.Play, initial = i == 0) { onDismiss(); actions.play(it, true) } }
-                item.trailers.forEachIndexed { i, it -> Entry(it.name.ifBlank { stringResource(R.string.menu_trailer) }, PlayerIcons.External, initial = i == 0 && item.localTrailers == 0) { trailer(it.url) } }
+                item.trailers.forEachIndexed { i, it -> Entry(it.name.ifBlank { stringResource(R.string.menu_trailer) }, if (youtubeId(it.url) != null) PlayerIcons.Play else PlayerIcons.External, initial = i == 0 && item.localTrailers == 0) { trailer(it) } }
             }
             Sheet.PLAYLIST -> Lists(
                 R.string.menu_playlist, R.string.menu_new_playlist, note, busy, load = { client.playlists() },
@@ -186,7 +189,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
 @Composable
 private fun Main(
     item: Item, page: TitlePage?, rights: Rights, extras: List<Extra>, actions: Actions, left: Sheet?, client: JellyfinClient, onChanged: () -> Unit, onDismiss: () -> Unit,
-    run: (suspend () -> Unit) -> Unit, open: (Sheet) -> Unit, onTrailer: (String) -> Unit, onRefresh: () -> Unit, onShuffle: () -> Unit,
+    run: (suspend () -> Unit) -> Unit, open: (Sheet) -> Unit, onTrailer: (Trailer) -> Unit, onRefresh: () -> Unit, onShuffle: () -> Unit,
 ) {
     val tv = television()
     val kind = item.kind
@@ -213,6 +216,12 @@ private fun Main(
     if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
         Do(R.string.menu_elsewhere, LibraryIcons.Elsewhere, Sheet.DEVICES) { open(Sheet.DEVICES) }
     }
+    val group by LocalContext.current.app.together.party.collectAsState()
+    if (rights.openGroups && item.isPlayable && group == null) {
+        val app = LocalContext.current.app
+        val name = stringResource(R.string.together_name, client.session?.userName.orEmpty())
+        Do(R.string.together, PlayerIcons.Cast, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
+    }
     val kept = rememberKept(item)
     val beside = page != null && (touchTitle() || LocalLook.current == Look.CLASSIC)
     if (!beside && mayKeep(item, kept)) {
@@ -224,7 +233,7 @@ private fun Main(
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
-        if (only != null) onTrailer(only.url) else open(Sheet.TRAILERS)
+        if (only != null) onTrailer(only) else open(Sheet.TRAILERS)
     }
     val asks = (rememberHost() as? Host.Aurel)?.asks == true
     if (asks && kind == ItemKind.SERIES) item.imdb?.let { imdb -> Do(R.string.menu_more_seasons, LibraryIcons.Inbox, onClick = then { actions.go(Route.Wish(imdb, series = true, item.name, stay = true)) }) }

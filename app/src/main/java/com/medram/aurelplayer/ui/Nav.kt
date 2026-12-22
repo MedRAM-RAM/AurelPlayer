@@ -20,6 +20,7 @@ sealed interface Route : Parcelable {
     @Parcelize data object Looks : Route
     @Parcelize data object HomeRows : Route
     @Parcelize data object Devices : Route
+    @Parcelize data object Together : Route
     @Parcelize data object Downloads : Route
     /** Films and series outside the library. */
     @Parcelize data object Discover : Route

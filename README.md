@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.7.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): find films and series outside your library, ask Aurel Server (5.3.02 or newer) for them and follow them until they can be watched.
+**Beta** [2.8.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): watch the same film together on several devices, trailers that play inside the app, and the server's cinema intros.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

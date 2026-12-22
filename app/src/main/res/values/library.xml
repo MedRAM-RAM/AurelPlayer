@@ -91,4 +91,8 @@
     <string name="search_episodes">Episodes</string>
     <string name="search_people">People</string>
     <string name="search_lists">Collections and playlists</string>
+    <string name="trailer_lost">YouTube could not be reached</string>
+    <string name="trailer_gone">YouTube no longer has this trailer</string>
+    <string name="trailer_closed">This trailer cannot be shown inside the app</string>
+    <string name="trailer_outside">Open in YouTube</string>
 </resources>

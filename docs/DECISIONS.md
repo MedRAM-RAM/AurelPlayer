@@ -105,6 +105,18 @@
   ever opens a page, and only when `server` is the one signed in to.
 - **Lazy lists on a television**: never put two items in a row that take no focus; the remote does not look past them.
 
+- **Watching together** (2.8.0) is Jellyfin's own SyncPlay, so other Jellyfin apps can join. `core/Together.kt` is the group as the server
+  tells it, `core/Follower.kt` keeps one player with it (starts on the server's clock, nudges the speed, reports when it has to load), and
+  `player/Company.kt` makes the player's buttons the group's. While in a group every title that is started is started for the group
+  (`Gathering.kt`). Closing the player steps aside, so the others never wait for this device.
+- **The line to the server** (`core/Line.kt`) replaces the SDK's web socket: that one keeps only the newest of several messages that come
+  together, and does not connect again after the server closes it. Keep `LineTest` green.
+- **Trailers** from YouTube play in YouTube's own embedded player (`TrailerActivity`, `assets/trailer.html`), the only way its terms allow:
+  nothing may lie over it, and the page must name the app through its base address (`https://<package>`), or YouTube answers with error 153.
+  Any other address, and a device without a web view, opens outside.
+- **Cinema intros** run only before a film that starts at its beginning, never in a group. The server gets 2.5 s to name them; whatever goes
+  wrong with one leads straight to the film.
+
 ## Not done yet
 - Passthrough "always".
 

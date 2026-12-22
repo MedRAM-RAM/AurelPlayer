@@ -19,6 +19,7 @@ import org.jellyfin.sdk.model.api.NameValuePair
 import org.jellyfin.sdk.model.api.RecommendationType
 import org.jellyfin.sdk.model.api.SeriesStatus
 import org.jellyfin.sdk.model.api.SortOrder
+import org.jellyfin.sdk.model.api.SyncPlayUserAccessType
 import org.jellyfin.sdk.model.api.UpdateUserItemDataDto
 import org.jellyfin.sdk.model.api.request.GetItemCollectionsRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
@@ -169,8 +170,13 @@ suspend fun JellyfinClient.rights(): Rights = io {
         collections = policy.isAdministrator || policy.enableCollectionManagement,
         delete = session?.isAurelLink == false,
         download = policy.enableContentDownloading,
+        joinGroups = policy.syncPlayAccess != SyncPlayUserAccessType.NONE,
+        openGroups = policy.syncPlayAccess == SyncPlayUserAccessType.CREATE_AND_JOIN_GROUPS,
     )
 }
+
+/** What the server shows before a film, as a cinema does; it has some only when its owner set them up. */
+suspend fun JellyfinClient.intros(item: UUID): List<UUID> = io { api.libraryApi.getIntros(item, userId).content.items.map { it.id } }
 
 /** The day of a date the server gives without a time zone of its own: it means midnight UTC. */
 internal fun LocalDateTime.epochDay(zone: ZoneId = ZoneId.systemDefault()): Long =

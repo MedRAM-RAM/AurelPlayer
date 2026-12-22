@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
+import com.medram.aurelplayer.GroupBar
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
@@ -86,6 +87,7 @@ import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SearchScreen
 import com.medram.aurelplayer.ui.screens.ServerScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.TogetherScreen
 import com.medram.aurelplayer.ui.screens.WishScreen
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateBar
@@ -153,6 +155,8 @@ fun AurelRoot(
     val look = LocalLook.current
     val actions = remember(stack, look) {
         fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks(), startMs: Long? = null) {
+            val from = startMs ?: if (fromStart) 0 else item.positionMs
+            if (ctx.app.gathering.play(item, from, queue.map { it.id })) return
             // The player opens on the picture already behind the title, so a fade joins the two pages.
             val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
             ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes, queue.map { it.id }, picks, startMs), fade)
@@ -182,6 +186,7 @@ fun AurelRoot(
                 AwayBar()
                 com.medram.aurelplayer.MiniPlayer()
                 ElsewhereBar(stack.top, stack::push)
+                GroupBar(stack.top, stack::push)
                 if (!tv) TabBar {
                     Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
                     Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
@@ -233,6 +238,7 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Looks -> LooksScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
+        Route.Together -> TogetherScreen(onBack = back)
         Route.Downloads -> DownloadsScreen(actions, onBack = back)
         Route.Discover -> DiscoverScreen(actions, onBack = back)
         Route.Requests -> RequestsScreen(actions, onBack = back)

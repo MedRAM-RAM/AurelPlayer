@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">Watch together</string>
+    <string name="together_short">The same film on several devices at the same moment</string>
+    <string name="together_hint">The same film at the same moment on several devices. Whoever pauses or skips does it for everyone.</string>
+    <string name="together_name">%1$s\'s group</string>
+    <string name="together_new">New group</string>
+    <string name="together_new_hint">Everyone on the server sees it and can join</string>
+    <string name="together_watching">watching now</string>
+    <string name="together_choose">Pick any title in the library and it starts for everyone.</string>
+    <string name="together_return">Back to the film</string>
+    <string name="together_leave">Leave the group</string>
+    <string name="together_leave_hint">The others go on watching</string>
+    <string name="together_came">%1$s joined</string>
+    <string name="together_went">%1$s left</string>
+    <string name="together_over">The group has ended</string>
+    <string name="together_unseen">Your account cannot see what this group watches</string>
+    <string name="together_refused">The title did not start. Someone in the group may not have access to it.</string>
+    <string name="together_unheard">The group could not be reached</string>
+    <string name="together_forbidden">The server does not let this account watch with a group.</string>
+    <string name="together_old_server">This Aurel Server counts all devices on one link as the same device, so they cannot form a group. Update Aurel Server first.</string>
+    <string name="set_intros">Cinema intros</string>
+    <string name="set_intros_hint">What the server shows before a film, if it is set up to</string>
+</resources>

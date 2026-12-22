@@ -69,6 +69,8 @@ data class PlayerSettings(
     val subtitleLanguage: String = "",
     val passthrough: Passthrough = Passthrough.DEFAULT,
     val autoSkipSegments: Boolean = false,
+    /** Whether the server's intros run before a film that starts at its beginning. */
+    val cinemaIntros: Boolean = true,
     val autoNextEpisode: Boolean = true,
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
@@ -105,6 +107,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val subLang = stringPreferencesKey("subtitle_language")
         val passthrough = stringPreferencesKey("passthrough")
         val autoSkip = booleanPreferencesKey("auto_skip_segments")
+        val intros = booleanPreferencesKey("cinema_intros")
         val autoNext = booleanPreferencesKey("auto_next")
         val stillWatching = intPreferencesKey("still_watching_after")
         val dovi = booleanPreferencesKey("dovi_fallback")
@@ -151,6 +154,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             subtitleLanguage = p[K.subLang] ?: d.subtitleLanguage,
             passthrough = p[K.passthrough]?.let { runCatching { Passthrough.valueOf(it) }.getOrNull() } ?: d.passthrough,
             autoSkipSegments = p[K.autoSkip] ?: d.autoSkipSegments,
+            cinemaIntros = p[K.intros] ?: d.cinemaIntros,
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
             doviFallback = p[K.dovi] ?: d.doviFallback,
@@ -269,6 +273,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.subLang] = next.subtitleLanguage
             p[K.passthrough] = next.passthrough.name
             p[K.autoSkip] = next.autoSkipSegments
+            p[K.intros] = next.cinemaIntros
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
             p[K.dovi] = next.doviFallback

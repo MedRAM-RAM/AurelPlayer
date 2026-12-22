@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.session.MediaSession
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.player.Opening
@@ -43,6 +44,8 @@ import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.screens.DevicePlate
+import com.medram.aurelplayer.ui.screens.TogetherPlate
+import com.medram.aurelplayer.ui.screens.rememberTogether
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.lang.ref.WeakReference
 import java.util.UUID
@@ -52,10 +55,11 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     companion object {
         var live: WeakReference<PlayerActivity>? = null
             private set
-        val playing: Boolean get() = live?.get()?.let { !it.isFinishing && it.vm.player?.isPlaying == true } == true
+        val playing: Boolean get() = live?.get()?.let { !it.isFinishing && it.vm.running } == true
         const val EXTRA_ID = "item_id"
         const val EXTRA_FROM_START = "from_start"
         private const val EXTRA_START = "start"
+        private const val EXTRA_FRESH = "fresh"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_LOGO = "logo"
         private const val EXTRA_PICTURE = "picture"
@@ -79,11 +83,19 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
                 .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
                 .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl).putExtra(EXTRA_EPISODES, episodes)
                 .putExtra(EXTRA_QUEUE, queue.drop(from).take(QUEUE_LIMIT).map { it.toString() }.toTypedArray())
+                .putExtra(EXTRA_FRESH, item.kind == ItemKind.MOVIE && (startMs ?: if (fromStart) 0 else item.positionMs) == 0L)
                 .putExtra(EXTRA_VERSION, picks.version).apply {
                     picks.audio?.let { putExtra(EXTRA_AUDIO, it) }
                     picks.subtitle?.let { putExtra(EXTRA_SUBTITLE, it) }
                     startMs?.let { putExtra(EXTRA_START, it) }
                 }
+        }
+
+        /** Brings a player that is open back to the front. False when there is none. */
+        fun raise(from: Context): Boolean {
+            if (live?.get()?.isFinishing != false) return false
+            from.startActivity(Intent(from, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            return true
         }
 
         private fun request(intent: Intent): PlayRequest? = PlayRequest(
@@ -94,6 +106,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             episodes = intent.getIntExtra(EXTRA_EPISODES, 0),
             queue = intent.getStringArrayExtra(EXTRA_QUEUE).orEmpty().mapNotNull { it.uuid() },
             picks = Picks(intent.getStringExtra(EXTRA_VERSION), intent.number(EXTRA_AUDIO), intent.number(EXTRA_SUBTITLE)),
+            fresh = intent.getBooleanExtra(EXTRA_FRESH, false),
         )
 
         private fun String?.uuid(): UUID? = this?.let { runCatching { UUID.fromString(it) }.getOrNull() }
@@ -102,7 +115,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     }
 
     private val vm: PlayerViewModel by viewModels {
-        viewModelFactory { initializer { PlayerViewModel(application, app.client, app.settings, app.http) } }
+        viewModelFactory { initializer { PlayerViewModel(application, app.client, app.settings, app.http, app.together) } }
     }
     var minimized by mutableStateOf(false)
         private set
@@ -110,6 +123,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     private var session: MediaSession? = null
     private var inPip by mutableStateOf(false)
     private var handingOver by mutableStateOf(false)
+    private var gathering by mutableStateOf(false)
 
     private val pickSubtitle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@registerForActivityResult
@@ -155,6 +169,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             AurelTheme(ui.look) {
                 PlayerScreen(vm, this, inPip)
                 if (handingOver) HandOver()
+                if (gathering) Gather()
             }
         }
     }
@@ -184,6 +199,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
     override fun onStart() {
         super.onStart()
         minimized = false
+        vm.show()
         if (!vm.state.value.settings.backgroundPlayback) detachService()
     }
 
@@ -270,10 +286,31 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     override fun onStop() {
         super.onStop()
-        if (!inPip && (isFinishing || session == null || PlaybackService.current !== session)) vm.player?.pause()
+        if (!inPip && (isFinishing || session == null || PlaybackService.current !== session)) vm.hide()
     }
 
     override fun close() = finish()
+
+    override fun finish() {
+        // Closing the player leaves the others to their film; they need not wait for this device.
+        if (!isFinishing && vm.state.value.company != null) app.together.stepAside()
+        super.finish()
+    }
+
+    override val canGather: Boolean get() = app.client.session != null && vm.state.value.stream?.local != true
+
+    override fun gather() { gathering = true }
+
+    /** Others join what plays here, or this device joins them. */
+    @Composable
+    private fun Gather() {
+        val done = { gathering = false }
+        PlateDialog(done) {
+            TogetherPlate(rememberTogether(onReturn = null, onDone = done) { name ->
+                app.gathering.open(name, vm.state.value.stream?.item, vm.player?.currentPosition ?: 0, vm.state.value.queue.ids)
+            })
+        }
+    }
 
     override val canHandOver: Boolean get() = true
 

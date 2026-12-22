@@ -135,6 +135,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         if (look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) item { Clickable(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint)) { actions.go(Route.HomeRows) } }
 
         item { Clickable(stringResource(R.string.devices), stringResource(R.string.devices_hint)) { actions.go(Route.Devices) } }
+        item { Clickable(stringResource(R.string.together), stringResource(R.string.together_short)) { actions.go(Route.Together) } }
 
         when (val it = host) {
             is Host.Aurel -> item { Clickable("Aurel Server", stringResource(R.string.server_version, timeWords().name(it.version))) { actions.go(Route.Server) } }
@@ -222,6 +223,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
 
         item { Header(stringResource(R.string.set_episodes)) }
         item { Toggle(stringResource(R.string.set_auto_skip), stringResource(R.string.set_auto_skip_hint), p.autoSkipSegments) { v -> save { it.copy(autoSkipSegments = v) } } }
+        item { Toggle(stringResource(R.string.set_intros), stringResource(R.string.set_intros_hint), p.cinemaIntros) { v -> save { it.copy(cinemaIntros = v) } } }
         item { Toggle(stringResource(R.string.set_auto_next), null, p.autoNextEpisode) { v -> save { it.copy(autoNextEpisode = v) } } }
         item {
             Clickable(t.still, if (p.stillWatchingAfter == 0) never else stringResource(R.string.after_episodes, p.stillWatchingAfter)) {

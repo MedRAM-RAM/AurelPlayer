@@ -49,7 +49,7 @@ class EngineSessionPlayer(private val engine: () -> PlaybackEngine?) : SimpleBas
         return State.Builder()
             .setAvailableCommands(commands)
             .setPlayWhenReady(snap?.isPlaying == true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-            .setPlaybackState(if (e == null) Player.STATE_IDLE else Player.STATE_READY)
+            .setPlaybackState(if (snap == null) Player.STATE_IDLE else if (snap.ready) Player.STATE_READY else Player.STATE_BUFFERING)
             .setPlaylist(listOf(data))
             .setCurrentMediaItemIndex(0)
             .setContentPositionMs(snap?.positionMs ?: 0)

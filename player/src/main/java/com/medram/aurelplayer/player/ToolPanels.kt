@@ -63,14 +63,17 @@ internal fun ToolPanel(
                 else if (item.seriesId != null) PanelRow(stringResource(R.string.player_episodes), item.episodeLabel, false, { open(Panel.EPISODES) })
                 if (item.chapters.isNotEmpty()) PanelRow(stringResource(R.string.player_chapters), null, false, { open(Panel.CHAPTERS) })
                 PanelRow(stringResource(R.string.player_sleep), null, t.episodes > 0 || t.deadline != null, { open(Panel.SLEEP) })
-                PanelRow(stringResource(R.string.player_repeat_one), null, t.repeat, { vm.updateTools(t.toggledRepeat()) })
                 val loop = when {
                     t.b != null && t.a != null -> PlaybackRules.formatTime(t.a) + " – " + PlaybackRules.formatTime(t.b)
                     t.a != null -> stringResource(R.string.player_ab_a)
                     else -> null
                 }
-                PanelRow(stringResource(R.string.player_ab), loop, t.a != null, { vm.updateTools(t.mark(player.currentPosition)); open(null) })
-                PanelRow(stringResource(R.string.player_frame_step), null, false, vm::step)
+                // A group watches from one end to the other.
+                if (state.company == null) {
+                    PanelRow(stringResource(R.string.player_repeat_one), null, t.repeat, { vm.updateTools(t.toggledRepeat()) })
+                    PanelRow(stringResource(R.string.player_ab), loop, t.a != null, { vm.updateTools(t.mark(player.currentPosition)); open(null) })
+                    PanelRow(stringResource(R.string.player_frame_step), null, false, vm::step)
+                }
                 PanelRow(stringResource(R.string.tools_sound), null, false, { open(Panel.SOUND) })
                 PanelRow(stringResource(R.string.player_picture), null, false, { open(Panel.PICTURE) })
                 PanelRow(stringResource(R.string.player_audio_only), null, state.audioOnly, { vm.audioOnly(!state.audioOnly) })

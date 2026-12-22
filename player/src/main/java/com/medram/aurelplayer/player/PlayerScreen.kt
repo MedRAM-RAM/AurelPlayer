@@ -1,26 +1,18 @@
 package com.medram.aurelplayer.player
 
-import android.view.KeyEvent
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.Image
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import android.graphics.Color as AColor
 import android.media.AudioManager
 import android.util.TypedValue
+import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,17 +24,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +42,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,11 +51,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -95,9 +92,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -122,7 +121,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -160,6 +161,9 @@ interface PlayerHost {
     /** Whether another device could go on with what plays here. */
     val canHandOver: Boolean get() = false
     fun handOver() {}
+    /** Whether others can watch along, each on a device of their own. */
+    val canGather: Boolean get() = false
+    fun gather() {}
 }
 
 /** The two tabs under the timeline. */
@@ -242,7 +246,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 duration = p.duration.coerceAtLeast(0)
                 playing = p.isPlaying
                 buffered = p.bufferedPosition
-                if (p.isPlaying) begun = true
+                if (vm.running && p.playbackState == Player.STATE_READY) begun = true
             }
             delay(250)
         }
@@ -311,8 +315,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 if (controls) return@onPreviewKeyEvent false
                 if (key.repeatCount > 0) return@onPreviewKeyEvent true
                 // With a clean picture OK does what is offered on it.
+                if (state.before) { vm.skipIntros(); return@onPreviewKeyEvent true }
                 if (state.countdown != null) { vm.playNext(); return@onPreviewKeyEvent true }
-                if (state.activeSegment != null && !state.settings.autoSkipSegments) { vm.skipSegment(); return@onPreviewKeyEvent true }
+                if (state.activeSegment != null && (!state.settings.autoSkipSegments || state.company != null)) { vm.skipSegment(); return@onPreviewKeyEvent true }
                 if (modern) { if (p.isPlaying) p.pause() else p.play() }
             }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (controls) return@onPreviewKeyEvent false
@@ -343,7 +348,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 }
             },
             update = { view ->
-                view.player = player
+                view.player = vm.screen
                 view.resizeMode = resize
                 // Only picture subtitles come through ExoPlayer's own view.
                 view.subtitleView?.let { applySubtitleStyle(it, state.settings) }
@@ -436,6 +441,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 },
                 onLongPress = { down ->
                     val p = player ?: return@GestureLayer
+                    if (state.company != null) return@GestureLayer
                     if (down && !speedBoost) {
                         normalSpeed = p.playbackParameters.speed
                         speedBoost = true
@@ -465,6 +471,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-72).dp else 0.dp),
             )
         }
+
+        WaitingNote(state.company?.waiting == true && !state.loading && !modal, Modifier.align(Alignment.Center).offset(y = if (transportVisible) 84.dp else 0.dp))
 
         if (!inPip) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -547,7 +555,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 
         if (!inPip && !(tv && modal)) {
             val raised = if (transportVisible) (if (tv) 190.dp else 150.dp) else 96.dp
-            state.activeSegment?.takeIf { !state.settings.autoSkipSegments && panel == null }?.let { seg ->
+            state.activeSegment?.takeIf { (!state.settings.autoSkipSegments || state.company != null) && panel == null }?.let { seg ->
                 SkipButton(
                     stringResource(
                         when (seg.type) {
@@ -561,6 +569,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = raised),
                 )
             }
+            if (state.before && !state.loading && panel == null) SkipButton(
+                stringResource(R.string.player_skip_intro), onClick = vm::skipIntros, armed = tv && !controls,
+                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = raised),
+            )
             state.countdown?.takeIf { panel == null }?.let { sec ->
                 NextCard(
                     item = state.nextEpisode,
@@ -585,7 +597,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             onStats = { showStats = it },
             onAddFile = { openPanel(null); host.pickSubtitleFile() },
             onExternal = { url -> openPanel(null); host.openExternal(url) },
-            onHandOver = if (host.canHandOver) ({ openPanel(null); host.handOver() }) else null,
+            onHandOver = if (host.canHandOver && state.company == null && !state.before) ({ openPanel(null); host.handOver() }) else null,
+            onGather = if (host.canGather && !state.before) ({ openPanel(null); host.gather() }) else null,
         )
 
         if (state.stillWatching) {
@@ -642,6 +655,7 @@ private fun PanelHost(
     onAddFile: () -> Unit,
     onExternal: (String) -> Unit,
     onHandOver: (() -> Unit)?,
+    onGather: (() -> Unit)?,
 ) {
     val player = vm.player ?: return
     // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
@@ -685,7 +699,7 @@ private fun PanelHost(
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
-            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl, onResize, onStats, onExternal, onHandOver, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
+            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl.takeIf { state.company == null }, onResize, onStats, onExternal, onHandOver, onGather, state.company, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
         }
         }
         val topIn = slideInVertically { -it / 2 } + fadeIn()
@@ -1133,7 +1147,7 @@ internal fun CastPane(item: Item) {
 @Composable
 private fun MediaTitle(state: PlayerUiState, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
-        state.subtitle?.let {
+        listOfNotNull(state.subtitle, state.company?.line()).joinToString(" · ").ifEmpty { null }?.let {
             Text(it, color = SoftWhite, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.End,
                 overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
         }

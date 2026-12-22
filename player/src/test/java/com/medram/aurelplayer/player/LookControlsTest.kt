@@ -122,6 +122,36 @@ class LookControlsTest {
     }
 
     @Test
+    fun aGroupIsNamedUnderTheTitle() {
+        open(Look.STAGE, state().copy(company = Company("مجموعة سلمى", listOf("سلمى", "Omar"), waiting = false)))
+        rule.onNodeWithText("مع \u2068سلمى\u2069، \u2068Omar\u2069", substring = true).assertIsDisplayed()
+        shoot("controls-group-stage")
+    }
+
+    @Test
+    fun aFilmWithAGroupNamesOnlyTheGroup() {
+        open(Look.INDEX, state(ItemKind.MOVIE).copy(company = Company("مجموعة سلمى", emptyList(), waiting = false)))
+        rule.onNodeWithText("\u2068مجموعة سلمى\u2069").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWaitIsToldOnlyWhenItLasts() {
+        var waiting by mutableStateOf(true)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { MaterialTheme { WaitingNote(waiting, Modifier) } }
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithText("بانتظار بقية المجموعة").assertDoesNotExist()
+        rule.mainClock.advanceTimeBy(700)
+        rule.onNodeWithText("بانتظار بقية المجموعة").assertIsDisplayed()
+        rule.runOnIdle { waiting = false }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("بانتظار بقية المجموعة").assertDoesNotExist()
+    }
+
+    @Test
     fun theRemoteStartsOnTheTimelineAndFindsTheToolsBelow() {
         open(Look.STAGE)
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()

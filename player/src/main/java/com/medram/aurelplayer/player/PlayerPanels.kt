@@ -488,16 +488,21 @@ internal fun OptionsPanel(
     onStats: (Boolean) -> Unit,
     onExternal: (String) -> Unit,
     onHandOver: (() -> Unit)?,
+    onGather: (() -> Unit)?,
+    company: Company?,
     onTools: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
     GlassPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
         PanelRow(stringResource(R.string.tools_tools), stringResource(R.string.player_engine_active, if (vm.mpv == null) "ExoPlayer" else "MPV"), false, onTools)
-        PanelSection(stringResource(R.string.player_speed))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            var speed by remember { mutableStateOf(player.playbackParameters.speed) }
-            speeds.forEach { v -> PanelChip("${v}×", speed == v, onClick = { player.setPlaybackSpeed(v); speed = v }) }
+        if (onGather != null) PanelRow(stringResource(R.string.player_together), company?.name, false, onClick = onGather)
+        if (company == null) {
+            PanelSection(stringResource(R.string.player_speed))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var speed by remember { mutableStateOf(player.playbackParameters.speed) }
+                speeds.forEach { v -> PanelChip("${v}×", speed == v, onClick = { player.setPlaybackSpeed(v); speed = v }) }
+            }
         }
         PanelSection(stringResource(R.string.player_quality))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

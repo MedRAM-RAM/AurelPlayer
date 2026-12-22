@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.TrailerActivity
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Arrival
 import com.medram.aurelplayer.core.Host
@@ -169,11 +169,11 @@ internal fun WishContent(
         else -> watch ?: follow ?: more
     }
     val noApp = stringResource(R.string.menu_no_app)
-    val uris = LocalUriHandler.current
+    val context = LocalContext.current
     val others = listOfNotNull(
         if (failure != null) Deed(LibraryIcons.Refresh, stringResource(R.string.retry), onReload) else null,
         if (trailer != null) Deed(LibraryIcons.Film, stringResource(R.string.wish_trailer_short)) {
-            note = if (runCatching { uris.openUri("https://www.youtube.com/watch?v=$trailer") }.isSuccess) null else noApp
+            note = if (TrailerActivity.open(context, "https://www.youtube.com/watch?v=$trailer", wish.name)) null else noApp
         } else null,
         more.takeIf { it != main },
         if (wanted && asks) Deed(PlayerIcons.Search, stringResource(R.string.wish_search_short)) { run(R.string.request_searching) { edits.searchAgain(wish.imdb) } } else null,
