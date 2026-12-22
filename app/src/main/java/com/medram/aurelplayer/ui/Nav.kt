@@ -21,6 +21,17 @@ sealed interface Route : Parcelable {
     @Parcelize data object HomeRows : Route
     @Parcelize data object Devices : Route
     @Parcelize data object Downloads : Route
+    /** Films and series outside the library. */
+    @Parcelize data object Discover : Route
+    /** What was asked for and what is on its way. */
+    @Parcelize data object Requests : Route
+    /** How Aurel Server is doing. */
+    @Parcelize data object Server : Route
+    /**
+     * A title to ask for, known by its IMDb id. One that turns out to be in the library opens there instead, unless the page
+     * is to [stay]: there may be more of a series to ask for.
+     */
+    @Parcelize data class Wish(val imdb: String, val series: Boolean, val name: String, val stay: Boolean = false) : Route
     /** The remote control for the device with this session [id]. */
     @Parcelize data class Remote(val id: String, val name: String) : Route
     @Parcelize data class Library(val id: String, val name: String) : Route
@@ -51,6 +62,11 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     fun push(r: Route) { entries.add(r) }
 
     fun pop(): Boolean = if (entries.size > 1) { entries.removeAt(entries.lastIndex); true } else false
+
+    /** Puts [r] in the place of [old], if that is still the open page. */
+    fun swap(old: Route, r: Route) {
+        if (top == old) entries[entries.lastIndex] = r
+    }
 
     fun selectTab(r: Route) {
         entries.clear()

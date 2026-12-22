@@ -43,5 +43,9 @@ internal object LibraryIcons {
     val Pad = outline("pad", "M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z")
     /** The tray of the download icon with its content in place. */
     val Kept = outline("kept", "M21 15v4a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2v-4M7 9.5l4 4 6.5 -8.5")
+    val Compass = outline("compass", "M12 21a9 9 0 1 0 0 -18a9 9 0 0 0 0 18zM15.6 8.4l-2 5.2 -5.2 2 2 -5.2z")
+    /** A tray things arrive in. */
+    val Inbox = outline("inbox", "M21.5 12h-5.5l-2 3h-4l-2 -3H2.5M5.6 5.1L2.5 12v6a2 2 0 0 0 2 2h15a2 2 0 0 0 2 -2v-6l-3.1 -6.9a2 2 0 0 0 -1.8 -1.1H7.4a2 2 0 0 0 -1.8 1.1z")
+    val Server = outline("server", "M5 3.5h14a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2zM5 13.5h14a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2zM7 7v0.01M7 17v0.01")
     val Mic = outline("mic", "M12 14.5a3 3 0 0 0 3 -3V6a3 3 0 0 0 -6 0v5.5a3 3 0 0 0 3 3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21")
 }

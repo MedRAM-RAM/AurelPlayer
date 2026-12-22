@@ -37,6 +37,7 @@ import com.medram.aurelplayer.BuildConfig
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.KeepSettings
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Passthrough
@@ -83,6 +84,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val kept by client.downloads.list.collectAsState()
     val keep by settings.keep.collectAsState(initial = KeepSettings())
     val places by produceState(emptyList<Place>()) { value = withContext(Dispatchers.IO) { Places.all(ctx) } }
+    val host = rememberHost()
     var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     fun save(change: (PlayerSettings) -> PlayerSettings) = scope.launch { settings.updatePlayer(change) }
     val auto = stringResource(R.string.auto)
@@ -133,6 +135,12 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         if (look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) item { Clickable(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint)) { actions.go(Route.HomeRows) } }
 
         item { Clickable(stringResource(R.string.devices), stringResource(R.string.devices_hint)) { actions.go(Route.Devices) } }
+
+        when (val it = host) {
+            is Host.Aurel -> item { Clickable("Aurel Server", stringResource(R.string.server_version, timeWords().name(it.version))) { actions.go(Route.Server) } }
+            is Host.Old -> item { Clickable("Aurel Server", stringResource(R.string.server_old, timeWords().name(it.version))) { actions.go(Route.Server) } }
+            Host.Jellyfin, Host.Unknown -> Unit
+        }
 
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }

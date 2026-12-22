@@ -50,6 +50,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- Aurel Server on the same device opens a title of its library here. -->
+            <intent-filter>
+                <action android:name="com.medram.aurelplayer.action.WATCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <activity
@@ -78,6 +83,11 @@
 
         <service
             android:name=".update.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".wishes.AskedJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

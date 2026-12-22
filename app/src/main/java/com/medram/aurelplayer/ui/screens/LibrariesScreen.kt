@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.isHere
 import com.medram.aurelplayer.player.PlayerIcons
@@ -47,6 +48,7 @@ import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.theme.Aurel
 
@@ -57,12 +59,12 @@ fun LibrariesScreen(actions: Actions, onBack: (() -> Unit)?) {
     val load = rememberLoad(cacheKey = "libraries") { client.libraries() }
     Column(Modifier.fillMaxSize()) {
         PageHeading(stringResource(R.string.tab_library), onBack)
-        LibrariesContent(load, actions)
+        LibrariesContent(load, actions, rememberHost())
     }
 }
 
 @Composable
-internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions) {
+internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, host: Host = Host.Unknown) {
     val state = load.state
     val client = LocalContext.current.app.client
     val kept by client.downloads.list.collectAsState()
@@ -74,8 +76,12 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions) {
         // Without the server the titles on this device are all there is.
         if (!lost) item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
         if (kept.isNotEmpty() || !lost && !client.isHere) item(key = "downloads") { Tile(stringResource(R.string.downloads), null, PlayerIcons.Download, first = lost) { actions.go(Route.Downloads) } }
+        if (!lost && host is Host.Aurel) {
+            if (host.asks) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
+            item(key = "requests") { Tile(stringResource(R.string.requests), null, LibraryIcons.Inbox) { actions.go(Route.Requests) } }
+        }
         when (state) {
-            is Load.Ok -> items(state.value, key = { it.id }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) } }
+            is Load.Ok -> items(state.value, key = { it.id }, contentType = { "library" }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) } }
             is Load.Fail -> item(key = "lost", span = { GridItemSpan(maxLineSpan) }) { ErrorBox(state.message, load.reload) }
             Load.Loading -> items(5) { Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) }
         }
@@ -84,12 +90,9 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions) {
 
 @Composable
 private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).tvFocus(initial = first).clip(RoundedCornerShape(10.dp)).background(Aurel.card2)
-                .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = name, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
+    val touches = remember { MutableInteractionSource() }
+    Column(Modifier.fillMaxWidth().tvFocus(initial = first, ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches, 10.dp).clip(RoundedCornerShape(10.dp)).background(Aurel.card2), contentAlignment = Alignment.Center) {
             if (picture != null) AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(icon, null, tint = Aurel.text, modifier = Modifier.size(30.dp))
         }

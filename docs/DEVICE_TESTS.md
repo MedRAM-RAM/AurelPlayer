@@ -102,3 +102,18 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] An account without the download right has no Download button.
 - [ ] Aurel Server on the same phone: no Download button, because the files are already here.
 - [ ] Android 15 or later: a very long download goes on after six hours once the app is opened.
+
+## 2.7.0 Aurel Server
+
+- [ ] Aurel Server 5.3.02 with an administrator account: Library shows Discover and Requests, Settings shows Aurel Server.
+- [ ] Discover: scroll far down, open a title, come back: same place, and what was asked for has a clock.
+- [ ] Ask for a film; follow it in Requests until it is in the library. The note comes, a tap opens it.
+- [ ] Ask for two seasons of a series, later for a third from the series' own page (More → More seasons).
+- [ ] Close the app after asking: the note still comes, within about an hour of the title.
+- [ ] Look for another copy, cancel a download, take a request back.
+- [ ] A link without the right to ask: no Discover, no search outside, Requests shows only what is on its way.
+- [ ] Aurel Server 5.3.01: Settings → Aurel Server asks to update it, nothing else changes. A plain Jellyfin server: no trace of all this.
+- [ ] TV: walk Discover, the year list, a series down to its last season and back up, and Requests with the remote.
+- [ ] TV signs in with a code while Aurel Server is open on the phone: the question appears there.
+- [ ] Aurel Server on the same phone: Open in Aurel Player opens the right title; signed in to another server it says so.
+- [ ] Turn a service off, then start it from Settings → Aurel Server.

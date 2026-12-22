@@ -144,7 +144,7 @@ internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, li
 }
 
 @Composable
-private fun Caption(title: String, detail: String?) {
+internal fun Caption(title: String, detail: String?) {
     Text(
         title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
@@ -156,9 +156,10 @@ private fun Caption(title: String, detail: String?) {
 
 /** Year, rating and an optional extra in one quiet line. */
 @Composable
-internal fun MediaMeta(item: Item, extra: String = "", color: Color = Aurel.muted) {
-    val label = item.episodeLabel ?: item.year?.toString()
-    val rating = item.rating
+internal fun MediaMeta(item: Item, extra: String = "", color: Color = Aurel.muted) = MediaMeta(item.episodeLabel ?: item.year?.toString(), item.rating, extra, color)
+
+@Composable
+internal fun MediaMeta(label: String?, rating: Float?, extra: String = "", color: Color = Aurel.muted) {
     val ratingText = remember(rating) { rating?.let { "%.1f".format(Locale.ROOT, it) } }
     if (label == null && ratingText == null && extra.isBlank()) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

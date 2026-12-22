@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -68,6 +71,7 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.DetailBack
@@ -76,6 +80,7 @@ import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.TitleToggleState
 import com.medram.aurelplayer.ui.screens.titleSections
+import kotlinx.coroutines.launch
 
 /**
  * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
@@ -84,13 +89,35 @@ import com.medram.aurelplayer.ui.screens.titleSections
  */
 internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false)
 
+/**
+ * What a title page for fingers tells: the title with its pictures and its story, the line of facts, the [small] ones under
+ * it, what can be done, and the lists below. [target] is the title whose end some looks tell the time of.
+ */
+internal class TitleFace(
+    val item: Item, val facts: String, val small: List<String>, val target: Item? = null,
+    val choices: @Composable (start: Boolean, Modifier) -> Unit,
+    val sections: LazyListScope.(wide: Boolean) -> Unit,
+)
+
 private val coverTop = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.2f to Color.Transparent)
 
 /** A title for fingers: its picture and logo as on the page it came from, then everything else on one scrolling page. */
 @Composable
 internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, style: TitleStyle) {
+    val tech = page.item.tech ?: page.target?.tech
+    val small = listOfNotNull(fileFacts(page.item, tech, subtitles = false).ifEmpty { null }, subtitleFacts(tech))
+    val face = TitleFace(
+        page.item, facts(page.item, timeWords()), small, page.target,
+        choices = { start, modifier -> TouchChoices(page, actions, start, modifier.then(if (wideLook()) Modifier.width(330.dp) else Modifier.widthIn(max = 420.dp))) },
+        sections = { wide -> titleSections(page, actions, wide) },
+    )
+    TouchTitle(face, onBack, style)
+}
+
+@Composable
+internal fun TouchTitle(face: TitleFace, onBack: () -> Unit, style: TitleStyle) {
     if (wideLook()) {
-        TouchTitleWide(page, actions, onBack, style)
+        TouchTitleWide(face, onBack, style)
         return
     }
     val opening = if (style.from != null) pageOpening() else null
@@ -98,7 +125,7 @@ internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, s
     TallFrame(Modifier.drawBehind { drawRect(style.ground, alpha = (open() * 2.5f).coerceAtMost(1f)) }) { height ->
         val list = rememberLazyListState()
         val cover = height * style.cover
-        Cover(page.item, cover, list, style, open)
+        Cover(face.item, cover, list, style, open)
         LazyColumn(
             Modifier.fillMaxSize().graphicsLayer { alpha = ((open() - 0.2f) / 0.6f).coerceIn(0f, 1f); translationY = (1f - open()) * 30.dp.toPx() },
             state = list, contentPadding = PaddingValues(bottom = 32.dp),
@@ -107,15 +134,15 @@ internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, s
                 Box(Modifier.fillMaxWidth().height(cover)) {
                     if (style.written) Unit
                     else if (style.ends) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-                        Box(Modifier.weight(1f)) { TitleArt(page.item, 190.dp, 96.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium) }
-                        page.target?.let { EndTime(it, 42) }
+                        Box(Modifier.weight(1f)) { TitleArt(face.item, 190.dp, 96.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium) }
+                        face.target?.let { EndTime(it, 42) }
                     }
-                    else if (style.start) TitleArt(page.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
-                    else TitleArt(page.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
+                    else if (style.start) TitleArt(face.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
+                    else TitleArt(face.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
                 }
             }
-            item(key = "about") { About(page, actions, style) }
-            titleSections(page, actions)
+            item(key = "about") { About(face, style) }
+            face.sections(this, false)
         }
         // Once the picture has left, the text goes out under a shade instead of running through the back arrow.
         val shade = remember(style.ground) { Brush.verticalGradient(0.6f to style.ground, 1f to style.ground.copy(alpha = 0f)) }
@@ -163,16 +190,15 @@ private class UpperPart(private val part: Float) : Shape {
 }
 
 @Composable
-private fun About(page: TitlePage, actions: Actions, style: TitleStyle) {
+private fun About(face: TitleFace, style: TitleStyle) {
     val start = style.start
-    val item = page.item
-    val target = page.target
+    val item = face.item
     val align = if (start) TextAlign.Start else TextAlign.Center
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
         if (style.written) FitTitle(item.name, 58f, 342.dp, Modifier.padding(top = 16.dp))
-        Line(facts(item, timeWords()), Modifier.padding(top = if (style.written) 2.dp else 10.dp), align)
-        FileLines(item, target, align)
-        TouchChoices(page, actions, start, Modifier.padding(top = 18.dp).widthIn(max = 420.dp))
+        Line(face.facts, Modifier.padding(top = if (style.written) 2.dp else 10.dp), align)
+        SmallLines(face.small, align)
+        face.choices(start, Modifier.padding(top = 18.dp))
         item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, align = align) }
     }
 }
@@ -202,43 +228,47 @@ private fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modi
 }
 
 @Composable
-private fun FileLines(item: Item, target: Item?, align: TextAlign) {
-    val tech = item.tech ?: target?.tech
-    listOfNotNull(fileFacts(item, tech, subtitles = false).ifEmpty { null }, subtitleFacts(tech)).forEach {
+private fun SmallLines(all: List<String>, align: TextAlign) {
+    all.forEach {
         Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 21.sp), color = Color.White.copy(alpha = 0.66f), textAlign = align)
     }
 }
 
 /** The same on a screen wider than tall: the picture fills the first screen with the words at its start side, the lists follow below. */
 @Composable
-private fun TouchTitleWide(page: TitlePage, actions: Actions, onBack: () -> Unit, style: TitleStyle) {
+private fun TouchTitleWide(face: TitleFace, onBack: () -> Unit, style: TitleStyle) {
+    val tv = television()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val ground = style.ground
     val foot = remember(ground) { Brush.verticalGradient(0.7f to Color.Transparent, 1f to ground) }
     WideFrame(Modifier.background(ground)) { height ->
         val list = rememberLazyListState()
+        val scope = rememberCoroutineScope()
+        // Coming back up to the buttons, the remote sees the whole picture again and not only their lines.
+        val top = if (tv) Modifier.onFocusChanged { if (it.hasFocus && (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0)) scope.launch { list.animateScrollToItem(0) } } else Modifier
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
                     AsyncImage(
-                        sized(page.item.picture, 1920), null, contentScale = ContentScale.Crop, alignment = PhotoTop,
+                        sized(face.item.picture, 1920), null, contentScale = ContentScale.Crop, alignment = PhotoTop,
                         modifier = Modifier.fillMaxSize().graphicsLayer { if (list.firstVisibleItemIndex == 0) translationY = list.firstVisibleItemScrollOffset * 0.35f },
                     )
                     Box(Modifier.fillMaxSize().drawBehind { drawRect(sideShade(ground, size.width, rtl)); drawRect(foot) })
-                    Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp).width(400.dp)) {
-                        TitleArt(page.item, 300.dp, 100.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.displaySmall)
-                        Line(facts(page.item, timeWords()), Modifier.padding(top = 18.dp), TextAlign.Start)
-                        FileLines(page.item, page.target, TextAlign.Start)
-                        // A phone on its side has little height to spare.
-                        page.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, lines = if (height < 480.dp) 2 else 4) }
-                        TouchChoices(page, actions, start = true, Modifier.padding(top = 14.dp).width(330.dp))
+                    Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp).width(400.dp).then(top)) {
+                        TitleArt(face.item, 300.dp, 100.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.displaySmall)
+                        Line(face.facts, Modifier.padding(top = 18.dp), TextAlign.Start)
+                        SmallLines(face.small, TextAlign.Start)
+                        // A phone on its side has little height to spare. The whole story opens over a television's page.
+                        if (tv) Synopsis(face.item.overview, Modifier.padding(top = 8.dp), TextAlign.Start, size = 15, inset = 0.dp, lines = 4)
+                        else face.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, lines = if (height < 480.dp) 2 else 4) }
+                        face.choices(true, Modifier.padding(top = 14.dp))
                     }
-                    if (style.ends) page.target?.let { EndTime(it, 64, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp)) }
+                    if (style.ends) face.target?.let { EndTime(it, 64, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp)) }
                 }
             }
-            titleSections(page, actions, wide = true)
+            face.sections(this, true)
         }
-        DetailBack(onBack)
+        if (!tv) DetailBack(onBack)
     }
 }
 
@@ -253,7 +283,7 @@ internal fun sideShade(ground: Color, width: Float, rtl: Boolean): Brush {
 internal fun PhoneChoice(icon: ImageVector, label: String, modifier: Modifier = Modifier, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
     val touches = remember { MutableInteractionSource() }
     Column(
-        modifier.heightIn(min = 60.dp).then(
+        modifier.heightIn(min = 60.dp).tvFocus().then(
             if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
             else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
         ).padding(horizontal = 2.dp, vertical = 8.dp),

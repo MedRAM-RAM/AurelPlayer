@@ -17,8 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.medram.aurelplayer.ui.AurelRoot
+import com.medram.aurelplayer.ui.Titled
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import com.medram.aurelplayer.update.UpdateJob
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 
 private const val SAVED_BY = "version"
 
@@ -29,18 +31,25 @@ class MainActivity : ComponentActivity() {
     /** So was the one about downloads. */
     private var openDownloads by mutableStateOf(false)
 
+    /** A title to open: one that has come, or one that Aurel Server on this device sends here. */
+    private var openTitle by mutableStateOf<Titled?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         // The open pages are kept in a form that only the version that wrote it can read. An update starts afresh.
         super.onCreate(savedInstanceState?.takeIf { it.getInt(SAVED_BY) == BuildConfig.VERSION_CODE })
         openUpdate = intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)
         openDownloads = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)
+        if (savedInstanceState == null) openTitle = intent.title()
         askNotificationsOnce()
         setContent {
             val ui by app.ui.collectAsState()
             AurelTheme(ui.look) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
-                    AurelRoot(openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openDownloads = openDownloads, onDownloadsOpened = { openDownloads = false })
+                    AurelRoot(
+                        openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openDownloads = openDownloads, onDownloadsOpened = { openDownloads = false },
+                        openTitle = openTitle, onTitleOpened = { openTitle = null },
+                    )
                 }
             }
         }
@@ -65,6 +74,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)) openUpdate = true
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloads = true
+        intent.title()?.let { openTitle = it }
     }
 
     override fun onResume() {
@@ -72,6 +82,8 @@ class MainActivity : ComponentActivity() {
         // Back from the "install unknown apps" setting, or from a background download: show the current state.
         app.updater.checkIfDue()
         app.keeper.seen()
+        // The owner may have allowed this account more meanwhile, or started the server.
+        app.lookAround()
     }
 
     /** Update notifications need the permission on Android 13+; asked once. */
@@ -84,7 +96,16 @@ class MainActivity : ComponentActivity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
     }
 
+    /** Any app can send this, so nothing but a well-formed id is taken from it, and all it does is open a page. */
+    private fun Intent.title(): Titled? {
+        val item = runCatching { getStringExtra(EXTRA_ITEM) }.getOrNull()?.toUUIDOrNull() ?: return null
+        return Titled(item, getStringExtra(EXTRA_SERVER)?.takeIf { it.isNotEmpty() })
+    }
+
     companion object {
+        /** Aurel Server on this device opens a title of its library here: the title's id as `item`, its own as `server`. */
+        const val EXTRA_ITEM = "item"
+        const val EXTRA_SERVER = "server"
         const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
     }
 }

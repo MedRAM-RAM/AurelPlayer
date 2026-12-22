@@ -107,9 +107,9 @@ private fun androidx.compose.foundation.layout.RowScope.Place(stack: BackStack, 
     ) { Icon(icon, stringResource(label), tint = tint, modifier = Modifier.size(25.dp)) }
 }
 
-/** The heading of a page that was opened from another: its name, and the way back when there is one. */
+/** The heading of a page that was opened from another: its name, the way back when there is one, and at its [end] what turns the whole page. */
 @Composable
-internal fun PageHeading(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun PageHeading(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, end: (@Composable () -> Unit)? = null) {
     val tv = television()
     Row(
         modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (onBack != null) 6.dp else 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp).heightIn(min = 52.dp),
@@ -121,6 +121,7 @@ internal fun PageHeading(title: String, onBack: (() -> Unit)?, modifier: Modifie
                 Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(25.dp))
             }
         } else if (onBack != null) Spacer(Modifier.width(6.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, if (end != null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        end?.invoke()
     }
 }

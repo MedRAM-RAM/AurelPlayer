@@ -21,6 +21,18 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun whatWasAskedForIsRemembered() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(emptyList<Asked>(), s.asked.first())
+        val all = listOf(Asked("tt1", false, "Rooftops\tand\nmore", 0, 5), Asked("tt2", true, "المرفأ", 13, 7))
+        s.updateAsked { all }
+        assertEquals("a name cannot break the lines apart", listOf(all[0].copy(name = "Rooftops and more"), all[1]), s.asked.first())
+        s.saveSession(Session("http://a", "Home", UUID(0, 1), "Ram", "secret", "server"))
+        s.clearSession()
+        assertEquals("another library is asked anew", emptyList<Asked>(), s.asked.first())
+    }
+
+    @Test
     fun defaultsWhenEmpty() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         assertEquals(PlayerSettings(), s.currentPlayer())

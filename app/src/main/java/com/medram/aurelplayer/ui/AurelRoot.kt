@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.ui
 
 import android.app.ActivityOptions
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -67,6 +68,7 @@ import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.LooksScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
+import com.medram.aurelplayer.ui.screens.DiscoverScreen
 import com.medram.aurelplayer.ui.screens.DownloadsScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
 import com.medram.aurelplayer.ui.screens.HERE
@@ -79,12 +81,16 @@ import com.medram.aurelplayer.ui.screens.LoginScreen
 import com.medram.aurelplayer.ui.screens.PersonScreen
 import com.medram.aurelplayer.ui.screens.PlaylistScreen
 import com.medram.aurelplayer.ui.screens.RemoteScreen
+import com.medram.aurelplayer.ui.screens.RequestsScreen
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SearchScreen
+import com.medram.aurelplayer.ui.screens.ServerScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.WishScreen
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateBar
 import com.medram.aurelplayer.update.UpdatePrompts
+import java.util.UUID
 
 /** Opens an item: playable ones go to its page too, playback starts from the page's button. */
 class Actions(
@@ -101,8 +107,15 @@ class Actions(
     val playFrom: (Item, Long, Picks) -> Unit = { item, _, _ -> play(item, false) },
 )
 
+/** A title of the library on [server], or of the one that is signed in when none is named. */
+data class Titled(val item: UUID, val server: String? = null)
+
 @Composable
-fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, openDownloads: Boolean = false, onDownloadsOpened: () -> Unit = {}) {
+fun AurelRoot(
+    openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, openDownloads: Boolean = false, onDownloadsOpened: () -> Unit = {},
+    /** A title another app or a note asks for. */
+    openTitle: Titled? = null, onTitleOpened: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val session by ctx.app.settings.session.collectAsState(initial = ctx.app.client.session)
     if (session == null) {
@@ -129,6 +142,13 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, open
         if (!openDownloads) return@LaunchedEffect
         if (stack.top != Route.Downloads) stack.push(Route.Downloads)
         onDownloadsOpened()
+    }
+    LaunchedEffect(openTitle) {
+        val title = openTitle ?: return@LaunchedEffect
+        // Another library does not know this id.
+        if (title.server != null && !title.server.equals(session?.serverId, ignoreCase = true)) Toast.makeText(ctx, R.string.watch_elsewhere, Toast.LENGTH_LONG).show()
+        else Route.Detail(title.item.toString()).let { if (stack.top != it) stack.push(it) }
+        onTitleOpened()
     }
     val look = LocalLook.current
     val actions = remember(stack, look) {
@@ -214,6 +234,10 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
         Route.Downloads -> DownloadsScreen(actions, onBack = back)
+        Route.Discover -> DiscoverScreen(actions, onBack = back)
+        Route.Requests -> RequestsScreen(actions, onBack = back)
+        Route.Server -> ServerScreen(actions, onBack = back)
+        is Route.Wish -> WishScreen(route, actions, onHere = { stack.swap(route, Route.Detail(it.toString())) }, onBack = back)
         is Route.Remote -> RemoteScreen(route.id, route.name, actions, onBack = back)
         is Route.Library -> if (route.id == HERE.toString()) DownloadsScreen(actions, onBack = back) else LibraryScreen(route.id, route.name, actions, onBack = back)
         is Route.Detail -> DetailScreen(route.id, route.season, actions, onBack = back)

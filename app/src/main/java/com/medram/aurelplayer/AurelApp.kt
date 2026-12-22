@@ -12,6 +12,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.medram.aurelplayer.core.AurelServer
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.UiSettings
@@ -20,6 +21,8 @@ import com.medram.aurelplayer.downloads.Keeper
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
+import com.medram.aurelplayer.wishes.Asks
+import com.medram.aurelplayer.wishes.tellAsked
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +32,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -52,6 +57,12 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var elsewhere: Elsewhere
         private set
     lateinit var keeper: Keeper
+        private set
+
+    /** Aurel Server's own side of the library, where one runs it. */
+    lateinit var aurel: AurelServer
+        private set
+    lateinit var asks: Asks
         private set
 
     /** Known before the first screen draws, so the chosen look never follows a flash of another. */
@@ -88,6 +99,11 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         elsewhere.start()
         keeper = Keeper(this, main)
         keeper.start()
+        aurel = AurelServer(client)
+        asks = Asks(aurel, settings) { asked, item -> tellAsked(this, asked, item) }
+        asks.start(this, scope, receiver.changes)
+        // Whoever signs in next may have another server, or other rights on this one.
+        scope.launch { settings.session.map { it?.serverId to it?.userId }.distinctUntilChanged().collect { lookAround() } }
         watchNetwork()
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
@@ -96,6 +112,19 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var check: Job? = null
+
+    private var around: Job? = null
+
+    /** Finds out what runs the library and whether something that was asked for has come. */
+    fun lookAround() = synchronized(this) {
+        around?.cancel()
+        around = scope.launch {
+            // At the start this is wanted from several sides at once.
+            delay(300)
+            runCatching { aurel.look() }
+            asks.quietly()
+        }
+    }
 
     /** Checks the server's address at start and after every network change (Wi-Fi on/off, another Wi-Fi, new IP). */
     private fun watchNetwork() {
@@ -106,6 +135,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
                 runCatching { client.checkConnection() }
                 runCatching { client.settle() }
                 keeper.go()
+                lookAround()
             }
         }
         changed()

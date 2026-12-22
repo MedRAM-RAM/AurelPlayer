@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
@@ -31,9 +33,12 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Page
+import com.medram.aurelplayer.core.Standing
 import com.medram.aurelplayer.core.UiSettings
+import com.medram.aurelplayer.core.Wish
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.Found
 import com.medram.aurelplayer.ui.screens.HomeRowsContent
 import com.medram.aurelplayer.ui.screens.LibraryBrowser
@@ -63,7 +68,8 @@ class PagesTest {
     @get:Rule val rule = createComposeRule()
     private val opened = mutableListOf<Item>()
     private val played = mutableListOf<Pair<List<String>, String>>()
-    private val actions = Actions({ opened += it }, { item, _ -> opened += item }, { _, _ -> }, playAll = { items, first -> played += items.map { it.name } to first.name })
+    private val went = mutableListOf<Route>()
+    private val actions = Actions({ opened += it }, { item, _ -> opened += item }, { _, _ -> }, { went += it }, playAll = { items, first -> played += items.map { it.name } to first.name })
     private val films = with(SampleLibrary) { listOf(singularity, wingIt, fright, agent, coffee, elephants, bunny, spring, hero, steel, sintel, charge) }
 
     @Before fun seed() = SampleLibrary.seed()
@@ -187,13 +193,17 @@ class PagesTest {
 
     private val found = with(SampleLibrary) { Found(listOf(sintel, spring, singularity, steel), listOf(saga), episodes.take(3), listOf(levy, levy.copy(id = UUID(7, 9), name = "Pablo Vazquez", posterUrl = null))) }
 
-    private fun search(start: String, recent: List<String> = emptyList()): MutableList<String> {
+    private val world = with(SampleLibrary) { listOf(hero, wingIt, fright, coffee) }.mapIndexed { i, it ->
+        Wish("tt$i", false, "${it.name} الأصلي", "${it.year}", 7.7f, posterUrl = it.posterUrl, standing = if (i == 1) Standing.HERE else Standing.NONE)
+    }
+
+    private fun search(start: String, recent: List<String> = emptyList(), asks: Boolean = false, outside: List<Wish> = emptyList(), found: Found = this.found): MutableList<String> {
         val said = mutableListOf<String>()
         var query by mutableStateOf(start)
         show {
             SearchContent(
                 query, { query = it }, onSearch = { said += "search $query" }, ready = true, Loaded(Load.Ok(if (query.length < 2) null else found)) {}, actions, onBack = {},
-                recent = recent, onForget = { said += "forget $it" }, suggested = films.take(6),
+                recent = recent, onForget = { said += "forget $it" }, suggested = films.take(6), asks = asks, outside = outside,
             )
         }
         return said
@@ -224,6 +234,42 @@ class PagesTest {
         shoot("page-search-people-phone")
         rule.onNodeWithText("Colin Levy").performClick()
         rule.runOnIdle { assertEquals(listOf(levy), opened) }
+    }
+
+    @Test
+    fun aSearchGoesOnOutsideTheLibrary() {
+        search("سين", asks = true, outside = world)
+        val all = rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        all.performScrollToNode(hasText("خارج مكتبتك"))
+        // What the library has already was found there.
+        rule.onNodeWithText("ارتجال الأصلي").assertDoesNotExist()
+        all.performScrollToNode(hasText("بطل الأصلي"))
+        shoot("page-search-outside-phone")
+        rule.onNodeWithText("بطل الأصلي").performClick()
+        rule.runOnIdle { assertEquals("Wish(imdb=tt0, series=false, name=بطل الأصلي, stay=false)", went.last().toString()) }
+    }
+
+    @Test
+    fun whatTheLibraryLacksIsFoundOutside() {
+        search("بطل", asks = true, outside = world, found = Found())
+        shoot("page-search-only-outside-phone")
+        rule.onNodeWithText("ارتجال الأصلي").assertExists()
+        rule.onNodeWithText("مشوار القهوة الأصلي").assertExists()
+    }
+
+    @Test
+    fun anEmptySearchLeadsToDiscover() {
+        search("", recent = listOf("سينتل"), asks = true)
+        shoot("page-search-discover-phone")
+        rule.onNodeWithText("اكتشف").performClick()
+        rule.runOnIdle { assertEquals(Route.Discover, went.last()) }
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun outsideTheLibraryOnTheTelevision() {
+        search("بطل", asks = true, outside = world, found = Found())
+        shoot("page-search-only-outside-tv")
     }
 
     @Test

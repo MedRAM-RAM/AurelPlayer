@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover">اكتشف</string>
+    <string name="wish_films">أفلام</string>
+    <string name="wish_series">مسلسلات</string>
+    <string name="catalog_popular">الشائع</string>
+    <string name="catalog_rated">الأعلى تقييمًا</string>
+    <string name="catalog_new">الجديد</string>
+    <string name="wish_genre_all">كل الأنواع</string>
+    <string name="wish_year">السنة</string>
+
+    <string name="wish_here">في المكتبة</string>
+    <string name="wish_here_soon">وصل إلى الخادم، ويظهر في المكتبة بعد قليل</string>
+    <string name="wish_wanted">مطلوب</string>
+    <string name="wish_looking">مطلوب، ويُبحث عن نسخة منه</string>
+    <string name="wish_not_out">لم يصدر للمنازل بعد</string>
+    <string name="wish_home_on">يصدر للمنازل في %1$s</string>
+    <string name="wish_next">الحلقة القادمة %1$s</string>
+    <string name="wish_have">في المكتبة %1$s من %2$s</string>
+    <string name="wish_starring">بطولة: %1$s</string>
+    <string name="wish_directed">إخراج: %1$s</string>
+    <string name="wish_ask_film">طلب الفيلم</string>
+    <string name="wish_ask_series">طلب المسلسل</string>
+    <string name="wish_ask_more">طلب المزيد</string>
+    <string name="wish_watch">مشاهدة</string>
+    <string name="wish_follow">متابعة الطلب</string>
+    <string name="wish_asked">طُلب. تجده في «الطلبات» حتى يصل.</string>
+    <!-- One word where possible: these stand side by side under the button. -->
+    <string name="wish_trailer_short">الإعلان</string>
+    <string name="wish_search_short">بحث من جديد</string>
+    <string name="wish_back_short">إلغاء الطلب</string>
+
+    <string name="wish_seasons">المواسم</string>
+    <string name="season_number">الموسم %1$s</string>
+    <string name="season_not_out">لم يُعرض بعد</string>
+    <string name="episode_number">الحلقة %1$s</string>
+    <string name="episode_range">الحلقات %1$s–%2$s</string>
+    <plurals name="seasons_count">
+        <item quantity="zero">لا مواسم</item>
+        <item quantity="one">موسم واحد</item>
+        <item quantity="two">موسمان</item>
+        <item quantity="few">%1$s مواسم</item>
+        <item quantity="many">%1$s موسمًا</item>
+        <item quantity="other">%1$s موسم</item>
+    </plurals>
+    <string name="part_all">كل المواسم</string>
+    <string name="part_latest">أحدث موسم</string>
+    <string name="part_first">الموسم الأول</string>
+    <string name="part_future">الحلقات القادمة فقط</string>
+    <string name="part_pick">اختيار مواسم</string>
+    <string name="season_ask">طلب هذا الموسم</string>
+    <plurals name="ask_seasons">
+        <item quantity="zero">اختر موسمًا</item>
+        <item quantity="one">طلب موسم واحد</item>
+        <item quantity="two">طلب موسمين</item>
+        <item quantity="few">طلب %1$s مواسم</item>
+        <item quantity="many">طلب %1$s موسمًا</item>
+        <item quantity="other">طلب %1$s موسم</item>
+    </plurals>
+
+    <string name="requests">الطلبات</string>
+    <string name="requests_coming">في الطريق</string>
+    <string name="requests_waiting">لم تصل بعد</string>
+    <string name="requests_none">لا طلبات الآن</string>
+    <string name="requests_none_hint">اختر فيلمًا أو مسلسلًا من «اكتشف» واطلبه، فيظهر هنا حتى يصل إلى المكتبة.</string>
+    <string name="requests_none_coming">لا شيء في الطريق الآن</string>
+    <string name="requests_part">جزء من الخادم لم يجب، فقد ينقص شيء هنا.</string>
+    <string name="stage_stuck">تعثّر التنزيل</string>
+    <string name="stage_sorting">يُضاف إلى المكتبة</string>
+    <string name="request_search">البحث من جديد</string>
+    <string name="request_searching">يُبحث عنه الآن</string>
+    <string name="request_another">البحث عن نسخة أخرى</string>
+    <string name="request_another_hint">تُترك هذه النسخة ولا تُنزَّل مرة أخرى.</string>
+    <string name="request_cancel">إلغاء التنزيل</string>
+    <string name="request_cancel_hint">ولا يُبحث عنه بعد ذلك.</string>
+    <string name="request_take_back">إلغاء الطلب</string>
+    <string name="request_take_back_text">يتوقف البحث عن «%1$s»، ويبقى في المكتبة ما وصل منه.</string>
+
+    <string name="refused_not_allowed">لا يُسمح لهذا الحساب بالطلب. يستطيع مالك الخادم السماح به من Aurel Server، في «المشاهدة في تطبيقات أخرى».</string>
+    <string name="refused_not_admin">هذا لمالك الخادم وحده.</string>
+    <string name="refused_gone">لم يعد موجودًا هناك.</string>
+    <string name="refused_off">الخدمة المسؤولة عن ذلك متوقفة. شغّلها من Aurel Server ثم أعد المحاولة.</string>
+    <string name="refused_no_folder">لم يُحدَّد في Aurel Server مجلد لهذه العناوين بعد.</string>
+    <string name="refused_unknown">لا يعرف Aurel Server هذا العنوان.</string>
+    <string name="refused_no_internet">لا يوجد إنترنت عند الخادم.</string>
+    <string name="refused_signed_out">أخرج الخادم هذا الجهاز. سجّل الدخول من جديد.</string>
+    <string name="refused_failed">لم يستطع الخادم ذلك. أعد المحاولة بعد قليل.</string>
+    <string name="refused_away">لم يجب الخادم.</string>
+
+    <string name="server_version">الإصدار %1$s</string>
+    <string name="server_old">الإصدار %1$s. حدّث Aurel Server لتكتشف العناوين وتطلبها من هنا.</string>
+    <string name="server_old_hint">يستطيع هذا التطبيق أن يعرض أفلامًا ومسلسلات خارج مكتبتك، ويطلبها، ويتابعها حتى تصل. الإصدار %1$s من Aurel Server لا يدعم ذلك بعد. حدّثه إلى 5.3.02 أو أحدث على الجهاز الذي يعمل عليه.</string>
+    <string name="server_free">المتاح %1$s من %2$s</string>
+    <string name="server_parts">الخدمات</string>
+    <string name="server_part_films">الأفلام</string>
+    <string name="server_part_series">المسلسلات</string>
+    <string name="server_part_sites">مواقع البحث</string>
+    <string name="server_part_downloads">التنزيلات</string>
+    <string name="server_on">يعمل</string>
+    <string name="server_starting">يبدأ الآن</string>
+    <string name="server_off">متوقف. اضغط لتشغيله.</string>
+    <string name="server_open">فتح Aurel Server</string>
+    <string name="requests_hint">ما طُلب، وما هو في الطريق</string>
+    <string name="discover_hint">أفلام ومسلسلات خارج مكتبتك</string>
+
+    <string name="search_outside">خارج مكتبتك</string>
+    <string name="search_none_here">لا نتائج في مكتبتك.</string>
+    <string name="menu_more_seasons">طلب مواسم أخرى</string>
+    <string name="asked_channel">ما طلبته</string>
+    <string name="asked_ready">وصل إلى مكتبتك</string>
+    <string name="asked_ready_part">وصلت حلقات منه إلى مكتبتك</string>
+    <string name="watch_elsewhere">هذا العنوان على خادم آخر غير الذي دخلت إليه.</string>
+    <string name="pair_shown">ظهر الطلب على هاتف Aurel Server. وافق عليه هناك.</string>
+
+    <string name="genre_action">أكشن</string>
+    <string name="genre_adventure">مغامرة</string>
+    <string name="genre_animation">رسوم متحركة</string>
+    <string name="genre_biography">سيرة ذاتية</string>
+    <string name="genre_comedy">كوميديا</string>
+    <string name="genre_crime">جريمة</string>
+    <string name="genre_documentary">وثائقي</string>
+    <string name="genre_drama">دراما</string>
+    <string name="genre_family">عائلي</string>
+    <string name="genre_fantasy">فانتازيا</string>
+    <string name="genre_history">تاريخي</string>
+    <string name="genre_horror">رعب</string>
+    <string name="genre_mystery">غموض</string>
+    <string name="genre_romance">رومانسي</string>
+    <string name="genre_scifi">خيال علمي</string>
+    <string name="genre_sport">رياضة</string>
+    <string name="genre_thriller">إثارة</string>
+    <string name="genre_war">حرب</string>
+    <string name="genre_western">غربي</string>
+    <string name="genre_reality">تلفزيون الواقع</string>
+    <string name="genre_talk">برنامج حواري</string>
+    <string name="genre_game">مسابقات</string>
+</resources>

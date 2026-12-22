@@ -193,12 +193,7 @@ private fun ComingRow(d: Download, keeps: Keeps, modifier: Modifier, focus: Modi
         end = {
             RowButton(if (moving) PlayerIcons.Pause else if (d.step == Step.FAILED) LibraryIcons.Refresh else PlayerIcons.Download, stringResource(if (moving) R.string.download_pause else if (d.step == Step.FAILED) R.string.download_again else R.string.download_resume), onToggle)
         },
-        below = {
-            val lit = keeps.coming?.id == item.id
-            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.16f))) {
-                Box(Modifier.fillMaxWidth(d.progress).fillMaxHeight().background(Color.White.copy(alpha = if (lit) 1f else 0.5f)))
-            }
-        },
+        below = { Way(d.progress, Modifier.padding(top = 5.dp), lit = keeps.coming?.id == item.id) },
     )
 }
 

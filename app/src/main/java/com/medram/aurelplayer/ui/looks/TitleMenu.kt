@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
@@ -61,6 +62,7 @@ import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.keepLabel
 import com.medram.aurelplayer.ui.screens.mayKeep
 import com.medram.aurelplayer.ui.screens.rememberHold
+import com.medram.aurelplayer.ui.screens.rememberHost
 import com.medram.aurelplayer.ui.screens.rememberKept
 import com.medram.aurelplayer.ui.screens.rememberLoad
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
@@ -224,6 +226,8 @@ private fun Main(
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
         if (only != null) onTrailer(only.url) else open(Sheet.TRAILERS)
     }
+    val asks = (rememberHost() as? Host.Aurel)?.asks == true
+    if (asks && kind == ItemKind.SERIES) item.imdb?.let { imdb -> Do(R.string.menu_more_seasons, LibraryIcons.Inbox, onClick = then { actions.go(Route.Wish(imdb, series = true, item.name, stay = true)) }) }
     if (kind == ItemKind.EPISODE) item.seriesId?.let { series -> Do(R.string.menu_series, LibraryIcons.TV, onClick = then { actions.go(Route.Detail(series.toString(), item.seasonId?.toString())) }) }
     if (opened) {
         Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
