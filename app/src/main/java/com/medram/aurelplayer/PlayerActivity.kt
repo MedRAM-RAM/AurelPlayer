@@ -149,6 +149,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         if (request == null) { finish(); return }
         live = WeakReference(this)
         vm.start(request)
+        lifecycleScope.launch { app.usage.follow({ vm.state.value }, { vm.running }) }
         lifecycleScope.launch {
             vm.state.collect { state ->
                 val player = vm.player ?: return@collect

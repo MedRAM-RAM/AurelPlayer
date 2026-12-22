@@ -1,16 +1,4 @@
-What's new in 2.11.0
+What's new in 2.12.0
 
-Important: this version is signed with a new key, so it cannot be installed over an older one. Uninstall the old app first, then install this one. You will need to sign in again, and downloaded titles are removed.
-
-Since 2.2.0:
-
-- New designs: Stage, Wall, Index and Tonight, next to Classic. Choose in Settings > Interface.
-- Every title has a menu: file, sound and subtitles, trailer, playlists and collections, file information.
-- Pages for playlists, collections and people, more library filters, better search with voice, and new home rows.
-- Download films and series and watch them without the server.
-- Play on another device, use your phone as a remote, and watch together.
-- Discover films and series outside your library and ask for them (needs Aurel Server 5.3.02 or newer).
-- Several accounts on one device, and signing in another device with a code.
-- Trailers from YouTube play inside the app, and cinema intros run before films.
-- Music libraries and Live TV are no longer listed. The app is for films and series.
-- New downloads besides ARM: x86_64, and a universal APK that installs on any of them.
+- Anonymous usage statistics, so we can see which devices are in use and where playback fails. While the app is open it sends the app version, device model, country, settings in use, and how long was watched. It never sends titles, your server's address or your accounts.
+- Turn them off at any time in Settings > About > Usage statistics.

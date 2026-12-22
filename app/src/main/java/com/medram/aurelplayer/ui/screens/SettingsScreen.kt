@@ -290,6 +290,10 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
 
         item { Header(stringResource(R.string.set_about)) }
         item { Info(stringResource(R.string.set_version), BuildConfig.VERSION_NAME) }
+        item {
+            val usage = ctx.app.usage
+            Toggle(stringResource(R.string.set_usage), stringResource(R.string.set_usage_hint), usage.on) { usage.on = it }
+        }
         item { Info(stringResource(R.string.set_license), "GPL-3.0 · MedRAM") }
     }
     dialog?.invoke()

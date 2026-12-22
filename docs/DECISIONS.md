@@ -125,6 +125,11 @@
 
 - **Films and series only** (the owner's word, 2026-12-22): no music, no live TV, no guide, no recordings, no photo pages. `libraries()`
   leaves the server's music and Live TV out. Do not bring them back unasked.
+- **Usage statistics** (2.12.0, `stats/`): the owner asked for the same numbers Aurel Server sends. The fields are a closed list
+  (`UsageTest` fails when one is added), and nothing that names a title, a server or a person may join it. Counts are kept per UTC
+  day on the device and sent again with every report; the worker takes the highest, so a lost report loses nothing. Debug builds
+  never report. The worker is `stats-worker/` in MedRAM-RAM/Aurel-Dashboard.
+
 ## Not done yet
 - Passthrough "always".
 
