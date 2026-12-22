@@ -95,9 +95,18 @@
 - **Background playback.** Off by default. MediaSessionService attaches to the activity session when
   the user enables background audio or minimizes to the library. Sign-out closes playback.
 
+- **Aurel Server's own side** (2.7.0, `core/AurelServer.kt`): `/aurel/hello` says who runs the library, `/aurel/api/` answers for it. A link
+  asks through its own address; an account asks the gateway beside its server and shows its token only after that gateway has
+  named the same server id. `Host` is the one place that says what this account may do (`asks`, `rules`); pages that need
+  more than that are not offered. The server only lists and fetches titles: what is watched still comes from the library alone.
+- **Asked titles** (`wishes/Asks.kt`) are kept on this device. A change in the library makes it look, an hourly job does while the app is
+  closed and something is awaited, and each title is told once. After 60 days nobody waits any more.
+- **Opening a title from outside**: action `com.medram.aurelplayer.action.WATCH` with `item` and `server`. Any app may send it, so it only
+  ever opens a page, and only when `server` is the one signed in to.
+- **Lazy lists on a television**: never put two items in a row that take no focus; the remote does not look past them.
+
 ## Not done yet
 - Passthrough "always".
 
 - Card preview, blur of unwatched episodes.
-- Aurel pages for requests and downloads (`/aurel/api/discover`, `/aurel/api/request`, `/aurel/api/downloads`).
 - Report a problem, anime upscaling shaders, frame-rate matching.

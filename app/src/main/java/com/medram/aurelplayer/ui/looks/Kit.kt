@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -266,11 +268,12 @@ internal fun TitleArt(item: Item, width: Dp, height: Dp, modifier: Modifier = Mo
     val name = item.seriesName ?: item.name
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var written by remember(logo) { mutableStateOf(logo == null) }
-    // Two lines of a name may be taller than the box for a logo.
-    Box(modifier.width(width).then(if (written) Modifier.heightIn(min = height) else Modifier.height(height)), contentAlignment = align) {
+    Box(modifier.width(width).height(height), contentAlignment = align) {
         if (written) {
+            // A long name is set smaller, so that it fills the logo's box instead of losing its end.
             Text(
-                name, style = style, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                name, style = style.copy(lineHeight = (style.lineHeight.value / style.fontSize.value).em), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(style.fontSize * 0.55f, style.fontSize, 1.sp),
                 textAlign = if (align == Alignment.BottomCenter || align == Alignment.Center) TextAlign.Center else TextAlign.Start,
             )
         } else {

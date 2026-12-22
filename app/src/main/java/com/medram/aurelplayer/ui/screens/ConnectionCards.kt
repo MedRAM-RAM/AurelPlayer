@@ -108,12 +108,12 @@ internal fun pairingBitmap(code: String, serverId: String): Bitmap {
 }
 
 @Composable
-internal fun PairingPanel(code: String, serverId: String) {
+internal fun PairingPanel(code: String, serverId: String, shown: Boolean = false) {
     val image = remember(code, serverId) { pairingBitmap(code, serverId).asImageBitmap() }
     Image(image, stringResource(R.string.login_qr), Modifier.size(226.dp).clip(RoundedCornerShape(16.dp)))
     Text(code.chunked(3).joinToString("  "), style = MaterialTheme.typography.headlineLarge.copy(
         textDirection = TextDirection.Ltr, letterSpacing = 3.sp), color = Aurel.accent)
-    Text(stringResource(R.string.scan_pair), color = Aurel.muted, textAlign = TextAlign.Center)
+    Text(stringResource(if (shown) R.string.pair_shown else R.string.scan_pair), color = Aurel.muted, textAlign = TextAlign.Center)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(AurelIcons.Speed, null, tint = Aurel.accent, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.login_quick_waiting), style = MaterialTheme.typography.bodySmall)

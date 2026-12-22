@@ -69,11 +69,14 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         MiniPlayer()
         ElsewhereBar(stack.top, stack::push)
         if (!wide) {
-            val own = stack.top == Route.Home || stack.top is Route.Detail
+            val own = stack.top.own
             LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }
         }
     }
 }
+
+/** A page that fills the screen with the look's own ground. */
+private val Route.own: Boolean get() = this == Route.Home || this is Route.Detail || this is Route.Wish
 
 /**
  * The open page. A [bare] page has no ground of its own and lets the scene show through, so going between two of them
@@ -102,7 +105,7 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
             // Decided when the page opens: while it folds away the stack below it has already changed.
             val opens = remember { grown(depth, route) }
             CompositionLocalProvider(LocalPageScope provides this@AnimatedContent, LocalPopped provides (stack.entries.size < depth), LocalGrown provides opens) {
-                val own = route == Route.Home || route is Route.Detail
+                val own = route.own
                 Box(
                     if (bare(route) || opens) Modifier.fillMaxSize()
                     else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)

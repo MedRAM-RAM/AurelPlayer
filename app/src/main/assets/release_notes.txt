@@ -1,9 +1,16 @@
-What's new in 2.6.0
+What's new in 2.7.0
 
-- Download to watch without the server: a Download button on every film, episode, season and series, and in the menu of playlists and collections. You get the original file with its subtitles, seek previews and the parts that can be skipped.
-- For a series, take the next 3, 5 or 10 episodes, the open season, or all of it.
-- Downloads go on while the app is closed, carry on where they broke off, and make way while you stream.
-- Away from the server, the home page shows what is on this device and plays it. How far you got is told to the server when you are back.
-- Library → Downloads shows how far each title is and how much space is left. Pause, resume, change your mind or delete from there.
-- Settings → Downloads: Wi-Fi only (on by default), delete after watching, and where files go when there is an SD card or a USB drive.
-- A line at the bottom tells you when the server does not answer, and the pages come back by themselves when it does.
+These need Aurel Server 5.3.02 or newer:
+
+- Discover: films and series from outside your library, by popularity, rating, genre or year.
+- Ask for a film, or for as much of a series as you like: all of it, the latest season, the first one, only what is still to come, or the seasons you pick.
+- Requests: what is on its way and how far it is, and what is still being looked for, with the day it comes out.
+- Search goes on outside your library when it does not have what you typed.
+- You are told when something you asked for can be watched. A tap opens it.
+- With an administrator account: look for another copy, cancel a download, take a request back, and see the server's space and services in Settings > Aurel Server.
+- Signing in with a code: the Aurel Server phone shows a notification, so there is nothing to scan or type.
+- Aurel Server on the same device can open a title of the library here.
+
+Also new:
+
+- Long names without a logo are shown whole on a title's page.

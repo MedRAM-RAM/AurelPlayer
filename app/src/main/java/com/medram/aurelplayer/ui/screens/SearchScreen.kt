@@ -65,9 +65,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
 import com.medram.aurelplayer.core.Page
+import com.medram.aurelplayer.core.Standing
+import com.medram.aurelplayer.core.Wish
 import com.medram.aurelplayer.core.people
 import com.medram.aurelplayer.core.suggestions
 import com.medram.aurelplayer.player.AurelIcons
@@ -75,6 +78,7 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Chip
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
@@ -84,6 +88,7 @@ import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.components.pressable
+import com.medram.aurelplayer.ui.looks.LongEntry
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.async
@@ -138,32 +143,39 @@ fun SearchScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     fun keep(words: String) {
         if (words.length >= ENOUGH) scope.launch { app.settings.updateUi { it.copy(searches = (listOf(words) + (it.searches - words)).take(REMEMBERED)) } }
     }
+    val asks = (rememberHost() as? Host.Aurel)?.asks == true
+    val outside = if (!asks || asked.length < ENOUGH) emptyList() else (rememberLoad(asked, cacheKey = "wishes:$asked", freshMs = HOUR / 4) {
+        // Somebody else's catalogue is asked, through a phone: only once the letters have come to rest.
+        delay(500)
+        app.aurel.find(asked)
+    }.state as? Load.Ok)?.value.orEmpty()
     val opening = remember(actions, asked) { Actions({ keep(asked); actions.open(it) }, { item, start -> keep(asked); actions.play(item, start) }, actions.library, actions.go) }
     val suggested = if (query.isEmpty()) (rememberLoad(cacheKey = "suggested", freshMs = HOUR) { client.suggestions() }.state as? Load.Ok)?.value.orEmpty() else emptyList()
     SearchContent(
         query, { query = it }, onSearch = { asked = query.trim(); keep(asked) }, ready = asked == query.trim() && asked.length >= ENOUGH, load, opening, onBack,
-        recent = ui.searches, onForget = { words -> scope.launch { app.settings.updateUi { it.copy(searches = it.searches - words) } } }, suggested = suggested,
+        recent = ui.searches, onForget = { words -> scope.launch { app.settings.updateUi { it.copy(searches = it.searches - words) } } }, suggested = suggested, asks = asks, outside = outside,
     )
 }
 
 @Composable
 internal fun SearchContent(
     query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, ready: Boolean, load: Loaded<Found?>, actions: Actions, onBack: (() -> Unit)?,
-    recent: List<String>, onForget: (String) -> Unit, suggested: List<Item>,
+    recent: List<String>, onForget: (String) -> Unit, suggested: List<Item>, asks: Boolean = false, outside: List<Wish> = emptyList(),
 ) {
     Column(Modifier.fillMaxSize().then(if (onBack == null) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)) {
         if (onBack != null) PageHeading(stringResource(R.string.tab_search), onBack)
         SearchField(query, onQuery, onSearch)
         val found = (load.state as? Load.Ok)?.value
         when {
-            query.trim().length < ENOUGH -> Before(recent, suggested, actions, onQuery, onForget)
+            query.trim().length < ENOUGH -> Before(recent, suggested, actions, asks, onQuery, onForget)
             load.state is Load.Fail -> ErrorBox(load.state.message, load.reload)
             // While the letters still change, what was found last stays instead of a flash of grey.
-            found == null -> LazyVerticalGrid(cells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            found == null -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
             }
-            found.kinds.isEmpty() -> if (ready) EmptyBox(stringResource(R.string.search_none))
-            else -> Results(found, actions)
+            found.kinds.isEmpty() && outside.isEmpty() -> if (ready) EmptyBox(stringResource(R.string.search_none))
+            // A title the library has under another name is worth showing only where it found none itself.
+            else -> Results(found, if (found.titles.isEmpty()) outside else outside.filter { it.standing != Standing.HERE }, actions)
         }
     }
 }
@@ -198,16 +210,19 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
 }
 
 @Composable
-private fun cells() = GridCells.Adaptive(if (television()) 138.dp else 104.dp)
+internal fun posterCells() = GridCells.Adaptive(if (television()) 138.dp else 104.dp)
 
 /** Before the first letters: what was searched for lately, and titles to try. */
 @Composable
-private fun Before(recent: List<String>, suggested: List<Item>, actions: Actions, onPick: (String) -> Unit, onForget: (String) -> Unit) {
-    if (recent.isEmpty() && suggested.isEmpty()) {
+private fun Before(recent: List<String>, suggested: List<Item>, actions: Actions, asks: Boolean, onPick: (String) -> Unit, onForget: (String) -> Unit) {
+    if (recent.isEmpty() && suggested.isEmpty() && !asks) {
         EmptyBox(stringResource(R.string.search_start))
         return
     }
-    LazyVerticalGrid(cells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (asks) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) {
+            LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass, modifier = Modifier.offset(x = (-10).dp)) { actions.go(Route.Discover) }
+        }
         if (recent.isNotEmpty()) item(key = "recent", span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Heading(R.string.search_recent)
@@ -234,7 +249,7 @@ private fun Before(recent: List<String>, suggested: List<Item>, actions: Actions
 
 /** What was found, all kinds under each other or one of them alone. */
 @Composable
-private fun Results(found: Found, actions: Actions) {
+private fun Results(found: Found, outside: List<Wish>, actions: Actions) {
     var picked by rememberSaveable { mutableStateOf<Kind?>(null) }
     val kinds = found.kinds
     val only = picked?.takeIf { it in kinds } ?: kinds.singleOrNull()
@@ -244,7 +259,7 @@ private fun Results(found: Found, actions: Actions) {
     }
     val few = if (television()) 12 else 9
     LazyVerticalGrid(
-        cells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (only != null) 16.dp else 0.dp, bottom = 24.dp),
+        posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (only != null) 16.dp else 0.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         (if (only != null) listOf(only) else kinds).forEach { kind ->
@@ -256,6 +271,13 @@ private fun Results(found: Found, actions: Actions) {
                 Kind.EPISODES -> items(items, key = { it.id }, span = { GridItemSpan(minOf(2, maxLineSpan)) }, contentType = { "still" }) { WideCard(it, { actions.open(it) }, width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) }
                 Kind.PEOPLE -> items(items, key = { it.id }, contentType = { "person" }) { Face(it) { actions.open(it) } }
             }
+        }
+        if (picked == null && outside.isNotEmpty()) {
+            if (kinds.isEmpty()) item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.search_none_here), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Aurel.muted)
+            }
+            item(key = "outside", span = { GridItemSpan(maxLineSpan) }) { Heading(R.string.search_outside) }
+            items(outside, key = { it.imdb }, contentType = { "wish" }) { wish -> WishCard(wish, { know(wish); actions.go(Route.Wish(wish.imdb, wish.series, wish.name)) }) }
         }
     }
 }
@@ -286,11 +308,11 @@ fun FavoritesScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         PageHeading(stringResource(R.string.tab_favorites), onBack)
         when (val s = load.state) {
             is Load.Fail -> ErrorBox(s.message, load.reload)
-            Load.Loading -> LazyVerticalGrid(cells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Load.Loading -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
             }
             is Load.Ok -> if (s.value.items.isEmpty()) EmptyBox(stringResource(R.string.favorites_empty))
-            else LazyVerticalGrid(cells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { posters(s.value.items, actions) }
+            else LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { posters(s.value.items, actions) }
         }
     }
 }

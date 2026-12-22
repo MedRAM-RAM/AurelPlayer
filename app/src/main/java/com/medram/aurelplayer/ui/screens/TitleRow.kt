@@ -35,16 +35,28 @@ import com.medram.aurelplayer.ui.theme.Aurel
 internal fun TitleRow(
     item: Item, name: String, detail: String, onClick: () -> Unit, onMenu: () -> Unit, modifier: Modifier = Modifier, focus: Modifier = Modifier,
     end: @Composable () -> Unit = { RowButton(LibraryIcons.More, stringResource(R.string.more), onMenu) }, below: (@Composable () -> Unit)? = null,
+) = PictureRow(
+    {
+        Box(Modifier.width(118.dp).aspectRatio(16f / 9f).clip(artworkShape)) {
+            Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
+            item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
+        }
+    },
+    name, detail, onClick, onMenu, modifier, focus, end, below,
+)
+
+/** The same with any [picture]. */
+@Composable
+internal fun PictureRow(
+    picture: @Composable () -> Unit, name: String, detail: String, onClick: () -> Unit, onMenu: () -> Unit, modifier: Modifier = Modifier, focus: Modifier = Modifier,
+    end: @Composable () -> Unit = { RowButton(LibraryIcons.More, stringResource(R.string.more), onMenu) }, below: (@Composable () -> Unit)? = null,
 ) {
     Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).then(focus).clip(RoundedCornerShape(10.dp)).tvFocus().combined(onClick, onMenu).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.width(118.dp).aspectRatio(16f / 9f).clip(artworkShape)) {
-                Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize())
-                item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
-            }
+            picture()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(name, style = MaterialTheme.typography.titleSmall, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)

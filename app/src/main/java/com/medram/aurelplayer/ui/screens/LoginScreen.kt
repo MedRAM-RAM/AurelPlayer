@@ -91,6 +91,7 @@ fun LoginScreen() {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var code by remember { mutableStateOf<String?>(null) }
+    var shown by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<ServerLocator.Found?>(null) }
     var profiles by remember { mutableStateOf<List<ServerLocator.Profile>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
@@ -199,6 +200,8 @@ fun LoginScreen() {
             val (digits, secret) = client.quickConnectStart()
             require(digits.matches(Regex("[0-9]{6}")) && srv.serverId.matches(Regex("[A-Za-z0-9_-]{1,128}")))
             code = digits
+            // The owner's phone says so itself where Aurel Server can; without that the number still works.
+            launch { shown = ctx.app.aurel.announce(item, digits) }
             val approved = kotlinx.coroutines.withTimeoutOrNull(120_000L) {
                 while (!client.quickConnectDone(secret)) delay(2000)
                 true
@@ -212,7 +215,10 @@ fun LoginScreen() {
             if (e is CancellationException) throw e
             mode = Mode.ACCOUNT
             error = errServer
-        } finally { code = null }
+        } finally {
+            code = null
+            shown = false
+        }
     }
 
     fun back() {
@@ -349,7 +355,7 @@ fun LoginScreen() {
                         Text(selected?.name.orEmpty(), color = Aurel.muted)
                         val digits = code
                         if (digits == null) CircularProgressIndicator(color = Aurel.accent)
-                        else PairingPanel(digits, selected!!.serverId)
+                        else PairingPanel(digits, selected!!.serverId, shown)
                         TextButton(modifier = Modifier.tvFocus(), onClick = ::back) { Text(stringResource(R.string.cancel)) }
                     }
                 }

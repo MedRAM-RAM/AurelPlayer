@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
@@ -39,10 +40,10 @@ import com.medram.aurelplayer.ui.theme.Aurel
 
 /**
  * A choice as plain text. For fingers the chosen one is a white chip. Under the remote white means "here", so there the
- * chosen one carries a tick on a grey chip.
+ * chosen one carries a tick on a grey chip. An icon at its [end] says that it opens more choices.
  */
 @Composable
-internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.Checkbox, initial: Boolean = false, onClick: () -> Unit) {
+internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.Checkbox, initial: Boolean = false, end: ImageVector? = null, onClick: () -> Unit) {
     val tv = television()
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
@@ -56,6 +57,7 @@ internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, role
     ) {
         if (tv && on) Icon(PlayerIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
         Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+        if (end != null) Icon(end, null, tint = ink, modifier = Modifier.size(14.dp))
     }
 }
 

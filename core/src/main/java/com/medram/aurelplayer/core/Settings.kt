@@ -40,6 +40,9 @@ data class UiSettings(
     }
 }
 
+/** A title this device asked Aurel Server for, remembered until it is there. [had] is how many of its episodes were there before. */
+data class Asked(val imdb: String, val series: Boolean, val name: String, val had: Int = 0, val at: Long = 0)
+
 /** How titles are kept on this device for when the server is away. */
 data class KeepSettings(
     /** Titles come over Wi-Fi only, or over the home network when the server is on it. */
@@ -114,6 +117,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
+        val asked = stringPreferencesKey("asked")
         val keepWifi = booleanPreferencesKey("keep_wifi_only")
         val keepTidy = booleanPreferencesKey("keep_tidy")
         val keepPlace = stringPreferencesKey("keep_place")
@@ -182,6 +186,20 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
     }
 
+    val asked: Flow<List<Asked>> = store.data.map { p ->
+        p[K.asked].lines().mapNotNull { line ->
+            val part = line.split('\t', limit = 5)
+            if (part.size < 5) null else Asked(part[0], part[1] == "series", part[4], part[2].toIntOrNull() ?: 0, part[3].toLongOrNull() ?: 0)
+        }
+    }
+
+    suspend fun updateAsked(change: (List<Asked>) -> List<Asked>) {
+        val next = change(asked.first())
+        store.edit { p ->
+            p[K.asked] = next.joinToString("\n") { listOf(it.imdb, if (it.series) "series" else "movie", it.had, it.at, it.name.replace(breaks, " ")).joinToString("\t") }
+        }
+    }
+
     suspend fun currentSession(): Session? = session.first()
 
     suspend fun currentUi(): UiSettings = ui.first()
@@ -196,6 +214,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.searches] = next.searches.joinToString("\n")
         }
     }
+
+    private val breaks = Regex("\\s+")
 
     private fun String?.lines(): List<String> = this?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
 
@@ -226,8 +246,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p.remove(K.token)
             p.remove(K.serverId)
             p.remove(K.addresses)
-            // The next account must not see what this one looked for.
+            // The next account must not see what this one looked for or asked for.
             p.remove(K.searches)
+            p.remove(K.asked)
         }
     }
 

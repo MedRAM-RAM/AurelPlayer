@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -101,15 +102,17 @@ internal fun Entry(text: String, icon: ImageVector? = null, initial: Boolean = f
     TextAction(text, onClick, Modifier.fillMaxWidth(), icon = icon, height = 50.dp, padding = 14.dp, start = true, initial = initial, ready = ready, style = MaterialTheme.typography.bodyLarge)
 }
 
-/** One thing to do that takes a second line to tell what it means. */
+/** One thing to do that takes a second line to tell what it means. [end] is drawn in the ink of the line. */
 @Composable
-internal fun LongEntry(text: String, detail: String?, icon: ImageVector? = null, initial: Boolean = false, ready: Boolean = true, onClick: () -> Unit) {
+internal fun LongEntry(
+    text: String, detail: String?, icon: ImageVector? = null, initial: Boolean = false, ready: Boolean = true, modifier: Modifier = Modifier, end: (@Composable (Color) -> Unit)? = null, onClick: () -> Unit,
+) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
     val ink = if (focused) Ink else Color.White
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = if (focused) 1f else if (pressed) 0.14f else 0f))
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = if (focused) 1f else if (pressed) 0.14f else 0f))
             .tvFocus(initial = initial, ring = false).clickable(touches, indication = null, role = Role.Button) { if (ready) onClick() }
             .semantics { if (!ready) disabled() }.graphicsLayer { alpha = if (ready) 1f else 0.45f }.padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -119,6 +122,7 @@ internal fun LongEntry(text: String, detail: String?, icon: ImageVector? = null,
             Text(text, style = MaterialTheme.typography.bodyLarge, color = ink)
             if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = if (focused) Ink.copy(alpha = 0.74f) else Aurel.muted)
         }
+        end?.invoke(ink)
     }
 }
 
@@ -131,17 +135,20 @@ internal fun GroupName(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** One of several, the chosen one with a tick. White with dark words under the remote, like every other choice. */
+/** One of several, the chosen one with a tick; [many] of them can be chosen together. White with dark words under the remote, like every other choice. */
 @Composable
-internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, initial: Boolean = false, onClick: () -> Unit) {
+internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, initial: Boolean = false, many: Boolean = false, ready: Boolean = true, onClick: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
     val ink = if (focused) Ink else Color.White
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = if (focused) 1f else if (pressed) 0.14f else 0f))
-            .tvFocus(initial = initial, ring = false).selectable(selected, touches, indication = null, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .tvFocus(initial = initial, ring = false).then(
+                if (many) Modifier.toggleable(selected, touches, indication = null, role = Role.Checkbox) { if (ready) onClick() }
+                else Modifier.selectable(selected, touches, indication = null, role = Role.RadioButton) { if (ready) onClick() },
+            )
+            .semantics { if (!ready) disabled() }.graphicsLayer { alpha = if (ready) 1f else 0.45f }.padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
@@ -166,14 +173,14 @@ internal fun NameField(label: String, confirm: String, start: String = "", ready
     }
 }
 
-/** Asks before something that cannot be undone. The remote starts on the way out. */
+/** Asks before something that cannot be undone. The remote starts on the way [out]. */
 @Composable
-internal fun Confirm(title: String, text: String, note: String?, action: String, ready: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
+internal fun Confirm(title: String, text: String, note: String?, action: String, ready: Boolean, out: String = stringResource(R.string.cancel), onCancel: () -> Unit, onConfirm: () -> Unit) {
     Plate(
         title, listOfNotNull(text, note).joinToString("\n"),
         foot = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextAction(stringResource(R.string.cancel), onCancel, Modifier.weight(1f), initial = true, solid = true)
+                TextAction(out, onCancel, Modifier.weight(1f), initial = true, solid = true)
                 TextAction(action, onConfirm, Modifier.weight(1f), ready = ready)
             }
         },
