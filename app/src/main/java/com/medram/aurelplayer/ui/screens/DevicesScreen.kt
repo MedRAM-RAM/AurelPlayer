@@ -74,7 +74,8 @@ internal fun rememberDevices(): Loaded<List<Device>> {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 try {
-                    value = Load.Ok(client.devices())
+                    // What somebody else watches is theirs: their device shows once it is free.
+                    value = Load.Ok(client.devices().filter { it.playing == null || it.user == null || it.user == client.session?.userName })
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

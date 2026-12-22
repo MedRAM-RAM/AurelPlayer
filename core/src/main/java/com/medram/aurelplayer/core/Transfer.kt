@@ -229,26 +229,26 @@ class Transfer(
         }
     }
 
-    /** Reads an answer on a thread that may wait. Cancelling cuts the connection, so that a stalled one does not hold anybody. */
-    private suspend fun <T> OkHttpClient.answer(request: Request, read: suspend (Response) -> T): T = coroutineScope {
-        val call = newCall(request)
-        val guard = launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                call.cancel()
-            }
-        }
-        try {
-            call.await().use { withContext(Dispatchers.IO) { read(it) } }
-        } finally {
-            guard.cancel()
-        }
-    }
-
     private companion object {
         /** What is brought again when a file goes on: the end of it may be missing after a power cut. */
         const val REWIND = 1024L * 1024
         val rangePattern = Regex("bytes (\\d+)-\\d+/(\\d+)")
+    }
+}
+
+/** Reads an answer on a thread that may wait. Cancelling cuts the connection, so that a stalled one does not hold anybody. */
+internal suspend fun <T> OkHttpClient.answer(request: Request, read: suspend (Response) -> T): T = coroutineScope {
+    val call = newCall(request)
+    val guard = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            call.cancel()
+        }
+    }
+    try {
+        call.await().use { withContext(Dispatchers.IO) { read(it) } }
+    } finally {
+        guard.cancel()
     }
 }

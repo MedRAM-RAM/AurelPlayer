@@ -89,10 +89,10 @@ internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, 
         Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
             if (host is Host.Old) Quiet(stringResource(R.string.server_old_hint, words.name(host.version)))
             else if (version != null) Quiet(stringResource(R.string.server_version, words.name(version)))
-            val asks = (host as? Host.Aurel)?.asks == true
+            val asks = !tv && (host as? Host.Aurel)?.asks == true
             Column(Modifier.padding(horizontal = 2.dp, vertical = 8.dp)) {
-                if (asks) LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass, initial = tv) { actions.go(Route.Discover) }
-                if (host is Host.Aurel) LongEntry(stringResource(R.string.requests), stringResource(R.string.requests_hint), LibraryIcons.Inbox, initial = tv && !asks) { actions.go(Route.Requests) }
+                if (asks) LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass) { actions.go(Route.Discover) }
+                if (host is Host.Aurel) LongEntry(stringResource(R.string.requests), stringResource(R.string.requests_hint), LibraryIcons.Inbox, initial = tv) { actions.go(Route.Requests) }
                 if (onOpen != null) LongEntry(stringResource(R.string.server_open), null, PlayerIcons.External, initial = tv && host !is Host.Aurel, onClick = onOpen)
             }
             if (status == null) return@Column

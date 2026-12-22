@@ -5,6 +5,8 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.HttpMethod
 import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
 import org.jellyfin.sdk.api.client.extensions.authenticationApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
@@ -96,6 +99,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     /** Called when the server moved to another address (new Wi-Fi, server on this phone, ...): save the session. */
     var onSessionChanged: ((Session) -> Unit)? = null
+
+    /** Whether the server is told what is watched here. See [PlayerSettings.history]. */
+    @Volatile var history = true
 
     var session: Session? = null
         private set
@@ -388,18 +394,36 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         downloads.watched(id, 0, played, known = true)
     }
 
-    /** Keeps the language choices on the Jellyfin account too, when the server allows it. */
-    suspend fun saveLanguages(audio: String, subtitle: String) = quiet {
+    /**
+     * Keeps the language choices on the Jellyfin account too, when the server allows it: the other devices follow them. Back on
+     * "automatic" only what was set from here is taken off the account again.
+     */
+    suspend fun saveLanguages(before: PlayerSettings, now: PlayerSettings) = quiet {
         val me = api.userApi.getCurrentUser().content
         val config = me.configuration ?: return@quiet
-        api.userApi.updateUserConfiguration(
-            userId = me.id,
-            data = config.copy(
-                audioLanguagePreference = audio.ifBlank { null },
-                subtitleLanguagePreference = subtitle.ifBlank { null },
-                playDefaultAudioTrack = audio.isBlank(),
-            ),
+        fun next(there: String?, old: String, new: String) = when {
+            old == new -> there
+            new.isNotBlank() -> new
+            else -> there.takeIf { it != old }
+        }
+        val audio = next(config.audioLanguagePreference, before.audioLanguage, now.audioLanguage)
+        val changed = config.copy(
+            audioLanguagePreference = audio,
+            subtitleLanguagePreference = next(config.subtitleLanguagePreference, before.subtitleLanguage, now.subtitleLanguage),
+            playDefaultAudioTrack = if (audio == config.audioLanguagePreference) config.playDefaultAudioTrack else audio == null,
         )
+        if (changed != config) api.userApi.updateUserConfiguration(userId = me.id, data = changed)
+    }
+
+    @Volatile private var asked: Pair<UUID, Habits>? = null
+
+    /** What the account said last about languages, for when the server is away. */
+    val lastHabits: Habits? get() = asked?.takeIf { it.first == session?.userId }?.second
+
+    /** What the account says about languages now. It is not worth a long wait. */
+    suspend fun habits(): Habits? {
+        val me = withTimeoutOrNull(PATIENCE_MS) { runCatching { withContext(Dispatchers.IO) { api.userApi.getCurrentUser().content } }.getOrNull() } ?: return lastHabits
+        return me.configuration?.let(Habits::of)?.also { asked = me.id to it }
     }
 
     // ---- Playback ----
@@ -410,7 +434,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         return serverStream(itemId, settings, forceTranscode, picks)
     }
 
-    private suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks): StreamInfo = io {
+    private suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks): StreamInfo = io { coroutineScope {
+        val habits = async { habits() }
         val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
         val maxBitrate = if (settings.maxBitrateMbps > 0) settings.maxBitrateMbps * 1_000_000 else 200_000_000
         val info = api.mediaInfoApi.getPostedPlaybackInfo(
@@ -441,11 +466,13 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             else -> api.baseUrl!!.trimEnd('/') + Urls.stripCredentials(source.transcodingUrl ?: error("No transcoding URL"))
         }
         val mapped = map(item)
+        // With no language set in this player, the sound begins as the account has it: with the track heard last, or in its language.
+        val heard = picks.audio ?: source.defaultAudioStreamIndex.takeIf { settings.audioLanguage.isBlank() }
         describe(
-            mapped, url, method, source, picks, support, segments(itemId, mapped), trickplay(item, source.id),
+            mapped, url, method, source, picks.copy(audio = heard), support, segments(itemId, mapped), trickplay(item, source.id),
             source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
-        ).copy(playSessionId = info.playSessionId)
-    }
+        ).copy(playSessionId = info.playSessionId, subtitleDefault = source.defaultSubtitleStreamIndex, habits = habits.await())
+    } }
 
     internal fun describe(
         item: Item, url: String, method: PlayMethod, source: MediaSourceInfo, picks: Picks, support: SourceSupport,
@@ -550,6 +577,21 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         Unit
     }
 
+    /** The sound of a title from a moment on, one channel and nothing left out: the server reads any format, so the player need not. */
+    internal fun soundUrl(itemId: UUID, version: String?, fromMs: Long, session: String): String = api.createUrl(
+        "/Audio/{itemId}/stream.wav",
+        pathParameters = mapOf("itemId" to itemId),
+        queryParameters = mapOf(
+            "audioCodec" to "pcm_s16le", "audioChannels" to 1, "audioSampleRate" to Sound.RATE, "startTimeTicks" to Segments.msToTicks(fromMs),
+            "mediaSourceId" to version, "deviceId" to api.deviceInfo.id, "playSessionId" to session,
+        ),
+        ignorePathParameters = false,
+    )
+
+    /** Where the server is told that nobody listens any more. */
+    internal fun silenceUrl(session: String): String =
+        api.createUrl("/Videos/ActiveEncodings", queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to session))
+
     internal suspend fun segments(itemId: UUID, item: Item): List<Segment> {
         val server = runCatching {
             api.mediaSegmentApi.getItemSegments(itemId).content.items.mapNotNull {
@@ -571,7 +613,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
      * [audio] and [subtitle] are the stream indexes in use: the server remembers them for the next time. The [volume], in
      * percent, is for other devices that control this one.
      */
-    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = tell(s, positionMs) {
+    suspend fun reportStart(s: StreamInfo, positionMs: Long, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = if (!history) Unit else tell(s, positionMs) {
         api.sessionApi.reportPlaybackStart(
             PlaybackStartInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
@@ -582,7 +624,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         )
     }
 
-    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = tell(s, positionMs) {
+    suspend fun reportProgress(s: StreamInfo, positionMs: Long, paused: Boolean, audio: Int? = null, subtitle: Int? = null, volume: Int? = null) = if (!history) convert(s) { api.sessionApi.pingPlaybackSession(it) } else tell(s, positionMs) {
         api.sessionApi.reportPlaybackProgress(
             PlaybackProgressInfo(
                 canSeek = true, itemId = s.item.id, mediaSourceId = s.mediaSourceId, playSessionId = s.playSessionId,
@@ -593,7 +635,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         )
     }
 
+    /** Without a history the server still hears that what it converts is needed, or no longer, and nothing else. */
+    private suspend fun convert(s: StreamInfo, call: suspend (playSessionId: String) -> Unit) {
+        val id = s.playSessionId
+        if (!s.local && s.method == PlayMethod.TRANSCODE && id != null) quiet { call(id) }
+    }
+
     suspend fun reportStop(s: StreamInfo, positionMs: Long) {
+        if (!history) return convert(s) {
+            api.request(HttpMethod.DELETE, "/Videos/ActiveEncodings", queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to it))
+        }
         tell(s, positionMs) { stopped(s, positionMs) }
         if (s.local && downloads.tidy && kept { record(s.item.id) }?.played == true) downloads.remove(listOf(s.item.id))
     }

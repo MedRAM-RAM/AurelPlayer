@@ -2,10 +2,13 @@ package com.medram.aurelplayer
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkRequest
+import android.provider.Settings
 import androidx.datastore.preferences.preferencesDataStore
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -14,6 +17,8 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.AurelServer
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.UiSettings
@@ -34,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -65,6 +71,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var accounts: Accounts
         private set
+    lateinit var here: ServerHere
+        private set
 
     /** Aurel Server's own side of the library, where one runs it. */
     lateinit var aurel: AurelServer
@@ -76,14 +84,23 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var ui: StateFlow<UiSettings>
         private set
 
+    /** What is set for playing, as early as [ui]. */
+    lateinit var player: StateFlow<PlayerSettings>
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        Language.apply(this)
         settings = SettingsStore(dataStore)
         client = JellyfinClient(this, getString(R.string.app_name), BuildConfig.VERSION_NAME)
         // Restore the session before the first screen draws, so a signed-in user never sees the login page.
         client.use(runBlocking { settings.currentSession() })
         ui = settings.ui.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.currentUi() })
         accounts = Accounts(this, scope)
+        here = ServerHere(this, client)
+        player = settings.player.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.player.first() })
+        client.history = player.value.history
+        scope.launch { player.collect { client.history = it.history } }
         // The server's address follows the network: a move found by the client is saved for the next start.
         client.onSessionChanged = { s -> scope.launch { settings.moveSession(s) } }
         http = OkHttpClient.Builder()
@@ -119,6 +136,21 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
         UpdateJob.schedule(this)
+    }
+
+    private var opened = false
+
+    /** Whether the opening runs for [intent]: at the first start from the launcher, unless someone would rather not see it. */
+    fun opens(intent: Intent): Boolean {
+        if (opened) return false
+        opened = true
+        val still = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        return ui.value.opening && !still && intent.action == Intent.ACTION_MAIN && intent.extras?.isEmpty != false
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Language.apply(this)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

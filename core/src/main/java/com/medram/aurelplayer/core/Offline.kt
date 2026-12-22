@@ -100,7 +100,7 @@ internal suspend fun JellyfinClient.keptStream(id: UUID, picks: Picks): StreamIn
         source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }.map { s ->
             track(s).copy(deliveryUrl = r.subtitle(s.index, s.codec).takeIf { SubtitleFormats.isText(s.codec) && it.isFile }?.let(Downloads::address))
         },
-    ).copy(local = true)
+    ).copy(local = true, habits = lastHabits)
 }
 
 /**

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sub_sample">This is how the subtitles will look</string>
+    <string name="sub_preset_letters">Abc</string>
+    <string name="sub_preset_clear">Clear</string>
+    <string name="sub_preset_cinema">Cinema</string>
+    <string name="sub_preset_strong">Strong</string>
+    <string name="sub_preset_boxed">Boxed</string>
+    <string name="color_white">White</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_violet">Violet</string>
+    <string name="sub_bold">Bold</string>
+    <string name="sub_edge_outline">Outline</string>
+    <string name="sub_edge_shadow">Shadow</string>
+    <string name="sub_edge_none">Plain</string>
+    <string name="sound_more">Equalizer and more</string>
+    <string name="sound_none">This title has no sound track that can be chosen.</string>
+    <string name="sound_prefer">Always start in %1$s</string>
+    <string name="step_less">%1$s: less</string>
+    <string name="step_more">%1$s: more</string>
+    <!-- Below the tools at the foot of the subtitle panel: one short word or two. -->
+    <string name="sub_tool_style">Style</string>
+    <string name="sub_tool_sync">Timing</string>
+    <string name="sub_tool_search">Search</string>
+    <string name="sub_on_time">On time</string>
+    <string name="sub_tool_file">Add file</string>
+    <!-- Subtitles brought in time by listening to the film. -->
+    <string name="sub_sync_auto">Automatic</string>
+    <string name="sub_sync_auto_hint">Listens to the voices and finds the right time.</string>
+    <string name="sub_sync_listening">Listening… %1$s%%</string>
+    <string name="sub_sync_moved">Moved to where the voices are.</string>
+    <string name="sub_sync_right">They are on time already.</string>
+    <string name="sub_sync_unsure">Not certain enough. Move them by hand.</string>
+    <string name="sub_sync_none">Choose subtitles first.</string>
+    <string name="sub_sync_notice">Subtitles moved to match the voices</string>
+</resources>

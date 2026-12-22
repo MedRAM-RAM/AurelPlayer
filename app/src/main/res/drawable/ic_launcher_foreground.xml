@@ -1,7 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Aurel Player: the house of Aurel Server folded out of three planes, a play button open in the middle. Drawn from docs/logo.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#9D88FF" android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
-    <path android:fillColor="#07081A" android:pathData="M48,42L48,66L67,54Z" />
+    <path android:fillColor="#FFFFB04E" android:pathData="M55.66,30.97L55.27,30.77L54.86,30.63L54.65,30.58L54.22,30.52L53.78,30.52L53.35,30.58L52.93,30.69L52.53,30.86L52.34,30.97L51.98,31.21L31.21,49.65L31.05,49.8L30.77,50.12L30.54,50.48L30.44,50.67L30.27,51.06L30.16,51.48L30.11,51.9L30.1,52.12L30.1,70.29L30.12,70.76L30.16,71.23L30.24,71.68L30.34,72.14L30.48,72.58L30.64,73.02L30.83,73.44L31.05,73.85L31.3,74.24L31.57,74.62L31.86,74.98L32.18,75.32L32.52,75.64L32.88,75.93L33.26,76.2L33.65,76.45L34.06,76.67L34.48,76.86L34.92,77.02L35.36,77.16L35.81,77.26L36.27,77.34L36.74,77.38L37.2,77.4L70.79,77.4L71.26,77.38L71.73,77.34L72.18,77.26L72.64,77.16L73.08,77.02L73.52,76.86L73.94,76.67L74.35,76.45L74.74,76.2L75.12,75.93L75.48,75.64L75.82,75.32L76.14,74.98L76.43,74.62L76.7,74.24L76.95,73.85L77.17,73.44L77.36,73.02L77.52,72.58L77.66,72.14L77.76,71.69L77.84,71.23L77.88,70.76L77.9,70.3L77.9,52.12L77.89,51.9L77.84,51.48L77.73,51.06L77.56,50.67L77.46,50.48L77.23,50.12L76.95,49.8L76.79,49.65L56.2,31.35L56.02,31.21ZM66.58,57.96L66.62,58L66.67,58.07L66.7,58.16L66.7,58.21L66.69,58.27L66.66,58.36L66.6,58.42L66.55,58.46L46.15,70.24L46.04,70.28L45.92,70.27L45.81,70.21L45.74,70.12L45.71,70.04L45.7,69.98L45.7,46.42L45.71,46.36L45.74,46.28L45.79,46.21L45.84,46.17L45.89,46.14L45.98,46.12L46.07,46.13L46.15,46.16Z" />
+    <path android:pathData="M46,36.11L31.01,49.43L30.68,49.76L30.4,50.13L30.28,50.33L30.07,50.75L29.92,51.19L29.83,51.65L29.8,52.12L29.8,70.3L29.82,70.78L29.86,71.27L29.94,71.74L30.05,72.22L30.19,72.68L30.36,73.13L30.56,73.57L30.79,74L31.05,74.41L31.33,74.8L31.64,75.18L31.97,75.53L32.32,75.86L32.69,76.17L33.09,76.45L33.5,76.71L33.94,76.94L46,69.98Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="34" android:startY="38" android:endX="34" android:endY="74">
+                <item android:offset="0" android:color="#FFE9563F" />
+                <item android:offset="0.5" android:color="#FFFF7F50" />
+                <item android:offset="1" android:color="#FFFF9A55" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M78.2,65.01L78.19,51.88L78.13,51.42L78.08,51.19L77.93,50.75L77.83,50.54L77.6,50.13L77.47,49.94L77.16,49.59L76.99,49.43L56.39,31.12L56.02,30.83L55.61,30.59L55.39,30.49L54.94,30.34L54.47,30.25L54.24,30.22L53.76,30.22L53.29,30.29L52.83,30.41L52.39,30.59L52.19,30.71L51.79,30.97L51.61,31.12L46,36.11L46,46.42Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="46" android:startY="40" android:endX="78" android:endY="60">
+                <item android:offset="0" android:color="#FFFFDB7A" />
+                <item android:offset="0.5" android:color="#FFFFC457" />
+                <item android:offset="1" android:color="#FFFF8F4F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M33.94,76.94L34.37,77.14L34.82,77.31L35.29,77.45L35.76,77.56L36.23,77.64L36.72,77.68L37.2,77.7L70.8,77.7L71.28,77.68L71.77,77.64L72.24,77.56L72.72,77.45L73.18,77.31L73.63,77.14L74.07,76.94L74.5,76.71L74.91,76.45L75.3,76.17L75.68,75.86L76.03,75.53L76.36,75.18L76.67,74.8L76.95,74.41L77.21,74L77.44,73.57L77.64,73.13L77.81,72.68L77.95,72.21L78.06,71.74L78.14,71.27L78.18,70.78L78.2,70.3L78.2,65.01L66.4,58.2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="76" android:endX="78" android:endY="64">
+                <item android:offset="0" android:color="#FFFFBE4F" />
+                <item android:offset="0.5" android:color="#FFFFD267" />
+                <item android:offset="1" android:color="#FFFFEDB5" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29.8,70.3L29.82,70.78L29.86,71.27L29.94,71.74L30.05,72.22L30.19,72.68L30.36,73.13L30.56,73.57L30.79,74L31.05,74.41L31.33,74.81L31.64,75.18L31.97,75.53L32.32,75.86L32.7,76.17L33.09,76.45L33.5,76.71L33.94,76.94L46,69.98L46,60.16L29.8,69.52Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="-5.96" android:startY="99.98" android:endX="-10.21" android:endY="92.62">
+                <item android:offset="0" android:color="#806E1E1E" />
+                <item android:offset="1" android:color="#006E1E1E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54.5,30.25L54,30.22L53.53,30.25L53.29,30.29L52.83,30.41L52.61,30.49L52.19,30.71L51.98,30.83L51.61,31.12L46,36.11L46,46.42L54.5,51.33Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="46" android:startY="46.42" android:endX="54.5" android:endY="46.42">
+                <item android:offset="0" android:color="#807A2E10" />
+                <item android:offset="1" android:color="#007A2E10" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M77.21,74L77.44,73.57L77.64,73.13L77.81,72.68L77.95,72.21L78.06,71.74L78.14,71.27L78.18,70.78L78.2,70.3L78.2,65.01L66.4,58.2L57.9,63.11L77.09,74.19Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="66.4" android:startY="58.2" android:endX="62.15" android:endY="65.56">
+                <item android:offset="0" android:color="#807A3410" />
+                <item android:offset="1" android:color="#007A3410" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

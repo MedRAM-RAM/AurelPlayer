@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -86,6 +84,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 internal data class Home(
@@ -100,6 +100,18 @@ internal data class Home(
     // Give each library a turn before taking its next title. No separate catalogue request.
     val featured = latest.flatMap { (_, items) -> items.filter { it.backdropUrl != null || it.thumbUrl != null }.take(5).withIndex() }
         .sortedBy { it.index }.map { it.value }.distinctBy { it.seriesId ?: it.id }.take(5)
+}
+
+private val ahead = Mutex()
+
+/** Fetches the home page while the opening still runs. The page waits for this instead of asking again. */
+internal suspend fun JellyfinClient.homeAhead() = ahead.withLock {
+    if (session != null && ScreenCache.get("home") == null) runCatching { home() }.getOrNull()?.let { ScreenCache.put("home", it) }
+}
+
+private suspend fun JellyfinClient.homeNow(): Home {
+    val coming = ahead.isLocked
+    return ahead.withLock { ScreenCache.get("home")?.takeIf { coming }?.value as? Home } ?: home()
 }
 
 /** Stands for the titles on this device where the home page has its libraries. */
@@ -128,7 +140,7 @@ fun HomeScreen(actions: Actions) {
     val here = stringResource(R.string.downloads)
     val load = rememberLoad(cacheKey = "home") {
         try {
-            client.home()
+            client.homeNow()
         } catch (e: Exception) {
             if (e is CancellationException || client.online.value) throw e
             client.homeHere(here) ?: throw e

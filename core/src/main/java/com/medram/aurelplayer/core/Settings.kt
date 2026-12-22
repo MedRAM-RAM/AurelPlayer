@@ -26,9 +26,17 @@ enum class EngineChoice { AUTO, EXO, MPV }
 /** Which design the home, title and player screens follow. CLASSIC is the interface the app had before 2.3.0. */
 enum class Look { STAGE, WALL, INDEX, TONIGHT, CLASSIC }
 
+/** What keeps a subtitle readable on a bright picture. */
+enum class SubtitleEdge { OUTLINE, SHADOW, NONE }
+
+/** The fonts that come with the app, each for Arabic and for every language in Latin letters; the last is the device's own. */
+enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AMIRI, DEVICE }
+
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
     val look: Look = Look.STAGE,
+    /** The design of the player alone; null as long as it goes along with [look]. */
+    val playerLook: Look? = null,
     /** The usual bedtime in minutes after midnight, for the tonight look. */
     val bedtime: Int = 23 * 60 + 30,
     /** A bedtime set for one day, as a moment in time; it counts until it has passed. See [Bedtime]. */
@@ -37,7 +45,14 @@ data class UiSettings(
     val rows: List<String> = emptyList(),
     /** What was searched for, the newest first. */
     val searches: List<String> = emptyList(),
+    /** The logo unfolds when the app is started. */
+    val opening: Boolean = true,
+    /** The font of the app's own words; null leaves it to the design. */
+    val face: Face? = null,
 ) {
+    /** The design the player shows. */
+    val inPlayer: Look get() = playerLook ?: look
+
     companion object {
         const val HIDDEN = "-"
     }
@@ -64,14 +79,24 @@ data class PlayerSettings(
     val seekStepSec: Int = 10,
     val gestures: Boolean = true,
     val longPressSpeed: Float = 2f,
+    /** The same on every device, whatever font its maker put there. */
+    val subtitleFace: Face = Face.NASKH,
     val subtitleSize: Float = 1f,
     val subtitleColor: Long = 0xFFFFFFFF,
     val subtitleBackground: Boolean = false,
+    /** How dense the box behind the subtitles is, in percent. */
+    val subtitleBoxPercent: Int = 65,
+    val subtitleEdge: SubtitleEdge = SubtitleEdge.OUTLINE,
+    val subtitleBold: Boolean = false,
     val subtitleBottomPercent: Int = 8,
     val audioLanguage: String = "",
     val subtitleLanguage: String = "",
     val passthrough: Passthrough = Passthrough.DEFAULT,
     val autoSkipSegments: Boolean = false,
+    /** Whether the player listens for intros and credits the server knows nothing of. */
+    val findIntros: Boolean = true,
+    /** Whether subtitles that came without the file are brought in time with what is said, at once and without asking. */
+    val syncSubtitles: Boolean = true,
     /** Whether the server's intros run before a film that starts at its beginning. */
     val cinemaIntros: Boolean = true,
     val autoNextEpisode: Boolean = true,
@@ -84,6 +109,8 @@ data class PlayerSettings(
     val buttons: String = "",
     /** Equalizer gains in dB for the five bands, comma separated; empty = off. */
     val equalizer: String = "",
+    /** Whether the server is told what is watched on this device: where a title was left, and that it was seen. */
+    val history: Boolean = true,
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -104,14 +131,21 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val seek = intPreferencesKey("seek_step_sec")
         val gestures = booleanPreferencesKey("gestures")
         val speed = floatPreferencesKey("long_press_speed")
+        val subFace = stringPreferencesKey("subtitle_face")
         val subSize = floatPreferencesKey("subtitle_size")
         val subColor = longPreferencesKey("subtitle_color")
         val subBg = booleanPreferencesKey("subtitle_background")
+        val subBox = intPreferencesKey("subtitle_box")
+        val subEdge = stringPreferencesKey("subtitle_edge")
+        val subBold = booleanPreferencesKey("subtitle_bold")
+        val history = booleanPreferencesKey("history")
         val subBottom = intPreferencesKey("subtitle_bottom")
         val audioLang = stringPreferencesKey("audio_language")
         val subLang = stringPreferencesKey("subtitle_language")
         val passthrough = stringPreferencesKey("passthrough")
         val autoSkip = booleanPreferencesKey("auto_skip_segments")
+        val findIntros = booleanPreferencesKey("find_intros")
+        val syncSubtitles = booleanPreferencesKey("sync_subtitles")
         val intros = booleanPreferencesKey("cinema_intros")
         val autoNext = booleanPreferencesKey("auto_next")
         val stillWatching = intPreferencesKey("still_watching_after")
@@ -121,11 +155,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val buttons = stringPreferencesKey("player_buttons")
         val equalizer = stringPreferencesKey("player_equalizer")
         val look = stringPreferencesKey("look")
+        val playerLook = stringPreferencesKey("player_look")
         val bedtime = intPreferencesKey("bedtime")
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
+        val opening = booleanPreferencesKey("opening")
+        val face = stringPreferencesKey("face")
         val asked = stringPreferencesKey("asked")
+        val subtitled = stringPreferencesKey("subtitled")
         val keepWifi = booleanPreferencesKey("keep_wifi_only")
         val keepTidy = booleanPreferencesKey("keep_tidy")
         val keepPlace = stringPreferencesKey("keep_place")
@@ -153,14 +191,20 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             seekStepSec = p[K.seek] ?: d.seekStepSec,
             gestures = p[K.gestures] ?: d.gestures,
             longPressSpeed = p[K.speed] ?: d.longPressSpeed,
+            subtitleFace = face(p[K.subFace]) ?: d.subtitleFace,
             subtitleSize = p[K.subSize] ?: d.subtitleSize,
             subtitleColor = p[K.subColor] ?: d.subtitleColor,
             subtitleBackground = p[K.subBg] ?: d.subtitleBackground,
+            subtitleBoxPercent = p[K.subBox] ?: d.subtitleBoxPercent,
+            subtitleEdge = p[K.subEdge]?.let { runCatching { SubtitleEdge.valueOf(it) }.getOrNull() } ?: d.subtitleEdge,
+            subtitleBold = p[K.subBold] ?: d.subtitleBold,
             subtitleBottomPercent = p[K.subBottom] ?: d.subtitleBottomPercent,
             audioLanguage = p[K.audioLang] ?: d.audioLanguage,
             subtitleLanguage = p[K.subLang] ?: d.subtitleLanguage,
             passthrough = p[K.passthrough]?.let { runCatching { Passthrough.valueOf(it) }.getOrNull() } ?: d.passthrough,
             autoSkipSegments = p[K.autoSkip] ?: d.autoSkipSegments,
+            findIntros = p[K.findIntros] ?: d.findIntros,
+            syncSubtitles = p[K.syncSubtitles] ?: d.syncSubtitles,
             cinemaIntros = p[K.intros] ?: d.cinemaIntros,
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
@@ -169,19 +213,27 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             buttons = p[K.buttons] ?: d.buttons,
             equalizer = p[K.equalizer] ?: d.equalizer,
             backgroundPlayback = p[K.background] ?: d.backgroundPlayback,
+            history = p[K.history] ?: d.history,
         )
     }
 
     val ui: Flow<UiSettings> = store.data.map { p ->
         val d = UiSettings()
         UiSettings(
-            look = p[K.look]?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: d.look,
+            look = look(p[K.look]) ?: d.look,
+            playerLook = look(p[K.playerLook]),
             bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
             bedtimeOnce = p[K.bedtimeOnce] ?: d.bedtimeOnce,
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
+            opening = p[K.opening] ?: d.opening,
+            face = face(p[K.face]),
         )
     }
+
+    private fun face(name: String?): Face? = Face.entries.firstOrNull { it.name == name }
+
+    private fun look(name: String?): Look? = name?.let { runCatching { Look.valueOf(it) }.getOrNull() }
 
     val keep: Flow<KeepSettings> = store.data.map { p ->
         val d = KeepSettings()
@@ -211,6 +263,21 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** The last choice of [user] for the subtitles of a title or a series. */
+    suspend fun subtitled(user: UUID, id: UUID): Subtitled? {
+        val key = Subtitled.key(user, id) + "\t"
+        return store.data.first()[K.subtitled].lines().firstOrNull { it.startsWith(key) }?.let(Subtitled::read)
+    }
+
+    /** Remembers a choice for a title, and for the episodes after it in its [series]. */
+    suspend fun remember(user: UUID, what: Subtitled, title: UUID, series: UUID?) {
+        val new = listOfNotNull(what.line(user, title), series?.let { Subtitled(what.index.takeIf { _ -> what.isNone }, what.language, what.label, what.forced).line(user, it) })
+        val gone = listOfNotNull(title, series).map { Subtitled.key(user, it) + "\t" }
+        store.edit { p -> p[K.subtitled] = (new + p[K.subtitled].lines().filterNot { line -> gone.any(line::startsWith) }).take(Subtitled.KEPT).joinToString("\n") }
+    }
+
+    private fun MutablePreferences.forgetSubtitled(user: UUID) { this[K.subtitled]?.let { all -> this[K.subtitled] = all.lines().filterNot { it.startsWith("$user/") }.joinToString("\n") } }
+
     suspend fun currentSession(): Session? = session.first()
 
     suspend fun currentUi(): UiSettings = ui.first()
@@ -219,10 +286,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val next = change(currentUi())
         store.edit { p ->
             p[K.look] = next.look.name
+            next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
             p[K.bedtime] = next.bedtime
             p[K.bedtimeOnce] = next.bedtimeOnce
             p[K.rows] = next.rows.joinToString("\n")
             p[K.searches] = next.searches.joinToString("\n")
+            p[K.opening] = next.opening
+            next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
         }
     }
 
@@ -277,12 +347,18 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { p ->
             val gone = current(p)
             keep(p, records(p).filterNot { gone != null && it.session.isSameAccount(gone) })
+            gone?.let { p.forgetSubtitled(it.userId) }
             p.clearCurrent()
         }
     }
 
     /** Forgets an account that is not in use. */
-    suspend fun forget(s: Session) { store.edit { p -> keep(p, records(p).filterNot { it.session.isSameAccount(s) }) } }
+    suspend fun forget(s: Session) {
+        store.edit { p ->
+            keep(p, records(p).filterNot { it.session.isSameAccount(s) })
+            p.forgetSubtitled(s.userId)
+        }
+    }
 
     private data class Record(val session: Session, val searches: String = "", val asked: String = "")
 
@@ -341,14 +417,20 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.seek] = next.seekStepSec
             p[K.gestures] = next.gestures
             p[K.speed] = next.longPressSpeed
+            p[K.subFace] = next.subtitleFace.name
             p[K.subSize] = next.subtitleSize
             p[K.subColor] = next.subtitleColor
             p[K.subBg] = next.subtitleBackground
+            p[K.subBox] = next.subtitleBoxPercent
+            p[K.subEdge] = next.subtitleEdge.name
+            p[K.subBold] = next.subtitleBold
             p[K.subBottom] = next.subtitleBottomPercent
             p[K.audioLang] = next.audioLanguage
             p[K.subLang] = next.subtitleLanguage
             p[K.passthrough] = next.passthrough.name
             p[K.autoSkip] = next.autoSkipSegments
+            p[K.findIntros] = next.findIntros
+            p[K.syncSubtitles] = next.syncSubtitles
             p[K.intros] = next.cinemaIntros
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
@@ -357,6 +439,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.buttons] = next.buttons
             p[K.equalizer] = next.equalizer
             p[K.background] = next.backgroundPlayback
+            p[K.history] = next.history
         }
     }
 }

@@ -23,6 +23,7 @@
     <queries>
         <!-- Aurel Server on the same phone hands over its watch link (sign-in with no input). -->
         <package android:name="com.medram.aurelserver" />
+        <provider android:authorities="com.medram.aurelserver.player" />
         <!-- The search page offers the microphone only where something listens. -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
@@ -44,6 +45,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.Aurel.Opening"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

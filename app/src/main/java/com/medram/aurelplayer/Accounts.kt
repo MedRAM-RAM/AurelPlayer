@@ -1,6 +1,9 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.core.Addresses
 import com.medram.aurelplayer.core.JellyfinClient.Welcome
+import com.medram.aurelplayer.core.Refusal
+import com.medram.aurelplayer.core.Refused
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.ui.looks.attempt
@@ -24,6 +27,17 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
     /** The page that asks who is watching stands before everything else. A television is shared more often than a phone. */
     val choosing = MutableStateFlow(all.value.size > 1 && (asksWho.value ?: app.isTelevision()))
 
+    /** The sign-in page goes straight to the library on this device. */
+    val joiningHere = MutableStateFlow(false)
+
+    /** Aurel Server on this device sent its owner here. Whoever is signed in there already just goes on. */
+    fun joinHere() {
+        val now = app.client.session
+        if (now != null && now.isAurelLink && Addresses.isLoopback(Addresses.host(now.serverUrl))) return
+        joiningHere.value = true
+        choosing.value = true
+    }
+
     /** Goes on as [account]. When the server turns it away, nobody is signed in afterwards. */
     suspend fun enter(account: Session): Welcome {
         if (app.client.session?.isSameAccount(account) == true) {
@@ -42,6 +56,28 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
         app.client.use(session)
         settings.saveSession(session)
         choosing.value = false
+    }
+
+    /**
+     * Whoever came in with somebody else's account goes on as [name], a person of their own on that server. The other
+     * account is forgotten here, so neither sees what the other watches.
+     */
+    suspend fun goOnAs(name: String): Session {
+        val shared = app.client.session ?: throw Refused(Refusal.SIGNED_OUT)
+        val link = app.aurel.person(name)
+        PlayerActivity.live?.get()?.finish()
+        app.elsewhere.leave()
+        val own = try {
+            app.client.linkLogin(link, shared.serverId)
+        } catch (e: Exception) {
+            app.client.use(shared)
+            throw e
+        }
+        ScreenCache.clear()
+        welcome(own)
+        settings.forget(shared)
+        app.client.end(shared)
+        return own
     }
 
     /** Ends what goes on here for the account in use, which stays on this device. */

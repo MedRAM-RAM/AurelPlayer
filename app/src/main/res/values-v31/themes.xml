@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Aurel.Opening">
+        <item name="android:windowBackground">@color/opening_night</item>
+        <item name="android:windowSplashScreenBackground">@color/opening_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/opening_play</item>
+    </style>
+</resources>

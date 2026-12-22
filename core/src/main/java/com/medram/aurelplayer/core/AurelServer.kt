@@ -33,14 +33,17 @@ sealed interface Host {
     /** An Aurel Server from before it answered what this app asks. */
     data class Old(val version: String) : Host
 
-    /** Aurel Server. Whoever [asks] may ask for titles, whoever [rules] may also stop what others asked for. */
-    data class Aurel(val version: String, val asks: Boolean, val rules: Boolean) : Host
+    /**
+     * Aurel Server. Whoever [asks] may ask for titles, whoever [rules] may also stop what others asked for.
+     * [people]: whoever came in as somebody else may go on as a person of their own; a [guest] has done so.
+     */
+    data class Aurel(val version: String, val asks: Boolean, val rules: Boolean, val people: Boolean = false, val guest: Boolean = false) : Host
 }
 
 /** Why Aurel Server did not do what it was asked. */
 enum class Refusal(internal val api: String) {
     NOT_ALLOWED("not_allowed"), NOT_ADMIN("not_admin"), GONE("gone"), OFF("off"), NO_FOLDER("no_folder"), UNKNOWN_TITLE("unknown_title"), NO_INTERNET("no_internet"),
-    SIGNED_OUT("signed_out"), FAILED("failed"),
+    SIGNED_OUT("signed_out"), BAD_NAME("bad_name"), TOO_MANY("too_many"), FAILED("failed"),
 }
 
 class Refused(val why: Refusal) : Exception(why.name)
@@ -80,7 +83,7 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
             hello != null && hello.api < LEVEL -> Host.Old(hello.version)
             hello != null -> try {
                 val o = call(s, "info")
-                Host.Aurel(o.optString("version"), o.optBoolean("request"), o.optBoolean("manage"))
+                Host.Aurel(o.optString("version"), o.optBoolean("request"), o.optBoolean("manage"), o.optBoolean("people"), o.optBoolean("guest"))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -91,6 +94,17 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
             else -> Host.Jellyfin
         }
         if (found != null && client.session?.let { it.serverId to it.userId } == now) _host.value = found
+    }
+
+    /**
+     * Makes a person called [name] on the server, who may watch what the signed-in one may and has a history of their own.
+     * The answer is that person's link.
+     */
+    suspend fun person(name: String): String {
+        val s = client.session ?: throw Refused(Refusal.SIGNED_OUT)
+        val base = root(s) ?: throw IOException("No gateway")
+        val key = ask("person", emptyList(), JSONObject().put("name", name)).optString("key")
+        return "$base/k/$key".takeIf(AurelLink::isAurelLink) ?: throw Refused(Refusal.FAILED)
     }
 
     // ---- To ask for ----

@@ -246,6 +246,9 @@ data class StreamInfo(
     val subtitlePick: Int? = null,
     /** Played from this device's own copy. */
     val local: Boolean = false,
+    /** The stream index of the subtitle the server would begin with: the one chosen last, or one its own rules lead to. */
+    val subtitleDefault: Int? = null,
+    val habits: Habits? = null,
 )
 
 data class Trickplay(val width: Int, val height: Int, val tileW: Int, val tileH: Int, val count: Int, val intervalMs: Long) {

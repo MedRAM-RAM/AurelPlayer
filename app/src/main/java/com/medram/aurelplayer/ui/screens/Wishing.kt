@@ -92,7 +92,7 @@ internal val Throwable.reason: Int
         Refusal.UNKNOWN_TITLE -> R.string.refused_unknown
         Refusal.NO_INTERNET -> R.string.refused_no_internet
         Refusal.SIGNED_OUT -> R.string.refused_signed_out
-        Refusal.FAILED -> R.string.refused_failed
+        Refusal.BAD_NAME, Refusal.TOO_MANY, Refusal.FAILED -> R.string.refused_failed
         null -> R.string.refused_away
     }
 

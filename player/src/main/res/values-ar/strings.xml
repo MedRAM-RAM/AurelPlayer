@@ -65,9 +65,9 @@
     <string name="player_sub_style">شكل الترجمة</string>
     <string name="player_sub_sync">توقيت الترجمة</string>
     <string name="player_sub_search">البحث عن ترجمة</string>
-    <string name="player_sub_earlier">أبكر</string>
-    <string name="player_sub_later">أبطأ</string>
-    <string name="player_sub_reset">إعادة</string>
+    <string name="player_sub_earlier">تقديم</string>
+    <string name="player_sub_later">تأخير</string>
+    <string name="player_sub_reset">تصفير</string>
     <string name="player_sub_sync_note">راقب سطرًا وحرّكه حتى يطابق الصوت.</string>
     <string name="player_sub_sync_image">لا يمكن تغيير توقيت الترجمة المصوّرة.</string>
     <string name="player_sub_none">لا توجد ترجمة بعد. ابحث عنها أو أضف ملفًا.</string>

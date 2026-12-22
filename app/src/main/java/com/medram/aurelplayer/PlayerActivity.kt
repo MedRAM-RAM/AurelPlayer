@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Rational
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -51,7 +50,7 @@ import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-class PlayerActivity : ComponentActivity(), PlayerHost {
+class PlayerActivity : AurelActivity(), PlayerHost {
     companion object {
         var live: WeakReference<PlayerActivity>? = null
             private set
@@ -127,6 +126,8 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
 
     private val pickSubtitle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@registerForActivityResult
+        // The next time this title plays it is still allowed to read it.
+        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         vm.addSubtitle(uri, displayName(uri))
     }
 
@@ -166,7 +167,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         }
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
-            AurelTheme(ui.look) {
+            AurelTheme(ui.inPlayer, ui.face) {
                 PlayerScreen(vm, this, inPip)
                 if (handingOver) HandOver()
                 if (gathering) Gather()

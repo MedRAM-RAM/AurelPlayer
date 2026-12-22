@@ -148,8 +148,8 @@ private fun Quiet(text: Int) = Text(stringResource(text), Modifier.padding(horiz
 private fun Nothing(asks: Boolean, onDiscover: () -> Unit) = Column(Modifier.padding(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(stringResource(if (asks) R.string.requests_none else R.string.requests_none_coming), style = MaterialTheme.typography.titleMedium, color = Aurel.text)
     if (asks) {
-        Text(stringResource(R.string.requests_none_hint), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted)
-        TextAction(stringResource(R.string.discover), onDiscover, Modifier.padding(top = 12.dp), icon = LibraryIcons.Compass, solid = true, initial = television())
+        Text(stringResource(if (television()) R.string.requests_none_hint_tv else R.string.requests_none_hint), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted)
+        if (!television()) TextAction(stringResource(R.string.discover), onDiscover, Modifier.padding(top = 12.dp), icon = LibraryIcons.Compass, solid = true)
     }
 }
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server على هذا الجهاز</string>
+    <string name="here_starting">يبدأ تشغيل المكتبة على هذا الجهاز. قد يستغرق ذلك دقيقة.</string>
+    <string name="here_off">روابط المشاهدة موقوفة في Aurel Server. فعّلها من الإعدادات › المشاهدة في تطبيقات أخرى، ثم أعد المحاولة.</string>
+    <string name="here_gateway">تعذّر على Aurel Server استقبال التطبيقات الأخرى. أغلقه تمامًا وافتحه من جديد، ثم أعد المحاولة.</string>
+    <string name="here_no_user">لا يوجد حساب بعد في Aurel Server على هذا الجهاز. افتحه وأكمل إعداده.</string>
+    <string name="here_caller">لم يتعرّف Aurel Server على نسخة Aurel Player هذه. ثبّت التطبيقين من إصداراتهما الرسمية.</string>
+    <string name="here_slow">ما زالت المكتبة تبدأ. انتظر قليلًا ثم أعد المحاولة.</string>
+    <string name="person_title">من سيشاهد هنا؟</string>
+    <string name="person_text">دخلت بحساب %1$s. كل ما يُشاهد به يُحفظ في سجلّه.</string>
+    <string name="person_same">هذا حسابي</string>
+    <string name="person_other">شخص آخر بسجلّ مشاهدة خاص به</string>
+    <string name="person_name">اسمك</string>
+    <string name="person_start">المتابعة بسجلّي الخاص</string>
+    <string name="person_not_allowed">صاحب هذا الخادم يضيف الأشخاص بنفسه. اطلب منه رابطًا خاصًا بك.</string>
+    <string name="person_too_many">لا مكان لأشخاص آخرين على هذا الخادم. اطلب من صاحبه إزالة أحدهم.</string>
+    <string name="person_bad_name">لا يمكن استخدام هذا الاسم. تصلح الحروف والأرقام.</string>
+    <string name="person_failed">تعذّر على الخادم إضافتك. تأكد أنه يعمل ثم أعد المحاولة.</string>
+</resources>

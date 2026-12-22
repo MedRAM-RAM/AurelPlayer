@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -138,7 +139,7 @@ internal fun GroupName(text: String, modifier: Modifier = Modifier) {
 
 /** One of several, the chosen one with a tick; [many] of them can be chosen together. White with dark words under the remote, like every other choice. */
 @Composable
-internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, initial: Boolean = false, many: Boolean = false, ready: Boolean = true, onClick: () -> Unit) {
+internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, initial: Boolean = false, many: Boolean = false, ready: Boolean = true, font: FontFamily? = null, onClick: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
@@ -153,7 +154,7 @@ internal fun ChoiceRow(text: String, selected: Boolean, detail: String? = null, 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, color = ink)
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = ink, fontFamily = font)
             if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = if (focused) Ink.copy(alpha = 0.74f) else Aurel.muted)
         }
         if (selected) Icon(PlayerIcons.Check, null, tint = ink, modifier = Modifier.size(20.dp))

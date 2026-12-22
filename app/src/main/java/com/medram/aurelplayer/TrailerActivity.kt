@@ -19,7 +19,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -78,7 +77,7 @@ internal enum class Trouble(val text: Int) {
 }
 
 /** Shows a trailer in YouTube's own player, which nothing may cover or replace. */
-class TrailerActivity : ComponentActivity() {
+class TrailerActivity : AurelActivity() {
     internal var page by mutableStateOf<WebView?>(null)
         private set
     private var trouble by mutableStateOf<Trouble?>(null)
@@ -96,7 +95,7 @@ class TrailerActivity : ComponentActivity() {
         load()
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
-            AurelTheme(ui.look) {
+            AurelTheme(ui.inPlayer, ui.face) {
                 BackHandler(whole != null) { leaveWhole() }
                 TrailerContent(
                     intent.getStringExtra(EXTRA_NAME).orEmpty(), whole ?: page, trouble, outside, bars = ::bars, onBack = ::finish,

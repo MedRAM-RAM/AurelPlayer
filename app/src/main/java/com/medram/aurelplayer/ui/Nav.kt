@@ -16,8 +16,12 @@ sealed interface Route : Parcelable {
     @Parcelize data object Search : Route
     @Parcelize data object Favorites : Route
     @Parcelize data object Settings : Route
+    /** One subject of the settings, by the name of its [com.medram.aurelplayer.ui.screens.SettingsPart]. */
+    @Parcelize data class SettingsPage(val part: String) : Route
     @Parcelize data object Libraries : Route
     @Parcelize data object Looks : Route
+    /** The design of the player alone. */
+    @Parcelize data object PlayerLooks : Route
     @Parcelize data object HomeRows : Route
     @Parcelize data object Devices : Route
     @Parcelize data object Together : Route

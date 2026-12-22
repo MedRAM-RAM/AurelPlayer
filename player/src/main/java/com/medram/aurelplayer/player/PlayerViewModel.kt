@@ -31,6 +31,7 @@ import androidx.media3.extractor.text.CuesWithTiming
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
 import com.medram.aurelplayer.core.Deck
+import com.medram.aurelplayer.core.Ear
 import com.medram.aurelplayer.core.EngineChoice
 import com.medram.aurelplayer.core.Follower
 import com.medram.aurelplayer.core.Item
@@ -45,24 +46,32 @@ import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Programme
+import com.medram.aurelplayer.core.Recognizer
 import com.medram.aurelplayer.core.RemoteSubtitle
 import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.Segments
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.StreamDecision
 import com.medram.aurelplayer.core.StreamInfo
 import com.medram.aurelplayer.core.SubtitleFormats
+import com.medram.aurelplayer.core.Subtitled
+import com.medram.aurelplayer.core.Talk
+import com.medram.aurelplayer.core.Timing
 import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.TrackInfo
 import com.medram.aurelplayer.core.Turn
 import com.medram.aurelplayer.core.intros
+import com.medram.aurelplayer.core.isNear
 import com.medram.aurelplayer.core.items
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,10 +118,19 @@ data class PlayerUiState(
     val subtitles: List<SubtitleOption> = emptyList(),
     /** The chosen subtitle's key, or null for none. */
     val subtitleKey: String? = null,
+    /** The language subtitles are wanted in, chosen here or by itself. */
+    val subtitleLanguage: String = "",
     /** Positive values show the subtitles later, negative ones earlier. */
     val subtitleOffsetMs: Long = 0,
+    /** How much longer the film runs than the subtitles were made for; 1 when they fit. */
+    val subtitleStretch: Double = 1.0,
     val subtitleLoading: Boolean = false,
     val subtitleFailed: Boolean = false,
+    val sync: Sync = Sync.NONE,
+    /** How much of what it takes was listened to, from 0 to 1. */
+    val syncHeard: Float = 0f,
+    /** The subtitles were just moved by themselves, which the viewer is told for a moment. */
+    val syncNotice: Boolean = false,
     val tools: PlaybackTools = PlaybackTools(),
     /** The series' episodes, or the queue's titles while one is played. */
     val episodes: List<Item>? = null,
@@ -198,6 +216,13 @@ class PlayerViewModel(
     private var lastNetworkRetry = 0L
     private var subtitleJob: Job? = null
     private var fileCount = 0
+    private val ear = Ear(client, okHttp)
+    private val listener = SubtitleListener(ear)
+    private var syncing: Job? = null
+    private val recognizer = Recognizer(client, ear, java.io.File(app.cacheDir, "sound"))
+    private var finding: Job? = null
+    /** The parts of this title that can be skipped: those the server knows, and those found here. */
+    private var parts = emptyList<Segment>()
 
     private val _cues = MutableStateFlow<List<Timed<List<Cue>>>>(emptyList())
     /** The chosen text subtitle's lines; the screen shows them at the playback position plus the offset. */
@@ -342,6 +367,7 @@ class PlayerViewModel(
             val s = client.stream(itemId, settings, forceTranscode, picks)
             if (generation != loadGeneration || !viewModelScope.isActive) return
             current = s
+            parts = s.segments
             dropped = 0
             nextDismissed = false
             val item = s.item
@@ -360,6 +386,7 @@ class PlayerViewModel(
                     loading = false,
                 )
             }
+            findParts(s)
             setupSubtitles(s)
             told = Told(false, start, volume(), SystemClock.elapsedRealtime())
             client.reportStart(s, start, audioIndex(), subtitleIndex(), told.volume)
@@ -412,7 +439,7 @@ class PlayerViewModel(
         audioPick = audioAt()
         begin(s, p.currentPosition, kind, p.playWhenReady)
         if (turn == null) own?.setPlaybackSpeed(speed)
-        selectSubtitle(state.value.subtitleKey)
+        showSubtitle(state.value.subtitleKey)
     }
 
     private fun begin(s: StreamInfo, start: Long, kind: EngineKind, go: Boolean) {
@@ -439,7 +466,7 @@ class PlayerViewModel(
                         val snap = m.snapshot()
                         _state.update { it.copy(mpvFailed = true) }
                         begin(s, snap.positionMs, EngineKind.EXO, true)
-                        selectSubtitle(state.value.subtitleKey)
+                        showSubtitle(state.value.subtitleKey)
                     }
                     override fun onInterrupted() {
                         if (mpv === m && turn != null) together?.pause()
@@ -592,25 +619,77 @@ class PlayerViewModel(
         }
     }
 
-    private fun setupSubtitles(s: StreamInfo) {
+    private suspend fun setupSubtitles(s: StreamInfo) {
         fileCount = 0
         val list = options(s.subtitles)
-        _state.update { it.copy(subtitles = list, subtitleOffsetMs = 0, search = SubtitleSearch()) }
+        times.clear()
+        val item = s.item
+        val app = Locale.getDefault().language
+        val last = chosen?.takeIf { it.first == item.id }?.second ?: remembered(item.id)
+        val file = last?.file?.takeIf { uri -> withContext(Dispatchers.IO) { opens(uri) } }
+            ?.let { SubtitleOption(key = "f:${++fileCount}", label = last.label, language = last.language, external = true, uri = it) }
+        val all = list + listOfNotNull(file)
+        _state.update {
+            it.copy(
+                subtitles = all, subtitleOffsetMs = 0, subtitleStretch = 1.0, search = SubtitleSearch(),
+                subtitleLanguage = settings.subtitleLanguage.ifBlank { s.habits?.subtitle ?: app },
+            )
+        }
         val pick = s.subtitlePick
-        selectSubtitle(
-            when {
-                pick == Picks.NO_SUBTITLE -> null
-                pick != null && list.any { it.key == "s:$pick" } -> "s:$pick"
-                else -> SubtitleChoice.default(list, settings.subtitleLanguage)?.key
-            },
-        )
+        if (pick == Picks.NO_SUBTITLE || all.any { it.key == "s:$pick" }) {
+            showSubtitle("s:$pick".takeIf { pick != Picks.NO_SUBTITLE })
+            return remember(series = false)
+        }
+        // What the server says of a title that was never played is a guess of its own, and one that is told nothing knows nothing.
+        val there = s.subtitleDefault?.takeIf { settings.history && (last != null || item.positionMs > 0 || item.played) }
+        val series = item.seriesId?.let { remembered(it) }
+        val heard = (s.audioPick?.let(s.audio::getOrNull) ?: s.audio.firstOrNull { Languages.same(it.language, settings.audioLanguage) }
+            ?: s.audio.firstOrNull { it.default } ?: s.audio.firstOrNull())?.language
+        val option = SubtitleChoice.begin(all, last, there, series, settings.subtitleLanguage, s.habits, app, heard)
+        if (option != null && last?.timed == true && option == SubtitleChoice.again(all, last)) times[option.key] = last.offsetMs to last.stretch
+        showSubtitle(option?.key)
+        if (last?.untold == true && !s.local) remember(series = false)
     }
 
+    private var chosen: Pair<UUID, Subtitled>? = null
+    /** How far each subtitle of this title was moved, by key. */
+    private val times = HashMap<String, Pair<Long, Double>>()
+
+    private suspend fun remembered(id: UUID): Subtitled? = client.session?.userId?.let { settingsStore.subtitled(it, id) }
+
+    private fun opens(uri: String): Boolean = runCatching { getApplication<Application>().contentResolver.openInputStream(Uri.parse(uri))?.use { true } }.getOrNull() == true
+
+    /** Keeps the subtitle and its timing for the next time this title plays, and the kind of it for the rest of the [series]. */
+    private fun remember(series: Boolean = true) {
+        val s = current?.takeIf { film == null } ?: return
+        val user = client.session?.userId ?: return
+        val now = state.value
+        val o = now.subtitles.firstOrNull { it.key == now.subtitleKey }
+        val what = if (o == null) Subtitled(Picks.NO_SUBTITLE, untold = s.local)
+        else Subtitled(o.key.removePrefix("s:").toIntOrNull(), o.language, o.label, o.forced, o.uri, now.subtitleOffsetMs, now.subtitleStretch, o.key in times, untold = s.local)
+        chosen = s.item.id to what
+        viewModelScope.launch { settingsStore.remember(user, what, s.item.id, s.item.seriesId.takeIf { series }) }
+    }
+
+    /** The viewer's choice, by key; null for no subtitles. */
     fun selectSubtitle(key: String?) {
+        showSubtitle(key)
+        remember()
+    }
+
+    private fun showSubtitle(key: String?) {
         subtitleJob?.cancel()
+        syncing?.cancel()
         _cues.value = emptyList()
         val option = _state.value.subtitles.firstOrNull { it.key == key }
-        _state.update { it.copy(subtitleKey = option?.key, subtitleLoading = option?.imageOrdinal == null && option != null, subtitleFailed = false) }
+        // Each subtitle has a timing of its own.
+        val (offset, stretch) = times[option?.key] ?: (0L to 1.0)
+        _state.update {
+            it.copy(
+                subtitleKey = option?.key, subtitleLoading = option?.imageOrdinal == null && option != null, subtitleFailed = false,
+                subtitleOffsetMs = offset, subtitleStretch = stretch, sync = Sync.NONE, syncNotice = false,
+            )
+        }
         val m = mpv
         if (m != null) {
             // libass can render embedded styles. Keep app timing/search/file support for other text.
@@ -618,7 +697,7 @@ class PlayerViewModel(
             val index = embedded.indexOfFirst { "s:${it.index}" == key }
             val native = index >= 0 && (option?.imageOrdinal != null || option?.codec?.lowercase() in listOf("ass", "ssa"))
             m.selectTrack(TrackType.SUBTITLE, if (native) (index + 1).toString() else null)
-            m.setSubtitleDelay(state.value.subtitleOffsetMs)
+            m.setSubtitleTime(offset, stretch)
             if (native) {
                 _state.update { it.copy(subtitleLoading = false) }
                 return
@@ -629,7 +708,58 @@ class PlayerViewModel(
             val lines = runCatching { withContext(Dispatchers.IO) { readSubtitle(option) } }.getOrNull()
             if (lines != null) _cues.value = lines
             _state.update { it.copy(subtitleLoading = false, subtitleFailed = lines == null) }
+            // Those inside the file were made for it. The others may come from another edition of the film.
+            if (lines != null && option.external && option.key !in times && settings.syncSubtitles && listens()) sync(option, asked = false)
         }
+    }
+
+    private fun listens() = current?.local == false && (client.isNear || !metered())
+
+    private fun metered() = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered == true
+
+    /** Brings the chosen subtitles in time with what is said, now. */
+    fun syncSubtitles() {
+        state.value.subtitles.firstOrNull { it.key == state.value.subtitleKey }?.let { sync(it, asked = true) }
+    }
+
+    private fun sync(o: SubtitleOption, asked: Boolean) {
+        val s = current?.takeIf { film == null } ?: return
+        syncing?.cancel()
+        syncing = viewModelScope.launch {
+            if (!asked) playing()
+            _state.update { it.copy(sync = Sync.LISTENING, syncHeard = 0f) }
+            val duration = s.item.runtimeMs ?: player?.duration?.takeIf { it > 0 } ?: 0
+            val found = runCatching {
+                val lines = said(o)
+                runCatching { listener.find(s, duration, lines) { part -> _state.update { it.copy(syncHeard = part) } } }.let { it.getOrNull() ?: beside(o, lines, duration) ?: it.getOrThrow() }
+            }
+            ensureActive()
+            // A server that could not be asked is asked again the next time.
+            if (found.isFailure) return@launch _state.update { it.copy(sync = if (asked) Sync.UNSURE else Sync.NONE) }
+            val timing = found.getOrNull()
+            if (timing == null) {
+                keepTime()
+                return@launch _state.update { it.copy(sync = Sync.UNSURE) }
+            }
+            val before = state.value.subtitleOffsetMs to state.value.subtitleStretch
+            val right = if (timing.none) 0L to 1.0 else timing.offsetMs to timing.stretch
+            timeSubtitles(right.first, right.second)
+            _state.update { it.copy(sync = if (right == before) Sync.RIGHT else Sync.MOVED, syncNotice = !asked && right != before) }
+            delay(NOTICE_MS)
+            _state.update { it.copy(syncNotice = false) }
+        }
+    }
+
+    /** The timing that brings [lines] in line with subtitles inside the file, which fit it by themselves. */
+    private suspend fun beside(o: SubtitleOption, lines: List<LongRange>, durationMs: Long): Timing? {
+        val own = state.value.subtitles.filter { !it.external && !it.forced && it.url != null && it.key != o.key }
+        val right = said(own.firstOrNull { !it.hearingImpaired } ?: own.firstOrNull() ?: return null)
+        return withContext(Dispatchers.Default) { Timing.of(lines, listOf(Talk(right, durationMs))) }?.takeIf { it.certain }
+    }
+
+    private suspend fun said(o: SubtitleOption): List<LongRange> {
+        val lines = cues.value.takeIf { o.key == state.value.subtitleKey && it.isNotEmpty() } ?: withContext(Dispatchers.IO) { readSubtitle(o) }
+        return spoken(lines) { all -> all.joinToString(" ") { it.text ?: "" } }
     }
 
     /** Shows a picture subtitle through ExoPlayer, or keeps ExoPlayer's text output off. */
@@ -694,10 +824,12 @@ class PlayerViewModel(
         parser.parse(bytes, SubtitleParser.OutputOptions.allCues()) { out.add(it) }
         parser.reset()
         val sorted = out.filter { it.cues.isNotEmpty() && it.startTimeUs != C.TIME_UNSET }.sortedBy { it.startTimeUs }
+            .map { CuesWithTiming(it.cues.map(Standing::plain), it.startTimeUs, it.durationUs) }
+        val texts = SubtitleText.fromTheRight(sorted.flatMap { it.cues }.map { it.text ?: "" }).iterator()
         return sorted.mapIndexed { i, c ->
             val start = c.startTimeUs / 1000
             val end = if (c.durationUs != C.TIME_UNSET) start + c.durationUs / 1000 else sorted.getOrNull(i + 1)?.let { it.startTimeUs / 1000 } ?: (start + 5_000)
-            Timed(start, end, c.cues.toList())
+            Timed(start, end, c.cues.map { cue -> texts.next().let { if (it === cue.text || cue.text == null) cue else cue.buildUpon().setText(it).build() } })
         }
     }
 
@@ -711,11 +843,30 @@ class PlayerViewModel(
 
     /** Moves the subtitles by [deltaMs] (positive = later). */
     fun shiftSubtitles(deltaMs: Long) {
-        _state.update { it.copy(subtitleOffsetMs = (it.subtitleOffsetMs + deltaMs).coerceIn(-600_000, 600_000)) }
-        mpv?.setSubtitleDelay(state.value.subtitleOffsetMs)
+        shiftTo((state.value.subtitleOffsetMs + deltaMs).coerceIn(-600_000, 600_000), state.value.subtitleStretch)
     }
 
-    fun resetSubtitleOffset() = shiftSubtitles(-state.value.subtitleOffsetMs)
+    fun resetSubtitleOffset() = shiftTo(0, 1.0)
+
+    /** The viewer's timing; what was being found out no longer counts. */
+    private fun shiftTo(offsetMs: Long, stretch: Double) {
+        syncing?.cancel()
+        _state.update { it.copy(sync = Sync.NONE, syncNotice = false) }
+        timeSubtitles(offsetMs, stretch)
+    }
+
+    private fun timeSubtitles(offsetMs: Long, stretch: Double) {
+        _state.update { it.copy(subtitleOffsetMs = offsetMs, subtitleStretch = stretch) }
+        mpv?.setSubtitleTime(offsetMs, stretch)
+        keepTime()
+    }
+
+    /** The timing of the chosen subtitles is settled, and stays so for this title. */
+    private fun keepTime() {
+        val now = state.value
+        times[now.subtitleKey ?: return] = now.subtitleOffsetMs to now.subtitleStretch
+        remember(series = false)
+    }
 
     fun searchSubtitles(language: String) {
         val s = current ?: return
@@ -786,7 +937,7 @@ class PlayerViewModel(
                 continue
             }
             if (p.isPlaying) tools.loopStart(pos)?.let { p.seekTo(it) }
-            val seg = Segments.active(s.segments, pos)
+            val seg = Segments.active(parts, pos)
             if (alone && !tools.blocksNext && seg != null && settings.autoSkipSegments && _state.value.activeSegment != seg) {
                 p.seekTo(seg.endMs)
             }
@@ -834,7 +985,7 @@ class PlayerViewModel(
     private fun checkNext(p: Player, s: StreamInfo, pos: Long) {
         val next = _state.value.nextEpisode ?: return
         if (!goesOn() || nextDismissed || countdownJob != null) return
-        val at = PlaybackRules.nextCardAt(p.duration.takeIf { it != C.TIME_UNSET } ?: 0, s.segments) ?: return
+        val at = PlaybackRules.nextCardAt(p.duration.takeIf { it != C.TIME_UNSET } ?: 0, parts) ?: return
         if (pos < at) return
         countdownJob = viewModelScope.launch {
             for (sec in PlaybackRules.COUNTDOWN_SEC downTo 1) {
@@ -972,6 +1123,28 @@ class PlayerViewModel(
         if (yes) viewModelScope.launch { loadNext(next) }
     }
 
+    /** Listens for the intro and the credits of an episode when the server knows nothing of them. What was heard before is there at once. */
+    private fun findParts(s: StreamInfo) {
+        finding?.cancel()
+        val missing = setOf(SegmentType.INTRO, SegmentType.OUTRO) - s.segments.map { it.type }.toSet()
+        if (!settings.findIntros || missing.isEmpty() || s.item.kind != ItemKind.EPISODE || film != null) return
+        fun show(found: List<Segment>) {
+            if (current !== s) return
+            parts = Segments.merge(s.segments, found.filter { it.type in missing })
+            _state.update { it.copy(stream = it.stream?.copy(segments = parts)) }
+        }
+        finding = viewModelScope.launch {
+            show(recognizer.known(s.item.id))
+            // Whole episodes are listened to, which only a server in the house can be asked for.
+            if (s.local || !client.isNear) return@launch
+            playing()
+            runCatching { recognizer.look(s.item, missing, ::show) }
+        }
+    }
+
+    /** Waits until the picture runs: what is watched comes first. */
+    private suspend fun playing() = withTimeoutOrNull(10_000) { while (!running) delay(200) }
+
     fun skipSegment() {
         val seg = _state.value.activeSegment ?: return
         player?.seekTo(seg.endMs)
@@ -1014,7 +1187,7 @@ class PlayerViewModel(
         }
         if (EngineRules.afterError(settings.engine, mpvAvailable, EngineKind.EXO, triedMpv) != null) {
             begin(s, player?.currentPosition ?: 0, EngineKind.MPV, true)
-            selectSubtitle(state.value.subtitleKey)
+            showSubtitle(state.value.subtitleKey)
             return
         }
         val fallback = StreamDecision.fallbackAfterError(s.method, settings.playbackMode, s.support)
@@ -1251,6 +1424,8 @@ class PlayerViewModel(
         const val MAX_PREVIEW_BYTES = 4 * 1024 * 1024
         /** With less than this ahead of it the player needs the whole way to the server. */
         const val COMFORT_MS = 20_000L
+        /** How long the viewer is told that the subtitles were moved. */
+        const val NOTICE_MS = 5_000L
         const val INTROS_MS = 2_500L
         val imageMimes = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
     }

@@ -126,4 +126,5 @@
     <string name="genre_reality">Reality TV</string>
     <string name="genre_talk">Talk show</string>
     <string name="genre_game">Game show</string>
+    <string name="requests_none_hint_tv">Search for a film or series and ask for it from its page. It shows here until it is in the library.</string>
 </resources>

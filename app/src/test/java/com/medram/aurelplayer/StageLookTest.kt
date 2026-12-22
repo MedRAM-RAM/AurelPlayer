@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.SampleLibrary as Sample
+import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.LookGrid
@@ -86,6 +87,24 @@ class StageLookTest : LookTest(Look.STAGE) {
         shoot("looks-tv")
         press("LO")
         assertEquals(1, picks.size)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theViewersFontIsThatOfEveryPage() {
+        open(Face.CAIRO)
+        rule.onNodeWithText("تابع").assertIsDisplayed()
+        shoot("font-cairo-phone-home")
+        openPage(Sample.llama)
+        shoot("font-cairo-phone-series")
+    }
+
+    @Test
+    fun theViewersFontOnATelevision() {
+        open(Face.AMIRI)
+        shoot("font-amiri-tv-home")
+        openPage(Sample.llama)
+        shoot("font-amiri-tv-series")
     }
 
     @Test

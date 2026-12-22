@@ -113,7 +113,8 @@ interface PlaybackEngine {
     fun release()
 
     // Optional features: only called when the matching [Cap] is in [caps].
-    fun setSubtitleDelay(ms: Long) {}
+    /** Shows the subtitles this much later, with their times multiplied by [stretch]. */
+    fun setSubtitleTime(offsetMs: Long, stretch: Double) {}
     fun setAudioDelay(ms: Long) {}
     fun setVideoAdjust(a: VideoAdjust) {}
     fun setShader(shader: Shader) {}

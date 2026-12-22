@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sub_sample">هكذا ستظهر الترجمة على الشاشة</string>
+    <string name="sub_preset_letters">أبجد</string>
+    <string name="sub_preset_clear">واضح</string>
+    <string name="sub_preset_cinema">سينمائي</string>
+    <string name="sub_preset_strong">عريض</string>
+    <string name="sub_preset_boxed">بخلفية</string>
+    <string name="color_white">أبيض</string>
+    <string name="color_yellow">أصفر</string>
+    <string name="color_blue">أزرق</string>
+    <string name="color_green">أخضر</string>
+    <string name="color_violet">بنفسجي</string>
+    <string name="sub_bold">خط عريض</string>
+    <string name="sub_edge_outline">إطار</string>
+    <string name="sub_edge_shadow">ظل</string>
+    <string name="sub_edge_none">بلا حدود</string>
+    <string name="sound_more">الإكوالايزر والمزيد</string>
+    <string name="sound_none">لا يوجد في هذا العنوان مسار صوت يمكن اختياره.</string>
+    <string name="sound_prefer">ابدأ دائمًا ب%1$s</string>
+    <string name="step_less">%1$s: أقل</string>
+    <string name="step_more">%1$s: أكثر</string>
+    <!-- Below the tools at the foot of the subtitle panel: one short word or two. -->
+    <string name="sub_tool_style">الشكل</string>
+    <string name="sub_tool_sync">التوقيت</string>
+    <string name="sub_tool_search">بحث</string>
+    <string name="sub_on_time">على وقتها</string>
+    <string name="sub_tool_file">إضافة ملف</string>
+    <string name="sub_sync_auto">تلقائي</string>
+    <string name="sub_sync_auto_hint">يستمع إلى الكلام ويجد الوقت الصحيح.</string>
+    <string name="sub_sync_listening">يستمع… %1$s%%</string>
+    <string name="sub_sync_moved">نُقلت الترجمة إلى وقت الكلام.</string>
+    <string name="sub_sync_right">الترجمة على وقتها أصلًا.</string>
+    <string name="sub_sync_unsure">لم يتأكد من الوقت. حرّكها بيدك.</string>
+    <string name="sub_sync_none">اختر ترجمة أولًا.</string>
+    <string name="sub_sync_notice">ضُبط توقيت الترجمة على الكلام</string>
+</resources>

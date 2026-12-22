@@ -18,7 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.family
 import com.medram.aurelplayer.player.LocalLook
 
 /** True-dark canvas, one raised surface, neutral text; the violet accent is kept for small marks only. */
@@ -100,12 +102,12 @@ internal val indexFace = TextStyle(fontFamily = lalezar)
 /** Figures that must not jump while they count: clock times and end times. */
 val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
 
-private fun typography(family: FontFamily, look: Look): Typography {
+private fun typography(family: FontFamily, look: Look, own: FontFamily?): Typography {
     val base = Typography()
-    val body = if (look == Look.TONIGHT) alexandria else family
+    val body = own ?: if (look == Look.TONIGHT) alexandria else family
     fun TextStyle.f() = copy(fontFamily = body)
     // Zain and Lalezar are drawn small on their em, so their sizes go up to match the text beside them.
-    fun TextStyle.title() = when (look) {
+    fun TextStyle.title() = when (look.takeIf { own == null }) {
         Look.WALL -> copy(fontFamily = zain, fontWeight = FontWeight.ExtraBold, fontSize = fontSize * 1.16f, letterSpacing = 0.sp)
         Look.INDEX -> copy(fontFamily = lalezar, fontWeight = FontWeight.Normal, fontSize = fontSize * 1.28f, lineHeight = lineHeight * 1.2f, letterSpacing = 0.sp)
         else -> copy(fontFamily = body, fontWeight = FontWeight.SemiBold)
@@ -116,7 +118,7 @@ private fun typography(family: FontFamily, look: Look): Typography {
         headlineMedium = base.headlineMedium.title(),
         headlineSmall = base.headlineSmall.title(),
         titleLarge = base.titleLarge.title(),
-        titleMedium = if (look == Look.INDEX) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
+        titleMedium = if (look == Look.INDEX && own == null) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
         titleSmall = base.titleSmall.f(),
         bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
         labelLarge = base.labelLarge.f().copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
@@ -132,10 +134,11 @@ private val shapes = Shapes(
     extraLarge = RoundedCornerShape(16.dp),
 )
 
+/** [face] is the viewer's own font; without one each design brings its own. */
 @Composable
-fun AurelTheme(look: Look = Look.CLASSIC, content: @Composable () -> Unit) {
+fun AurelTheme(look: Look = Look.CLASSIC, face: Face? = null, content: @Composable () -> Unit) {
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    val type = remember(arabic, look) { typography(if (arabic) plexArabic else inter, look) }
+    val type = remember(arabic, look, face) { typography(if (arabic) plexArabic else inter, look, face?.family) }
     CompositionLocalProvider(LocalLook provides look) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes, content = content)
     }

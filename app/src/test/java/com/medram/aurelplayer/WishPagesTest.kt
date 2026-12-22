@@ -543,7 +543,9 @@ class WishPagesTest {
     @Config(qualifiers = TV)
     fun theServerOnATelevision() {
         show { ServerContent(owner, status, actions, null, {}) { note("start $it") } }
-        rule.onNodeWithText("اكتشف").assertIsFocused()
+        rule.onNodeWithText("الطلبات").assertIsFocused()
+        // Looking for something new is for the phone.
+        rule.onNodeWithText("اكتشف").assertDoesNotExist()
         shoot("server-tv")
     }
 }
