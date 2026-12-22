@@ -15,6 +15,7 @@ import coil3.request.crossfade
 import com.medram.aurelplayer.core.AurelServer
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
+import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.core.settle
 import com.medram.aurelplayer.downloads.Keeper
@@ -58,6 +59,10 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var keeper: Keeper
         private set
+    lateinit var together: Together
+        private set
+    lateinit var gathering: Gathering
+        private set
 
     /** Aurel Server's own side of the library, where one runs it. */
     lateinit var aurel: AurelServer
@@ -94,8 +99,11 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
             .build()
         val main = MainScope()
         receiver = Receiver(this, main)
+        together = Together(client, main)
         elsewhere = Elsewhere(client, receiver.shown, main, isTelevision())
+        gathering = Gathering(this, together, main)
         receiver.start()
+        gathering.start()
         elsewhere.start()
         keeper = Keeper(this, main)
         keeper.start()

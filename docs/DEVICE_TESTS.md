@@ -117,3 +117,18 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] TV signs in with a code while Aurel Server is open on the phone: the question appears there.
 - [ ] Aurel Server on the same phone: Open in Aurel Player opens the right title; signed in to another server it says so.
 - [ ] Turn a service off, then start it from Settings → Aurel Server.
+
+## 2.8.0 Watching together, trailers, intros
+
+- [ ] Phone and TV with two accounts: start a group from a title's menu on one, join in Library > Watch together on the other. Both play, and the sound is together.
+- [ ] Pause, skip and change the subtitles on each side: the first two are for both, the subtitles are not.
+- [ ] A series: the next episode opens on both.
+- [ ] Turn Wi-Fi off on one for ten seconds: the other waits for a moment and goes on; the first finds its way back.
+- [ ] Close the player on one: the other plays on. The strip at the bottom leads to the group and back to the film.
+- [ ] Take a call, or pull the headphones out, while in a group.
+- [ ] Join with Jellyfin's web page or its own app.
+- [ ] An account without the right to watch together: no such entry in a title's menu.
+- [ ] A trailer on a phone: upright, on its side, the player's own full-screen button, back. It closes at its end.
+- [ ] A trailer on a TV: OK pauses, left and right skip, down reaches the player's own buttons (an advertisement's Skip), back closes.
+- [ ] A TV box without a web view: the trailer opens in YouTube.
+- [ ] A server with an intro plug-in: the intro runs before a film from its beginning, Skip leads to the film; none when the film goes on, none when switched off.

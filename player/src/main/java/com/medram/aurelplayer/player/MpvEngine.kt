@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -44,11 +45,11 @@ class MpvEngine(
             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build())
         .setOnAudioFocusChangeListener({ change ->
-            if (!released && change < 0) pause()
+            if (!released && change < 0) interrupted()
         }, main).build()
     private val unplug = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: android.content.Intent) {
-            if (intent.action == android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY) pause()
+            if (intent.action == android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupted()
         }
     }
 
@@ -58,6 +59,10 @@ class MpvEngine(
     @Volatile private var paused = true
     @Volatile private var loaded = false
     @Volatile private var speed = 1.0
+    @Volatile private var starved = false
+    @Volatile private var seeking = false
+    /** When it was last sent to another place, until mpv has arrived there. */
+    @Volatile private var sentAt = 0L
     @Volatile private var cacheEnd = 0.0
     @Volatile private var width = 0
     @Volatile private var height = 0
@@ -106,6 +111,8 @@ class MpvEngine(
         }
         mpv.observeProperty("eof-reached", MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("time-pos", MpvFormat.MPV_FORMAT_DOUBLE)
+        mpv.observeProperty("paused-for-cache", MpvFormat.MPV_FORMAT_FLAG)
+        mpv.observeProperty("seeking", MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("duration", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("pause", MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("speed", MpvFormat.MPV_FORMAT_DOUBLE)
@@ -170,6 +177,7 @@ class MpvEngine(
                 if (subDelayMs != 0L) setSubtitleDelay(subDelayMs)
                 if (audioDelayMs != 0L) setAudioDelay(audioDelayMs)
             }
+            MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> sentAt = 0
             MpvEvent.MPV_EVENT_SHUTDOWN -> Unit
         }
     }
@@ -204,7 +212,11 @@ class MpvEngine(
     }
 
     override fun eventProperty(property: String, value: Boolean) {
-        if (property == "pause") paused = value
+        when (property) {
+            "pause" -> paused = value
+            "paused-for-cache" -> starved = value
+            "seeking" -> seeking = value
+        }
         if (property == "eof-reached" && value && loaded) main.post {
             if (!released) {
                 audio.abandonAudioFocusRequest(focus)
@@ -233,11 +245,22 @@ class MpvEngine(
         if (loaded && str("eof-reached") == "yes" && timePos >= duration - 0.1) seekTo(0)
         prop("pause", "no")
     }
+
+    private fun interrupted() {
+        if (paused) return
+        pause()
+        listener?.onInterrupted()
+    }
+
     override fun pause() {
         prop("pause", "yes")
         audio.abandonAudioFocusRequest(focus)
     }
-    override fun seekTo(positionMs: Long) { timePos = positionMs / 1000.0; cmd("seek", "%.3f".format(Locale.ROOT, positionMs / 1000.0), "absolute") }
+    override fun seekTo(positionMs: Long) {
+        timePos = positionMs / 1000.0
+        sentAt = SystemClock.elapsedRealtime()
+        cmd("seek", "%.3f".format(Locale.ROOT, positionMs / 1000.0), "absolute")
+    }
     override fun seekBack() = cmd("seek", "-$seekStepSec", "relative")
     override fun seekForward() = cmd("seek", "$seekStepSec", "relative")
     override fun setSpeed(speed: Float) = prop("speed", speed.toString())
@@ -246,6 +269,8 @@ class MpvEngine(
         val pos = (timePos * 1000).toLong().coerceAtLeast(0)
         return EngineSnapshot(
             isPlaying = loaded && !paused,
+            // A place mpv is at already brings no word that it has arrived.
+            ready = loaded && !starved && !seeking && SystemClock.elapsedRealtime() - sentAt > ARRIVAL_MS,
             positionMs = pos,
             durationMs = (duration * 1000).toLong().coerceAtLeast(0),
             bufferedMs = ((cacheEnd * 1000).toLong() - pos).coerceAtLeast(0),
@@ -360,6 +385,10 @@ class MpvEngine(
         val file = File(dir, "Aurel_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date()) + ".jpg")
         cmd("screenshot-to-file", file.absolutePath, "subtitles")
         return file.takeIf { it.exists() && it.length() > 0 }
+    }
+
+    private companion object {
+        const val ARRIVAL_MS = 1_500L
     }
 
     override fun release() {

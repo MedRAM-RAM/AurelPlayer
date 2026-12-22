@@ -54,6 +54,8 @@ data class MediaSpec(
 /** What is playing right now, sampled by the screen and the view model. */
 data class EngineSnapshot(
     val isPlaying: Boolean = false,
+    /** Whether it could go on at once: the place is found and there is enough of the film. */
+    val ready: Boolean = true,
     val positionMs: Long = 0,
     /** 0 while unknown. */
     val durationMs: Long = 0,
@@ -72,6 +74,8 @@ data class EngineSnapshot(
 interface EngineListener {
     fun onError(code: String)
     fun onEnded()
+    /** Paused by the system and not by the viewer: a call came in, the headphones were pulled out. */
+    fun onInterrupted() {}
 }
 
 /** What an engine can do beyond the basics; the screen only offers the buttons an engine supports. */

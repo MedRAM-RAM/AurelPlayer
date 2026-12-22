@@ -187,4 +187,20 @@ class ClientTest {
     private companion object {
         const val TOKEN = "secret-token"
     }
+
+    @Test fun whatAServerShowsBeforeAFilm() {
+        server.on("GET /Items/$film/Intros", list(item(library, "Coming soon", "Trailer"), item(user, "Our cinema", "Video")))
+        assertEquals(listOf(library, user), ask { intros(film) })
+        assertEquals(user.toString().replace("-", ""), server.last("/Items/$film/Intros").one("userid")!!.replace("-", ""))
+    }
+
+    @Test fun theFilmBehindAYoutubeAddress() {
+        val id = "aqz-KE-bpKQ"
+        listOf(
+            "https://www.youtube.com/watch?v=$id", "http://youtube.com/watch?app=desktop&v=$id&t=12s", "https://youtu.be/$id?si=x", "https://m.youtube.com/shorts/$id",
+            "https://www.youtube-nocookie.com/embed/$id", " https://www.youtube.com/watch?v=$id#t=3 ",
+        ).forEach { assertEquals(it, id, youtubeId(it)) }
+        listOf("https://vimeo.com/76979871", "https://www.youtube.com/watch?v=short", "https://www.youtube.com/@Blender", "https://evil.example/watch?v=$id", "https://www.youtube.com/watch?v=${id}x")
+            .forEach { assertNull(it, youtubeId(it)) }
+    }
 }

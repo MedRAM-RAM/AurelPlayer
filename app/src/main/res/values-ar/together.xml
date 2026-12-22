@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">المشاهدة معًا</string>
+    <string name="together_short">الفيلم نفسه على عدة أجهزة في اللحظة نفسها</string>
+    <string name="together_hint">الفيلم نفسه في اللحظة نفسها على عدة أجهزة، والإيقاف أو التقديم من أي جهاز يسري على الجميع.</string>
+    <string name="together_name">مجموعة %1$s</string>
+    <string name="together_new">مجموعة جديدة</string>
+    <string name="together_new_hint">يراها كل من على الخادم ويمكنه الانضمام إليها</string>
+    <string name="together_watching">تشاهد الآن</string>
+    <string name="together_choose">اختر أي عنوان من المكتبة فيبدأ عند الجميع.</string>
+    <string name="together_return">العودة إلى الفيلم</string>
+    <string name="together_leave">مغادرة المجموعة</string>
+    <string name="together_leave_hint">تتابع المجموعة المشاهدة</string>
+    <string name="together_came">انضمام %1$s</string>
+    <string name="together_went">مغادرة %1$s</string>
+    <string name="together_over">انتهت المجموعة</string>
+    <string name="together_unseen">حسابك لا يصل إلى ما تشاهده هذه المجموعة</string>
+    <string name="together_refused">لم يبدأ العنوان. قد لا يكون متاحًا لكل من في المجموعة.</string>
+    <string name="together_unheard">تعذّر الوصول إلى المجموعة</string>
+    <string name="together_forbidden">الخادم لا يسمح لهذا الحساب بالمشاهدة الجماعية.</string>
+    <string name="together_old_server">خادم Aurel Server هذا يعدّ كل الأجهزة على الرابط الواحد جهازًا واحدًا، فلا تجتمع في مجموعة. حدّث Aurel Server أولًا.</string>
+    <string name="set_intros">المقدمات السينمائية</string>
+    <string name="set_intros_hint">ما يعرضه الخادم قبل الفيلم إن كان مُعدًّا لذلك</string>
+</resources>

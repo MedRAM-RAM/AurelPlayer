@@ -60,6 +60,9 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
     private val _pages = MutableSharedFlow<Route>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _changes = MutableSharedFlow<Change>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    /** What of the app is on screen. */
+    internal val screen: Activity? get() = front?.get()
+
     /** The app is on screen. */
     val shown: StateFlow<Boolean> = started.map { it > 0 }.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -87,6 +90,7 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         val client = app.client
         launch { client.connected.collect { if (it) client.announce(keys = app.isTelevision()) } }
         launch { client.changes().collect(_changes::emit) }
+        launch { app.together.listen() }
         client.orders().collect { launch { attempt { follow(it) } } }
     }
 
@@ -119,6 +123,7 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         val titles = app.client.unfold(asked)
         val item = titles.firstOrNull() ?: return
         val queue = if (asked.isPlayable) order.items else titles.map { it.id }
+        if (app.gathering.play(item, order.positionMs ?: item.positionMs, queue)) return
         val from = front?.get() ?: return
         from.startActivity(PlayerActivity.intent(from, item, startMs = order.positionMs, queue = queue.takeIf { it.size > 1 }.orEmpty(), picks = order.picks))
     }

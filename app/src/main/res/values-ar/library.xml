@@ -90,4 +90,8 @@
     <string name="search_episodes">حلقات</string>
     <string name="search_people">أشخاص</string>
     <string name="search_lists">مجموعات وقوائم</string>
+    <string name="trailer_lost">تعذّر الوصول إلى YouTube</string>
+    <string name="trailer_gone">لم يعد هذا الإعلان موجودًا على YouTube</string>
+    <string name="trailer_closed">لا يمكن عرض هذا الإعلان داخل التطبيق</string>
+    <string name="trailer_outside">فتح في YouTube</string>
 </resources>

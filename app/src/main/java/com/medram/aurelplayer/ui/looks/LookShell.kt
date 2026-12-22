@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
+import com.medram.aurelplayer.GroupBar
 import com.medram.aurelplayer.MiniPlayer
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Look
@@ -68,6 +69,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         AwayBar()
         MiniPlayer()
         ElsewhereBar(stack.top, stack::push)
+        GroupBar(stack.top, stack::push)
         if (!wide) {
             val own = stack.top.own
             LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }

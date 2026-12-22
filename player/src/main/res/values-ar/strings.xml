@@ -88,4 +88,8 @@
     <string name="tag_image">مصوّرة</string>
     <string name="player_minutes">%1$s د</string>
     <string name="player_hours_minutes">%1$s س %2$s د</string>
+    <string name="player_together">المشاهدة معًا</string>
+    <string name="player_with">مع %1$s</string>
+    <string name="player_names">"، "</string>
+    <string name="player_waiting">بانتظار بقية المجموعة</string>
 </resources>

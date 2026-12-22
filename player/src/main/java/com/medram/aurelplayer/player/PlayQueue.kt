@@ -16,6 +16,8 @@ data class PlayRequest(
     /** Titles to play one after the other, [item] among them. Without any, an episode is followed by the next of its series. */
     val queue: List<UUID> = emptyList(),
     val picks: Picks = Picks(),
+    /** It starts at its beginning, so what the server shows before a film may come first. */
+    val fresh: Boolean = false,
 )
 
 /** Titles that play one after the other. One can stand in it twice, so it counts places, not titles. */

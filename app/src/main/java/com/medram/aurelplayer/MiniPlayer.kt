@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +40,11 @@ import com.medram.aurelplayer.player.R as PlayerR
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private class MiniState(val title: String, val playing: Boolean, val progress: Float)
 
@@ -96,6 +99,23 @@ internal fun ElsewhereBar(top: Route, open: (Route) -> Unit) {
     )
 }
 
+/** The group this device is in while no player is open here; tapping opens its page, the cross leaves it. */
+@Composable
+internal fun GroupBar(top: Route, open: (Route) -> Unit) {
+    val app = LocalContext.current.app
+    val party by app.together.party.collectAsState()
+    val aside by app.together.aside.collectAsState()
+    val programme by app.together.programme.collectAsState()
+    val scope = rememberCoroutineScope()
+    val group = party ?: return
+    if (top is Route.Together || programme?.now != null && !aside) return
+    val words = timeWords()
+    Strip(
+        words.name(group.name), group.people.map(words::name).joinToString(stringResource(PlayerR.string.player_names)), playing = false, progress = 0f, stringResource(R.string.together_leave),
+        onOpen = { open(Route.Together) }, onToggle = null,
+    ) { scope.launch { attempt { app.together.leave() } } }
+}
+
 /** Tells why only the titles on this device are to be seen. */
 @Composable
 internal fun AwayBar() {
@@ -117,14 +137,14 @@ internal fun AwayBar() {
 }
 
 @Composable
-private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: () -> Unit, onClose: () -> Unit) {
+private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable(onClick = onOpen)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = if (detail != null) 6.dp else 0.dp)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
                 if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Aurel.muted)
             }
-            IconButton(modifier = Modifier.tvFocus(), onClick = onToggle) {
+            if (onToggle != null) IconButton(modifier = Modifier.tvFocus(), onClick = onToggle) {
                 Icon(if (playing) AurelIcons.Pause else AurelIcons.Play, stringResource(if (playing) PlayerR.string.player_pause else PlayerR.string.player_play), Modifier.size(26.dp), tint = Aurel.text)
             }
             IconButton(modifier = Modifier.tvFocus(), onClick = onClose) { Icon(AurelIcons.Close, close, Modifier.size(22.dp), tint = Aurel.muted) }

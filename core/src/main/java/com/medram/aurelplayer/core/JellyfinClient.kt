@@ -26,6 +26,9 @@ import org.jellyfin.sdk.api.client.extensions.systemApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.api.client.extensions.userDataApi
 import org.jellyfin.sdk.api.client.extensions.userViewApi
+import org.jellyfin.sdk.api.okhttp.OkHttpFactory
+import org.jellyfin.sdk.api.sockets.SocketConnectionFactory
+import org.jellyfin.sdk.api.sockets.SocketReconnectPolicy
 import org.jellyfin.sdk.createJellyfin
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
@@ -71,11 +74,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         // Our own random install id instead of ANDROID_ID: stable for the server, private across apps.
         deviceInfo = DeviceInfo(id = installId(context), name = deviceName(context))
         this.context = context.applicationContext
+        socketConnectionFactory = SocketConnectionFactory { options, _ -> Line(OkHttpFactory().createClient(options)) }
     }
 
     val api: ApiClient =
         jellyfin.createApi(
-            httpClientOptions = HttpClientOptions(requestTimeout = 30.seconds, connectTimeout = 5.seconds, socketTimeout = 30.seconds),
+            httpClientOptions = HttpClientOptions(
+                requestTimeout = 30.seconds, connectTimeout = 5.seconds, socketTimeout = 30.seconds,
+                // The line stands only while the app is in use, so a server that is back should not be waited for.
+                socketReconnectPolicy = SocketReconnectPolicy.ExponentialDelayReconnect(maxDelay = 20.seconds),
+            ),
         )
 
     val networks = LocalNetworks(context)

@@ -30,15 +30,21 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.text.CuesWithTiming
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
+import com.medram.aurelplayer.core.Deck
 import com.medram.aurelplayer.core.EngineChoice
+import com.medram.aurelplayer.core.Follower
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.core.Party
+import com.medram.aurelplayer.core.PartyNews
+import com.medram.aurelplayer.core.PartyState
 import com.medram.aurelplayer.core.Passthrough
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.Programme
 import com.medram.aurelplayer.core.RemoteSubtitle
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.Segments
@@ -46,7 +52,10 @@ import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.StreamDecision
 import com.medram.aurelplayer.core.StreamInfo
 import com.medram.aurelplayer.core.SubtitleFormats
+import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.TrackInfo
+import com.medram.aurelplayer.core.Turn
+import com.medram.aurelplayer.core.intros
 import com.medram.aurelplayer.core.items
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +70,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -117,6 +127,10 @@ data class PlayerUiState(
     val detecting: Boolean = false,
     val detectFailed: Boolean = false,
     val search: SubtitleSearch = SubtitleSearch(),
+    /** The group it plays with, if any. */
+    val company: Company? = null,
+    /** One of the server's intros plays, and the film comes after it. */
+    val before: Boolean = false,
 )
 
 /** What is known about a title before its stream is. */
@@ -138,6 +152,7 @@ class PlayerViewModel(
     private val client: JellyfinClient,
     private val settingsStore: SettingsStore,
     private val okHttp: OkHttpClient,
+    private val together: Together? = null,
 ) : AndroidViewModel(app), Player.Listener {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -147,7 +162,18 @@ class PlayerViewModel(
         private set
     private val adapter = lazy { EngineSessionPlayer { mpv } }
     private val bridge by adapter
-    val player: Player? get() = if (mpv != null) bridge else exo
+    /** What really plays here. In a group only the group moves it. */
+    private val own: Player? get() = if (mpv != null) bridge else exo
+    /** What the screen, the remote and the notification move: this player, or the group's with all of its players. */
+    val player: Player? get() {
+        val own = own ?: return null
+        if (turn == null || together == null) return own
+        return shared?.takeIf { it.wrappedPlayer === own } ?: GroupPlayer(own, together) { settings.seekStepSec * 1000L }.also { shared = it }
+    }
+    /** Draws the picture. */
+    internal val screen: Player? get() = exo
+    /** Whether something plays here at this moment, whatever the group does. */
+    val running: Boolean get() = own?.isPlaying == true
     val mpvAvailable get() = android.os.Build.VERSION.SDK_INT >= 26 && current?.method == PlayMethod.DIRECT_PLAY
     private var triedMpv = false
     private var ended = false
@@ -190,9 +216,64 @@ class PlayerViewModel(
             _state.update { it.copy(settings = settings) }
             exo = buildPlayer(settings)
             viewModelScope.launch { tick() }
-            load(request.item, request.startMs ?: if (request.fromStart) 0 else null, forceTranscode = false)
+            val group = together?.takeIf { it.party.value != null && it.programme.value?.now != null }
+            if (together != null) join(together)
+            if (group == null) open(request)
         }
         viewModelScope.launch { settingsStore.player.collect { s -> settings = s; _state.update { it.copy(settings = s) } } }
+    }
+
+    // ---- Before the film ----
+
+    /** The film that comes after the server's intros, and those still to come. */
+    private var film: PlayRequest? = null
+    private var intros = emptyList<UUID>()
+
+    private suspend fun open(request: PlayRequest) {
+        if (request.fresh && settings.cinemaIntros && client.online.value) {
+            // They are a welcome and not worth waiting for.
+            intros = withTimeoutOrNull(INTROS_MS) { runCatching { client.intros(request.item) }.getOrNull() }.orEmpty() - request.item
+            if (turn != null) return
+        }
+        if (intros.isEmpty()) return begin(request)
+        film = request
+        picks = Picks()
+        nextIntro()
+    }
+
+    private suspend fun begin(request: PlayRequest) = load(request.item, request.startMs ?: if (request.fromStart) 0 else null, forceTranscode = false)
+
+    private suspend fun nextIntro() {
+        val intro = intros.firstOrNull() ?: return toFilm()
+        intros = intros.drop(1)
+        endCurrent()
+        _state.update { it.copy(before = true) }
+        load(intro, 0, forceTranscode = false)
+        if (state.value.error != null) toFilm()
+    }
+
+    private suspend fun toFilm() {
+        val request = film ?: return
+        film = null
+        intros = emptyList()
+        // The film opens as if nothing had been before it.
+        endCurrent()
+        picks = request.picks
+        _state.update { it.copy(before = false, error = null) }
+        begin(request)
+    }
+
+    private fun endCurrent() {
+        val s = current ?: return
+        val pos = own?.currentPosition ?: 0
+        own?.pause()
+        current = null
+        viewModelScope.launch { client.reportStop(s, pos) }
+    }
+
+    fun skipIntros() {
+        if (film == null) return
+        viewModelScope.launch { toFilm() }
     }
 
     private fun buildPlayer(s: PlayerSettings): ExoPlayer {
@@ -268,7 +349,7 @@ class PlayerViewModel(
             triedMpv = false
             // A transcoded stream holds only the track asked for.
             audioPick = s.audioPick.takeIf { s.method == PlayMethod.DIRECT_PLAY }
-            begin(s, start, preferred(s, settings.engine), play = true)
+            begin(s, start, preferred(s, settings.engine), go = true)
             _state.update {
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
@@ -286,12 +367,14 @@ class PlayerViewModel(
             if (current === s) _state.update { it.copy(nextEpisode = next) }
         } catch (e: Exception) {
             if (generation != loadGeneration || !viewModelScope.isActive) return
+            follower?.rest()
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
     }
 
     /** What plays after [item]: the queue's next title the server still has, or the next episode of the series. */
     private suspend fun following(item: Item): Item? {
+        if (film != null) return null
         val queue = state.value.queue
         if (queue.ids.isEmpty()) return if (item.kind == ItemKind.EPISODE) runCatching { client.nextEpisode(item) }.getOrNull() else null
         return queue.rest.firstNotNullOfOrNull { runCatching { client.item(it) }.getOrNull() }
@@ -319,7 +402,7 @@ class PlayerViewModel(
 
     fun switchEngine(choice: EngineChoice) {
         val s = current ?: return
-        val p = player ?: return
+        val p = own ?: return
         settings = settings.copy(engine = choice)
         savePlayer { it.copy(engine = choice) }
         val kind = preferred(s, choice)
@@ -328,13 +411,15 @@ class PlayerViewModel(
         triedMpv = false
         audioPick = audioAt()
         begin(s, p.currentPosition, kind, p.playWhenReady)
-        player?.setPlaybackSpeed(speed)
+        if (turn == null) own?.setPlaybackSpeed(speed)
         selectSubtitle(state.value.subtitleKey)
     }
 
-    private fun begin(s: StreamInfo, start: Long, kind: EngineKind, play: Boolean) {
+    private fun begin(s: StreamInfo, start: Long, kind: EngineKind, go: Boolean) {
         ended = false
         val e = exo ?: return
+        // In a group it waits for the word.
+        val play = go && turn == null
         if (mpv != null) {
             mpv?.release()
             mpv = null
@@ -355,6 +440,9 @@ class PlayerViewModel(
                         _state.update { it.copy(mpvFailed = true) }
                         begin(s, snap.positionMs, EngineKind.EXO, true)
                         selectSubtitle(state.value.subtitleKey)
+                    }
+                    override fun onInterrupted() {
+                        if (mpv === m && turn != null) together?.pause()
                     }
                 }
                 bridge.onNext = { playNext() }
@@ -377,6 +465,94 @@ class PlayerViewModel(
         }
         _state.update { it.copy(mpv = mpv != null, mpvFailed = kind == EngineKind.MPV && mpv == null || it.mpvFailed && mpv == null) }
         audioOnly(state.value.audioOnly)
+        turn?.takeIf { it.item == s.item.id }?.let { follower?.opened(it.place) }
+    }
+
+    // ---- Watching together ----
+
+    /** The title of the group's list that plays here. Null while this player plays for itself. */
+    private var turn: Turn? = null
+    private var shared: GroupPlayer? = null
+    private val follower: Follower? = together?.let {
+        Follower(it, object : Deck {
+            override val positionMs: Long get() = mpv?.snapshot()?.positionMs ?: exo?.currentPosition ?: 0
+            override val ready: Boolean get() = !state.value.loading && (mpv?.snapshot()?.ready ?: (exo?.playbackState == Player.STATE_READY || over))
+            override val playing: Boolean get() = mpv?.snapshot()?.isPlaying ?: (exo?.playWhenReady == true)
+            override val over: Boolean get() = ended || mpv == null && exo?.playbackState == Player.STATE_ENDED
+            override fun play() { val m = mpv; if (m != null) m.play() else exo?.play() }
+            override fun pause() { val m = mpv; if (m != null) m.pause() else exo?.pause() }
+            override fun seek(positionMs: Long) { ended = false; val m = mpv; if (m != null) m.seekTo(positionMs) else exo?.seekTo(positionMs) }
+            override fun speed(factor: Float) { val m = mpv; if (m != null) m.setSpeed(factor) else exo?.setPlaybackSpeed(factor) }
+        }, viewModelScope)
+    }
+
+    private fun join(group: Together) {
+        viewModelScope.launch { group.cues.collect { follower?.on(it); shared?.heard(it) } }
+        viewModelScope.launch { group.news.collect { if (it is PartyNews.Back) follower?.back() } }
+        viewModelScope.launch {
+            group.party.collect { party ->
+                if (party == null && turn != null) {
+                    turn = null
+                    follower?.stop()
+                }
+                tellCompany(party)
+            }
+        }
+        viewModelScope.launch { group.programme.collect { if (it != null) take(it) } }
+    }
+
+    private fun tellCompany(party: Party? = together?.party?.value) = _state.update {
+        it.copy(company = if (turn == null || party == null) null else Company(party.name, party.people - client.session?.userName.orEmpty(), party.state == PartyState.WAITING))
+    }
+
+    /** The group has another list, or has come to another title of it. */
+    private fun take(programme: Programme) {
+        val now = programme.now ?: return
+        film = null
+        _state.update { it.copy(before = false) }
+        val same = now.place == turn?.place
+        turn = now
+        if (!same) cancelNext()
+        // What repeats or stops here would leave the others.
+        _state.update { it.copy(queue = PlayQueue(programme.turns.map { t -> t.item }, programme.at), episodes = null, tools = PlaybackTools(deadline = it.tools.deadline)) }
+        tellCompany()
+        val s = current
+        if (same) {
+            if (s != null) viewModelScope.launch { val next = following(s.item); if (current === s) _state.update { it.copy(nextEpisode = next) } }
+            return
+        }
+        own?.pause()
+        own?.setPlaybackSpeed(1f)
+        if (s?.item?.id == now.item && !state.value.loading) {
+            // It plays here already: the others come to it.
+            ended = false
+            if (kotlin.math.abs((own?.currentPosition ?: 0) - programme.startMs) > 1_000) own?.seekTo(programme.startMs)
+            follower?.opened(now.place)
+            viewModelScope.launch { val next = following(s.item); if (current === s) _state.update { it.copy(nextEpisode = next) } }
+            return
+        }
+        val pos = own?.currentPosition ?: 0
+        viewModelScope.launch {
+            if (s != null) launch { client.reportStop(s, pos) }
+            load(now.item, programme.startMs, forceTranscode = false)
+        }
+    }
+
+    /** What a new group starts with: what plays here, what follows it, and the place in it. */
+    fun offer(): Triple<List<UUID>, Int, Long>? {
+        val s = current ?: return null
+        val queue = state.value.queue
+        return if (s.item.id in queue.ids) Triple(queue.ids, queue.at, own?.currentPosition ?: 0) else Triple(listOf(s.item.id), 0, own?.currentPosition ?: 0)
+    }
+
+    /** The player leaves the screen. A group goes on without it. */
+    fun hide() {
+        if (turn != null) follower?.rest() else own?.pause()
+    }
+
+    /** It is back on the screen, and finds the others where they are now. */
+    fun show() {
+        if (turn != null) follower?.resume()
     }
 
     fun audioOnly(on: Boolean) {
@@ -597,19 +773,21 @@ class PlayerViewModel(
                 bridge.hasNext = state.value.nextEpisode != null
                 bridge.refresh()
             }
-            val p = player ?: continue
+            val p = own ?: continue
             val s = current ?: continue
             val pos = p.currentPosition
             val tools = state.value.tools
+            val alone = turn == null
             if (tools.expired(SystemClock.elapsedRealtime())) {
                 cancelNext()
+                if (!alone) goAlone()
                 p.pause()
                 _state.update { it.copy(tools = PlaybackTools()) }
                 continue
             }
             if (p.isPlaying) tools.loopStart(pos)?.let { p.seekTo(it) }
             val seg = Segments.active(s.segments, pos)
-            if (!tools.blocksNext && seg != null && settings.autoSkipSegments && _state.value.activeSegment != seg) {
+            if (alone && !tools.blocksNext && seg != null && settings.autoSkipSegments && _state.value.activeSegment != seg) {
                 p.seekTo(seg.endMs)
             }
             val snap = mpv?.snapshot()
@@ -637,7 +815,7 @@ class PlayerViewModel(
                 )
             }
             if (p.isPlaying) ended = false
-            if (!tools.blocksNext && p.isPlaying && !advancing && !state.value.loading) checkNext(p, s, pos)
+            if (alone && !tools.blocksNext && p.isPlaying && !advancing && !state.value.loading) checkNext(p, s, pos)
             val paused = !p.playWhenReady
             val volume = volume()
             val now = SystemClock.elapsedRealtime()
@@ -683,6 +861,14 @@ class PlayerViewModel(
 
     fun playNext(auto: Boolean = false, item: Item? = _state.value.nextEpisode) {
         val next = item ?: return
+        val group = together
+        val here = turn
+        if (group != null && here != null) {
+            val programme = group.programme.value ?: return
+            val later = programme.turns.drop(programme.at + 1)
+            val goal = later.firstOrNull { it.item == next.id } ?: programme.turns.firstOrNull { it.item == next.id } ?: return
+            return if (goal == later.firstOrNull()) group.next(here) else group.turnTo(goal)
+        }
         if (advancing || state.value.loading) return
         advancing = true
         player?.pause()
@@ -708,6 +894,9 @@ class PlayerViewModel(
         val p = player ?: return
         val item = current?.item ?: return
         if (p.currentPosition > 5_000) return p.seekTo(0)
+        val here = turn
+        if (here != null && state.value.queue.at > 0) { together?.previous(here); return }
+        if (here != null) return p.seekTo(0)
         val queue = state.value.queue
         viewModelScope.launch {
             val before = runCatching {
@@ -748,6 +937,7 @@ class PlayerViewModel(
             is Order.Audio -> selectAudio(order.index)
             is Order.Subtitle -> selectSubtitle("s:${order.index}")
             is Order.Queue -> {
+                if (turn != null) { together?.queue(order.items, order.end); return }
                 val item = current?.item ?: return
                 _state.update { it.copy(queue = it.queue.plus(order.items, item.id, order.end), episodes = null) }
                 viewModelScope.launch {
@@ -810,6 +1000,8 @@ class PlayerViewModel(
 
     override fun onPlayerError(error: PlaybackException) {
         val s = current ?: return
+        if (film != null) return skipIntros()
+        if (turn != null) follower?.rest()
         if (error.errorCode in NETWORK_ERRORS && System.currentTimeMillis() - lastNetworkRetry > 20_000) {
             // The server moved (new Wi-Fi, new address) or dropped for a moment: find it and carry on where it was.
             lastNetworkRetry = System.currentTimeMillis()
@@ -841,11 +1033,17 @@ class PlayerViewModel(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED && !ended && film != null) {
+            ended = true
+            viewModelScope.launch { nextIntro() }
+            return
+        }
         if (playbackState == Player.STATE_ENDED && !ended) {
             val tools = state.value.tools
             if (tools.sleepAtEnd || tools.expired(SystemClock.elapsedRealtime())) {
                 cancelNext()
-                player?.pause()
+                if (turn != null) goAlone()
+                own?.pause()
                 _state.update { it.copy(tools = PlaybackTools()) }
                 return
             }
@@ -856,6 +1054,8 @@ class PlayerViewModel(
             }
             if (tools.blocksNext) return
             ended = true
+            // Every device of the group says so, and the server moves on once.
+            turn?.let { together?.next(it); return }
             val next = _state.value.nextEpisode
             if (next != null && goesOn() && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
         }
@@ -1051,12 +1251,27 @@ class PlayerViewModel(
         const val MAX_PREVIEW_BYTES = 4 * 1024 * 1024
         /** With less than this ahead of it the player needs the whole way to the server. */
         const val COMFORT_MS = 20_000L
+        const val INTROS_MS = 2_500L
         val imageMimes = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
+    }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        // A call came in, or the headphones were pulled out: the others wait as well.
+        val taken = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+        if (!playWhenReady && taken && turn != null && mpv == null) together?.pause()
+    }
+
+    private fun goAlone() {
+        turn = null
+        follower?.stop()
+        tellCompany()
+        viewModelScope.launch { runCatching { together?.leave() } }
     }
 
     override fun onCleared() {
         val s = current
-        val pos = player?.currentPosition ?: 0
+        val pos = own?.currentPosition ?: 0
+        follower?.stop()
         releaseEffects()
         exo?.release()
         exo = null

@@ -13,6 +13,11 @@ data class Person(val id: UUID, val name: String, val role: String?, val imageUr
 /** A trailer on another site. */
 data class Trailer(val name: String, val url: String)
 
+private val youtubePage = Regex("https?://(?:(?:www|m|music)\\.)?(?:youtube(?:-nocookie)?\\.com/(?:watch\\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-]).*", RegexOption.IGNORE_CASE)
+
+/** The film a YouTube address leads to; null for any other address. */
+fun youtubeId(url: String): String? = youtubePage.matchEntire(url.trim())?.groupValues?.get(1)
+
 /** One file a title can be played from: another cut, another resolution. */
 data class Version(
     val id: String,
@@ -174,6 +179,9 @@ data class Rights(
     val collections: Boolean = false,
     val delete: Boolean = false,
     val download: Boolean = false,
+    /** Whether it may watch with a group, and start one. */
+    val joinGroups: Boolean = false,
+    val openGroups: Boolean = false,
 )
 
 data class TrackInfo(

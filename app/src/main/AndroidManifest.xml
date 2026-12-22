@@ -66,6 +66,12 @@
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.Aurel.Player" />
 
+        <activity
+            android:name=".TrailerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Aurel.Player" />
+
         <service
             android:name=".PlaybackService"
             android:exported="false"

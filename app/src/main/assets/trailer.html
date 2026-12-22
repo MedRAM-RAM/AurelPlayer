@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#film { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div id="film"></div>
+<script>
+var film, ready = false;
+function onYouTubeIframeAPIReady() {
+  film = new YT.Player('film', {
+    videoId: '{id}',
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, fs: {fs}, hl: '{language}', cc_lang_pref: '{language}', origin: '{origin}' },
+    events: {
+      onReady: function () { ready = true; film.playVideo(); },
+      onStateChange: function (e) { Aurel.state(e.data); },
+      onError: function (e) { Aurel.failed(e.data); }
+    }
+  });
+}
+function toggle() { if (ready) film.getPlayerState() === 1 ? film.pauseVideo() : film.playVideo(); }
+function play() { if (ready) film.playVideo(); }
+function pause() { if (ready) film.pauseVideo(); }
+function skip(s) { if (ready) film.seekTo(Math.max(0, film.getCurrentTime() + s), true); }
+setTimeout(function () { if (!ready) Aurel.failed(0); }, 20000);
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="Aurel.failed(0)"></script>
+</body>
+</html>

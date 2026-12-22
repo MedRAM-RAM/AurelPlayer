@@ -186,11 +186,11 @@ private fun Title(t: Transport, look: Look, tall: Boolean, modifier: Modifier) {
     }
 }
 
-/** The episode's name; a film's year says nothing here. */
+/** The episode's name and who watches along; a film's year says nothing here. */
 @Composable
 private fun Episode(t: Transport, modifier: Modifier) {
-    if (t.state.stream?.item?.seriesId == null) return
-    val line = t.state.subtitle ?: return
+    val line = listOfNotNull(t.state.subtitle.takeIf { t.state.stream?.item?.seriesId != null }, t.state.company?.line()).joinToString(" · ")
+    if (line.isEmpty()) return
     Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp), color = Soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 

@@ -88,4 +88,8 @@
     <string name="tag_image">Picture</string>
     <string name="player_minutes">%1$s min</string>
     <string name="player_hours_minutes">%1$s h %2$s min</string>
+    <string name="player_together">Watch together</string>
+    <string name="player_with">With %1$s</string>
+    <string name="player_names">", "</string>
+    <string name="player_waiting">Waiting for the others</string>
 </resources>
