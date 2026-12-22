@@ -1,0 +1,174 @@
+package com.medram.aurelplayer.player
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.Chapter
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Person
+import com.medram.aurelplayer.core.PlayMethod
+import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.SegmentType
+import com.medram.aurelplayer.core.SourceSupport
+import com.medram.aurelplayer.core.StreamInfo
+import java.io.File
+import java.util.UUID
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = TV)
+class LookControlsTest {
+    @get:Rule val rule = createComposeRule()
+    private val shots = System.getenv("SHOT_DIR")?.let(::File)
+    private val pressed = mutableListOf<String>()
+
+    private val item = Item(
+        UUID(1, 1), "طريق الجنوب", ItemKind.EPISODE, seriesId = UUID(1, 2), seriesName = "كامينانديس", index = 2, parentIndex = 1, year = 2016, runtimeMs = 6_240_000,
+        overview = "اللاما كورو والبطريق يتنافسان على آخر حبات التوت.", rating = 7.9f, genres = listOf("كوميديا"),
+        people = listOf("Pablo Vazquez", "Beorn Leonard", "Hjalti Hjálmarsson").map { Person(UUID.randomUUID(), it, "تحريك", null) },
+        chapters = listOf("البداية", "السياج", "الطريق", "العاصفة", "النهاية").mapIndexed { i, n -> Chapter(n, i * 1_300_000L) },
+        logoUrl = null, backdropUrl = null,
+    )
+
+    private fun state(kind: ItemKind = ItemKind.EPISODE) = PlayerUiState(
+        title = if (kind == ItemKind.EPISODE) "كامينانديس" else "شحنة", subtitle = if (kind == ItemKind.EPISODE) "S1:E2 · طريق الجنوب" else "2022", loading = false,
+        stream = StreamInfo(if (kind == ItemKind.EPISODE) item else item.copy(kind = ItemKind.MOVIE, name = "شحنة", seriesId = null), "", PlayMethod.DIRECT_PLAY, "x", null, null, null, null, null, null, null, emptyList(), emptyList(),
+            listOf(Segment(SegmentType.INTRO, 60_000, 150_000)), SourceSupport(true, true, null)),
+        nextEpisode = item, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
+    )
+
+    private fun open(look: Look, state: PlayerUiState = state(), playing: Boolean = true, frame: Boolean = false, tab: InfoTab? = null) = rule.setContent {
+        var at by remember { mutableLongStateOf(3_869_000L) }
+        var info by remember { mutableStateOf(tab) }
+        val picture = remember { shots?.resolve("bg-charge.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) } }
+        CompositionLocalProvider(LocalLook provides look, LocalLayoutDirection provides LayoutDirection.Rtl) {
+            MaterialTheme(darkColorScheme(primary = Color.White, onPrimary = Color.Black), typography = type(look)) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) {
+                    picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    Controls(
+                        state = state, playing = playing, position = at, buffered = 4_400_000, duration = 6_240_000, pip = true, info = info, drawingInsets = WindowInsets(0),
+                        onInfo = { info = if (info == it) null else it }, onBack = { pressed += "back" }, onPlayPause = { pressed += "play" },
+                        onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 }, onSeek = { at = it }, onAudio = { pressed += "audio" }, onSubtitles = { pressed += "subtitles" },
+                        onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, preview = { picture }, previewAt = at.takeIf { frame }, audio = "الإنجليزية 5.1",
+                    )
+                }
+            }
+        }
+    }
+
+    /** The app's own title faces, so the pictures show what a device shows. */
+    private fun type(look: Look): Typography {
+        fun face(name: String) = FontFamily(Font(File("../app/src/main/res/font/$name.ttf")))
+        val plex = face("plex_arabic_medium")
+        val title = when (look) { Look.WALL -> face("zain_extrabold"); Look.INDEX -> face("lalezar"); Look.TONIGHT -> face("alexandria"); else -> plex }
+        val t = Typography()
+        fun TextStyle.f() = copy(fontFamily = if (look == Look.TONIGHT) title else plex)
+        return t.copy(headlineMedium = t.headlineMedium.copy(fontFamily = title), headlineSmall = t.headlineSmall.copy(fontFamily = title), titleMedium = t.titleMedium.f(), bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f())
+    }
+
+    private fun shoot(name: String) {
+        val out = shots?.resolve("out")?.apply { mkdirs() } ?: return
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        out.resolve("$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun press(vararg codes: Int) = codes.forEach {
+        rule.onRoot().performKeyInput { pressKey(Key(it)) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun theRemoteStartsOnTheTimelineAndFindsTheToolsBelow() {
+        open(Look.STAGE)
+        rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
+        rule.onNodeWithText("1:04:29 / 1:44:00").assertIsDisplayed()
+        press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        rule.onNodeWithText("1:04:39 / 1:44:00").assertIsDisplayed()
+        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        rule.onNodeWithText("1:04:19 / 1:44:00").assertIsDisplayed()
+        press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("play"), pressed)
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsFocused()
+        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("play", "subtitles"), pressed)
+        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
+        shoot("player-stage-tools")
+        press(android.view.KeyEvent.KEYCODE_DPAD_UP)
+        rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
+    }
+
+    @Test fun stage() { open(Look.STAGE, frame = true); shoot("player-stage") }
+    @Test fun stagePaused() { open(Look.STAGE, state(ItemKind.MOVIE), playing = false); shoot("player-stage-paused") }
+    @Test fun stageDetails() { open(Look.STAGE, tab = InfoTab.DETAILS); shoot("player-stage-details") }
+    @Test fun wall() { open(Look.WALL); shoot("player-wall") }
+    @Test fun index() { open(Look.INDEX); shoot("player-index") }
+    @Test fun tonight() { open(Look.TONIGHT); shoot("player-tonight") }
+    @Test @Config(qualifiers = SIDE) fun stageOnAPhoneSideways() { open(Look.STAGE); shoot("player-stage-side") }
+    @Test @Config(qualifiers = SIDE) fun wallOnAPhoneSideways() { open(Look.WALL); shoot("player-wall-side") }
+    @Test @Config(qualifiers = SIDE) fun indexOnAPhoneSideways() { open(Look.INDEX); shoot("player-index-side") }
+    @Test @Config(qualifiers = SIDE) fun tonightOnAPhoneSideways() { open(Look.TONIGHT); shoot("player-tonight-side") }
+    @Test @Config(qualifiers = UPRIGHT) fun wallUpright() { open(Look.WALL); shoot("player-wall-phone") }
+    @Test @Config(qualifiers = UPRIGHT) fun indexUpright() { open(Look.INDEX); shoot("player-index-phone") }
+    @Test @Config(qualifiers = UPRIGHT) fun tonightUpright() { open(Look.TONIGHT); shoot("player-tonight-phone") }
+
+    @Test
+    @Config(qualifiers = UPRIGHT)
+    fun stageUprightKeepsEveryToolInReach() {
+        open(Look.STAGE)
+        shoot("player-stage-phone")
+        rule.onNodeWithContentDescription("إيقاف مؤقت").performClick()
+        rule.onNodeWithContentDescription("الترجمة: العربية").performClick()
+        rule.onNodeWithContentDescription("رجوع").performClick()
+        assertEquals(listOf("play", "subtitles", "back"), pressed)
+    }
+}
+
+private const val TV = "ar-w960dp-h540dp-land-television-xhdpi"
+private const val SIDE = "ar-w844dp-h390dp-land-xhdpi"
+private const val UPRIGHT = "ar-w390dp-h844dp-xhdpi"

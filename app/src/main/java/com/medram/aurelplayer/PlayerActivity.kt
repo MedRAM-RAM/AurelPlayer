@@ -1,6 +1,7 @@
 package com.medram.aurelplayer
 
 import android.app.PictureInPictureParams
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -25,11 +26,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.session.MediaSession
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.player.Opening
 import com.medram.aurelplayer.player.PlayerHost
 import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.medram.aurelplayer.player.R as PlayerR
@@ -41,6 +45,15 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             private set
         const val EXTRA_ID = "item_id"
         const val EXTRA_FROM_START = "from_start"
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_LOGO = "logo"
+        private const val EXTRA_PICTURE = "picture"
+
+        fun intent(ctx: Context, item: Item, fromStart: Boolean): Intent = Intent(ctx, PlayerActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            .putExtra(EXTRA_ID, item.id.toString()).putExtra(EXTRA_FROM_START, fromStart)
+            .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
+            .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl)
     }
 
     private val vm: PlayerViewModel by viewModels {
@@ -75,7 +88,10 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         val id = intent.getStringExtra(EXTRA_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         if (id == null) { finish(); return }
         live = WeakReference(this)
-        vm.start(id, intent.getBooleanExtra(EXTRA_FROM_START, false))
+        vm.start(
+            id, intent.getBooleanExtra(EXTRA_FROM_START, false),
+            Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
+        )
         lifecycleScope.launch {
             vm.state.collect { state ->
                 val player = vm.player ?: return@collect
@@ -92,7 +108,8 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
             }
         }
         setContent {
-            AurelTheme { PlayerScreen(vm, this, inPip) }
+            val ui by app.ui.collectAsStateWithLifecycle()
+            AurelTheme(ui.look) { PlayerScreen(vm, this, inPip) }
         }
     }
 

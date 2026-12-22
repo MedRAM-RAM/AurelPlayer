@@ -2,6 +2,8 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
+**Beta** [2.3.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): the new Stage design for phones, tablets and TV, switched in Settings → Interface.
+
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
 
@@ -14,10 +16,11 @@ Companion app: [Aurel Server](https://github.com/MedRAM-RAM/Aurel).
 
 ![Aurel Player on the TV launcher](docs/tv-banner.png)
 
-Open Aurel Player from the TV home screen. Use the arrow keys to move the violet focus outline, then press OK to select a title or control.
+Open Aurel Player from the TV home screen. Use the arrow keys to move and press OK to select. Hold OK on a title for its quick menu.
 
-- During playback, press OK to reveal the controls. Press OK on the play or pause button to toggle playback.
-- Press left or right to seek when the controls are hidden or the timeline is focused.
+- During playback, OK pauses and shows the controls. In the classic design it shows them first.
+- Press left or right to seek when the controls are hidden or the timeline is focused. The video loads when you stop pressing.
+- While the controls are hidden, OK skips an intro or starts the next episode when that is offered.
 - Press Back to close a panel, hide the controls, or leave playback.
 
 - Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
@@ -45,4 +48,4 @@ release and replace `app/src/main/assets/release_notes.txt` (shown after the upd
 Docs: `docs/DECISIONS.md`, `docs/DEVICE_TESTS.md`.
 
 ## Licence
-GPL-3.0. Fonts: Inter and IBM Plex Sans Arabic (SIL OFL 1.1, `licenses/`).
+GPL-3.0. Fonts: Inter, IBM Plex Sans Arabic, Zain, Lalezar and Alexandria (SIL OFL 1.1, `licenses/`).

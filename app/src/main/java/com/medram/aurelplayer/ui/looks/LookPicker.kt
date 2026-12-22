@@ -1,0 +1,196 @@
+package com.medram.aurelplayer.ui.looks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.medram.aurelplayer.R
+import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.ui.screens.Home
+import com.medram.aurelplayer.ui.screens.ScreenCache
+import com.medram.aurelplayer.ui.theme.Aurel
+import kotlinx.coroutines.launch
+
+internal val Look.title: Int
+    get() = when (this) {
+        Look.STAGE -> R.string.look_stage
+        Look.WALL -> R.string.look_wall
+        Look.INDEX -> R.string.look_index
+        Look.TONIGHT -> R.string.look_tonight
+        Look.CLASSIC -> R.string.look_classic
+    }
+
+private val Look.hint: Int
+    get() = when (this) {
+        Look.STAGE -> R.string.look_stage_hint
+        Look.WALL -> R.string.look_wall_hint
+        Look.INDEX -> R.string.look_index_hint
+        Look.TONIGHT -> R.string.look_tonight_hint
+        Look.CLASSIC -> R.string.look_classic_hint
+    }
+
+/** The designs that are ready to use. */
+internal val looks: List<Look> = listOf(Look.STAGE, Look.CLASSIC)
+
+/** Choosing the interface: each design drawn small with this library's own pictures. The choice applies at once. */
+@Composable
+internal fun LooksScreen(onBack: (() -> Unit)?) {
+    val app = LocalContext.current.app
+    val ui by app.ui.collectAsState()
+    val scope = rememberCoroutineScope()
+    val home = remember { ScreenCache.get("home")?.value as? Home }
+    Column(Modifier.fillMaxSize()) {
+        PageHeading(stringResource(R.string.set_look), onBack)
+        LookGrid(ui.look, remember(home) { home?.pictures().orEmpty() }) { look -> scope.launch { app.settings.updateUi { it.copy(look = look) } } }
+    }
+}
+
+private fun Home.pictures(): List<Item> = (unfinished(resume, nextUp) + featured).filter { it.backdropUrl != null }.distinctBy { it.seriesId ?: it.id }.take(12)
+
+@Composable
+internal fun LookGrid(current: Look, art: List<Item>, onPick: (Look) -> Unit) {
+    val wide = wideLook()
+    LazyVerticalGrid(
+        GridCells.Adaptive(if (wide) 250.dp else 150.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        items(looks) { look ->
+            val touches = remember { MutableInteractionSource() }
+            val focused by touches.collectIsFocusedAsState()
+            val selected = look == current
+            Column(Modifier.tvFocus(initial = selected, ring = false).selectable(selected, touches, indication = null, role = Role.RadioButton) { onPick(look) }) {
+                Box(
+                    Modifier.fillMaxWidth().border(if (focused || selected) 2.5.dp else 0.dp, if (focused) Color.White else if (selected) Color.White.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(16.dp))
+                        .padding(5.dp).clip(RoundedCornerShape(11.dp)).aspectRatio(if (wide) 16f / 9f else 9f / 17f).background(look.ground),
+                ) { Preview(look, wide, art) }
+                Row(Modifier.padding(start = 5.dp, end = 5.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(look.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text)
+                    if (selected) Icon(PlayerIcons.Check, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                }
+                Text(stringResource(look.hint), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp), color = Aurel.muted, modifier = Modifier.padding(horizontal = 5.dp))
+            }
+        }
+    }
+}
+
+/** A sketch of one design, a tenth of its size: real pictures, no text. */
+@Composable
+private fun Preview(look: Look, wide: Boolean, art: List<Item>) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The sketches are drawn on a 160 x 90 (or 90 x 170) grid and follow the size of their box.
+        val u = if (wide) maxWidth / 160 else maxWidth / 90
+        when (look) {
+            Look.CLASSIC -> if (wide) {
+                Column(Modifier.align(Alignment.CenterStart).padding(start = u * 6), verticalArrangement = Arrangement.spacedBy(u * 8)) { repeat(4) { Dot(it == 0, u * 5) } }
+                Column(Modifier.fillMaxSize().padding(start = u * 20, top = u * 6, end = u * 6), verticalArrangement = Arrangement.spacedBy(u * 5)) {
+                    Art(art, 0, Modifier.fillMaxWidth().height(u * 44))
+                    Row(horizontalArrangement = Arrangement.spacedBy(u * 3)) { repeat(4) { Art(art, it + 1, Modifier.size(u * 40, u * 23)) } }
+                }
+            } else {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(u * 5)) {
+                    Art(art, 0, Modifier.fillMaxWidth().height(u * 84))
+                    Row(Modifier.padding(start = u * 5), horizontalArrangement = Arrangement.spacedBy(u * 3)) { repeat(3) { Art(art, it + 1, Modifier.size(u * 44, u * 25)) } }
+                    Row(Modifier.padding(start = u * 5), horizontalArrangement = Arrangement.spacedBy(u * 3)) { repeat(4) { Poster(art, it + 4, Modifier.size(u * 25, u * 37)) } }
+                }
+                BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+            }
+            else -> if (wide) {
+                Art(art, 0, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(previewShade))
+                Logo(art, 0, Modifier.align(Alignment.BottomCenter).padding(bottom = u * 36).size(u * 56, u * 18))
+                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = u * 9), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 3)) {
+                    Art(art, 4, Modifier.size(u * 25, u * 14)); Art(art, 3, Modifier.size(u * 25, u * 14))
+                    Art(art, 0, Modifier.border(u * 0.7f, Color.White, RoundedCornerShape(u * 2)).padding(u * 1.1f).size(u * 32, u * 18))
+                    Art(art, 1, Modifier.size(u * 25, u * 14)); Art(art, 2, Modifier.size(u * 25, u * 14))
+                }
+            } else {
+                Art(art, 0, Modifier.fillMaxWidth().fillMaxHeight(0.76f))
+                Box(Modifier.fillMaxSize().background(previewPhoneShade))
+                Logo(art, 0, Modifier.align(Alignment.BottomCenter).padding(bottom = u * 52).size(u * 62, u * 20))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = u * 28).size(u * 46, u * 12).background(Color.White, RoundedCornerShape(u * 3)))
+                BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+            }
+        }
+    }
+}
+
+private val previewShade = Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))
+private val previewPhoneShade = Brush.verticalGradient(0.34f to Color.Transparent, 0.74f to Color.Black, 1f to Color.Black)
+
+@Composable
+private fun Art(art: List<Item>, n: Int, modifier: Modifier) {
+    val item = art.getOrNull(if (art.isEmpty()) 0 else n % art.size)
+    Box(modifier.clip(RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
+        if (item != null) AsyncImage(sized(item.backdropUrl, 640), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
+private fun Poster(art: List<Item>, n: Int, modifier: Modifier) {
+    val item = art.getOrNull(if (art.isEmpty()) 0 else n % art.size)
+    Box(modifier.clip(RoundedCornerShape(2.dp)).background(Color(0xFF26262B))) {
+        if (item != null) AsyncImage(item.posterUrl ?: item.backdropUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
+private fun Logo(art: List<Item>, n: Int, modifier: Modifier) {
+    art.getOrNull(n)?.logoUrl?.let { AsyncImage(it, null, modifier, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter) }
+}
+
+@Composable
+private fun Dot(on: Boolean, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).background(Color.White.copy(alpha = if (on) 1f else 0.4f), RoundedCornerShape(1.dp)))
+}
+
+@Composable
+private fun BoxScope.BarDots(modifier: Modifier, u: androidx.compose.ui.unit.Dp) {
+    Row(modifier.fillMaxWidth().height(u * 14).padding(horizontal = u * 12), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        repeat(4) { Dot(it == 0, u * 5) }
+    }
+}

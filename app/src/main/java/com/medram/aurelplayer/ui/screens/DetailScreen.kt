@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -34,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,7 +56,9 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Person
+import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.Actions
@@ -70,6 +72,7 @@ import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.photoShade
+import com.medram.aurelplayer.ui.looks.LookTitle
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
 
@@ -78,6 +81,7 @@ fun DetailScreen(id: String, actions: Actions, onBack: () -> Unit) {
     val client = LocalContext.current.app.client
     val itemId = remember(id) { UUID.fromString(id) }
     val load = rememberLoad(itemId, cacheKey = "item:$itemId", freshMs = 0) { client.item(itemId) }
+    ReloadOnReturn(load.reload)
     DetailContent(load, actions, onBack)
 }
 
@@ -89,7 +93,12 @@ internal fun DetailContent(
     seasonsFor: suspend (UUID) -> List<Item> = LocalContext.current.app.client::seasons,
     episodesFor: suspend (UUID, UUID?) -> List<Item> = LocalContext.current.app.client::episodes,
     similarFor: suspend (UUID) -> List<Item> = LocalContext.current.app.client::similar,
+    nextFor: suspend (UUID) -> Item? = LocalContext.current.app.client::nextIn,
 ) {
+    if (LocalLook.current != Look.CLASSIC) {
+        LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, seasonsFor, episodesFor, similarFor, nextFor) }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
         // Keep the icon row visible even in a short landscape or multi-window viewport.
         val coverHeight = if (television()) maxHeight * 0.48f else minOf(LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - 52.dp).coerceAtLeast(96.dp))
@@ -107,72 +116,51 @@ internal fun DetailContent(
                 DetailBack(onBack)
             }
             is Load.Ok -> {
-                val item = state.value
-                val client = LocalContext.current.app.client
-                // Keep pending updates alive when the lazy header scrolls out of composition.
-                val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it) }
-                val watched = rememberTitleToggle(item.id, item.played) {
-                    client.setPlayed(item.id, it)
-                    load.reload()
-                }
-                val series = item.kind == ItemKind.SERIES
-                val seasons = if (series) rememberLoad(item.id, cacheKey = "seasons:${item.id}") { seasonsFor(item.id) } else null
-                val seasonList = (seasons?.state as? Load.Ok)?.value.orEmpty()
-                var selectedId by rememberSaveable(item.id) { mutableStateOf<UUID?>(null) }
-                val season = seasonList.find { it.id == selectedId } ?: seasonList.firstOrNull()
-                // A server may have episodes without season folders. Null requests all episodes.
-                val episodes = if (seasons?.state is Load.Ok) {
-                    key(item.id, season?.id, item.played) {
-                        rememberLoad(cacheKey = "episodes:${item.id}:${season?.id}", freshMs = 0) { episodesFor(item.id, season?.id) }
-                    }
-                } else null
-                val titles = (episodes?.state as? Load.Ok)?.value.orEmpty()
-                val target = when {
-                    item.isPlayable -> item
-                    series -> titles.firstOrNull { !it.played } ?: titles.firstOrNull()
-                    else -> null
-                }
-                val similar = if (item.kind != ItemKind.EPISODE) rememberLoad(item.id, cacheKey = "similar:${item.id}", freshMs = 600_000) { similarFor(item.id) } else null
-
+                val page = rememberTitlePage(state.value, load.reload, seasonsFor, episodesFor, similarFor, nextFor)
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                     item(key = "title") {
-                        TitleHeader(item, target, coverHeight, actions, favorite, watched, onBack)
-                        Synopsis(item)
+                        TitleHeader(page.item, page.target, coverHeight, actions, page.favorite, page.watched, onBack)
+                        Synopsis(page.item)
                     }
-                    if (series) {
-                        item(key = "seasons") {
-                            SectionTitle(stringResource(R.string.set_episodes))
-                            if (seasonList.size > 1) {
-                                SeasonPicker(seasonList, season?.id) { selectedId = it }
-                            }
-                        }
-                        val failure = seasons?.state as? Load.Fail
-                        val episodeFailure = episodes?.state as? Load.Fail
-                        when {
-                            failure != null -> item { ErrorBox(failure.message, seasons.reload) }
-                            episodeFailure != null -> item { ErrorBox(episodeFailure.message, episodes.reload) }
-                            episodes?.state !is Load.Ok -> items(3, contentType = { "loading" }) {
-                                Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
-                            }
-                            titles.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
-                            else -> items(titles, key = { it.id }, contentType = { "episode" }) { ep ->
-                                EpisodeRow(ep) { actions.open(ep) }
-                            }
-                        }
-                    }
-                    if (item.people.isNotEmpty()) item(key = "cast") { CastRow(item.people) }
-                    val related = (similar?.state as? Load.Ok)?.value.orEmpty()
-                    if (related.isNotEmpty()) item(key = "similar") {
-                        CardRow(stringResource(R.string.similar), related, key = { it.id }) { Poster(it, { actions.open(it) }) }
-                    }
+                    titleSections(page, actions)
                 }
             }
         }
     }
 }
 
+/** What follows the header of an upright title page: seasons and episodes, cast, similar titles. */
+internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions) {
+    val item = page.item
+    if (item.kind == ItemKind.SERIES) {
+        item(key = "seasons") {
+            SectionTitle(stringResource(R.string.set_episodes))
+            if (page.seasonList.size > 1) SeasonPicker(page.seasonList, page.season?.id, page.pickSeason)
+        }
+        val seasons = page.seasons
+        val episodes = page.episodes
+        val failure = seasons?.state as? Load.Fail
+        val episodeFailure = episodes?.state as? Load.Fail
+        when {
+            failure != null -> item { ErrorBox(failure.message, seasons.reload) }
+            episodeFailure != null -> item { ErrorBox(episodeFailure.message, episodes.reload) }
+            episodes?.state !is Load.Ok -> items(3, contentType = { "loading" }) {
+                Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
+            }
+            page.episodeList.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
+            else -> items(page.episodeList, key = { it.id }, contentType = { "episode" }) { ep ->
+                EpisodeRow(ep) { actions.open(ep) }
+            }
+        }
+    }
+    if (item.people.isNotEmpty()) item(key = "cast") { CastRow(item.people) }
+    if (page.similar.isNotEmpty()) item(key = "similar") {
+        CardRow(stringResource(R.string.similar), page.similar, key = { it.id }) { Poster(it, { actions.open(it) }) }
+    }
+}
+
 @Composable
-private fun Synopsis(item: Item) {
+internal fun Synopsis(item: Item) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
         item.overview?.takeIf { it.isNotBlank() }?.let { text ->
             var open by rememberSaveable(item.id) { mutableStateOf(false) }

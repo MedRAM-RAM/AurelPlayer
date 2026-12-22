@@ -1,0 +1,95 @@
+package com.medram.aurelplayer.ui.looks
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.MiniPlayer
+import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.BackStack
+import com.medram.aurelplayer.ui.PageOf
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.update.UpdateBar
+import com.medram.aurelplayer.update.UpdatePrompts
+
+/**
+ * The frame around every page of the new looks: what stands behind them, the change from one to the next, and on upright
+ * screens the bar with the four places.
+ */
+@Composable
+internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateHolder, openUpdate: Boolean, onUpdateOpened: () -> Unit) {
+    val updater = LocalContext.current.app.updater
+    val look = LocalLook.current
+    val wide = wideLook()
+    val scene = remember { Scene() }
+    val staged = wide && look == Look.STAGE
+    LaunchedEffect(Unit) { updater.checkIfDue() }
+    Column(Modifier.fillMaxSize().background(look.ground)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CompositionLocalProvider(LocalScene provides scene) {
+                if (staged) StageScene(scene)
+                Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) })
+            }
+            UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
+            UpdatePrompts(updater, openUpdate, onUpdateOpened)
+        }
+        MiniPlayer()
+        if (!wide) LookBar(stack, if (stack.top == Route.Home) look.ground else Aurel.bg)
+    }
+}
+
+/**
+ * The open page. A [bare] page has no ground of its own and lets the scene show through, so going between two of them
+ * moves only their parts; every other page fades in over the last one, and fades away from it.
+ */
+@Composable
+private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean) {
+    val tv = television()
+    AnimatedContent(
+        targetState = stack.entries.size to stack.top,
+        contentKey = { (depth, route) -> "${depth - 1}:$route" },
+        transitionSpec = {
+            val back = targetState.first < initialState.first
+            when {
+                bare(initialState.second) && bare(targetState.second) -> EnterTransition.None togetherWith ExitTransition.None
+                back -> (EnterTransition.None togetherWith fadeOut(tween(180))).apply { targetContentZIndex = -1f }
+                else -> fadeIn(tween(220)) togetherWith ExitTransition.KeepUntilTransitionsFinished
+            }
+        },
+        label = "page",
+    ) { (depth, route) ->
+        saved.SaveableStateProvider("${depth - 1}:$route") {
+            CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
+                val own = route == Route.Home || route is Route.Detail
+                Box(
+                    if (bare(route)) Modifier.fillMaxSize()
+                    else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
+                        .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
+                ) { PageOf(route, stack, actions) }
+            }
+        }
+    }
+}

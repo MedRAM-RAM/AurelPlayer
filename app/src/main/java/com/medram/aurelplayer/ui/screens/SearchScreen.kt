@@ -42,6 +42,7 @@ import com.medram.aurelplayer.core.ItemFilter
 import com.medram.aurelplayer.core.Page
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Poster
@@ -49,13 +50,14 @@ import com.medram.aurelplayer.ui.components.Skeleton
 import kotlinx.coroutines.delay
 
 @Composable
-fun SearchScreen(actions: Actions) {
+fun SearchScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val client = LocalContext.current.app.client
     var query by rememberSaveable { mutableStateOf("") }
     var debounced by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(query) { delay(400); debounced = query.trim() }
     val load = rememberLoad<Page?>(debounced, cacheKey = "search:$debounced") { if (debounced.length < 2) null else client.items(null, search = debounced, limit = 60) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+    Column(Modifier.fillMaxSize().then(if (onBack == null) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)) {
+        if (onBack != null) PageHeading(stringResource(R.string.tab_search), onBack)
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             leadingIcon = { Icon(AurelIcons.Search, null) },
@@ -74,11 +76,11 @@ fun SearchScreen(actions: Actions) {
 }
 
 @Composable
-fun FavoritesScreen(actions: Actions) {
+fun FavoritesScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val client = LocalContext.current.app.client
     val load = rememberLoad<Page?>(Unit, cacheKey = "favorites", freshMs = 0) { client.items(null, filter = ItemFilter.FAVORITES, limit = 200) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        Text(stringResource(R.string.tab_favorites), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
+    Column(Modifier.fillMaxSize()) {
+        PageHeading(stringResource(R.string.tab_favorites), onBack)
         ResultGrid(load, actions, stringResource(R.string.favorites_empty))
     }
 }

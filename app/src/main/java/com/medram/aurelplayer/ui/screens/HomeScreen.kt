@@ -54,9 +54,14 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemFilter
 import com.medram.aurelplayer.core.Library
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.looks.LookHome
+import org.jellyfin.sdk.model.api.BaseItemKind
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.EmptyBox
@@ -80,6 +85,7 @@ internal data class Home(
     val nextUp: List<Item>,
     val libraries: List<Library>,
     val latest: List<Pair<Library, List<Item>>>,
+    val favorites: List<Item> = emptyList(),
 ) {
     // Give each library a turn before taking its next title. No separate catalogue request.
     val featured = latest.flatMap { (_, items) -> items.filter { it.backdropUrl != null || it.thumbUrl != null }.take(5).withIndex() }
@@ -93,13 +99,15 @@ fun HomeScreen(actions: Actions) {
         coroutineScope {
             val resume = async { runCatching { client.resume() }.getOrDefault(emptyList()) }
             val next = async { runCatching { client.nextUp() }.getOrDefault(emptyList()) }
+            val favorites = async { runCatching { client.items(null, filter = ItemFilter.FAVORITES, limit = 40, kinds = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)).items }.getOrDefault(emptyList()) }
             val libs = client.libraries()
             val latest = libs.filter { it.type in setOf("movies", "tvshows", "homevideos", "mixed", null) }
                 .map { lib -> async { lib to runCatching { client.latest(lib.id) }.getOrDefault(emptyList()) } }
-            Home(resume.await(), next.await().filter { n -> resume.await().none { it.id == n.id } }, libs, latest.map { it.await() })
+            Home(resume.await(), next.await().filter { n -> resume.await().none { it.id == n.id } }, libs, latest.map { it.await() }, favorites.await())
         }
     }
-    HomeContent(load, actions)
+    ReloadOnReturn(load.reload)
+    if (LocalLook.current == Look.CLASSIC) HomeContent(load, actions) else LookHome(load, actions)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

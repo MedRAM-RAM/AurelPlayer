@@ -20,6 +20,16 @@ enum class PlaybackMode { AUTO, DIRECT, TRANSCODE }
 /** Which player engine decodes the video. AUTO starts with ExoPlayer and moves to libmpv when it fails or cannot do something. */
 enum class EngineChoice { AUTO, EXO, MPV }
 
+/** Which design the home, title and player screens follow. CLASSIC is the interface the app had before 2.3.0. */
+enum class Look { STAGE, WALL, INDEX, TONIGHT, CLASSIC }
+
+/** Choices about the app's own screens, kept on the device. */
+data class UiSettings(
+    val look: Look = Look.STAGE,
+    /** Bedtime in minutes after midnight, for the tonight look. */
+    val bedtime: Int = 23 * 60 + 30,
+)
+
 /** Player options kept on the device. */
 data class PlayerSettings(
     val playbackMode: PlaybackMode = PlaybackMode.AUTO,
@@ -79,6 +89,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val background = booleanPreferencesKey("background_playback")
         val buttons = stringPreferencesKey("player_buttons")
         val equalizer = stringPreferencesKey("player_equalizer")
+        val look = stringPreferencesKey("look")
+        val bedtime = intPreferencesKey("bedtime")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -119,7 +131,25 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
+    val ui: Flow<UiSettings> = store.data.map { p ->
+        val d = UiSettings()
+        UiSettings(
+            look = p[K.look]?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: d.look,
+            bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
+        )
+    }
+
     suspend fun currentSession(): Session? = session.first()
+
+    suspend fun currentUi(): UiSettings = ui.first()
+
+    suspend fun updateUi(change: (UiSettings) -> UiSettings) {
+        val next = change(currentUi())
+        store.edit { p ->
+            p[K.look] = next.look.name
+            p[K.bedtime] = next.bedtime
+        }
+    }
 
     suspend fun currentPlayer(): PlayerSettings = player.first()
 

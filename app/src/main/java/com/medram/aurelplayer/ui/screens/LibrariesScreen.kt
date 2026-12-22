@@ -1,0 +1,91 @@
+package com.medram.aurelplayer.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.medram.aurelplayer.R
+import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.Library
+import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.components.ErrorBox
+import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.looks.PageHeading
+import com.medram.aurelplayer.ui.theme.Aurel
+
+/** Everything the server holds, by place: the favourites and each library. */
+@Composable
+fun LibrariesScreen(actions: Actions, onBack: (() -> Unit)?) {
+    val client = LocalContext.current.app.client
+    val load = rememberLoad(cacheKey = "libraries") { client.libraries() }
+    Column(Modifier.fillMaxSize()) {
+        PageHeading(stringResource(R.string.tab_library), onBack)
+        LibrariesContent(load, actions)
+    }
+}
+
+@Composable
+internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions) {
+    val state = load.state
+    if (state is Load.Fail) {
+        ErrorBox(state.message, load.reload)
+        return
+    }
+    LazyVerticalGrid(
+        GridCells.Adaptive(if (television()) 210.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
+        if (state is Load.Ok) items(state.value, key = { it.id }) { lib ->
+            Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) }
+        } else items(5) { Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) }
+    }
+}
+
+@Composable
+private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).tvFocus(initial = first).clip(RoundedCornerShape(10.dp)).background(Aurel.card2)
+                .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = name, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picture != null) AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Icon(icon, null, tint = Aurel.text, modifier = Modifier.size(30.dp))
+        }
+        Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+    }
+}

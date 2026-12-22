@@ -194,7 +194,8 @@ internal fun PanelRow(title: String, detail: String?, selected: Boolean, onClick
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Color(0x14FFFFFF) else Color.Transparent)
-            .tvFocus().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+            // A remote lands on the choice in use, not on the close button.
+            .tvFocus(initial = selected).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -247,6 +248,15 @@ internal fun AudioPanel(player: Player, onClose: () -> Unit, modifier: Modifier)
             }
         }
     }
+}
+
+/** The sound track in use, "English 5.1"; null while nothing plays. */
+@OptIn(UnstableApi::class)
+internal fun Player.currentSound(): String? {
+    val group = currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected } ?: return null
+    val f = (0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat) ?: return null
+    val channels = when (f.channelCount) { 6 -> "5.1"; 8 -> "7.1"; else -> null }
+    return listOfNotNull(Languages.displayName(f.language) ?: f.label, channels).joinToString(" ").ifEmpty { null }
 }
 
 @OptIn(UnstableApi::class)

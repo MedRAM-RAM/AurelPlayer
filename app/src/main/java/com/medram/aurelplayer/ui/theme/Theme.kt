@@ -6,6 +6,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
@@ -16,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.player.LocalLook
 
 /** True-dark canvas, one raised surface, neutral text; the violet accent is kept for small marks only. */
 object Aurel {
@@ -85,16 +89,31 @@ private val plexArabic = FontFamily(
     Font(R.font.plex_arabic_bold, FontWeight.Bold),
 )
 
-private fun typography(family: FontFamily): Typography {
+private val zain = FontFamily(Font(R.font.zain_bold, FontWeight.Bold), Font(R.font.zain_extrabold, FontWeight.ExtraBold))
+private val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
+private fun alexandriaWeight(w: FontWeight) = Font(R.font.alexandria, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+private val alexandria = FontFamily(alexandriaWeight(FontWeight.Normal), alexandriaWeight(FontWeight.Medium), alexandriaWeight(FontWeight.SemiBold), alexandriaWeight(FontWeight.Bold))
+
+/** Figures that must not jump while they count: clock times and end times. */
+val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
+
+private fun typography(family: FontFamily, look: Look): Typography {
     val base = Typography()
-    fun TextStyle.f() = copy(fontFamily = family)
+    val body = if (look == Look.TONIGHT) alexandria else family
+    fun TextStyle.f() = copy(fontFamily = body)
+    // Zain and Lalezar are drawn small on their em, so their sizes go up to match the text beside them.
+    fun TextStyle.title() = when (look) {
+        Look.WALL -> copy(fontFamily = zain, fontWeight = FontWeight.ExtraBold, fontSize = fontSize * 1.16f, letterSpacing = 0.sp)
+        Look.INDEX -> copy(fontFamily = lalezar, fontWeight = FontWeight.Normal, fontSize = fontSize * 1.28f, lineHeight = lineHeight * 1.2f, letterSpacing = 0.sp)
+        else -> copy(fontFamily = body, fontWeight = FontWeight.SemiBold)
+    }
     return Typography(
-        displayLarge = base.displayLarge.f(), displayMedium = base.displayMedium.f(), displaySmall = base.displaySmall.f(),
-        headlineLarge = base.headlineLarge.f().copy(fontWeight = FontWeight.SemiBold),
-        headlineMedium = base.headlineMedium.f().copy(fontWeight = FontWeight.SemiBold),
-        headlineSmall = base.headlineSmall.f().copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = base.titleLarge.f().copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = base.displayLarge.title(), displayMedium = base.displayMedium.title(), displaySmall = base.displaySmall.title(),
+        headlineLarge = base.headlineLarge.title(),
+        headlineMedium = base.headlineMedium.title(),
+        headlineSmall = base.headlineSmall.title(),
+        titleLarge = base.titleLarge.title(),
+        titleMedium = if (look == Look.INDEX) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
         titleSmall = base.titleSmall.f(),
         bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
         labelLarge = base.labelLarge.f().copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
@@ -111,7 +130,10 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun AurelTheme(content: @Composable () -> Unit) {
+fun AurelTheme(look: Look = Look.CLASSIC, content: @Composable () -> Unit) {
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    MaterialTheme(colorScheme = scheme, typography = typography(if (arabic) plexArabic else inter), shapes = shapes, content = content)
+    val type = remember(arabic, look) { typography(if (arabic) plexArabic else inter, look) }
+    CompositionLocalProvider(LocalLook provides look) {
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes, content = content)
+    }
 }

@@ -10,6 +10,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
+import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
 import android.net.ConnectivityManager
@@ -22,6 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -39,12 +43,17 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var updater: Updater
         private set
 
+    /** Known before the first screen draws, so the chosen look never follows a flash of another. */
+    lateinit var ui: StateFlow<UiSettings>
+        private set
+
     override fun onCreate() {
         super.onCreate()
         settings = SettingsStore(dataStore)
         client = JellyfinClient(this, getString(R.string.app_name), BuildConfig.VERSION_NAME)
         // Restore the session before the first screen draws, so a signed-in user never sees the login page.
         client.use(runBlocking { settings.currentSession() })
+        ui = settings.ui.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.currentUi() })
         // The server's address follows the network: a move found by the client is saved for the next start.
         client.onSessionChanged = { s -> scope.launch { settings.saveSession(s) } }
         watchNetwork()

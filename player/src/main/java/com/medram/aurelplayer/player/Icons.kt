@@ -113,4 +113,16 @@ object PlayerIcons {
     val VolumeOff = stroke("pMute", "M11 4.7a0.7 0.7 0 0 0 -1.2 -0.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 0.4l3.4 3.4a0.7 0.7 0 0 0 1.2 -0.5zM22 9l-6 6M16 9l6 6")
     val Star = fill("pStar", "M12 2.5l2.9 6 6.6 0.9 -4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2 -6.5 -4.8 -4.6 6.6 -0.9z")
     val Stats = stroke("pStats", "M3 3v18h18M7 16v-4M12 16V8M17 16v-7")
+    val Home = stroke("pHome", "M4 11L12 4l8 7M6 9.5V19h12V9.5")
+    val Shelves = stroke(
+        "pShelves",
+        "M5 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1zM14 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1z" +
+            "M5 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1zM14 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z",
+    )
+    private const val HEART = "M12 20s-7.5 -4.5 -7.5 -10.2a4.2 4.2 0 0 1 7.5 -2.6a4.2 4.2 0 0 1 7.5 2.6C19.5 15.5 12 20 12 20z"
+    val Heart = stroke("pHeart", HEART)
+    val HeartFilled = fill("pHeartFilled", HEART)
+    val Eye = stroke("pEye", "M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12Z M15 12a3 3 0 1 1 -6 0a3 3 0 1 1 6 0")
+    val Up = stroke("pUp", "M6 15l6 -6 6 6", width = 2f)
+    val Moon = stroke("pMoon", "M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z")
 }

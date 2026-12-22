@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.core.Look
 
 private val overrideMode = mutableStateOf<String?>(null)
 
@@ -55,6 +56,7 @@ fun television(): Boolean {
 /** Attach before the clickable/selectable node. A separate ring keeps selected and focused distinct. */
 fun Modifier.tvFocus(initial: Boolean = false, ring: Boolean = true): Modifier = composed {
     if (!television()) return@composed this
+    val tint = if (LocalLook.current == Look.CLASSIC) Color(0xFFB9A9FF) else Color.White
     var focused by remember { mutableStateOf(false) }
     val target = if (initial) {
         val focus = remember { FocusRequester() }
@@ -68,5 +70,5 @@ fun Modifier.tvFocus(initial: Boolean = false, ring: Boolean = true): Modifier =
         Modifier.focusRequester(focus)
     } else Modifier
     then(target).focusProperties { canFocus = true }.onFocusChanged { focused = it.isFocused }
-        .then(if (ring && focused) Modifier.border(3.dp, Color(0xFFB9A9FF), RoundedCornerShape(10.dp)) else Modifier)
+        .then(if (ring && focused) Modifier.border(3.dp, tint, RoundedCornerShape(10.dp)) else Modifier)
 }

@@ -1,12 +1,17 @@
 package com.medram.aurelplayer.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -34,6 +39,11 @@ object ScreenCache {
 
     @Synchronized fun put(key: String, value: Any?) {
         map[key] = Entry(value, System.currentTimeMillis())
+    }
+
+    /** Shows [value] until the real answer arrives: a title opened from a row is drawn at once from what the row knew. */
+    @Synchronized fun seed(key: String, value: Any?) {
+        if (key !in map) map[key] = Entry(value, 0)
     }
 
     /** A live object (a library's loaded pages and scroll position) kept between visits. */
@@ -73,4 +83,28 @@ fun <T> rememberLoad(vararg keys: Any?, cacheKey: String? = null, freshMs: Long 
         }
     }
     return Loaded(state) { tick++ }
+}
+
+/**
+ * Calls [reload] when the player or another app gives this screen back: positions and watched marks have moved on. The
+ * short wait lets the player's last report reach the server first.
+ */
+@Composable
+internal fun ReloadOnReturn(reload: () -> Unit) {
+    val latest by rememberUpdatedState(reload)
+    val away = remember { booleanArrayOf(false) }
+    var returns by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away[0] = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (away[0]) {
+            away[0] = false
+            returns++
+        }
+    }
+    LaunchedEffect(returns) {
+        if (returns > 0) {
+            delay(600)
+            latest()
+        }
+    }
 }

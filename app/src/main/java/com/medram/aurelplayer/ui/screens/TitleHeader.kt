@@ -39,10 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,11 +67,6 @@ private val coverShade = Brush.verticalGradient(
     0f to Color(0x99000000), 0.22f to Color.Transparent, 0.52f to Color.Transparent,
     0.76f to detailBackground.copy(alpha = 0.55f), 1f to detailBackground,
 )
-private val eye = ImageVector.Builder("Watched", 24.dp, 24.dp, 24f, 24f).addPath(
-    pathData = addPathNodes("M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12Z M15 12a3 3 0 1 1 -6 0a3 3 0 1 1 6 0"),
-    stroke = SolidColor(Color.White), strokeLineWidth = 1.8f,
-).build()
-
 @Composable
 internal fun DetailBack(onBack: () -> Unit) {
     Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -210,7 +203,7 @@ private fun TitleActions(
             if (favorite.checked) AurelIcons.Favorite else AurelIcons.FavoriteBorder,
             stringResource(R.string.favorite), toggle = favorite,
         )
-        ActionIcon(if (watched.checked) PlayerIcons.Check else eye, stringResource(R.string.watched), toggle = watched)
+        ActionIcon(if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), toggle = watched)
     }
     resume?.progress?.let { position ->
         LinearProgressIndicator(

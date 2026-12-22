@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 22
-val appVersionName = "2.2.0"
+val appVersionCode = 23
+val appVersionName = "2.3.0"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -61,7 +61,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Whole pages are drawn with real pictures; Gradle's 512 MB is not enough for that.
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
 
     packaging {
         jniLibs.pickFirsts += "**/libc++_shared.so"
