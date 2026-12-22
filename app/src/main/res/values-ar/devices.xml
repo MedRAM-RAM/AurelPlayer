@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">الأجهزة</string>
-    <string name="devices_hint">شغّل على التلفاز أو هاتف آخر، وتحكّم به من هنا</string>
+    <string name="devices_hint">شغّل على التلفاز أو هاتف آخر</string>
     <string name="devices_none">لا يوجد جهاز آخر مفتوح الآن</string>
     <string name="devices_none_hint">افتح Aurel Player أو تطبيق Jellyfin على التلفاز أو على هاتف آخر بالحساب نفسه، وسيظهر هنا تلقائيًا.</string>
     <string name="devices_old_server">خادم Aurel Server هذا يعدّ كل الأجهزة على الرابط الواحد جهازًا واحدًا. حدّث Aurel Server فتظهر هنا.</string>

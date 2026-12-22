@@ -59,7 +59,7 @@ internal fun PictureRow(
             picture()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(name, style = MaterialTheme.typography.titleSmall, color = Aurel.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 below?.invoke()
             }
         }

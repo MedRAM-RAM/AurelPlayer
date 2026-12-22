@@ -121,7 +121,7 @@ internal fun PageHeading(title: String, onBack: (() -> Unit)?, modifier: Modifie
                 Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(25.dp))
             }
         } else if (onBack != null) Spacer(Modifier.width(6.dp))
-        Text(title, if (end != null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, if (end != null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
         end?.invoke()
     }
 }

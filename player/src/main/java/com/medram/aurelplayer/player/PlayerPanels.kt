@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -56,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -485,18 +487,27 @@ internal fun SubtitleSyncPanel(state: PlayerUiState, positionMs: () -> Long, onA
         )
         // A number keeps its sign in front in every language.
         val figures = TextStyle(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum")
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−0.5", figures) { onShift(-500) }
-            StepButton("−0.1", figures) { onShift(-100) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Text(SubtitleTiming.formatOffset(moved), color = Color.White, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, style = figures)
-                Text(
-                    stringResource(if (moved == 0L) R.string.sub_on_time else if (moved < 0) R.string.player_sub_earlier else R.string.player_sub_later),
-                    color = Muted, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 1,
-                )
+        val word = stringResource(if (moved == 0L) R.string.sub_on_time else if (moved < 0) R.string.player_sub_earlier else R.string.player_sub_later)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+            // "−12.35 s" does not fit between the buttons of a narrow phone: there it stands above them.
+            if (maxWidth >= STEPS_WIDTH + MOVED_WIDTH * LocalDensity.current.fontScale) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    STEPS.take(2).forEach { (ms, text) -> StepButton(text, figures, Modifier.width(56.dp)) { onShift(ms) } }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                        Moved(moved, figures)
+                        Text(word, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 1)
+                    }
+                    STEPS.drop(2).forEach { (ms, text) -> StepButton(text, figures, Modifier.width(56.dp)) { onShift(ms) } }
+                }
+            } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Moved(moved, figures, Modifier.alignByBaseline())
+                    Text(word, color = Muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, modifier = Modifier.alignByBaseline())
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    STEPS.forEach { (ms, text) -> StepButton(text, figures, Modifier.weight(1f)) { onShift(ms) } }
+                }
             }
-            StepButton("+0.1", figures) { onShift(100) }
-            StepButton("+0.5", figures) { onShift(500) }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.player_sub_sync_note), color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
@@ -517,10 +528,20 @@ internal fun SyncNotice(modifier: Modifier = Modifier) {
     }
 }
 
+private val STEPS = listOf(-500L to "−0.5", -100L to "−0.1", 100L to "+0.1", 500L to "+0.5")
+
+/** Four buttons of 56 with a gap beside each, and the longest number between them. */
+private val STEPS_WIDTH = 256.dp
+private val MOVED_WIDTH = 88.dp
+
 @Composable
-private fun StepButton(text: String, style: TextStyle, onClick: () -> Unit) {
+private fun Moved(ms: Long, style: TextStyle, modifier: Modifier = Modifier) =
+    Text(SubtitleTiming.formatOffset(ms), color = Color.White, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, style = style, modifier = modifier)
+
+@Composable
+private fun StepButton(text: String, style: TextStyle, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        Modifier.size(56.dp, 48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)).tvFocus().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$text s" },
+        modifier.height(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)).tvFocus().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$text s" },
         contentAlignment = Alignment.Center,
     ) { Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, style = style) }
 }

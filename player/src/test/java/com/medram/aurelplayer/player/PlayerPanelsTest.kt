@@ -54,7 +54,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val SIDEWAYS = "ar-w844dp-h390dp-land-xhdpi"
-private const val UPRIGHT = "ar-w390dp-h844dp-xhdpi"
+private const val UPRIGHT = "ar-w360dp-h780dp-xhdpi"
 private const val TELEVISION = "ar-w960dp-h540dp-land-television-xhdpi"
 
 /** What the panels for sound and subtitles say and do. */
@@ -127,10 +127,14 @@ class PlayerPanelsTest {
         for ((i, what) in listOf("audio", "subs", "style", "sync", "notice").withIndex()) {
             rule.runOnIdle { shown = i }
             shoot("panel-$name-$what")
+            rule.waitForIdle()
+            assertEquals("cut off in $what", emptyList<String>(), rule.cutTexts())
         }
     }
 
     @Test fun picturesSideways() = pictures("side", PanelEdge.END)
+    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi") fun picturesOnASmallPhone() = pictures("small", PanelEdge.BOTTOM, PanelEdge.TOP)
+    @Test @Config(qualifiers = UPRIGHT, fontScale = 1.3f) fun picturesInLargeLetters() = pictures("large", PanelEdge.BOTTOM, PanelEdge.TOP)
     @Test @Config(qualifiers = UPRIGHT) fun picturesUpright() = pictures("up", PanelEdge.BOTTOM, PanelEdge.TOP)
     @Test @Config(qualifiers = TELEVISION) fun picturesOnATelevision() = pictures("tv", PanelEdge.END, PanelEdge.TOP)
 

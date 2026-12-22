@@ -226,7 +226,7 @@ class PagesTest {
         rule.onNode(hasSetTextAction()).performTextReplacement("سين")
         rule.waitForIdle()
         shoot("page-search-phone")
-        rule.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("الكل"))).performScrollToNode(hasText("أشخاص"))
+        rule.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("الكل") or hasText("أشخاص"))).performScrollToNode(hasText("أشخاص"))
         rule.onNodeWithText("أشخاص").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Pablo Vazquez").assertIsDisplayed()

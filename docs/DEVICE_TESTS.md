@@ -155,6 +155,7 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] A phone upright: the lines stand in the middle of the black area below the picture. Sideways with the controls up: between the pause button and the timeline, also with two lines and the largest size.
 - [ ] Every font in Arabic, with vowel signs, and in English, French and Turkish. The size stays about the same from one to the next.
 - [ ] Aurel Server 5.4.01 on the same phone, stopped: open the player, tap a name; the library starts by itself and the home page comes. The same without Wi-Fi and without internet.
+- [ ] The same on the slowest phone at hand, right after the phone was restarted (2.13.1 and Aurel Server 5.4.02): neither app closes.
 - [ ] Aurel Server 5.4.0 on the same phone: signing in still works through its own window.
 - [ ] A second phone comes in with the owner's link, answers "Somebody else": a new account with the same library; neither sees what the other one watched. Remove that person in Aurel Server.
 - [ ] Settings → Account and watch history: switch saving off, watch something: nothing appears under Continue watching anywhere.

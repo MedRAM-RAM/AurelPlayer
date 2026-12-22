@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -258,5 +259,18 @@ class AccountsTest {
             provide { _, _ -> says("error" to word) }
             assertEquals(why, (run { runCatching { app.here.people() } }.exceptionOrNull() as ServerHere.Refused).why)
         }
+    }
+
+    @Test fun aServerThatDiesMeanwhileIsAskedAgain() {
+        var deaths = 2
+        val provider = provide { _, _ -> if (deaths-- > 0) throw DeadObjectException() else says("people" to """[{"id":"1","name":"Ram"}]""") }
+        assertEquals(listOf("Ram"), run { app.here.people() }.map { it.name })
+        assertEquals(3, provider.asked.size)
+    }
+
+    @Test fun aServerThatNeverAnswersIsGivenUp() {
+        val provider = provide { _, _ -> throw DeadObjectException() }
+        assertEquals(ServerHere.Why.FAILED, (run { runCatching { app.here.people() } }.exceptionOrNull() as ServerHere.Refused).why)
+        assertEquals(4, provider.asked.size)
     }
 }

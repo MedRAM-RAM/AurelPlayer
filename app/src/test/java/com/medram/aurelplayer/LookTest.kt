@@ -82,5 +82,5 @@ abstract class LookTest(private val look: Look) {
 }
 
 internal const val TV = "ar-w960dp-h540dp-land-television-xhdpi"
-internal const val PHONE = "ar-w390dp-h844dp-xhdpi"
+internal const val PHONE = "ar-w360dp-h780dp-xhdpi"
 internal const val LANDSCAPE = "ar-w844dp-h390dp-land-xhdpi"
