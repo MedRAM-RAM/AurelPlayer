@@ -2,12 +2,19 @@
 <resources>
     <color name="aurel_bg">#09090B</color>
     <color name="aurel_accent">#9D88FF</color>
+    <!-- The night behind the logo, as in ui/Opening.kt. -->
+    <color name="opening_night">#110C20</color>
 
     <style name="Theme.Aurel" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/aurel_bg</item>
         <item name="android:colorAccent">@color/aurel_accent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- What stands on the screen until the app can draw: the first picture of the opening. -->
+    <style name="Theme.Aurel.Opening">
+        <item name="android:windowBackground">@drawable/opening_window</item>
     </style>
 
     <style name="Theme.Aurel.Player">

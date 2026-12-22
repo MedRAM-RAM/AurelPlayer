@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.SubtitleEdge
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEndFileReason
 import dev.jdtech.mpv.MPVLib.MpvEvent
@@ -77,6 +78,7 @@ class MpvEngine(
     private var pending: MediaSpec? = null
     private var pendingExternal = mutableListOf<Pair<Uri, String?>>()
     private var subDelayMs = 0L
+    private var subStretch = 1.0
     private var audioDelayMs = 0L
 
     init {
@@ -174,7 +176,7 @@ class MpvEngine(
                 }
                 pendingExternal.forEach { (uri, name) -> cmd("sub-add", uri.toString(), "select", name ?: "File") }
                 pendingExternal.clear()
-                if (subDelayMs != 0L) setSubtitleDelay(subDelayMs)
+                if (subDelayMs != 0L || subStretch != 1.0) setSubtitleTime(subDelayMs, subStretch)
                 if (audioDelayMs != 0L) setAudioDelay(audioDelayMs)
             }
             MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> sentAt = 0
@@ -324,7 +326,12 @@ class MpvEngine(
         prop(if (type == TrackType.AUDIO) "aid" else "sid", id ?: "no")
     }
 
-    override fun setSubtitleDelay(ms: Long) { subDelayMs = ms; prop("sub-delay", "%.3f".format(Locale.ROOT, ms / 1000.0)) }
+    override fun setSubtitleTime(offsetMs: Long, stretch: Double) {
+        subDelayMs = offsetMs
+        subStretch = stretch
+        prop("sub-delay", "%.3f".format(Locale.ROOT, offsetMs / 1000.0))
+        prop("sub-speed", "%.6f".format(Locale.ROOT, stretch))
+    }
     override fun setAudioDelay(ms: Long) { audioDelayMs = ms; prop("audio-delay", "%.3f".format(Locale.ROOT, ms / 1000.0)) }
 
     override fun setVideoAdjust(a: VideoAdjust) {
@@ -443,7 +450,10 @@ class MpvEngine(
         prop("sub-scale", s.subtitleSize.toString())
         prop("sub-pos", (100 - s.subtitleBottomPercent).coerceIn(0, 100).toString())
         prop("sub-color", "#%06X".format(Locale.ROOT, s.subtitleColor.toInt() and 0xFFFFFF))
+        prop("sub-bold", if (s.subtitleBold) "yes" else "no")
         prop("sub-border-style", if (s.subtitleBackground) "background-box" else "outline-and-shadow")
-        prop("sub-back-color", "#AA000000")
+        prop("sub-back-color", "#%02X000000".format(Locale.ROOT, if (s.subtitleBackground) s.subtitleBoxPercent * 255 / 100 else 0xFF))
+        prop("sub-border-size", if (!s.subtitleBackground && s.subtitleEdge == SubtitleEdge.OUTLINE) "2" else "0")
+        prop("sub-shadow-offset", if (!s.subtitleBackground && s.subtitleEdge == SubtitleEdge.SHADOW) "2" else "0")
     }
 }

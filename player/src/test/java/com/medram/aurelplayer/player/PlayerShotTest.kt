@@ -185,7 +185,7 @@ class PlayerShotTest {
     fun sync() {
         rule.setContent {
             Frame {
-                androidx.compose.runtime.CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) { SubtitleSyncPanel(350, false, {}, {}, {}, Modifier.align(Alignment.TopCenter).fillMaxWidth()) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) { SubtitleSyncPanel(PlayerUiState(subtitles = listOf(SubtitleOption("s:1", "العربية", "ara")), subtitleKey = "s:1", sync = Sync.LISTENING, syncHeard = 0.25f), { 0 }, {}, {}, {}, {}, Modifier.align(Alignment.TopCenter).fillMaxWidth()) }
             }
         }
         shot("player-sync")

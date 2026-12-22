@@ -1,18 +1,13 @@
 package com.medram.aurelplayer.player
 
 import android.content.Context
-import android.graphics.Color as AColor
 import android.media.AudioManager
-import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -26,7 +21,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -39,6 +33,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -89,7 +84,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
@@ -117,6 +111,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -127,14 +122,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Look
-import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -207,6 +200,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     var begun by remember { mutableStateOf(false) }
     var sound by remember { mutableStateOf<String?>(null) }
     var scrub by remember { mutableStateOf<Job?>(null) }
+    var screen by remember { mutableStateOf(IntSize.Zero) }
+    var ratio by remember { mutableFloatStateOf(0f) }
+    val band = remember { FreeBand() }
 
     fun bump() {
         hideJob?.cancel()
@@ -246,6 +242,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 duration = p.duration.coerceAtLeast(0)
                 playing = p.isPlaying
                 buffered = p.bufferedPosition
+                val cut = state.picture.crop ?: Crop()
+                val shape = p.videoSize.let { if (it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else (state.stream?.width ?: 0) / (state.stream?.height?.takeIf { h -> h > 0 } ?: 1).toFloat() }
+                ratio = shape * (1 - cut.left - cut.right) / (1 - cut.top - cut.bottom)
                 if (vm.running && p.playbackState == Player.STATE_READY) begun = true
             }
             delay(250)
@@ -253,14 +252,27 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     }
     LaunchedEffect(controls, panel, playing, state.stream) { sound = player?.currentSound() }
     // The app draws text subtitles itself, at the playback position moved by the chosen offset.
-    LaunchedEffect(player, cues, state.subtitleOffsetMs, subtitleView) {
+    val styling = panel == Panel.SUB_STYLE && !state.mpv
+    val sample = stringResource(R.string.sub_sample)
+    // With the controls up, subtitles keep to what those leave free.
+    var standing by remember { mutableStateOf(true) }
+    val place = SubtitlePlace.of(
+        screen.width, screen.height, ratio, resize != AspectRatioFrameLayout.RESIZE_MODE_FIT, subtitleLine(ctx, state.settings), state.settings.subtitleBottomPercent,
+        band.range.takeIf { controls && !inPip && standing }, with(LocalDensity.current) { 8.dp.toPx() },
+    )
+    val middle = place.middle?.takeIf { !inPip }?.div(screen.height)
+    LaunchedEffect(player, cues, state.subtitleOffsetMs, state.subtitleStretch, subtitleView, styling, middle) {
         val view = subtitleView ?: return@LaunchedEffect
+        // While nobody speaks there is nothing to judge a style by.
+        val silence = if (styling) listOf(listOf(sampleCue(sample))) else emptyList()
         var last: List<List<Cue>>? = null
         while (true) {
             val p = player
-            val now = if (p == null || cues.isEmpty()) emptyList() else SubtitleTiming.activeAt(cues, p.currentPosition - state.subtitleOffsetMs)
+            val now = (if (p == null || cues.isEmpty()) emptyList() else SubtitleTiming.activeAt(cues, SubtitleTiming.within(p.currentPosition, state.subtitleOffsetMs, state.subtitleStretch))).ifEmpty { silence }
             if (now != last) {
-                view.setCues(now.flatten())
+                val all = now.flatten()
+                view.setCues(Standing.place(all, middle))
+                if (all.isNotEmpty()) standing = all.any(Standing::stands)
                 last = now
             }
             delay(40)
@@ -277,15 +289,6 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         }
     }
 
-    // With the controls up, text subtitles rise above the timeline instead of sitting under it.
-    val subtitleLift by animateFloatAsState(
-        when {
-            !controls || locked || inPip -> 0f
-            info != null -> 2f
-            else -> 1f
-        },
-        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "subtitle lift",
-    )
     val modal = state.stillWatching || state.error != null
     val remote = if (!tv || inPip) Modifier else Modifier.onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
@@ -327,7 +330,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         bump()
         true
     }
-    Box(Modifier.fillMaxSize().background(Color.Black).then(remote)) {
+    val transportVisible = controls && !locked && !inPip
+    val (width, height) = with(LocalDensity.current) { screen.width.toDp() to screen.height.toDp() }
+    val lift = buttonLift(tv, width, height, state)
+    val besides = panel.besides(width, height)
+    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { screen = it }.then(remote)) {
         val native = vm.mpv
         if (native != null) androidx.compose.runtime.key(native) {
             native.Surface(Modifier.fillMaxSize(), when (resize) {
@@ -363,26 +370,14 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 }
             },
         )
-        AndroidView(
-            factory = { c -> SubtitleView(c).also { subtitleView = it } },
-            update = { v -> applySubtitleStyle(v, state.settings) },
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                // The bottom controls take about 160 dp (plus the details pane when open); the subtitle
-                // already sits its own bottom padding above the edge.
-                val bottomPad = size.height * state.settings.subtitleBottomPercent / 100f
-                val lift1 = (166.dp.toPx() - bottomPad).coerceAtLeast(0f)
-                val lift2 = lift1 + 176.dp.toPx()
-                translationY = -when {
-                    subtitleLift <= 1f -> lift1 * subtitleLift
-                    else -> lift1 + (lift2 - lift1) * (subtitleLift - 1f)
-                }
-            },
-        )
-
         if (modern) AnimatedVisibility(!begun && state.error == null && !inPip, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
             // The title's own picture stands in until the first frame, so opening a film never shows an empty screen.
             AsyncImage(state.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.4f))
         }
+
+        // The shade of the controls lies under the subtitles, the controls themselves over them.
+        AnimatedVisibility(transportVisible && !(tv && modal), enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) { ControlsShade(info != null) }
+        SubtitleLayer(state.settings, place, if (inPip) 0.dp else besides) { subtitleView = it }
 
         if (tv && !inPip && !controls && panel == null && !modal) {
             // Keep a receiver for the D-pad after AnimatedVisibility removes the transport.
@@ -454,9 +449,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             )
         }
 
-        val transportVisible = controls && !locked && !inPip
         if (state.loading) CircularProgressIndicator(
-            Modifier.align(Alignment.Center).size(if (transportVisible) 84.dp else 40.dp),
+            Modifier.align(Alignment.Center).offset(y = if (transportVisible) -lift else 0.dp).size(if (transportVisible) 84.dp else 40.dp),
             color = MaterialTheme.colorScheme.primary,
             strokeWidth = 3.dp,
         )
@@ -468,7 +462,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 style = TextStyle(shadow = TextShadow),
-                modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-72).dp else 0.dp),
+                modifier = Modifier.align(Alignment.Center).offset(y = if (transportVisible) (-72).dp - lift else 0.dp),
             )
         }
 
@@ -487,9 +481,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 
         if (showStats && !inPip) StatsPanel(state, Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(top = 72.dp, start = 16.dp))
 
+        CompositionLocalProvider(LocalFreeBand provides band) {
         if (!inPip && !locked && !(tv && modal)) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
                 Controls(
+                    shade = false,
                     state = state,
                     playing = playing,
                     position = seekPreview ?: position,
@@ -546,11 +542,12 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
                 IconButton(
                     onClick = { locked = false; controls = true },
-                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp),
+                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp).belowSubtitles(),
                 ) {
                     Icon(PlayerIcons.Unlock, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
+        }
         }
 
         if (!inPip && !(tv && modal)) {
@@ -583,6 +580,12 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 )
             }
         }
+
+        // Said once, for a moment: the film goes on below it.
+        AnimatedVisibility(
+            state.syncNotice && panel == null && !inPip, enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = if (transportVisible) 76.dp else 20.dp),
+        ) { SyncNotice() }
 
         if (!inPip && !(tv && modal)) PanelHost(
             panel = panel,
@@ -638,6 +641,27 @@ private fun Scrim(content: @Composable androidx.compose.foundation.layout.BoxSco
     )
 }
 
+private fun sideWidth(screen: Dp): Dp = (screen * 0.44f).coerceIn(320.dp, 440.dp)
+
+/** How large a panel is at each edge of the screen. */
+internal fun BoxWithConstraintsScope.panelPlace(edge: PanelEdge): Modifier = when (edge) {
+    PanelEdge.END -> Modifier.align(Alignment.CenterEnd).width(sideWidth(maxWidth)).fillMaxHeight()
+    PanelEdge.BOTTOM -> Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).fillMaxWidth().heightIn(max = maxHeight * 0.66f)
+    PanelEdge.TOP -> Modifier.align(Alignment.TopCenter).widthIn(max = 780.dp).fillMaxWidth()
+}
+
+private fun besidesStyle(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
+
+/** How much of the width the open panel takes, so that the subtitles go on beside it. */
+private fun Panel?.besides(width: Dp, height: Dp): Dp = when {
+    this == null || width <= height || this == Panel.SUB_SYNC || this == Panel.SUB_STYLE && !besidesStyle(width, height) -> 0.dp
+    else -> sideWidth(width)
+}
+
+/** How far the button in the middle goes up, so that two lines of a subtitle have room below it on a screen held sideways. */
+internal fun buttonLift(tv: Boolean, width: Dp, height: Dp, state: PlayerUiState): Dp =
+    if (tv || width <= height || state.subtitles.none { it.key == state.subtitleKey && it.imageOrdinal == null }) 0.dp else height * SubtitlePlace.WAY
+
 /** Places the open panel: side panels at the end edge (bottom on a tall screen), subtitle tools at the top. */
 @OptIn(UnstableApi::class)
 @Composable
@@ -661,11 +685,10 @@ private fun PanelHost(
     // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        val side = Modifier.then(
-            if (wide) Modifier.align(Alignment.CenterEnd).width((maxWidth * 0.42f).coerceIn(300.dp, 420.dp) + 44.dp).fillMaxHeight()
-            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f),
-        )
-        val top = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+        val side = panelPlace(if (wide) PanelEdge.END else PanelEdge.BOTTOM)
+        val top = panelPlace(PanelEdge.TOP)
+        // A phone held sideways has no room for the style above the subtitles, so it goes beside them.
+        val beside = besidesStyle(maxWidth, maxHeight)
         val sideEdge = if (wide) PanelEdge.END else PanelEdge.BOTTOM
         val sideIn = if (wide) slideInHorizontally { it / 3 } + fadeIn() else slideInVertically { it / 3 } + fadeIn()
         val sideOut = if (wide) slideOutHorizontally { it / 3 } + fadeOut() else slideOutVertically { it / 3 } + fadeOut()
@@ -673,30 +696,29 @@ private fun PanelHost(
 
         CompositionLocalProvider(LocalPanelEdge provides sideEdge) {
         if (panel != null && (panel == Panel.TOOLS || panel.parent == Panel.TOOLS)) {
-            Box(side) {
+            Box(side, propagateMinConstraints = true) {
                 androidx.compose.runtime.key(panel) {
                     ToolPanel(panel, vm, state, host, onPanel) { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
                 }
             }
         }
         AnimatedVisibility(panel == Panel.AUDIO, modifier = side, enter = sideIn, exit = sideOut) {
+            var picked by remember { mutableIntStateOf(0) }
             val engine = vm.mpv
-            if (engine == null) AudioPanel(player, onClose = { onPanel(null) }, modifier = Modifier)
-            else GlassPanel(stringResource(R.string.player_audio), PlayerIcons.Audio, { onPanel(null) }) {
-                val tracks = remember(engine) { engine.tracks().filter { it.type == TrackType.AUDIO } }
-                tracks.forEach { track ->
-                    PanelRow(track.title, track.codec, track.selected, {
-                        engine.selectTrack(TrackType.AUDIO, track.id)
-                        onPanel(null)
-                    })
-                }
-            }
+            val tracks = remember(engine, picked) { engine?.sounds() ?: player.sounds() }
+            AudioPanel(
+                tracks, state.settings.audioLanguage, state.boost, onPick = { it.pick(); picked++ }, onPrefer = { v -> vm.savePlayer { it.copy(audioLanguage = v) } },
+                onBoost = vm::boost, onSound = { onPanel(Panel.SOUND) }, onClose = { onPanel(null) }, modifier = Modifier,
+            )
         }
         AnimatedVisibility(panel == Panel.SUBTITLES, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitlesPanel(state, onSelect = vm::selectSubtitle, onTool = onPanel, onAddFile = onAddFile, onClose = { onPanel(null) }, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.SUB_SEARCH, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
+        }
+        if (beside) AnimatedVisibility(panel == Panel.SUB_STYLE, modifier = side, enter = sideIn, exit = sideOut) {
+            SubtitleStylePanel(state.settings, onChange = vm::savePlayer, onBack = back, modifier = Modifier)
         }
         AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
             OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl.takeIf { state.company == null }, onResize, onStats, onExternal, onHandOver, onGather, state.company, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
@@ -706,36 +728,13 @@ private fun PanelHost(
         val topOut = slideOutVertically { -it / 2 } + fadeOut()
         CompositionLocalProvider(LocalPanelEdge provides PanelEdge.TOP) {
         AnimatedVisibility(panel == Panel.SUB_SYNC, modifier = top, enter = topIn, exit = topOut) {
-            val image = state.subtitles.firstOrNull { it.key == state.subtitleKey }?.imageOrdinal != null
-            SubtitleSyncPanel(state.subtitleOffsetMs, image, onShift = vm::shiftSubtitles, onReset = vm::resetSubtitleOffset, onBack = back, modifier = Modifier)
+            SubtitleSyncPanel(state, { player.currentPosition }, onAuto = vm::syncSubtitles, onShift = vm::shiftSubtitles, onReset = vm::resetSubtitleOffset, onBack = back, modifier = Modifier)
         }
-        AnimatedVisibility(panel == Panel.SUB_STYLE, modifier = top, enter = topIn, exit = topOut) {
+        if (!beside) AnimatedVisibility(panel == Panel.SUB_STYLE, modifier = top, enter = topIn, exit = topOut) {
             SubtitleStylePanel(state.settings, onChange = vm::savePlayer, onBack = back, modifier = Modifier)
         }
         }
     }
-}
-
-@OptIn(UnstableApi::class)
-private fun applySubtitleStyle(view: SubtitleView, s: PlayerSettings) {
-    view.setApplyEmbeddedStyles(true)
-    view.setStyle(
-        CaptionStyleCompat(
-            s.subtitleColor.toInt(),
-            if (s.subtitleBackground) AColor.argb(170, 0, 0, 0) else AColor.TRANSPARENT,
-            AColor.TRANSPARENT,
-            if (s.subtitleBackground) CaptionStyleCompat.EDGE_TYPE_NONE else CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-            AColor.BLACK,
-            null,
-        ),
-    )
-    // The same size in portrait and landscape: a share of the screen's short side, not of the view height,
-    // and the file's own font sizes are ignored so a subtitle never shows oversized.
-    view.setApplyEmbeddedFontSizes(false)
-    val metrics = view.resources.displayMetrics
-    val shortSide = minOf(metrics.widthPixels, metrics.heightPixels)
-    view.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, shortSide * SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subtitleSize)
-    view.setBottomPaddingFraction(s.subtitleBottomPercent / 100f)
 }
 
 @Composable
@@ -861,7 +860,10 @@ internal fun Controls(
     previewAt: Long? = null,
     speed: Float = 1f,
     audio: String? = null,
+    /** False where [ControlsShade] is drawn apart, below the subtitles. */
+    shade: Boolean = true,
 ) {
+    if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
     val item = state.stream?.item
     val chapters = remember(item, duration) { item?.let { SeekMarks.chapters(it.chapters, duration) }.orEmpty() }
@@ -927,14 +929,7 @@ internal fun Controls(
     }
     val uiDirection = LocalLayoutDirection.current
 
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                0f to Color(0xA6000000), 0.28f to Color(0x33000000),
-                0.5f to Color(if (info != null) 0xB3000000 else 0x1A000000), 1f to Color(if (info != null) 0xF2000000 else 0xD9000000),
-            ),
-        ),
-    ) {
+    Box(Modifier.fillMaxSize()) {
         // A lateral camera cutout only affects the top actions. Measure the timeline from
         // the full window so rotating the phone or switching to RTL never shifts its centre.
         BoxWithConstraints(Modifier.fillMaxSize()
@@ -942,6 +937,12 @@ internal fun Controls(
             .padding(vertical = if (tv) 20.dp else 0.dp)) {
             val inset = if (tv) maxWidth * 0.05f else (maxWidth * 0.04f).coerceIn(12.dp, 44.dp)
             val screenWidth = maxWidth
+            val lift = buttonLift(tv, maxWidth, maxHeight, state)
+            // Subtitles then stand right above the timeline, so the title goes to the top and the tools below it.
+            val room = lift > 0.dp
+            val tools = @Composable { modifier: Modifier ->
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Row(modifier.horizontalScroll(rememberScrollState())) { actions.forEach { CtlButton(it) } } }
+            }
             val stack = maxWidth - inset * 2 < 48.dp * actions.size + 180.dp && maxHeight >= 400.dp
             Row(
                 Modifier.fillMaxWidth().windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Horizontal))
@@ -951,9 +952,9 @@ internal fun Controls(
                 CtlButton(Ctl(PlayerIcons.Back, stringResource(R.string.player_back), onClick = onBack))
                 // The film or series logo from Jellyfin; without one the title shows only at the bottom.
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    state.logoUrl?.let {
-                        AsyncImage(it, state.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(40.dp).widthIn(max = 220.dp))
-                    }
+                    val logo = state.logoUrl
+                    if (logo != null) AsyncImage(logo, state.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(40.dp).widthIn(max = 220.dp))
+                    else if (room) MediaTitle(state, Modifier.fillMaxWidth(), Alignment.Start)
                 }
                 top.forEach { CtlButton(it) }
             }
@@ -964,7 +965,7 @@ internal fun Controls(
             }
             // Transport and timeline stay left to right, like horizontal seeking.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                AnimatedVisibility(info == null, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut() + scaleOut(targetScale = 0.9f), modifier = Modifier.align(Alignment.Center)) {
+                AnimatedVisibility(info == null, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut() + scaleOut(targetScale = 0.9f), modifier = Modifier.align(Alignment.Center).offset(y = -lift)) {
                     val step = state.settings.seekStepSec
                     Row(
                         Modifier.width((maxWidth * 0.38f).coerceIn(240.dp, 420.dp)),
@@ -980,22 +981,21 @@ internal fun Controls(
                                 if (playing) PlayerIcons.Pause else PlayerIcons.Play,
                                 stringResource(if (playing) R.string.player_pause else R.string.player_play),
                                 tint = Color.White,
-                                modifier = Modifier.size(52.dp),
+                                modifier = Modifier.size(52.dp).aboveSubtitles(),
                             )
                         }
                         SeekButton(true, step, onSeekForward)
                     }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp)) {
-                    if (stack) MediaTitle(state, Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.widthIn(max = if (stack) screenWidth else screenWidth * 0.68f)
-                            .horizontalScroll(rememberScrollState())) {
-                            actions.forEach { CtlButton(it) }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp).belowSubtitles()) {
+                    if (!room) {
+                        if (stack) MediaTitle(state, Modifier.fillMaxWidth())
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            tools(Modifier.widthIn(max = if (stack) screenWidth else screenWidth * 0.68f))
+                            if (!stack) MediaTitle(state, Modifier.weight(1f).padding(start = 8.dp))
                         }
-                        if (!stack) MediaTitle(state, Modifier.weight(1f).padding(start = 8.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
-                    Spacer(Modifier.height(4.dp))
                     bar(
                         null, false,
                         Modifier.fillMaxWidth().then(if (tv) Modifier.tvFocus().onPreviewKeyEvent {
@@ -1018,15 +1018,14 @@ internal fun Controls(
                             style = TextStyle(shadow = TextShadow), modifier = Modifier.weight(1f),
                         )
                         if (duration > shown && speed > 0 && screenWidth >= 480.dp) {
-                            val end = java.util.Date(System.currentTimeMillis() + ((duration - shown) / speed).toLong())
-                            val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(end)
-                            Text(stringResource(R.string.player_ends_at, time), color = SoftWhite, fontSize = 13.sp, modifier = Modifier.padding(end = 18.dp))
+                            val time = clock(LocalContext.current, System.currentTimeMillis() + ((duration - shown) / speed).toLong())
+                            Text(stringResource(R.string.player_ends_at, "\u2068$time\u2069"), color = SoftWhite, fontSize = 13.sp, modifier = Modifier.padding(end = 18.dp))
                         }
                         Text("−" + PlaybackRules.formatTime(duration - shown), color = SoftWhite, fontSize = 13.sp, style = TextStyle(shadow = TextShadow))
                     }
                     // Details and cast follow the interface language: at the start edge, read in its direction.
                     CompositionLocalProvider(LocalLayoutDirection provides uiDirection) {
-                        if (item != null) InfoTabs(item, info, onInfo)
+                        if (item != null || room) InfoTabs(item, info, onInfo) { if (room) tools(Modifier) }
                     }
                 }
             }
@@ -1035,13 +1034,15 @@ internal fun Controls(
 }
 
 @Composable
-private fun InfoTabs(item: Item, open: InfoTab?, onOpen: (InfoTab) -> Unit) {
+private fun InfoTabs(item: Item?, open: InfoTab?, onOpen: (InfoTab) -> Unit, tools: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            InfoChip(PlayerIcons.Details, stringResource(R.string.player_details), open == InfoTab.DETAILS) { onOpen(InfoTab.DETAILS) }
-            if (item.people.isNotEmpty()) InfoChip(PlayerIcons.Cast, stringResource(R.string.player_cast), open == InfoTab.CAST) { onOpen(InfoTab.CAST) }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (item != null) InfoChip(PlayerIcons.Details, stringResource(R.string.player_details), open == InfoTab.DETAILS) { onOpen(InfoTab.DETAILS) }
+            if (!item?.people.isNullOrEmpty()) InfoChip(PlayerIcons.Cast, stringResource(R.string.player_cast), open == InfoTab.CAST) { onOpen(InfoTab.CAST) }
+            Spacer(Modifier.weight(1f))
+            tools()
         }
-        AnimatedVisibility(open != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        if (item != null) AnimatedVisibility(open != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(168.dp)) {
                 when (open) {
                     InfoTab.CAST -> CastPane(item)
@@ -1145,14 +1146,14 @@ internal fun CastPane(item: Item) {
 }
 
 @Composable
-private fun MediaTitle(state: PlayerUiState, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.End) {
+private fun MediaTitle(state: PlayerUiState, modifier: Modifier, side: Alignment.Horizontal = Alignment.End) {
+    Column(modifier, horizontalAlignment = side) {
         listOfNotNull(state.subtitle, state.company?.line()).joinToString(" · ").ifEmpty { null }?.let {
-            Text(it, color = SoftWhite, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.End,
+            Text(it, color = SoftWhite, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
         }
         Text(state.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, textAlign = TextAlign.End, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
     }
 }
 

@@ -68,8 +68,9 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
     val state = load.state
     val client = LocalContext.current.app.client
     val kept by client.downloads.list.collectAsState()
+    val tv = television()
     LazyVerticalGrid(
-        GridCells.Adaptive(if (television()) 210.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        GridCells.Adaptive(if (tv) 210.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         val lost = state is Load.Fail
@@ -78,7 +79,7 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
         if (kept.isNotEmpty() || !lost && !client.isHere) item(key = "downloads") { Tile(stringResource(R.string.downloads), null, PlayerIcons.Download, first = lost) { actions.go(Route.Downloads) } }
         if (!lost) item(key = "together") { Tile(stringResource(R.string.together), null, PlayerIcons.Cast) { actions.go(Route.Together) } }
         if (!lost && host is Host.Aurel) {
-            if (host.asks) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
+            if (host.asks && !tv) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
             item(key = "requests") { Tile(stringResource(R.string.requests), null, LibraryIcons.Inbox) { actions.go(Route.Requests) } }
         }
         when (state) {

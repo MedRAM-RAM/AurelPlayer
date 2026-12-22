@@ -79,10 +79,69 @@ class SettingsStoreTest {
     @Test
     fun theChosenLookAndBedtimeAreKept() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        assertEquals(UiSettings(Look.STAGE, 23 * 60 + 30), s.currentUi())
+        assertEquals(UiSettings(Look.STAGE, bedtime = 23 * 60 + 30), s.currentUi())
         s.updateUi { it.copy(look = Look.CLASSIC) }
         s.updateUi { it.copy(bedtime = 15, bedtimeOnce = 1_798_000_000_000) }
-        assertEquals(UiSettings(Look.CLASSIC, 15, 1_798_000_000_000), s.currentUi())
+        assertEquals(UiSettings(Look.CLASSIC, null, 15, 1_798_000_000_000), s.currentUi())
+    }
+
+    @Test
+    fun thePlayerFollowsTheInterfaceUntilItHasALookOfItsOwn() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.updateUi { it.copy(look = Look.WALL) }
+        assertEquals(Look.WALL, s.currentUi().inPlayer)
+        s.updateUi { it.copy(playerLook = Look.INDEX) }
+        assertEquals(Look.WALL to Look.INDEX, s.currentUi().let { it.look to it.inPlayer })
+        s.updateUi { it.copy(playerLook = null) }
+        assertEquals(Look.WALL, s.currentUi().inPlayer)
+    }
+
+    @Test
+    fun subtitleStyleAndHistoryAreKept() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertTrue(s.player.first().history)
+        s.updatePlayer { it.copy(subtitleEdge = SubtitleEdge.SHADOW, subtitleBold = true, subtitleBackground = true, subtitleBoxPercent = 25, history = false) }
+        val p = s.player.first()
+        assertEquals(listOf<Any>(SubtitleEdge.SHADOW, true, true, 25, false), listOf<Any>(p.subtitleEdge, p.subtitleBold, p.subtitleBackground, p.subtitleBoxPercent, p.history))
+    }
+
+    @Test
+    fun theSubtitlesOfATitleAreRemembered() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        val (me, other) = UUID(0, 1) to UUID(0, 2)
+        val (one, two, series) = listOf(UUID(1, 1), UUID(1, 2), UUID(2, 1))
+        assertNull(s.subtitled(me, one))
+        val what = Subtitled(3, "ara", "عربي\tكامل\n", offsetMs = -2_340, stretch = 25 / 23.976, timed = true, untold = true)
+        s.remember(me, what, one, series)
+        assertEquals("a name cannot break the lines apart", what.copy(label = "عربي كامل "), s.subtitled(me, one))
+        // The episode after it takes the kind, never the number or the timing of another file.
+        assertEquals(Subtitled(null, "ara", "عربي كامل "), s.subtitled(me, series))
+        assertNull(s.subtitled(other, one))
+        s.remember(me, Subtitled(Picks.NO_SUBTITLE), two, null)
+        assertEquals("A title alone leaves the series as it was", "ara", s.subtitled(me, series)!!.language)
+        assertTrue(s.subtitled(me, two)!!.isNone)
+        s.remember(me, Subtitled(Picks.NO_SUBTITLE), two, series)
+        assertTrue(s.subtitled(me, series)!!.isNone)
+        s.remember(me, Subtitled(label = "x", file = "content://x"), one, null)
+        assertEquals("content://x", s.subtitled(me, one)!!.file)
+    }
+
+    @Test
+    fun onlyTheNewestSubtitlesAreKept() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        val me = UUID(0, 1)
+        for (i in 0..Subtitled.KEPT) s.remember(me, Subtitled(i), UUID(1, i.toLong()), null)
+        assertNull(s.subtitled(me, UUID(1, 0)))
+        assertEquals(1, s.subtitled(me, UUID(1, 1))!!.index)
+        assertEquals(Subtitled.KEPT, s.subtitled(me, UUID(1, Subtitled.KEPT.toLong()))!!.index)
+    }
+
+    @Test
+    fun timingAndIntrosAreLookedAfterUntilSomebodySaysNo() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(true to true, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
+        s.updatePlayer { it.copy(syncSubtitles = false, findIntros = false) }
+        assertEquals(false to false, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
     }
 
     @Test

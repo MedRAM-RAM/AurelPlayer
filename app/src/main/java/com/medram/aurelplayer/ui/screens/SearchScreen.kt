@@ -215,12 +215,13 @@ internal fun posterCells() = GridCells.Adaptive(if (television()) 138.dp else 10
 /** Before the first letters: what was searched for lately, and titles to try. */
 @Composable
 private fun Before(recent: List<String>, suggested: List<Item>, actions: Actions, asks: Boolean, onPick: (String) -> Unit, onForget: (String) -> Unit) {
-    if (recent.isEmpty() && suggested.isEmpty() && !asks) {
+    val discover = asks && !television()
+    if (recent.isEmpty() && suggested.isEmpty() && !discover) {
         EmptyBox(stringResource(R.string.search_start))
         return
     }
     LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (asks) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) {
+        if (discover) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) {
             LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass, modifier = Modifier.offset(x = (-10).dp)) { actions.go(Route.Discover) }
         }
         if (recent.isNotEmpty()) item(key = "recent", span = { GridItemSpan(maxLineSpan) }) {

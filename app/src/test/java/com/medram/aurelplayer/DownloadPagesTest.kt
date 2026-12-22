@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
@@ -23,7 +22,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,7 +41,7 @@ import com.medram.aurelplayer.ui.screens.Hold
 import com.medram.aurelplayer.ui.screens.KeepEdits
 import com.medram.aurelplayer.ui.screens.KeepPlate
 import com.medram.aurelplayer.ui.screens.Keeps
-import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.SettingsPartScreen
 import com.medram.aurelplayer.ui.screens.Which
 import com.medram.aurelplayer.ui.screens.offers
 import com.medram.aurelplayer.ui.theme.AurelTheme
@@ -202,9 +200,9 @@ class DownloadPagesTest {
 
     @Test
     fun theSettingsTellWhatIsHereAndHowItComes() {
-        show { SettingsScreen(actions) }
+        show { SettingsPartScreen("DOWNLOADS", actions) {} }
         rule.waitForIdle()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("الحذف بعد المشاهدة"))
+        rule.onNodeWithText("الحذف بعد المشاهدة").assertExists()
         shoot("settings-downloads-phone")
         rule.onNodeWithText("التنزيل عبر Wi-Fi فقط").assertExists()
         // Nothing to choose on a device with one storage.

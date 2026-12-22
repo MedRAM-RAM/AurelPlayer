@@ -59,6 +59,9 @@ class Seen(val device: Device, val contact: Contact = Contact.HERE, private val 
 private const val HOLD_MS = 1_500L
 private const val OPENING_MS = 8_000L
 
+/** How often a phone in use asks whether something has begun elsewhere. */
+private const val LOOK_MS = 8_000L
+
 /** The device that plays for this one, asked again and again while the app is on screen. */
 class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow<Boolean>, private val scope: CoroutineScope, private val television: Boolean) {
     private val chosen = MutableStateFlow<String?>(null)
@@ -86,13 +89,16 @@ class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow
     fun start() {
         scope.launch { for (asked in outbox) deliver(asked) }
         scope.launch { combine(chosen, shown) { id, on -> id.takeIf { on } }.distinctUntilChanged().collectLatest { if (it != null) watch(it) } }
-        // A phone picked up while the television plays offers itself as the remote.
+        // What the television plays shows up on the phone, whichever of the two was picked up first.
         if (!television) scope.launch {
             shown.collectLatest { on ->
                 if (!on) return@collectLatest
                 delay(1_200)
-                if (chosen.value == null && client.session != null) attempt {
-                    client.devices().firstOrNull { it.playing != null && it.user == client.session?.userName && it.id to it.playing?.item?.id != dismissed }?.let(::follow)
+                while (true) {
+                    if (chosen.value == null && client.session != null && client.online.value) attempt {
+                        client.devices().firstOrNull { it.playing != null && it.user == client.session?.userName && it.id to it.playing?.item?.id != dismissed }?.let(::follow)
+                    }
+                    delay(LOOK_MS)
                 }
             }
         }

@@ -1,5 +1,10 @@
 package com.medram.aurelplayer
 
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -12,9 +17,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AurelLink
 import com.medram.aurelplayer.core.FakeServer
 import com.medram.aurelplayer.core.JellyfinClient.Welcome
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Refusal
+import com.medram.aurelplayer.core.Refused
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.ui.screens.AdmitDialog
 import com.medram.aurelplayer.ui.screens.WhoContent
@@ -39,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowContentResolver
 
 /** Who is watching, and the way in for another device. */
 @RunWith(AndroidJUnit4::class)
@@ -174,5 +183,80 @@ class AccountsTest {
         assertEquals(Welcome.WELCOME, run { app.accounts.enter(ram) })
         assertFalse(app.accounts.choosing.value)
         assertTrue(server.asked.isEmpty())
+    }
+
+    private val key = "k".repeat(32)
+    private val json = mapOf("Content-Type" to "application/json")
+
+    /** The link of [ram], opened by somebody else. */
+    private val shared = Session("${server.url}/k/${ram.token}", "Home", ram.userId, "Ram", AurelLink.PLACEHOLDER_TOKEN, "server")
+
+    /** The gateway with one link, that of [person]. */
+    private fun link(person: Session) {
+        val hello = """{"Service":"Aurel Server","Name":"Home","Id":"server","Version":"5.4.01","Api":3}"""
+        server.on("GET /aurel/hello", hello).on("GET /k/$key/aurel/hello", hello)
+        server.on("GET /k/$key/System/Info/Public", """{"Id":"server","ServerName":"Home","Version":"10.11.0"}""")
+        server.reply("GET /k/$key/Users/Me") { FakeServer.Reply(200, known(person).toByteArray(), json) }
+    }
+
+    @Test fun whoeverSharedAnAccountGoesOnAsThemselves() {
+        link(salma)
+        server.on("POST /k/${ram.token}/aurel/api/person", """{"key":"$key","user":"Salma","port":8097}""")
+        run { app.accounts.welcome(shared) }
+        run { app.accounts.goOnAs("Salma") }
+        assertEquals("${server.url}/k/$key", app.client.session?.serverUrl)
+        assertEquals(salma.userId, app.client.session?.userId)
+        until("the shared account is gone from here") { app.accounts.all.value.map { it.userId } == listOf(salma.userId) }
+    }
+
+    @Test fun withoutAnAccountOfTheirOwnTheSharedOneStays() {
+        server.reply("POST /k/${ram.token}/aurel/api/person") { FakeServer.Reply(400, """{"reason":"bad_name"}""".toByteArray(), json) }
+        run { app.accounts.welcome(shared) }
+        assertEquals(Refusal.BAD_NAME, (run { runCatching { app.accounts.goOnAs("Salma") } }.exceptionOrNull() as Refused).why)
+        assertEquals(ram.userId, app.client.session?.userId)
+        assertEquals(ram.userId, run { app.settings.currentSession() }?.userId)
+    }
+
+    /** Aurel Server on this device as far as another app sees it. */
+    private class Provider(private val say: (String, String?) -> Bundle) : ContentProvider() {
+        val asked = mutableListOf<String>()
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle { asked += listOfNotNull(method, arg).joinToString(" "); return say(method, arg) }
+        override fun onCreate() = true
+        override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
+        override fun getType(u: Uri): String? = null
+        override fun insert(u: Uri, v: ContentValues?): Uri? = null
+        override fun delete(u: Uri, s: String?, a: Array<String>?) = 0
+        override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+    }
+
+    private fun provide(say: (String, String?) -> Bundle) = Provider(say).also { ShadowContentResolver.registerProviderInternal(ServerHere.AUTHORITY, it) }
+
+    private fun says(vararg pairs: Pair<String, Any>) = Bundle().apply { pairs.forEach { (k, v) -> if (v is Int) putInt(k, v) else putString(k, v as String) } }
+
+    @Test fun theServerOnThisDeviceLetsItsPeopleInWithoutAnAddress() {
+        link(salma)
+        var ready = false
+        val provider = provide { method, _ ->
+            when {
+                method == "people" && !ready -> { ready = true; says("error" to "starting") }
+                method == "people" -> says("people" to """[{"id":"1","name":"Ram"},{"id":"2","name":"Salma"}]""")
+                else -> says("key" to key, "port" to server.url.substringAfterLast(':').toInt(), "serverId" to "server")
+            }
+        }
+        var waited = 0
+        val people = run { app.here.people { waited++ } }
+        assertEquals(listOf("Ram", "Salma"), people.map { it.name })
+        assertEquals("a library that starts is waited for", 1, waited)
+        val session = run { app.here.enter(people[1]) }
+        assertEquals("${server.url}/k/$key", session.serverUrl)
+        assertEquals(salma.userId, session.userId)
+        assertEquals(listOf("people", "people", "link 2"), provider.asked)
+    }
+
+    @Test fun aServerThatRefusesSaysWhy() {
+        for ((word, why) in listOf("off" to ServerHere.Why.OFF, "gateway" to ServerHere.Why.GATEWAY, "no_user" to ServerHere.Why.NO_USER, "caller" to ServerHere.Why.CALLER, "?" to ServerHere.Why.FAILED)) {
+            provide { _, _ -> says("error" to word) }
+            assertEquals(why, (run { runCatching { app.here.people() } }.exceptionOrNull() as ServerHere.Refused).why)
+        }
     }
 }

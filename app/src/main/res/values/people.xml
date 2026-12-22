@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server on this device</string>
+    <string name="here_starting">Starting the library on this device. This can take a minute.</string>
+    <string name="here_off">Watch links are switched off in Aurel Server. Switch them on under Settings › Watch in other apps, then try again.</string>
+    <string name="here_gateway">Aurel Server cannot open the door for other apps. Close it completely, open it again, then try once more.</string>
+    <string name="here_no_user">Aurel Server on this device has no account yet. Open it and finish its setup.</string>
+    <string name="here_caller">Aurel Server does not recognise this copy of Aurel Player. Install both apps from their official releases.</string>
+    <string name="here_slow">The library is still starting. Give it a moment and try again.</string>
+    <string name="person_title">Who will watch here?</string>
+    <string name="person_text">You came in with the account of %1$s. Everything watched with it is saved in its history.</string>
+    <string name="person_same">This is my account</string>
+    <string name="person_other">Somebody else, with a history of their own</string>
+    <string name="person_name">Your name</string>
+    <string name="person_start">Continue with my own history</string>
+    <string name="person_not_allowed">The owner of this server adds people themselves. Ask them for a link of your own.</string>
+    <string name="person_too_many">This server has no room for more people. Ask its owner to remove one.</string>
+    <string name="person_bad_name">That name cannot be used. Letters and digits work.</string>
+    <string name="person_failed">The server could not add you. Check that it is running and try again.</string>
+</resources>

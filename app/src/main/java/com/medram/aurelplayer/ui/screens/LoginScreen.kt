@@ -7,7 +7,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -45,26 +45,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Addresses
+import com.medram.aurelplayer.ServerHere
 import com.medram.aurelplayer.core.AurelLink
+import com.medram.aurelplayer.core.Host
+import com.medram.aurelplayer.core.Language
+import com.medram.aurelplayer.core.Refusal
+import com.medram.aurelplayer.core.Refused
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.ServerLocator
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
+import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
@@ -72,7 +79,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
-private enum class Mode { WHO, SERVERS, ADVANCED, LINK, ACCOUNT, QUICK }
+private enum class Mode { WHO, SERVERS, ADVANCED, LINK, ACCOUNT, QUICK, PERSON }
 
 private const val LAN_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -120,8 +127,28 @@ fun LoginScreen() {
     var autoTried by rememberSaveable { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<ServerLocator.Found>>(emptyList()) }
 
-    suspend fun finish(s: Session) {
+    val here = ctx.app.here
+    val joiningHere by people.joiningHere.collectAsState()
+    var residents by remember { mutableStateOf<List<ServerHere.Person>>(emptyList()) }
+    var starting by remember { mutableStateOf(false) }
+    /** Signed in with an account that may be somebody else's, and not asked yet who will watch with it. */
+    var joining by remember { mutableStateOf<Session?>(null) }
+    var newName by remember { mutableStateOf("") }
+
+    /** [shared]: the account may be somebody else's, whose history would fill up with what is watched here. */
+    suspend fun finish(s: Session, shared: Boolean = false) {
         coroutineContext.ensureActive()
+        if (shared) {
+            client.use(s)
+            runCatching { ctx.app.aurel.look() }
+            coroutineContext.ensureActive()
+            val host = ctx.app.aurel.host.value as? Host.Aurel
+            if (host != null && host.people && !host.guest) {
+                joining = s
+                chosen = Mode.PERSON
+                return
+            }
+        }
         people.welcome(s)
     }
 
@@ -134,6 +161,8 @@ fun LoginScreen() {
                 if (e is CancellationException) throw e
                 error = when {
                     e is IllegalArgumentException -> e.message
+                    e is ServerHere.Refused -> ctx.getString(e.why.text)
+                    e is Refused -> ctx.getString(e.why.personText)
                     e.message?.contains("401") == true -> errAuth
                     e.message == "Watch link HTTP 404" || (e.message?.contains("404") == true && mode == Mode.LINK) -> errGone
                     e.message?.contains("503") == true -> errDown
@@ -156,11 +185,37 @@ fun LoginScreen() {
             error = if (r.data?.getStringExtra("error") == "down") errDown else errLocal
         }
     }
-    LaunchedEffect(Unit) {
-        if (serverOnPhone && !autoTried && accounts.isEmpty() && settings.allowAutoLogin()) {
-            autoTried = true
-            runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
+    fun enterHere(person: ServerHere.Person) = run {
+        try {
+            if (client.session != null) people.leave()
+            finish(here.enter(person) { starting = true })
+        } finally { starting = false }
+    }
+
+    LaunchedEffect(joiningHere) { if (joiningHere) { error = null; chosen = Mode.SERVERS } }
+    LaunchedEffect(mode == Mode.SERVERS, joiningHere) {
+        if (mode != Mode.SERVERS || !serverOnPhone) return@LaunchedEffect
+        val wanted = joiningHere || !autoTried && accounts.isEmpty() && settings.allowAutoLogin()
+        people.joiningHere.value = false
+        if (!here.answers) {
+            // An older Aurel Server answers with a page of its own.
+            if (wanted) {
+                autoTried = true
+                runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
+            }
+            return@LaunchedEffect
         }
+        try {
+            residents = here.people { starting = true }
+            starting = false
+            // Where several people live, one of them has to say so.
+            if (wanted) {
+                autoTried = true
+                residents.singleOrNull()?.let(::enterHere)
+            }
+        } catch (e: ServerHere.Refused) {
+            error = ctx.getString(e.why.text)
+        } finally { starting = false }
     }
     LaunchedEffect(refresh, lanGranted, mode == Mode.SERVERS) {
         if (mode != Mode.SERVERS || !lanGranted || Build.FINGERPRINT == "robolectric") return@LaunchedEffect
@@ -236,6 +291,12 @@ fun LoginScreen() {
             Mode.QUICK -> Mode.ACCOUNT
             Mode.LINK -> Mode.ADVANCED
             Mode.SERVERS -> Mode.WHO
+            Mode.PERSON -> {
+                joining?.let { s -> scope.launch { client.end(s) } }
+                joining = null
+                client.use(null)
+                Mode.SERVERS
+            }
             else -> { selected = null; Mode.SERVERS }
         }
     }
@@ -274,9 +335,7 @@ fun LoginScreen() {
         if (tv) {
             Column(Modifier.weight(1f).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Box(Modifier.size(88.dp).background(Aurel.accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(AurelIcons.Play, null, tint = Aurel.accentInk, modifier = Modifier.size(50.dp))
-                }
+                House(96.dp)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
                 Text(selected?.name ?: stringResource(R.string.login_choose_server), color = Aurel.muted, textAlign = TextAlign.Center)
             }
@@ -291,9 +350,7 @@ fun LoginScreen() {
                     TextButton(modifier = Modifier.align(Alignment.Start).tvFocus(), onClick = ::back, enabled = !busy) { Text(stringResource(R.string.back)) }
                 }
                 if (mode == Mode.SERVERS && !tv) {
-                    Box(Modifier.size(62.dp).clip(CircleShape).background(Aurel.accent), contentAlignment = Alignment.Center) {
-                        Icon(AurelIcons.Play, null, tint = Aurel.accentInk, modifier = Modifier.size(34.dp))
-                    }
+                    House(68.dp)
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.login_choose_server), color = Aurel.muted, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
@@ -304,6 +361,7 @@ fun LoginScreen() {
                             Mode.QUICK -> R.string.login_tab_quick
                             Mode.LINK -> R.string.login_tab_link
                             Mode.ADVANCED -> R.string.login_advanced
+                            Mode.PERSON -> R.string.person_title
                             else -> R.string.login_sign_in
                         }), style = MaterialTheme.typography.titleLarge)
                     }
@@ -311,12 +369,21 @@ fun LoginScreen() {
 
                 when (mode) {
                     Mode.SERVERS -> {
-                        if (serverOnPhone) {
+                        if (residents.isNotEmpty()) {
+                            residents.forEach { person ->
+                                ConnectionCard(person.name, stringResource(R.string.here_detail), AurelIcons.Home, online = !starting, enabled = !busy) { enterHere(person) }
+                            }
+                        } else if (serverOnPhone && here.answers) {
+                            if (starting) Text(stringResource(R.string.here_starting), color = Aurel.muted, textAlign = TextAlign.Center)
+                        } else if (serverOnPhone) {
                             ConnectionCard("Aurel Server", stringResource(R.string.login_found_here), AurelIcons.Home, enabled = !busy) {
                                 error = null
                                 runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
                             }
-                            if (busy) CircularProgressIndicator(Modifier.size(24.dp))
+                        }
+                        if (serverOnPhone && (busy || starting)) {
+                            CircularProgressIndicator(Modifier.size(24.dp))
+                            if (starting && residents.isNotEmpty()) Text(stringResource(R.string.here_starting), color = Aurel.muted, textAlign = TextAlign.Center)
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.login_nearby), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
@@ -339,6 +406,16 @@ fun LoginScreen() {
                             Icon(AurelIcons.Tune, null, Modifier.size(18.dp))
                             Text(stringResource(R.string.login_advanced), Modifier.padding(horizontal = 8.dp))
                         }
+                        LanguageSwitch()
+                    }
+                    Mode.PERSON -> joining?.let { s ->
+                        val words = timeWords()
+                        Text(stringResource(R.string.person_text, words.name(s.userName)), color = Aurel.muted, textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                        ConnectionCard(s.userName, stringResource(R.string.person_same), AurelIcons.Home, enabled = !busy) { run { finish(s) } }
+                        Text(stringResource(R.string.person_other), Modifier.fillMaxWidth().padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(newName, { newName = it.take(32); error = null }, enabled = !busy, singleLine = true,
+                            label = { Text(stringResource(R.string.person_name)) }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), modifier = Modifier.fillMaxWidth())
+                        PrimaryButton(stringResource(R.string.person_start), busy, newName.isNotBlank()) { run { people.goOnAs(newName.trim()) } }
                     }
                     Mode.ADVANCED -> {
                         OutlinedTextField(server, { server = it; error = null },
@@ -363,7 +440,7 @@ fun LoginScreen() {
                         PrimaryButton(stringResource(R.string.login_connect), busy, link.isNotBlank()) {
                             run {
                                 if (!AurelLink.isAurelLink(link)) throw IllegalArgumentException(errLink)
-                                finish(client.linkLogin(link))
+                                finish(client.linkLogin(link), shared = true)
                             }
                         }
                     }
@@ -382,7 +459,7 @@ fun LoginScreen() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
                             modifier = Modifier.fillMaxWidth())
                         PrimaryButton(stringResource(R.string.login_sign_in), busy, user.isNotBlank()) {
-                            run { finish(client.login(item.base, user.trim(), password, item.serverId)) }
+                            run { finish(client.login(item.base, user.trim(), password, item.serverId), shared = true) }
                         }
                         OutlinedButton(onClick = { password = ""; error = null; chosen = Mode.QUICK },
                             enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).tvFocus()) {
@@ -398,6 +475,45 @@ fun LoginScreen() {
                     }
                 }
                 error?.let { Text(it, color = Aurel.danger, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+            }
+        }
+    }
+}
+
+private val ServerHere.Why.text: Int
+    get() = when (this) {
+        ServerHere.Why.OFF -> R.string.here_off
+        ServerHere.Why.GATEWAY -> R.string.here_gateway
+        ServerHere.Why.NO_USER -> R.string.here_no_user
+        ServerHere.Why.CALLER -> R.string.here_caller
+        ServerHere.Why.SLOW -> R.string.here_slow
+        ServerHere.Why.FAILED -> R.string.login_error_local
+    }
+
+/** Why nobody new could be added. */
+internal val Refusal.personText: Int
+    get() = when (this) {
+        Refusal.NOT_ALLOWED -> R.string.person_not_allowed
+        Refusal.TOO_MANY -> R.string.person_too_many
+        Refusal.BAD_NAME -> R.string.person_bad_name
+        else -> R.string.person_failed
+    }
+
+/** Whoever cannot read the page finds the language here, each written in itself. */
+/** The house of the launcher icon, [size] wide. A launcher asks for a lot of empty space around it, which is not wanted here. */
+@Composable
+private fun House(size: Dp) = Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(size * 108 / 48))
+}
+
+@Composable
+private fun LanguageSwitch() {
+    val ctx = LocalContext.current
+    val now = LocalConfiguration.current.locales[0].language
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(Language.ARABIC to "العربية", Language.ENGLISH to "English").forEach { (tag, name) ->
+            TextButton({ if (tag != now) { Language.choose(ctx, tag); (ctx as? Activity)?.recreate() } }, Modifier.heightIn(min = 48.dp).tvFocus()) {
+                Text(name, color = if (tag == now) Aurel.text else Aurel.muted, fontWeight = if (tag == now) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
     }

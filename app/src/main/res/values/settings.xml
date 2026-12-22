@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">Account and watch history</string>
+    <string name="part_look">Appearance</string>
+    <string name="part_subtitles">Subtitles and sound</string>
+    <string name="part_subtitles_hint">Style, languages, surround sound</string>
+    <string name="part_playback">Playback</string>
+    <string name="part_playback_hint">Next episode, intros, quality</string>
+    <string name="part_controls">Controls</string>
+    <string name="part_controls_hint">Seeking and gestures</string>
+    <string name="part_downloads">Downloads</string>
+    <string name="part_app">Updates and about</string>
+    <string name="set_player_look">Player</string>
+    <string name="player_look_same">Same as the interface</string>
+    <string name="set_app_language">App language</string>
+    <string name="language_device">The device\'s own</string>
+    <string name="set_subtitle_style">Subtitle style</string>
+    <string name="set_picture">Picture and quality</string>
+    <string name="history">Watch history</string>
+    <string name="history_note">Everyone with an account of their own has a history of their own. Whoever shares an account shares its history.</string>
+    <string name="history_own">You watch here as %1$s. Nobody else on this server shares your history.</string>
+    <string name="history_save">Save what I watch here</string>
+    <string name="history_save_hint">While this is off, nothing watched on this device appears in the history or under Continue watching</string>
+    <string name="history_apart">A history of my own</string>
+    <string name="history_apart_hint">If %1$s is not you, go on with an account of your own</string>
+    <string name="history_apart_text">The server makes an account for you with the same library. The account of %1$s is removed from this device.</string>
+    <string name="person_busy">One moment…</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$s second</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
+    <string name="set_opening">Opening animation</string>
+    <string name="set_opening_hint">The logo unfolds when you open the app</string>
+    <string name="set_font">Font</string>
+    <string name="font_of_design">The design\'s own</string>
+    <string name="set_sync">Correct subtitle timing</string>
+    <string name="set_sync_hint">Listens to the voices and moves added subtitles that come too early or too late</string>
+    <string name="set_find_intros">Recognize intros and credits</string>
+    <string name="set_find_intros_hint">Compares the sound of episodes when the server does not mark them, on your home network</string>
+</resources>

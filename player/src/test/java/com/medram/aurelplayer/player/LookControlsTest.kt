@@ -171,6 +171,9 @@ class LookControlsTest {
         shoot("player-stage-tools")
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
+        // Down again finds the tool it left, not the first one.
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
     }
 
     @Test fun stage() { open(Look.STAGE, frame = true); shoot("player-stage") }

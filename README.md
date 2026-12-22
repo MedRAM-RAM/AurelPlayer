@@ -48,4 +48,7 @@ Release APKs need the signing key: `docs/SIGNING.md`.
 Docs: `docs/DECISIONS.md`, `docs/DEVICE_TESTS.md`.
 
 ## Licence
-GPL-3.0. Fonts: Inter, IBM Plex Sans Arabic, Zain, Lalezar and Alexandria (SIL OFL 1.1, `licenses/`).
+GPL-3.0. Fonts: Inter, IBM Plex Sans Arabic, Zain, Lalezar and Alexandria (SIL OFL 1.1, `licenses/`). The fonts to choose from are put
+together by `tools/fonts/build_faces.py` from Noto Naskh Arabic, Noto Kufi Arabic, Noto Sans, Roboto, IBM Plex Sans, Cairo, Exo 2,
+Tajawal, Nunito Sans, Almarai, Montserrat, Readex Pro, Vazirmatn, Amiri and EB Garamond (all SIL OFL 1.1). Subtitles are timed with the
+voice detector of Silero VAD (MIT), packed by `tools/voice/pack.py`.

@@ -100,6 +100,37 @@ class ClientTest {
         assertEquals(listOf("ara" to "Arabic"), ask { choices(library) }.subtitles)
     }
 
+    private fun me(more: String) = """{"Name":"Me","ServerId":"server","Id":"$user","HasPassword":true,"HasConfiguredPassword":true,"HasConfiguredEasyPassword":false,"EnableAutoLogin":false,"Configuration":{
+        "PlayDefaultAudioTrack":true,"DisplayMissingEpisodes":false,"GroupedFolders":[],"DisplayCollectionsView":false,"EnableLocalPassword":false,"OrderedViews":[],"LatestItemsExcludes":[],"MyMediaExcludes":[],
+        "HidePlayedInLatest":true,"RememberAudioSelections":true,"EnableNextEpisodeAutoPlay":true,$more}}"""
+
+    @Test fun theAccountSaysWhichLanguagesItWants() {
+        assertNull("nobody was asked yet", client.lastHabits)
+        server.on("GET /Users/Me", me(""""SubtitleLanguagePreference":"ara","AudioLanguagePreference":"","SubtitleMode":"Always","RememberSubtitleSelections":false"""))
+        val habits = Habits(null, "ara", Habits.Mode.ALWAYS, remembers = false)
+        assertEquals(habits, ask { habits() })
+        server.on("GET /Users/Me", "nonsense")
+        assertEquals("What it said last holds while it says nothing", habits, ask { habits() })
+        assertEquals(habits, client.lastHabits)
+        client.use(Session(server.url, "Home", UUID(0, 9), "Other", TOKEN, "server"))
+        assertNull("Another person has habits of their own", client.lastHabits)
+    }
+
+    @Test fun aLanguageSetHereIsSetForTheAccount() {
+        server.on("GET /Users/Me", me(""""SubtitleLanguagePreference":"eng","AudioLanguagePreference":"jpn","SubtitleMode":"Default","RememberSubtitleSelections":true"""))
+        server.on("POST /Users/Configuration")
+        fun told() = server.asked.filter { it.path == "/Users/Configuration" }.map { it.body }
+        ask { saveLanguages(PlayerSettings(), PlayerSettings(subtitleSize = 2f)) }
+        assertEquals("Nothing about languages changed", emptyList<String>(), told())
+        ask { saveLanguages(PlayerSettings(), PlayerSettings(subtitleLanguage = "ara")) }
+        assertTrue(told().single(), told().single().let { "\"SubtitleLanguagePreference\":\"ara\"" in it && "\"AudioLanguagePreference\":\"jpn\"" in it })
+        // Back to automatic: what the account had of its own stays, and only what was set here goes.
+        ask { saveLanguages(PlayerSettings(subtitleLanguage = "ara"), PlayerSettings()) }
+        assertEquals(1, told().size)
+        ask { saveLanguages(PlayerSettings(subtitleLanguage = "eng"), PlayerSettings()) }
+        assertFalse(told().last(), "\"eng\"" in told().last())
+    }
+
     @Test fun aTitleBringsItsFilesTrailersAndCrew() {
         server.on(
             "GET /Items/$film",
@@ -141,6 +172,24 @@ class ClientTest {
         val usual = ask { stream(film, PlayerSettings(), false) }
         assertEquals("a", usual.mediaSourceId)
         assertNull(usual.audioPick)
+    }
+
+    @Test fun withTheHistoryOffNothingSaysWhatIsWatched() {
+        server.on("GET /Items/$film", item(film, "Spring"))
+        server.on("POST /Items/$film/PlaybackInfo", """{"MediaSources":[${source("a", "1080p", 1920, 1080)}],"PlaySessionId":"s"}""")
+        val stream = ask { stream(film, PlayerSettings(), false) }
+        fun watch(s: StreamInfo) = ask { reportStart(s, 0); reportProgress(s, 60_000, false); reportStop(s, 90_000) }
+        client.history = false
+        server.asked.clear()
+        watch(stream)
+        assertTrue(server.asked.isEmpty())
+        // What the server converts still has to be kept going and ended.
+        watch(stream.copy(method = PlayMethod.TRANSCODE))
+        assertEquals(listOf("POST /Sessions/Playing/Ping", "DELETE /Videos/ActiveEncodings"), server.asked.map { "${it.method} ${it.path}" })
+        client.history = true
+        server.asked.clear()
+        watch(stream)
+        assertEquals(listOf("/Sessions/Playing", "/Sessions/Playing/Progress", "/Sessions/Playing/Stopped"), server.asked.map { it.path })
     }
 
     @Test fun aPlaylistKeepsEveryPlaceApart() {

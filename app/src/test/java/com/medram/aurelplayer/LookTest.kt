@@ -5,7 +5,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
+import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.ui.Actions
@@ -21,10 +23,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+
+/** The app speaks the language of the test's own device, on a television too, before anything is drawn. */
+class DeviceLanguage : ExternalResource() {
+    override fun before() = Language.choose(ApplicationProvider.getApplicationContext(), Language.SYSTEM)
+}
 
 /** Opens one look with the sample library, on its home page, and records what is played. */
 abstract class LookTest(private val look: Look) {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule(order = 0) val language = DeviceLanguage()
+    @get:Rule(order = 1) val rule = createComposeRule()
     internal lateinit var stack: BackStack
     internal val played = mutableListOf<String>()
 
@@ -42,8 +51,8 @@ abstract class LookTest(private val look: Look) {
         wallClock = { at }
     }
 
-    internal fun open() = rule.setContent {
-        AurelTheme(look) {
+    internal fun open(face: Face? = null) = rule.setContent {
+        AurelTheme(look, face) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()

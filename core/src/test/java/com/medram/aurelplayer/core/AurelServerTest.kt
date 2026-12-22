@@ -56,6 +56,17 @@ class AurelServerTest {
         assertTrue(server.last("/aurel/api/info").auth!!.contains("secret"))
     }
 
+    @Test fun aPersonOfTheirOwnGetsALinkOnTheSameGateway() {
+        account()
+        hello()
+        server.on("GET /aurel/api/info", """{"userId":"$user","userName":"Ram","version":"5.4.01","api":3,"request":true,"manage":false,"people":true,"guest":false}""")
+        server.on("POST /aurel/api/person", """{"key":"$key","user":"Salma","port":8097}""")
+        ask { look() }
+        assertEquals(Host.Aurel("5.4.01", asks = true, rules = false, people = true), aurel.host.value)
+        assertEquals("${server.url}/k/$key", ask { person("Salma") })
+        assertEquals("Salma", JSONObject(server.last("/aurel/api/person").body).getString("name"))
+    }
+
     @Test fun aGatewayOfAnotherServerIsShownNothing() {
         account()
         hello(id = "neighbour")
