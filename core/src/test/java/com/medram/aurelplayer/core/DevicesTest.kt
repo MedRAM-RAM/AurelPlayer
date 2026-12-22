@@ -76,13 +76,13 @@ class DevicesTest {
     }
 
     @Test fun anOlderAurelServerCountsAllAppsOfALinkAsOneDevice() {
-        val key = "0123456789abcdef0123456789abcdef"
+        val key = "k".repeat(32)
         client.use(Session("${server.url}/k/$key", "Home", user, "Ram", AurelLink.PLACEHOLDER_TOKEN, "server"))
-        server.on("GET /k/$key/Sessions", "[" + listOf(session("s1", "aurel-web-0123456789", "Aurel Web (Ram)", "Aurel Web"), session("s2", "tv", "Living room", "Jellyfin Android TV")).joinToString(",") + "]")
+        server.on("GET /k/$key/Sessions", "[" + listOf(session("s1", "aurel-web-kkkkkkkkkk", "Aurel Web (Ram)", "Aurel Web"), session("s2", "tv", "Living room", "Jellyfin Android TV")).joinToString(",") + "]")
         assertEquals(listOf("Living room"), ask { devices() }.map { it.name })
-        server.on("GET /aurel/hello", """{"Service":"Aurel Server","Id":"server","Version":"5.1.73"}""")
+        server.on("GET /aurel/hello", """{"Service":"Aurel Server","Id":"server","Version":"5.3.0"}""")
         assertTrue(ask { appsShareOneDevice() })
-        server.on("GET /aurel/hello", """{"Service":"Aurel Server","Id":"server","Version":"5.1.74","Devices":true}""")
+        server.on("GET /aurel/hello", """{"Service":"Aurel Server","Id":"server","Version":"5.3.01","Devices":true}""")
         assertFalse(ask { appsShareOneDevice() })
     }
 
