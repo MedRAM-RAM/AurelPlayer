@@ -1,7 +1,6 @@
-What's new in 2.8.0
+What's new in 2.9.0
 
-- Watch together: the same title at the same moment on several devices. Pausing, skipping or changing the title on one does it for everyone. Start a group from a title's menu, from the player's options, or in Library > Watch together. It works with other Jellyfin apps that can watch in groups too.
-- A device that has to load waits only as long as it must, and one that leaves for a moment finds the others where they are.
-- Trailers from YouTube play inside the app, with the remote as well.
-- Cinema intros: what your server shows before a film now runs here too, with a button to skip it. It can be switched off in Settings.
-- Orders from another device no longer get lost when several arrive at once, and the line to the server comes back by itself.
+- Several accounts on one device: a page asks who is watching, and one tap goes from one person to another, on the same server or on another one. Searches, requests and downloads stay with the person they belong to.
+- A TV with several accounts asks who is watching each time the app opens. Settings can switch that on or off for any device.
+- Let another device in: type the code it shows in Settings > Sign in another device, and it is signed in with your account. It works with every Jellyfin app that offers Quick Connect.
+- Signing out leaves the other accounts of the device as they are.

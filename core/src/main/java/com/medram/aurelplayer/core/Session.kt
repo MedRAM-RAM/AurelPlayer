@@ -20,6 +20,12 @@ data class Session(
 ) {
     val isAurelLink: Boolean get() = token == AurelLink.PLACEHOLDER_TOKEN
 
+    /** The same person on the same server, whichever way they signed in. */
+    fun isSameAccount(other: Session): Boolean = userId == other.userId && serverId.equals(other.serverId, ignoreCase = true)
+
+    /** The person's picture. The server shows it to everyone who may see its sign-in page. */
+    val picture: String get() = "$serverUrl/Users/$userId/Images/Primary?maxWidth=240"
+
     /** Server address safe to show on screen. */
     val displayAddress: String get() = if (isAurelLink) AurelLink.masked(serverUrl) else serverUrl
 

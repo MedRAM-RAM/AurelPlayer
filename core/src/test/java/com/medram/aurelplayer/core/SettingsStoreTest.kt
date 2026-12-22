@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.core
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,8 +13,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class SettingsStoreTest {
     private fun store(scope: TestScope): SettingsStore {
         val file = File.createTempFile("settings", ".preferences_pb").also { it.delete() }
@@ -92,5 +97,53 @@ class SettingsStoreTest {
         assertTrue(!s.allowAutoLogin())
         s.saveSession(session)
         assertTrue(s.allowAutoLogin())
+    }
+
+    private val ram = Session("http://a", "Home", UUID(0, 1), "Ram", "one", "SERVER", listOf("http://a"))
+    private val salma = Session("http://b/k/x", "Home", UUID(0, 2), "سلمى", "two", "server", listOf("http://b", "http://a"))
+
+    @Test
+    fun severalPeopleShareADevice() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.saveSession(ram)
+        s.updateUi { it.copy(searches = listOf("spring")) }
+        s.updateAsked { listOf(Asked("tt1", false, "Spring", 0, 5)) }
+        s.saveSession(salma)
+        assertEquals(listOf(ram, salma), s.accounts.first())
+        assertEquals("one must not see what the other looked for", emptyList<String>(), s.currentUi().searches)
+        assertEquals(emptyList<Asked>(), s.asked.first())
+        s.updateUi { it.copy(searches = listOf("sintel")) }
+
+        // The same person signs in anew, and finds everything again.
+        val again = ram.copy(token = "three", serverId = "server")
+        s.saveSession(again)
+        assertEquals(listOf(again, salma), s.accounts.first())
+        assertEquals(listOf("spring"), s.currentUi().searches)
+        assertEquals(listOf("tt1"), s.asked.first().map { it.imdb })
+
+        s.leaveSession()
+        assertNull(s.currentSession())
+        assertEquals("they stay to come back to", listOf(again, salma), s.accounts.first())
+        s.saveSession(salma)
+        assertEquals(listOf("sintel"), s.currentUi().searches)
+        s.clearSession()
+        assertEquals("signing out forgets the account", listOf(again), s.accounts.first())
+        s.forget(ram)
+        assertEquals(emptyList<Session>(), s.accounts.first())
+    }
+
+    @Test
+    fun aServerThatMovedChangesOnlyTheAddress() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.saveSession(ram)
+        s.saveSession(salma)
+        val moved = ram.copy(serverUrl = "http://c", addresses = listOf("http://c", "http://a"))
+        // The news comes when someone else is watching already.
+        s.moveSession(moved)
+        assertEquals(salma, s.currentSession())
+        assertEquals(listOf(moved, salma), s.accounts.first())
+        s.leaveSession()
+        s.moveSession(salma.copy(serverUrl = "http://c/k/x"))
+        assertNull("whoever left does not come back by it", s.currentSession())
     }
 }

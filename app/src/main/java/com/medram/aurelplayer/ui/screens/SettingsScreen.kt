@@ -51,6 +51,7 @@ import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.R as PlayerR
 import com.medram.aurelplayer.player.displayMode
+import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.player.setDisplayMode
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
@@ -127,6 +128,10 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     }
 
     val look = LocalLook.current
+    val accounts by ctx.app.accounts.all.collectAsState()
+    val asksWho by ctx.app.accounts.asksWho.collectAsState()
+    var admitting by remember { mutableStateOf(false) }
+    if (admitting) AdmitDialog({ client.admit(it) }) { admitting = false }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { PageHeading(stringResource(R.string.tab_settings), onBack) }
 
@@ -145,11 +150,13 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
 
         item { Header(stringResource(R.string.set_account)) }
         item { Info(stringResource(R.string.set_server), listOfNotNull(session?.serverName, session?.displayAddress).joinToString(" · ")) }
-        item { Info(stringResource(R.string.set_user), session?.userName.orEmpty()) }
+        item { Clickable(stringResource(R.string.who_switch), session?.userName.orEmpty()) { ctx.app.accounts.choosing.value = true } }
+        if (accounts.size > 1) item { Toggle(stringResource(R.string.who_ask), null, asksWho ?: ctx.isTelevision()) { v -> scope.launch { settings.setAsksWho(v) } } }
+        // A link stands for one person and cannot let anyone else in.
+        if (session?.isAurelLink == false) item { Clickable(stringResource(R.string.admit), stringResource(R.string.admit_hint)) { admitting = true } }
         item {
             Clickable(stringResource(R.string.set_sign_out), null, danger = true) {
-                PlayerActivity.live?.get()?.finish()
-                scope.launch { client.logout(); ScreenCache.clear(); settings.clearSession() }
+                scope.launch { ctx.app.accounts.signOut() }
             }
         }
 

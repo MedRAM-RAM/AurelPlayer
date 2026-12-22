@@ -120,7 +120,8 @@ fun AurelRoot(
 ) {
     val ctx = LocalContext.current
     val session by ctx.app.settings.session.collectAsState(initial = ctx.app.client.session)
-    if (session == null) {
+    val choosing by ctx.app.accounts.choosing.collectAsState()
+    if (session == null || choosing) {
         LoginScreen()
         return
     }
