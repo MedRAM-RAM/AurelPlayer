@@ -35,7 +35,7 @@ JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0):
 
     ./gradlew testDebugUnitTest :app:assembleRelease
 
-APKs: `app/build/outputs/apk/release/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, armeabi-v7a).
+APKs: `app/build/outputs/apk/release/AurelPlayer-<version>-<abi>.apk` (arm64-v8a, armeabi-v7a, x86_64, universal).
 
 CI (`.github/workflows/build.yml`) tests and builds every push. On `main` it publishes the stable release
 `v<version>`; on `claude/**` and `feature/**` branches a beta pre-release `build-<run>-<version>`. Both carry the APKs,

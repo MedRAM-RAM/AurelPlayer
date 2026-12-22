@@ -64,6 +64,7 @@ jobs:
           ./gradlew :app:assembleRelease
           for f in app/build/outputs/apk/release/*.apk; do
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$f"
+            "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$f" | grep -E "native-code|leanback|uses-feature"
           done
 
       - name: Checksums

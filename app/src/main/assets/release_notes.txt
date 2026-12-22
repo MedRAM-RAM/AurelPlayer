@@ -14,3 +14,4 @@ Since 2.2.0:
 - Trailers from YouTube play inside the app, and cinema intros run before films.
 - Music: albums, artists, lyrics and playback in the background.
 - Live TV is no longer listed among the libraries.
+- New downloads besides ARM: x86_64, and a universal APK that installs on any of them.
