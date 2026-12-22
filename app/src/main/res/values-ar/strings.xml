@@ -110,6 +110,8 @@
     <string name="set_about">حول التطبيق</string>
     <string name="set_version">الإصدار</string>
     <string name="set_license">الترخيص</string>
+    <string name="set_usage">إحصائيات الاستخدام</string>
+    <string name="set_usage_hint">يرسل أرقامًا مجهولة والتطبيق مفتوح: الإصدار وطراز الجهاز والدولة والإعدادات المستعملة ومدة المشاهدة. لا يرسل أسماء الأفلام ولا عنوان خادمك ولا الحسابات.</string>
     <string name="update_available">التحديث %1$s متاح</string>
     <string name="update_paused">التحديث %1$s · التنزيل متوقف عند %2$s%%</string>
     <string name="update_downloading">جاري التنزيل %1$s · %2$s%%</string>

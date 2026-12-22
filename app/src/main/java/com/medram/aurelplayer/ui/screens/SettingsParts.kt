@@ -348,6 +348,7 @@ private fun Desk.About() {
     SetGroup(stringResource(R.string.set_about)) {
         SetRow(stringResource(R.string.update_whats_new_this)) { window.open { WhatsNewDialog(updater, window::close) } }
         SetFact(stringResource(R.string.set_version), BuildConfig.VERSION_NAME)
+        SetSwitch(stringResource(R.string.set_usage), stringResource(R.string.set_usage_hint), app.usage.on) { app.usage.on = it }
         SetFact(stringResource(R.string.set_license), "GPL-3.0 · MedRAM")
     }
 }
