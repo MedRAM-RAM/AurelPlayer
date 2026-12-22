@@ -1,6 +1,7 @@
 # Aurel Player
 
-**Latest release** [2.11.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, and several accounts. Signed with a new key: uninstall an older version first.
+**Latest beta** [2.12.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): anonymous usage statistics with a switch in Settings.
+**Latest stable release** [2.11.0](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.11.0): new designs, downloads, discover and requests, watching together, and several accounts. Signed with a new key: uninstall an older version first.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
@@ -29,6 +30,15 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 Go to Player options → Playback tools to select chapters or episodes, set a sleep timer, repeat a segment, adjust sound, crop the picture or customize shortcuts. The advanced layout scrolls horizontally. A server with Trickplay images enables thumbnail previews and automatic cropping.
 
 The default engine is ExoPlayer with FFmpeg audio. Direct files can also use MPV on Android 8 or newer. Automatic mode tries MPV for styled or bitmap subtitle tracks and can retry an ExoPlayer error. The MPV picture panel includes color, scaling and screenshot controls. Choosing background audio overrides automatic picture in picture. The mini player can be opened separately while browsing the library.
+
+## Usage statistics
+
+While it is on screen the app reports anonymous numbers every 5 minutes, under a random id made for this alone: app and Android
+version, device make and model, processor type, memory, storage, screen, language, chosen design, the kind of server (Aurel Server
+or Jellyfin), number of saved accounts, engine and playback mode, and per day the minutes watched, titles started, failures and
+starts the server converted. The country is taken from the connection; the IP address is not stored. Titles, files, the server's
+address or name, accounts and tokens are never sent. Settings > About > Usage statistics turns it off and forgets what was counted.
+Code: `app/src/main/java/com/medram/aurelplayer/stats/`.
 
 ## Build
 JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0):

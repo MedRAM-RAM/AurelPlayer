@@ -20,6 +20,7 @@ import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.core.settle
 import com.medram.aurelplayer.downloads.Keeper
 import com.medram.aurelplayer.player.isTelevision
+import com.medram.aurelplayer.stats.Usage
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
 import com.medram.aurelplayer.wishes.Asks
@@ -72,6 +73,10 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var asks: Asks
         private set
 
+    /** The anonymous statistics and their switch. */
+    lateinit var usage: Usage
+        private set
+
     /** Known before the first screen draws, so the chosen look never follows a flash of another. */
     lateinit var ui: StateFlow<UiSettings>
         private set
@@ -119,6 +124,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
         UpdateJob.schedule(this)
+        usage = Usage(this, scope)
+        usage.start()
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
