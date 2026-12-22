@@ -1,7 +1,9 @@
 package com.medram.aurelplayer
 
 import android.app.Application
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
@@ -19,6 +21,7 @@ import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.core.settle
 import com.medram.aurelplayer.downloads.Keeper
+import com.medram.aurelplayer.player.Jukebox
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
@@ -65,6 +68,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var accounts: Accounts
         private set
+    lateinit var jukebox: Jukebox
+        private set
 
     /** Aurel Server's own side of the library, where one runs it. */
     lateinit var aurel: AurelServer
@@ -101,6 +106,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
             }
             .build()
         val main = MainScope()
+        jukebox = Jukebox(this, client, http, main, door = ::musicDoor) { MusicService.attend(this, it) }
         receiver = Receiver(this, main)
         together = Together(client, main)
         elsewhere = Elsewhere(client, receiver.shown, main, isTelevision())
@@ -120,6 +126,11 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         updater.restore()
         UpdateJob.schedule(this)
     }
+
+    private fun musicDoor(): PendingIntent = PendingIntent.getActivity(
+        this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_MUSIC, true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var check: Job? = null

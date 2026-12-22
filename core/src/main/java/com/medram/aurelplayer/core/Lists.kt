@@ -21,8 +21,8 @@ suspend fun JellyfinClient.playlist(id: UUID): List<Item> = io {
 }
 
 /** Makes a private playlist that starts with [ids]. */
-suspend fun JellyfinClient.createPlaylist(name: String, ids: List<UUID>): String = io {
-    api.playlistApi.createPlaylist(CreatePlaylistDto(name = name, ids = ids, userId = userId, mediaType = MediaType.VIDEO, users = emptyList(), isPublic = false)).content.id
+suspend fun JellyfinClient.createPlaylist(name: String, ids: List<UUID>, music: Boolean = false): String = io {
+    api.playlistApi.createPlaylist(CreatePlaylistDto(name = name, ids = ids, userId = userId, mediaType = if (music) MediaType.AUDIO else MediaType.VIDEO, users = emptyList(), isPublic = false)).content.id
 }
 
 suspend fun JellyfinClient.addToPlaylist(playlist: UUID, ids: List<UUID>) = io {

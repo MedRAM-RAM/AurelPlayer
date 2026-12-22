@@ -3,7 +3,7 @@ package com.medram.aurelplayer.core
 import java.io.Serializable
 import java.util.UUID
 
-enum class ItemKind { MOVIE, SERIES, SEASON, EPISODE, COLLECTION, PLAYLIST, FOLDER, VIDEO, PERSON, OTHER }
+enum class ItemKind { MOVIE, SERIES, SEASON, EPISODE, COLLECTION, PLAYLIST, FOLDER, VIDEO, PERSON, ARTIST, ALBUM, SONG, OTHER }
 
 enum class Job { DIRECTOR, WRITER, PRODUCER, COMPOSER }
 
@@ -93,6 +93,8 @@ data class Item(
     val missing: Boolean = false,
     /** Its id at IMDb, known only on its own page. */
     val imdb: String? = null,
+    /** Only of songs and albums. */
+    val track: Track? = null,
 ) {
     val progress: Float?
         get() = runtimeMs?.takeIf { it > 0 && positionMs > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) }
@@ -101,7 +103,10 @@ data class Item(
     val leftMs: Long?
         get() = runtimeMs?.takeIf { it > 0 }?.let { if (played && positionMs == 0L) it else (it - positionMs).coerceAtLeast(0) }
 
-    val isPlayable: Boolean get() = !missing && (kind == ItemKind.MOVIE || kind == ItemKind.EPISODE || kind == ItemKind.VIDEO)
+    val isPlayable: Boolean get() = !missing && (kind == ItemKind.MOVIE || kind == ItemKind.EPISODE || kind == ItemKind.VIDEO || kind == ItemKind.SONG)
+
+    /** Its picture is a square cover. */
+    val isMusic: Boolean get() = kind == ItemKind.SONG || kind == ItemKind.ALBUM || kind == ItemKind.ARTIST
 
     /** "S1:E3" for episodes. */
     val episodeLabel: String?

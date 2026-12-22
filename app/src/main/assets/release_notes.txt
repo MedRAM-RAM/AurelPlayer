@@ -1,6 +1,8 @@
-What's new in 2.9.0
+What's new in 2.10.0
 
-- Several accounts on one device: a page asks who is watching, and one tap goes from one person to another, on the same server or on another one. Searches, requests and downloads stay with the person they belong to.
-- A TV with several accounts asks who is watching each time the app opens. Settings can switch that on or off for any device.
-- Let another device in: type the code it shows in Settings > Sign in another device, and it is signed in with your account. It works with every Jellyfin app that offers Quick Connect.
-- Signing out leaves the other accounts of the device as they are.
+- Music: a music library opens with its albums, artists, songs, playlists and favourites. Albums and artists have pages of their own, with shuffle and a mix that the server puts together.
+- The music goes on while you use another page, another app, or the screen is off, with controls among the notifications and on the lock screen.
+- The page of the song that plays shows its cover, its lyrics and what comes next. Lyrics with times follow the song, and a tap on a line plays from there.
+- The queue can be changed while it plays: play next, add, move, remove, shuffle and repeat. A sleep timer fades the music out.
+- Songs play as they are on the server. A kind of file your device cannot play is converted by the server.
+- Search finds albums, artists and songs, and songs can be added to playlists or sent to another device.

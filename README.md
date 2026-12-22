@@ -2,7 +2,7 @@
 
 **Latest release** [2.2.0 stable](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.2.0)
 
-**Beta** [2.9.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): several accounts on one device with a page that asks who is watching, and a way to let another device in with its code.
+**Beta** [2.10.0](https://github.com/MedRAM-RAM/AurelPlayer/releases): the music of the library, with pages for albums and artists, lyrics that follow the song, and playback that goes on in the background.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

@@ -40,9 +40,11 @@ import com.medram.aurelplayer.core.createCollection
 import com.medram.aurelplayer.core.createPlaylist
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.forget
+import com.medram.aurelplayer.core.mix
 import com.medram.aurelplayer.core.playlists
 import com.medram.aurelplayer.core.refresh
 import com.medram.aurelplayer.core.rights
+import com.medram.aurelplayer.core.songsOf
 import com.medram.aurelplayer.core.titlesOf
 import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.core.unfold
@@ -135,8 +137,8 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                     onTrailer = { trailer(it) }, onRefresh = { run { client.refresh(item.id); note = asked } },
                     onShuffle = {
                         run {
-                            val titles = client.titlesOf(item).shuffled()
-                            if (titles.isEmpty()) note = nothing else { onDismiss(); actions.playAll(titles, titles.first()) }
+                            val titles = client.titlesOf(item)
+                            if (titles.isEmpty()) note = nothing else { onDismiss(); actions.playMixed(titles) }
                         }
                     },
                 )
@@ -160,7 +162,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             }
             Sheet.PLAYLIST -> Lists(
                 R.string.menu_playlist, R.string.menu_new_playlist, note, busy, load = { client.playlists() },
-                onNew = { name -> run { client.createPlaylist(name, listOf(item.id)); back(); note = added.format(name) } },
+                onNew = { name -> run { client.createPlaylist(name, listOf(item.id), music = item.isMusic); back(); note = added.format(name) } },
             ) { to -> run { client.addToPlaylist(to.id, listOf(item.id)); back(); note = added.format(to.name) } }
             Sheet.COLLECTION -> Lists(
                 R.string.menu_collection, R.string.menu_new_collection, note, busy, load = { client.collections() },
@@ -195,7 +197,7 @@ private fun Main(
     val kind = item.kind
     val title = kind == ItemKind.MOVIE || kind == ItemKind.SERIES || kind == ItemKind.EPISODE || kind == ItemKind.VIDEO || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION
     val version = item.versions.firstOrNull()
-    val choosable = item.isPlayable && (item.versions.size > 1 || version != null && (version.audio.size > 1 || version.subtitles.isNotEmpty()))
+    val choosable = item.isPlayable && !item.isMusic && (item.versions.size > 1 || version != null && (version.audio.size > 1 || version.subtitles.isNotEmpty()))
     val trailers = item.localTrailers + item.trailers.size
     fun then(act: () -> Unit): () -> Unit = { onDismiss(); act() }
     val opened = page == null
@@ -212,12 +214,26 @@ private fun Main(
         first = false
         if (resume) Do(R.string.from_start, PlayerIcons.Reset, onClick = then { actions.play(item, true) })
     }
-    if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
-    if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
+    if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST || opened && (kind == ItemKind.ALBUM || kind == ItemKind.ARTIST)) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
+    if (item.isMusic) {
+        val box = LocalContext.current.app.jukebox
+        val tune by box.now.collectAsState()
+        fun queue(end: Boolean) = run { box.add(if (kind == ItemKind.SONG) listOf(item) else client.songsOf(item), end); onDismiss() }
+        if (tune != null) {
+            Do(R.string.music_next, LibraryIcons.ListAdd, onClick = { queue(end = false) })
+            Do(R.string.music_last, LibraryIcons.List, onClick = { queue(end = true) })
+        }
+        Do(R.string.music_mix, LibraryIcons.Compass, onClick = { run { client.mix(item.id).takeIf { it.isNotEmpty() }?.let { onDismiss(); actions.playAll(it, it.first()) } } })
+        item.track?.let { track ->
+            if (kind == ItemKind.SONG) track.albumId?.let { id -> Do(R.string.music_album, LibraryIcons.Note, onClick = then { actions.go(Route.Album(id.toString(), track.album.orEmpty())) }) }
+            track.artistId?.let { id -> Do(R.string.music_artist, LibraryIcons.Person, onClick = then { actions.go(Route.Artist(id.toString(), track.artist.orEmpty())) }) }
+        }
+    }
+    if (item.isPlayable || item.isMusic || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
         Do(R.string.menu_elsewhere, LibraryIcons.Elsewhere, Sheet.DEVICES) { open(Sheet.DEVICES) }
     }
     val group by LocalContext.current.app.together.party.collectAsState()
-    if (rights.openGroups && item.isPlayable && group == null) {
+    if (rights.openGroups && item.isPlayable && !item.isMusic && group == null) {
         val app = LocalContext.current.app
         val name = stringResource(R.string.together_name, client.session?.userName.orEmpty())
         Do(R.string.together, PlayerIcons.Cast, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
@@ -239,7 +255,7 @@ private fun Main(
     if (asks && kind == ItemKind.SERIES) item.imdb?.let { imdb -> Do(R.string.menu_more_seasons, LibraryIcons.Inbox, onClick = then { actions.go(Route.Wish(imdb, series = true, item.name, stay = true)) }) }
     if (kind == ItemKind.EPISODE) item.seriesId?.let { series -> Do(R.string.menu_series, LibraryIcons.TV, onClick = then { actions.go(Route.Detail(series.toString(), item.seasonId?.toString())) }) }
     if (opened) {
-        Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
+        if (kind != ItemKind.SONG) Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
         val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
         Do(if (favorite.checked) R.string.favorite_in else R.string.favorite_add, if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart) { favorite.change(!favorite.checked) }
         if (title) {
@@ -254,9 +270,9 @@ private fun Main(
     }
     if (item.positionMs > 0 && !item.played) Do(R.string.menu_forget, PlayerIcons.Close, onClick = { run { client.forget(item.id); onChanged(); onDismiss() } })
     extras.forEach { extra -> Entry(extra.name, extra.icon) { run { extra.run(); onDismiss() } } }
-    if (title) Do(R.string.menu_playlist, LibraryIcons.ListAdd, Sheet.PLAYLIST) { open(Sheet.PLAYLIST) }
+    if (title || item.isMusic) Do(R.string.menu_playlist, LibraryIcons.ListAdd, Sheet.PLAYLIST) { open(Sheet.PLAYLIST) }
     if (rights.collections && (kind == ItemKind.MOVIE || kind == ItemKind.SERIES)) Do(R.string.menu_collection, LibraryIcons.Layers, Sheet.COLLECTION) { open(Sheet.COLLECTION) }
-    if (item.genres.isNotEmpty() || item.studios.isNotEmpty()) Do(R.string.menu_browse, LibraryIcons.Tag, Sheet.BROWSE) { open(Sheet.BROWSE) }
+    if (!item.isMusic && (item.genres.isNotEmpty() || item.studios.isNotEmpty())) Do(R.string.menu_browse, LibraryIcons.Tag, Sheet.BROWSE) { open(Sheet.BROWSE) }
     if (version != null) Do(R.string.menu_file, LibraryIcons.File, Sheet.FILE) { open(Sheet.FILE) }
     if (rights.admin && item.route() !is Route.Person) Do(R.string.menu_refresh, LibraryIcons.Refresh, onClick = onRefresh)
     if (rights.delete && item.canDelete) Do(R.string.menu_delete, LibraryIcons.Trash, Sheet.DELETE) { open(Sheet.DELETE) }

@@ -22,6 +22,10 @@ sealed interface Route : Parcelable {
     @Parcelize data object Devices : Route
     @Parcelize data object Together : Route
     @Parcelize data object Downloads : Route
+    /** The music that plays. */
+    @Parcelize data object Listening : Route
+    @Parcelize data class Album(val id: String, val name: String) : Route
+    @Parcelize data class Artist(val id: String, val name: String) : Route
     /** Films and series outside the library. */
     @Parcelize data object Discover : Route
     /** What was asked for and what is on its way. */
@@ -49,6 +53,10 @@ internal fun Item.route(): Route = when {
     kind == ItemKind.PLAYLIST -> Route.Playlist(id.toString(), name)
     kind == ItemKind.FOLDER -> Route.Library(id.toString(), name)
     kind == ItemKind.PERSON -> Route.Person(id.toString(), name)
+    kind == ItemKind.ALBUM -> Route.Album(id.toString(), name)
+    kind == ItemKind.ARTIST -> Route.Artist(id.toString(), name)
+    // A song has no page of its own.
+    kind == ItemKind.SONG -> track?.albumId?.let { Route.Album(it.toString(), track?.album.orEmpty()) } ?: Route.Listening
     // A season is a part of its series' page, and so is an episode without a file.
     kind == ItemKind.SEASON && seriesId != null -> Route.Detail(seriesId.toString(), id.toString())
     missing && seriesId != null -> Route.Detail(seriesId.toString(), seasonId?.toString())

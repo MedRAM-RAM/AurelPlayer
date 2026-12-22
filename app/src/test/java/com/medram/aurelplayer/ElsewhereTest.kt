@@ -202,6 +202,22 @@ class ElsewhereTest {
         app.receiver.onActivityStopped(home.get())
     }
 
+    @Test fun anotherDevicePlaysAnAlbumHere() {
+        val album = UUID(6, 1)
+        val songs = (1..3).map { UUID(6, 10L + it) }
+        fun song(id: UUID) = FakeServer.item(id, "Part $id", "Audio", """"AlbumId":"$album"""")
+        server.on("GET /Items/$album", FakeServer.item(album, "Harbour Lights", "MusicAlbum")).on("GET /Items", FakeServer.list(*songs.map(::song).toTypedArray()))
+        follow(Order.Play(listOf(album)))
+        val box = app.jukebox
+        assertEquals(songs to 0, box.now.value!!.songs.map { it.id } to box.now.value!!.at)
+        follow(Order.Next)
+        assertEquals(1, box.now.value!!.at)
+        follow(Order.Pause)
+        assertEquals(false, box.now.value!!.on)
+        follow(Order.Stop)
+        assertNull(box.now.value)
+    }
+
     @Test fun anotherDeviceTurnsThePagesAndTheSound() {
         val page = scope.async(start = CoroutineStart.UNDISPATCHED) { app.receiver.pages.first() }
         follow(Order.Text("ربيع"))

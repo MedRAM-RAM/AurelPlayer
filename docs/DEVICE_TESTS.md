@@ -143,3 +143,16 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Two accounts on two servers: the server's name stands below each.
 - [ ] Settings → Sign in another device: the code of a TV app, and a wrong one.
 - [ ] An Aurel link as one of the accounts; take the link back on the server and choose it.
+
+## 2.10.0 Music
+
+- [ ] Library > Music > an album: Play, then lock the phone. The cover, the names and the buttons are on the lock screen, and the next song follows.
+- [ ] Swipe the app away while music plays: it plays on. Swipe it away while it is paused: the note goes too.
+- [ ] Pull the headphones out, take a call, start a film: the music pauses each time.
+- [ ] Headphone buttons and a car's Bluetooth: pause, next, previous.
+- [ ] A FLAC, an ALAC and an OPUS file play as they are; a WMA file comes converted.
+- [ ] A song with timed lyrics: the line that is sung stands out, scrolling away stops the page for four seconds, a tap on a line plays from there.
+- [ ] Go from Wi-Fi to mobile data in the middle of a song.
+- [ ] The sleep timer, set to 15 minutes and to the end of the song.
+- [ ] TV: play an album, move to the lyrics and the queue and back, then Home: the music goes on, and the strip leads back to it.
+- [ ] Another device in Jellyfin's web page sends an album here, pauses it and skips.
