@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -47,6 +48,15 @@ class SettingsStoreTest {
         s.updatePlayer { expected }
         s.updatePlayer { it.copy(cacheMb = 64) }
         assertEquals(expected.copy(cacheMb = 64), s.currentPlayer())
+    }
+
+    @Test
+    fun howTitlesAreKeptIsRemembered() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        assertEquals(KeepSettings(wifiOnly = true, tidy = false, place = ""), s.keep.first())
+        s.updateKeep { it.copy(wifiOnly = false) }
+        s.updateKeep { it.copy(tidy = true, place = "/storage/card/downloads") }
+        assertEquals(KeepSettings(false, true, "/storage/card/downloads"), s.keep.first())
     }
 
     @Test

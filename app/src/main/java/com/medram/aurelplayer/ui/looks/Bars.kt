@@ -120,7 +120,7 @@ internal fun PageHeading(title: String, onBack: (() -> Unit)?, modifier: Modifie
             Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).tvFocus().clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
                 Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(25.dp))
             }
-        } else if (onBack != null) Spacer(Modifier.width(10.dp))
+        } else if (onBack != null) Spacer(Modifier.width(6.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

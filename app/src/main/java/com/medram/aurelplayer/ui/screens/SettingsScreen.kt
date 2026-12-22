@@ -23,22 +23,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.BuildConfig
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.KeepSettings
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Passthrough
+import com.medram.aurelplayer.core.Place
+import com.medram.aurelplayer.core.Places
 import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.Step
+import com.medram.aurelplayer.core.isHere
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.R as PlayerR
@@ -47,12 +54,17 @@ import com.medram.aurelplayer.player.setDisplayMode
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.PageHeading
+import com.medram.aurelplayer.ui.looks.bytes
+import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.looks.title
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateState
 import com.medram.aurelplayer.update.WhatsNewDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private class Choice<T>(val value: T, val label: String)
 
@@ -68,6 +80,9 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val p by settings.player.collectAsState(initial = PlayerSettings())
     val session by settings.session.collectAsState(initial = client.session)
     val update by ctx.app.updater.state.collectAsState()
+    val kept by client.downloads.list.collectAsState()
+    val keep by settings.keep.collectAsState(initial = KeepSettings())
+    val places by produceState(emptyList<Place>()) { value = withContext(Dispatchers.IO) { Places.all(ctx) } }
     var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     fun save(change: (PlayerSettings) -> PlayerSettings) = scope.launch { settings.updatePlayer(change) }
     val auto = stringResource(R.string.auto)
@@ -157,6 +172,33 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         item { Toggle(stringResource(R.string.set_gestures), stringResource(R.string.set_gestures_hint), p.gestures) { v -> save { it.copy(gestures = v) } } }
         item { Clickable(t.seek, "${p.seekStepSec}s") { pick(t.seek, listOf(5, 10, 15, 30).map { Choice(it, "${it}s") }, p.seekStepSec) { v -> save { it.copy(seekStepSec = v) } } } }
         item { Clickable(t.speed, "${p.longPressSpeed}×") { pick(t.speed, listOf(1.5f, 2f, 2.5f, 3f).map { Choice(it, "${it}×") }, p.longPressSpeed) { v -> save { it.copy(longPressSpeed = v) } } } }
+
+        // With the server on this very device there is nothing to download.
+        if (!client.isHere || kept.isNotEmpty()) {
+            item { Header(stringResource(R.string.downloads)) }
+            item {
+                val here = kept.filter { it.step == Step.READY }
+                val words = timeWords()
+                Clickable(
+                    stringResource(R.string.downloads_here),
+                    if (here.isEmpty()) stringResource(R.string.downloads_none) else pluralStringResource(R.plurals.titles_count, here.size, here.size) + DOT + words.name(bytes(here.sumOf { it.bytes })),
+                ) { actions.go(Route.Downloads) }
+            }
+            item { Toggle(stringResource(R.string.keep_wifi), stringResource(R.string.keep_wifi_hint), keep.wifiOnly) { v -> scope.launch { settings.updateKeep { it.copy(wifiOnly = v) } } } }
+            item { Toggle(stringResource(R.string.keep_tidy), stringResource(R.string.keep_tidy_hint), keep.tidy) { v -> scope.launch { settings.updateKeep { it.copy(tidy = v) } } } }
+            // A choice only for a device with a card or a drive.
+            if (places.size > 1) item {
+                val title = stringResource(R.string.keep_place)
+                val own = stringResource(R.string.keep_place_own)
+                val words = timeWords()
+                val free = places.map { stringResource(R.string.downloads_free, words.name(bytes(it.free))) }
+                val names = places.mapIndexed { i, it -> it.root.path to (if (i == 0) own else it.name?.let(words::name) ?: it.root.path) + DOT + free[i] }
+                val chosen = ctx.app.keeper.place(places)?.root?.path.orEmpty()
+                Clickable(title, names.toMap()[chosen]) {
+                    pick(title, names.map { (path, name) -> Choice(path, name) }, chosen) { v -> scope.launch { settings.updateKeep { it.copy(place = v) } } }
+                }
+            }
+        }
 
         item { Header(stringResource(R.string.set_languages)) }
         item {

@@ -234,6 +234,8 @@ data class StreamInfo(
     val audioPick: Int? = null,
     /** The stream index of the subtitle to start with, [Picks.NO_SUBTITLE] for none, null for the usual rules. */
     val subtitlePick: Int? = null,
+    /** Played from this device's own copy. */
+    val local: Boolean = false,
 )
 
 data class Trickplay(val width: Int, val height: Int, val tileW: Int, val tileH: Int, val count: Int, val intervalMs: Long) {

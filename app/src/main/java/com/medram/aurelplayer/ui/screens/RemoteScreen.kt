@@ -342,7 +342,7 @@ private fun Volume(playing: NowPlaying, send: (Order) -> Unit, onStep: (Boolean)
 }
 
 @Composable
-private fun Choice(icon: ImageVector, name: Int, onClick: () -> Unit) = Box(Modifier.tvFocus()) { PhoneChoice(icon, stringResource(name), onClick = onClick) }
+private fun Choice(icon: ImageVector, name: Int, onClick: () -> Unit) = Box(Modifier.tvFocus()) { PhoneChoice(icon, stringResource(name), Modifier.widthIn(min = 76.dp), onClick = onClick) }
 
 /** The keys of a television's remote: arrows that repeat while held, OK between them. */
 @Composable

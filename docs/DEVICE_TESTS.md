@@ -86,3 +86,19 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] TV asleep or app closed: the remote page says so and the strip goes.
 - [ ] Aurel link with Aurel Server 5.3.0 and older: the devices page asks to update the server; with 5.3.01 phone and TV see each other.
 - [ ] Android 7 to 9 TV box: the arrow keys from the phone work.
+
+## 2.6.0 downloads
+
+- [ ] Phone, every design: Download on a film; the button counts up, then says On device. The notification shows the same and its Pause works.
+- [ ] A series: next 3 episodes, then the open season; the sizes look right and an offer that does not fit says so.
+- [ ] Close the app from the recent apps while a file is coming: it goes on. Restart the phone: it goes on.
+- [ ] Turn Wi-Fi off half way: the page says it waits for Wi-Fi; turn it on: it goes on from the same place, not from zero.
+- [ ] Stream another title while one is coming: the download stands still and goes on after it.
+- [ ] Airplane mode: the home page shows what is here within a few seconds; play a film with subtitles, seek with previews, skip the intro, next episode.
+- [ ] Watch half of it in airplane mode, go back online and open the title on another device: same place there.
+- [ ] Settings → Downloads → Delete after watching: watch to the end; the file goes, and the title is marked as watched on the server.
+- [ ] SD card or USB drive: choose it, download, take it out and put it back.
+- [ ] TV: walk the Downloads page, hold OK on a title, pause and delete with the remote.
+- [ ] An account without the download right has no Download button.
+- [ ] Aurel Server on the same phone: no Download button, because the files are already here.
+- [ ] Android 15 or later: a very long download goes on after six hours once the app is opened.

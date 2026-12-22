@@ -491,14 +491,20 @@ class PlayerViewModel(
     private fun readSubtitle(o: SubtitleOption): List<Timed<List<Cue>>> {
         val raw = when {
             o.uri != null -> getApplication<Application>().contentResolver.openInputStream(Uri.parse(o.uri))?.use { it.readBytes() }
-            o.url != null -> okHttp.newCall(Request.Builder().url(o.url).build()).execute().use { r ->
-                if (!r.isSuccessful) error("HTTP ${r.code}")
-                r.body.bytes()
-            }
+            o.url != null -> read(o.url, MAX_SUBTITLE_BYTES)
             else -> null
         } ?: error("No subtitle source")
         if (raw.size > MAX_SUBTITLE_BYTES) error("Subtitle file too large")
         return parse(SubtitleText.toUtf8(raw), SubtitleText.kind(o.uri ?: o.url, o.codec))
+    }
+
+    /** A small file from the server, or from this device when the title is kept here. Null when it has more than [limit] bytes. */
+    private fun read(url: String, limit: Int): ByteArray? {
+        if (url.startsWith("file://")) return java.io.File(url.removePrefix("file://")).takeIf { it.length() <= limit }?.readBytes()
+        return okHttp.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (!r.isSuccessful) error("HTTP ${r.code}")
+            if (r.body.contentLength() > limit || r.body.source().request(limit + 1L)) null else r.body.bytes()
+        }
     }
 
     private fun parse(bytes: ByteArray, kind: String): List<Timed<List<Cue>>> {
@@ -607,6 +613,9 @@ class PlayerViewModel(
                 p.seekTo(seg.endMs)
             }
             val snap = mpv?.snapshot()
+            val ahead = snap?.bufferedMs ?: (p.bufferedPosition - pos).coerceAtLeast(0)
+            val rest = (p.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE) - pos
+            if (!s.local && p.playWhenReady && ahead < minOf(COMFORT_MS, rest - 1_000)) client.hurry()
             val v = exo?.videoFormat
             val a = exo?.audioFormat
             _state.update {
@@ -623,7 +632,7 @@ class PlayerViewModel(
                         container = s.container,
                         range = s.videoRange,
                         droppedFrames = snap?.droppedFrames ?: dropped,
-                        bufferedSec = ((p.bufferedPosition - pos) / 1000).toInt().coerceAtLeast(0),
+                        bufferedSec = (ahead / 1000).toInt(),
                     ),
                 )
             }
@@ -960,14 +969,7 @@ class PlayerViewModel(
         val y = (index % t.perTile / t.tileW) * t.height
         val cached = previewCache?.takeIf { it.first == tile }?.second
         val bytes = cached ?: withContext(Dispatchers.IO) {
-            runCatching {
-                val req = Request.Builder().url(client.trickplayUrl(s.item.id, t.width, tile, s.mediaSourceId)).build()
-                okHttp.newCall(req).execute().use { r ->
-                    val limit = 4L * 1024 * 1024
-                    if (!r.isSuccessful || r.body.contentLength() > limit || r.body.source().request(limit + 1)) null
-                    else r.body.bytes()
-                }
-            }.getOrNull()
+            runCatching { client.preview(s, tile)?.let { read(it, MAX_PREVIEW_BYTES) } }.getOrNull()
         } ?: return null
         if (s !== current) return null
         previewCache = tile to bytes
@@ -1046,6 +1048,9 @@ class PlayerViewModel(
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
         )
         const val MAX_SUBTITLE_BYTES = 8 * 1024 * 1024
+        const val MAX_PREVIEW_BYTES = 4 * 1024 * 1024
+        /** With less than this ahead of it the player needs the whole way to the server. */
+        const val COMFORT_MS = 20_000L
         val imageMimes = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
     }
 

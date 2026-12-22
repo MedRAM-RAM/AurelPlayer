@@ -15,6 +15,8 @@ import coil3.request.crossfade
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.UiSettings
+import com.medram.aurelplayer.core.settle
+import com.medram.aurelplayer.downloads.Keeper
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
@@ -49,6 +51,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var elsewhere: Elsewhere
         private set
+    lateinit var keeper: Keeper
+        private set
 
     /** Known before the first screen draws, so the chosen look never follows a flash of another. */
     lateinit var ui: StateFlow<UiSettings>
@@ -63,7 +67,6 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         ui = settings.ui.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.currentUi() })
         // The server's address follows the network: a move found by the client is saved for the next start.
         client.onSessionChanged = { s -> scope.launch { settings.saveSession(s) } }
-        watchNetwork()
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -83,6 +86,9 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         elsewhere = Elsewhere(client, receiver.shown, main, isTelevision())
         receiver.start()
         elsewhere.start()
+        keeper = Keeper(this, main)
+        keeper.start()
+        watchNetwork()
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()
         UpdateJob.schedule(this)
@@ -98,6 +104,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
             check = scope.launch {
                 delay(1500)
                 runCatching { client.checkConnection() }
+                runCatching { client.settle() }
+                keeper.go()
             }
         }
         changed()

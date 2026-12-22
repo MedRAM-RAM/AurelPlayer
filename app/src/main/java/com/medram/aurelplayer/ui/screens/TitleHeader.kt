@@ -185,7 +185,7 @@ private fun TitleActions(page: TitlePage, actions: Actions) {
     val favorite = page.favorite
     val watched = page.watched
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         if (item.isPlayable || item.kind == ItemKind.SERIES || item.kind == ItemKind.COLLECTION) {
             val label = when {
                 item.kind == ItemKind.COLLECTION -> stringResource(R.string.play_all)
@@ -203,6 +203,7 @@ private fun TitleActions(page: TitlePage, actions: Actions) {
             stringResource(R.string.favorite), toggle = favorite,
         )
         ActionIcon(if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), toggle = watched)
+        KeepChoice(page) { icon, name, onClick -> ActionIcon(icon, name, onClick = onClick) }
         ActionIcon(LibraryIcons.More, stringResource(R.string.more)) { page.menu.value = true }
     }
     resume?.progress?.let { position ->

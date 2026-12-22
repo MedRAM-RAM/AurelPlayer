@@ -24,9 +24,11 @@ import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.Rights
+import com.medram.aurelplayer.core.Step
 import com.medram.aurelplayer.core.Version
 import com.medram.aurelplayer.core.addToCollection
 import com.medram.aurelplayer.core.addToPlaylist
@@ -41,6 +43,7 @@ import com.medram.aurelplayer.core.rights
 import com.medram.aurelplayer.core.titlesOf
 import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.core.unfold
+import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
@@ -50,17 +53,22 @@ import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.route
 import com.medram.aurelplayer.ui.screens.DevicePlate
+import com.medram.aurelplayer.ui.screens.KeepPlate
 import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.TitlePage
+import com.medram.aurelplayer.ui.screens.keepLabel
+import com.medram.aurelplayer.ui.screens.mayKeep
+import com.medram.aurelplayer.ui.screens.rememberHold
+import com.medram.aurelplayer.ui.screens.rememberKept
 import com.medram.aurelplayer.ui.screens.rememberLoad
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
-private enum class Sheet { MAIN, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
+private enum class Sheet { MAIN, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
 
 /** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
 internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
@@ -128,6 +136,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                     },
                 )
             }
+            Sheet.KEEP -> KeepPlate(item, page?.season, rememberKept(item), onDone = onDismiss)
             Sheet.DEVICES -> DevicePlate(note, busy) { device ->
                 run {
                     val titles = client.unfold(item)
@@ -201,6 +210,14 @@ private fun Main(
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
     if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
         Do(R.string.menu_elsewhere, LibraryIcons.Elsewhere, Sheet.DEVICES) { open(Sheet.DEVICES) }
+    }
+    val kept = rememberKept(item)
+    val beside = page != null && (touchTitle() || LocalLook.current == Look.CLASSIC)
+    if (!beside && mayKeep(item, kept)) {
+        val here = kept.isNotEmpty() && kept.all { it.step == Step.READY }
+        val name = listOfNotNull(stringResource(R.string.download), keepLabel(item, kept, rememberHold())).joinToString(DOT)
+        Entry(name, if (here) LibraryIcons.Kept else PlayerIcons.Download, initial = first || tv && left == Sheet.KEEP) { open(Sheet.KEEP) }
+        first = false
     }
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {

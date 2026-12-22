@@ -178,6 +178,7 @@ internal fun fileLines(version: Version): List<Pair<Int, String>> {
     )
 }
 
-private fun bytes(n: Long): String = if (n >= 1_000_000_000) "%.1f GB".format(Locale.ROOT, n / 1e9) else "%d MB".format(Locale.ROOT, n / 1_000_000)
+/** The number and its unit stay on one line. */
+internal fun bytes(n: Long): String = if (n >= 1_000_000_000) "%.1f\u00A0GB".format(Locale.ROOT, n / 1e9) else "%d\u00A0MB".format(Locale.ROOT, n / 1_000_000)
 
 private fun megabits(n: Int): String = "%.1f Mbps".format(Locale.ROOT, n / 1e6)

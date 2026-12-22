@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">التنزيلات</string>
+    <string name="downloads_none">لا شيء محفوظ على هذا الجهاز</string>
+    <string name="downloads_none_hint">افتح فيلمًا أو حلقة واختر «تنزيل»، فيعمل هنا بلا إنترنت، أو والخادم مُطفأ.</string>
+    <string name="downloads_coming">قيد التنزيل</string>
+    <string name="downloads_films">الأفلام</string>
+    <string name="downloads_free">المتاح %1$s</string>
+    <string name="downloads_here">على هذا الجهاز</string>
+    <string name="downloads_others">حسابات أخرى تحفظ %1$s على هذا الجهاز</string>
+    <string name="downloads_others_delete">حذف ما تحفظه الحسابات الأخرى</string>
+    <string name="downloads_others_text">يُحذف من هذا الجهاز %1$s مما نزّلته حسابات أخرى، ويبقى على الخادم.</string>
+    <string name="away">الخادم غير متاح. ما نُزِّل على هذا الجهاز يعمل.</string>
+    <string name="downloads_stop_all">إيقاف الكل مؤقتًا</string>
+    <string name="downloads_go_all">استئناف الكل</string>
+    <plurals name="downloads_waiting">
+        <item quantity="zero">لا شيء آخر ينتظر</item>
+        <item quantity="one">عنوان آخر ينتظر</item>
+        <item quantity="two">عنوانان آخران ينتظران</item>
+        <item quantity="few">%1$s عناوين أخرى تنتظر</item>
+        <item quantity="many">%1$s عنوانًا آخر ينتظر</item>
+        <item quantity="other">%1$s عنوان آخر ينتظر</item>
+    </plurals>
+    <string name="download">تنزيل</string>
+    <string name="download_here">على الجهاز</string>
+    <string name="download_waiting">في الانتظار</string>
+    <string name="download_wifi">ينتظر Wi-Fi</string>
+    <string name="download_server">ينتظر الخادم</string>
+    <string name="download_paused">متوقف مؤقتًا</string>
+    <string name="download_stuck">لم يكتمل</string>
+    <string name="download_amount">%1$s من %2$s</string>
+    <string name="download_pause">إيقاف مؤقت</string>
+    <string name="download_resume">استئناف</string>
+    <string name="download_again">إعادة المحاولة</string>
+    <string name="download_cancel">إلغاء التنزيل</string>
+    <string name="download_delete">حذف من هذا الجهاز</string>
+    <string name="download_refused">لم يجب الخادم، أو رفض ذلك.</string>
+    <string name="download_ready">جاهز للمشاهدة بلا إنترنت</string>
+    <string name="download_failed">لم يُنزَّل: %1$s</string>
+    <string name="offer_next">التالي: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">الكل: %1$s</string>
+    <string name="offer_too_big">لا تتسع له المساحة</string>
+    <string name="trouble_space">لا مساحة كافية على هذا الجهاز</string>
+    <string name="trouble_refused">لا يُسمح لهذا الحساب بالتنزيل</string>
+    <string name="trouble_gone">لم يعد على الخادم</string>
+    <string name="trouble_server">تعذّر على الخادم إرسال الملف</string>
+    <string name="keep_wifi">التنزيل عبر Wi-Fi فقط</string>
+    <string name="keep_wifi_hint">لا تُستعمل بيانات الهاتف، إلا إن كان الخادم على الشبكة المحلية نفسها</string>
+    <string name="keep_tidy">الحذف بعد المشاهدة</string>
+    <string name="keep_tidy_hint">ما شوهد هنا إلى نهايته يُحذف من هذا الجهاز، ويبقى على الخادم.</string>
+    <string name="keep_place">مكان الحفظ</string>
+    <string name="keep_place_own">هذا الجهاز</string>
+</resources>

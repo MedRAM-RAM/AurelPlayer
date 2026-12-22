@@ -98,7 +98,8 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         val loopback = "http://127.0.0.1:$port"
         val saved = (listOf(loopback, s.origin) + s.addresses).distinct()
         race(saved) { candidate(s, it) }?.let { return it }
-        if (s.serverUrl.startsWith("https://")) return null
+        // Without a local network there are no neighbours to ask.
+        if (s.serverUrl.startsWith("https://") || nets.ownAddresses().isEmpty()) return null
         val others = nearbyHosts(port).map { "http://$it:$port" }.filter { it !in saved }
         return race(others) { candidate(s, it) }
     }

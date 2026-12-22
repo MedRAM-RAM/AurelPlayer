@@ -23,6 +23,8 @@ dependencies {
     api(libs.coroutines.android)
     api(libs.okhttp)
     implementation(libs.datastore.preferences)
+    // The SDK keeps it to itself, but kept titles are saved in the server's own form.
+    implementation(libs.serialization.json)
     // The SDK logs request URLs through SLF4J; a no-op provider keeps an Aurel key out of logcat.
     implementation(libs.slf4j.nop)
     testImplementation(libs.junit)

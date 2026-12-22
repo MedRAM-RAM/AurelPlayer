@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +71,7 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.DetailBack
+import com.medram.aurelplayer.ui.screens.KeepChoice
 import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.TitleToggleState
@@ -188,11 +190,13 @@ private fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modi
         resume?.progress?.let {
             Box(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), page.favorite)
-            PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.watched), page.watched)
-            if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.from_start)) { actions.play(resume, true) }
-            PhoneChoice(LibraryIcons.More, stringResource(R.string.more)) { page.menu.value = true }
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth()) {
+            val part = Modifier.weight(1f)
+            PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), part, page.favorite)
+            PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.choice_watched), part, page.watched)
+            KeepChoice(page) { icon, name, onClick -> PhoneChoice(icon, name, part, onClick = onClick) }
+            if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.choice_restart), part) { actions.play(resume, true) }
+            PhoneChoice(LibraryIcons.More, stringResource(R.string.more), part) { page.menu.value = true }
         }
     }
 }
@@ -246,17 +250,18 @@ internal fun sideShade(ground: Color, width: Float, rtl: Boolean): Brush {
 
 /** An icon over its name, for the choices beside the play button. */
 @Composable
-internal fun PhoneChoice(icon: ImageVector, label: String, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
+internal fun PhoneChoice(icon: ImageVector, label: String, modifier: Modifier = Modifier, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
     val touches = remember { MutableInteractionSource() }
     Column(
-        Modifier.widthIn(min = 76.dp).heightIn(min = 60.dp).then(
+        modifier.heightIn(min = 60.dp).then(
             if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
             else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
-        ).padding(vertical = 8.dp),
+        ).padding(horizontal = 2.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+        val style = MaterialTheme.typography.labelMedium
+        Text(label, style = style, color = Color.White.copy(alpha = 0.8f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(9.sp, style.fontSize, 0.5.sp))
     }
 }
 
