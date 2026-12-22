@@ -84,7 +84,7 @@ private val Look.hint: Int
     }
 
 /** The designs that are ready to use. */
-internal val looks: List<Look> = listOf(Look.STAGE, Look.WALL, Look.INDEX, Look.CLASSIC)
+internal val looks: List<Look> = listOf(Look.STAGE, Look.WALL, Look.INDEX, Look.TONIGHT, Look.CLASSIC)
 
 /** Choosing the interface: each design drawn small with this library's own pictures. The choice applies at once. */
 @Composable
@@ -184,7 +184,24 @@ private fun Preview(look: Look, wide: Boolean, art: List<Item>) {
                     BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
                 }
             }
-            else -> if (wide) {
+            Look.TONIGHT -> {
+                val heading = Modifier.background(Color.White, RoundedCornerShape(1.dp))
+                if (wide) {
+                    Box(Modifier.padding(start = u * 8, top = u * 9).size(u * 48, u * 5).then(heading))
+                    listOf(84, 66, 44, 116, 134).forEachIndexed { n, long -> Art(art, n, Modifier.padding(start = u * 8, top = u * (25 + n * 13)).size(u * long, u * 11)) }
+                    Box(Modifier.padding(start = u * 106).fillMaxSize().background(look.ground.copy(alpha = 0.7f)))
+                    Box(Modifier.padding(start = u * 105.4f, top = u * 16).width(u * 1.2f).fillMaxHeight().background(Aurel.accent))
+                    Box(Modifier.padding(start = u * 96, top = u * 13).size(u * 20, u * 7).background(Aurel.accent, RoundedCornerShape(u * 3.5f)))
+                } else {
+                    Box(Modifier.padding(start = u * 7, top = u * 10).size(u * 54, u * 6).then(heading))
+                    listOf(90, 78, 66).forEachIndexed { n, long -> Art(art, n, Modifier.padding(start = u * (24 + n * 23), top = u * 26).requiredSize(u * 21, u * long)) }
+                    repeat(3) { Box(Modifier.padding(start = u * 7, top = u * (40 + it * 26)).size(u * 9, u * 2).background(Color.White.copy(alpha = 0.4f), RoundedCornerShape(1.dp))) }
+                    Box(Modifier.padding(top = u * 126.4f).fillMaxWidth().height(u * 1.2f).background(Aurel.accent))
+                    Box(Modifier.padding(start = u * 3, top = u * 122.5f).size(u * 22, u * 9).background(Aurel.accent, RoundedCornerShape(u * 4.5f)))
+                    BarDots(Modifier.align(Alignment.BottomCenter), u * 1)
+                }
+            }
+            Look.STAGE -> if (wide) {
                 Art(art, 0, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(previewShade))
                 Logo(art, 0, Modifier.align(Alignment.BottomCenter).padding(bottom = u * 36).size(u * 56, u * 18))

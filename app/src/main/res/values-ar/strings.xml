@@ -3,6 +3,7 @@
     <string name="app_name">Aurel Player</string>
     <string name="back">رجوع</string>
     <string name="retry">إعادة المحاولة</string>
+    <string name="save">حفظ</string>
     <string name="cancel">إلغاء</string>
     <string name="empty">لا شيء هنا بعد</string>
     <string name="error_load">تعذّر تحميل الصفحة</string>
@@ -195,4 +196,36 @@
         <item quantity="many">%1$d عنوانًا</item>
         <item quantity="other">%1$d عنوان</item>
     </plurals>
+    <plurals name="tonight_fit">
+        <item quantity="zero">لا شيء ينتهي قبل نومك</item>
+        <item quantity="one">عنوان واحد ينتهي قبل نومك</item>
+        <item quantity="two">عنوانان ينتهيان قبل نومك</item>
+        <item quantity="few">%1$d عناوين تنتهي قبل نومك</item>
+        <item quantity="many">%1$d عنوانًا ينتهي قبل نومك</item>
+        <item quantity="other">%1$d عنوان ينتهي قبل نومك</item>
+    </plurals>
+    <string name="tonight_none">لا شيء ينتهي قبل نومك</string>
+    <string name="tonight_passed">فات وقت نومك</string>
+    <string name="tonight_empty">لا عناوين معروفة المدة بعد</string>
+    <string name="tonight_bedtime">وقت النوم</string>
+    <string name="tonight_bed">أنام %1$s</string>
+    <string name="tonight_bed_unset">متى تنام؟</string>
+    <string name="tonight_sooner">نوم أبكر</string>
+    <string name="tonight_later">نوم أبعد</string>
+    <string name="tonight_drag">اسحب خط النوم للأعلى أو للأسفل</string>
+    <string name="tonight_ends">ينتهي</string>
+    <string name="tonight_before">قبل نومك بـ %1$s</string>
+    <string name="tonight_after">بعد نومك بـ %1$s</string>
+    <string name="tonight_just">مع وقت نومك تمامًا</string>
+    <plurals name="episodes_count">
+        <item quantity="zero">بلا حلقات</item>
+        <item quantity="one">حلقة واحدة</item>
+        <item quantity="two">حلقتان</item>
+        <item quantity="few">%1$d حلقات</item>
+        <item quantity="many">%1$d حلقة</item>
+        <item quantity="other">%1$d حلقة</item>
+    </plurals>
+    <string name="tonight_episode_hint">السهمان لإضافة حلقة أو حذفها</string>
+    <string name="tonight_fewer">حلقة أقل</string>
+    <string name="tonight_more">حلقة أكثر</string>
 </resources>

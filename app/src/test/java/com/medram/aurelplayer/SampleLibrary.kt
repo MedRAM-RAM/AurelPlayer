@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -105,11 +106,12 @@ internal object SampleLibrary {
             ScreenCache.put("next:${it.id}", episodes[1])
             ScreenCache.put("episodes:${it.id}:${season.id}", episodes)
         }
+        episodes.forEachIndexed { i, episode -> ScreenCache.put("following:${episode.id}", episodes.drop(i + 1)) }
         home.latest.flatMap { it.second }.forEach { ScreenCache.put("similar:${it.id}", listOf(spring, hero, agent, coffee, bunny, wingIt) - it) }
     }
 
-    /** Waits until the screen stops changing, then writes it to SHOT_DIR. Does nothing without it. */
-    fun shoot(rule: ComposeContentTestRule, name: String) {
+    /** Waits until the screen stops changing, then writes it to SHOT_DIR. Does nothing without it. A sheet is a [dialog] too: a window of its own. */
+    fun shoot(rule: ComposeContentTestRule, name: String, dialog: Boolean = false) {
         val out = dir?.resolve("out")?.apply { mkdirs() } ?: return
         val until = System.currentTimeMillis() + 9000
         var last: Bitmap? = null
@@ -117,7 +119,7 @@ internal object SampleLibrary {
         while (System.currentTimeMillis() < until && still < 2) {
             rule.mainClock.advanceTimeBy(700)
             rule.waitForIdle()
-            val now = rule.onRoot().captureToImage().asAndroidBitmap()
+            val now = (if (dialog) rule.onNode(isDialog()) else rule.onRoot()).captureToImage().asAndroidBitmap()
             still = if (last?.sameAs(now) == true) still + 1 else 0
             last = now
         }

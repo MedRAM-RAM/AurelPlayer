@@ -54,8 +54,8 @@ class SettingsStoreTest {
         val s = store(this)
         assertEquals(UiSettings(Look.STAGE, 23 * 60 + 30), s.currentUi())
         s.updateUi { it.copy(look = Look.CLASSIC) }
-        s.updateUi { it.copy(bedtime = 15) }
-        assertEquals(UiSettings(Look.CLASSIC, 15), s.currentUi())
+        s.updateUi { it.copy(bedtime = 15, bedtimeOnce = 1_798_000_000_000) }
+        assertEquals(UiSettings(Look.CLASSIC, 15, 1_798_000_000_000), s.currentUi())
     }
 
     @Test

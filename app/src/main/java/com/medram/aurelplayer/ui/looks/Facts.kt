@@ -53,7 +53,7 @@ internal fun timeWords(): TimeWords {
     return remember(hm, h, m, left, rtl) { TimeWords(hm, h, m, left, rtl) }
 }
 
-private const val DOT = " · "
+internal const val DOT = " · "
 
 /** The one line under a logo: what it is, how long, and what is left when it was started. */
 internal fun facts(item: Item, words: TimeWords, left: Boolean = true): String {
@@ -102,12 +102,15 @@ private val threeLetter = mapOf(
     "nld" to "nl", "gre" to "el", "ell" to "el", "rum" to "ro", "ron" to "ro", "cze" to "cs", "ces" to "cs", "heb" to "he", "ind" to "id", "may" to "ms", "msa" to "ms",
 )
 
+/** The time of day. Tests set it, so an evening always looks the same. */
+internal var wallClock: () -> Long = System::currentTimeMillis
+
 /** The current time, refreshed when the minute changes. */
 @Composable
-internal fun rememberNow(): State<Long> = produceState(System.currentTimeMillis()) {
+internal fun rememberNow(): State<Long> = produceState(wallClock()) {
     while (true) {
-        delay(60_000 - System.currentTimeMillis() % 60_000 + 50)
-        value = System.currentTimeMillis()
+        delay(60_000 - wallClock() % 60_000 + 50)
+        value = wallClock()
     }
 }
 

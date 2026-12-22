@@ -47,3 +47,14 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Phone, Wall: the row names stay on top while scrolling; a tap opens the panel under the row and marks the poster, a second tap closes it, Details opens the title page.
 - [ ] Phone, Index: the list snaps to a name; the page and the bottom bar change colour together.
 - [ ] Both designs on a tablet, a phone on its side, in Arabic and English, and with a film that has no picture.
+
+## 2.3.2 Tonight
+
+- [ ] Settings → Interface → Tonight. TV: Up from the first title reaches the bedtime, left and right move it by a quarter, Down goes back to the list; titles change places while the focus stays on the same one.
+- [ ] TV: on a series, left and right add and remove episodes; play it and check that playback stops after the last one.
+- [ ] TV: the time on the title page equals the one on the bar; hold OK for the menu.
+- [ ] Phone: drag the bedtime line slowly and quickly, tap it for the wheel, close the app and open it again: the time is kept.
+- [ ] Phone: tap a banner for the sheet, change the number of episodes, play; hold a banner for the menu; pull down to refresh.
+- [ ] After the bedtime the heading says so and the shortest titles come first; after five in the morning the usual time is back.
+- [ ] Player → sleep timer → after 2 episodes.
+- [ ] 12-hour and 24-hour clock, Arabic and English, tablet and a phone on its side.

@@ -5,22 +5,27 @@ data class PlaybackTools(
     val repeat: Boolean = false,
     val a: Long? = null,
     val b: Long? = null,
-    val sleepAtEnd: Boolean = false,
+    /** Episodes left before playback stops, this one included; 0 is no limit. */
+    val episodes: Int = 0,
     val deadline: Long? = null,
 ) {
+    val sleepAtEnd get() = episodes == 1
     val blocksNext get() = repeat || a != null || sleepAtEnd
     fun mark(pos: Long) = when {
-        a == null -> copy(a = pos, repeat = false, sleepAtEnd = false)
+        a == null -> copy(a = pos, repeat = false, episodes = 0)
         b != null -> copy(a = null, b = null)
         pos > a + 500 -> copy(b = pos)
         else -> copy(a = pos)
     }
+    /** A negative number counts episodes instead of minutes. */
     fun sleep(minutes: Int, now: Long) = when {
-        minutes < 0 -> PlaybackTools(sleepAtEnd = true)
-        minutes == 0 -> copy(deadline = null, sleepAtEnd = false)
-        else -> copy(deadline = now + minutes * 60_000L, sleepAtEnd = false)
+        minutes < 0 -> PlaybackTools(episodes = -minutes)
+        minutes == 0 -> copy(deadline = null, episodes = 0)
+        else -> copy(deadline = now + minutes * 60_000L, episodes = 0)
     }
-    fun toggledRepeat() = copy(repeat = !repeat, a = null, b = null, sleepAtEnd = false)
+    fun toggledRepeat() = copy(repeat = !repeat, a = null, b = null, episodes = 0)
+    /** What the next title takes over. */
+    fun next() = PlaybackTools(episodes = (episodes - 1).coerceAtLeast(0), deadline = deadline)
     fun expired(now: Long) = deadline?.let { now >= it } == true
     fun loopStart(pos: Long) = if (b != null && pos >= b) a else null
 }

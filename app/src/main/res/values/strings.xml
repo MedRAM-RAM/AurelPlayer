@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">Aurel Player</string>
     <string name="back">Back</string>
     <string name="retry">Retry</string>
+    <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="empty">Nothing here yet</string>
     <string name="error_load">Could not load this page</string>
@@ -187,4 +188,28 @@
         <item quantity="one">%1$d title</item>
         <item quantity="other">%1$d titles</item>
     </plurals>
+    <plurals name="tonight_fit">
+        <item quantity="one">%1$d title ends before your bedtime</item>
+        <item quantity="other">%1$d titles end before your bedtime</item>
+    </plurals>
+    <string name="tonight_none">Nothing ends before your bedtime</string>
+    <string name="tonight_passed">It is past your bedtime</string>
+    <string name="tonight_empty">No title with a known running time yet</string>
+    <string name="tonight_bedtime">Bedtime</string>
+    <string name="tonight_bed">Bed at %1$s</string>
+    <string name="tonight_bed_unset">Set a bedtime</string>
+    <string name="tonight_sooner">Earlier</string>
+    <string name="tonight_later">Later</string>
+    <string name="tonight_drag">Drag the bedtime line up or down</string>
+    <string name="tonight_ends">Ends</string>
+    <string name="tonight_before">%1$s before bed</string>
+    <string name="tonight_after">%1$s after bed</string>
+    <string name="tonight_just">Right at bedtime</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <string name="tonight_episode_hint">Left and right change the number</string>
+    <string name="tonight_fewer">One episode less</string>
+    <string name="tonight_more">One episode more</string>
 </resources>

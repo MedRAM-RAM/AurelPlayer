@@ -1,6 +1,5 @@
 package com.medram.aurelplayer.ui.looks
 
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState

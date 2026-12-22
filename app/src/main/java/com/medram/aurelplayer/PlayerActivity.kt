@@ -48,12 +48,14 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_LOGO = "logo"
         private const val EXTRA_PICTURE = "picture"
+        private const val EXTRA_EPISODES = "episodes"
 
-        fun intent(ctx: Context, item: Item, fromStart: Boolean): Intent = Intent(ctx, PlayerActivity::class.java)
+        /** Plays [item]; with a number of [episodes] it stops after that many. */
+        fun intent(ctx: Context, item: Item, fromStart: Boolean, episodes: Int = 0): Intent = Intent(ctx, PlayerActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
             .putExtra(EXTRA_ID, item.id.toString()).putExtra(EXTRA_FROM_START, fromStart)
             .putExtra(EXTRA_TITLE, item.seriesName ?: item.name).putExtra(EXTRA_LOGO, item.logoUrl)
-            .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl)
+            .putExtra(EXTRA_PICTURE, item.backdropUrl ?: item.thumbUrl).putExtra(EXTRA_EPISODES, episodes)
     }
 
     private val vm: PlayerViewModel by viewModels {
@@ -91,6 +93,7 @@ class PlayerActivity : ComponentActivity(), PlayerHost {
         vm.start(
             id, intent.getBooleanExtra(EXTRA_FROM_START, false),
             Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
+            intent.getIntExtra(EXTRA_EPISODES, 0),
         )
         lifecycleScope.launch {
             vm.state.collect { state ->

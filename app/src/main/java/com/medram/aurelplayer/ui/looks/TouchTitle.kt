@@ -73,9 +73,9 @@ import com.medram.aurelplayer.ui.screens.titleSections
 /**
  * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
  * text starts. A [written] title has its name in large letters below a sharp-edged picture instead of the logo on it.
- * [from] is the picture's share of the page this one grows out of.
+ * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo.
  */
-internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null)
+internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false)
 
 private val coverTop = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.2f to Color.Transparent)
 
@@ -99,6 +99,10 @@ internal fun TouchTitle(page: TitlePage, actions: Actions, onBack: () -> Unit, s
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(cover)) {
                     if (style.written) Unit
+                    else if (style.ends) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) { TitleArt(page.item, 190.dp, 96.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium) }
+                        page.target?.let { EndTime(it, 42) }
+                    }
                     else if (style.start) TitleArt(page.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
                     else TitleArt(page.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
                 }
@@ -201,6 +205,7 @@ private fun TouchTitleWide(page: TitlePage, actions: Actions, onBack: () -> Unit
                         page.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it) }
                         TitleChoices(page, actions, Modifier.padding(top = 14.dp).offset(x = (-18).dp).width(318.dp), style = MaterialTheme.typography.titleMedium) { false }
                     }
+                    if (style.ends) page.target?.let { EndTime(it, 64, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp)) }
                 }
             }
             titleSections(page, actions, wide = true)

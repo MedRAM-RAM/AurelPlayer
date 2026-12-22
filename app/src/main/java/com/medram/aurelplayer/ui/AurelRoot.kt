@@ -80,6 +80,8 @@ class Actions(
     val open: (Item) -> Unit, val play: (Item, Boolean) -> Unit, val library: (String, String) -> Unit,
     /** Opens one of the app's own pages on top of this one. */
     val go: (Route) -> Unit = {},
+    /** Plays an episode and the ones after it, that many in all, and stops. */
+    val playSeveral: (Item, Int) -> Unit = { item, _ -> play(item, false) },
 )
 
 @Composable
@@ -104,18 +106,20 @@ fun AurelRoot(openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}) {
     BackHandler(enabled = stack.entries.size > 1 || stack.tab != Route.Home) { if (!stack.pop()) stack.selectTab(Route.Home) }
     val look = LocalLook.current
     val actions = remember(stack, look) {
+        fun play(item: Item, fromStart: Boolean, episodes: Int) {
+            // The player opens on the picture already behind the title, so a fade joins the two pages.
+            val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
+            ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes), fade)
+        }
         Actions(
             open = {
                 ScreenCache.seed("item:${it.id}", it)
                 stack.push(Route.Detail(it.id.toString()))
             },
-            play = { item, fromStart ->
-                // The player opens on the picture already behind the title, so a fade joins the two pages.
-                val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
-                ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart), fade)
-            },
+            play = { item, fromStart -> play(item, fromStart, 0) },
             library = { id, name -> stack.push(Route.Library(id, name)) },
             go = stack::push,
+            playSeveral = { item, episodes -> play(item, false, episodes) },
         )
     }
     if (look != Look.CLASSIC) {

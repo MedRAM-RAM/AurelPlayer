@@ -26,8 +26,10 @@ enum class Look { STAGE, WALL, INDEX, TONIGHT, CLASSIC }
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
     val look: Look = Look.STAGE,
-    /** Bedtime in minutes after midnight, for the tonight look. */
+    /** The usual bedtime in minutes after midnight, for the tonight look. */
     val bedtime: Int = 23 * 60 + 30,
+    /** A bedtime set for one day, as a moment in time; it counts until it has passed. See [Bedtime]. */
+    val bedtimeOnce: Long = 0,
 )
 
 /** Player options kept on the device. */
@@ -91,6 +93,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val equalizer = stringPreferencesKey("player_equalizer")
         val look = stringPreferencesKey("look")
         val bedtime = intPreferencesKey("bedtime")
+        val bedtimeOnce = longPreferencesKey("bedtime_once")
     }
 
     val session: Flow<Session?> = store.data.map { p ->
@@ -136,6 +139,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         UiSettings(
             look = p[K.look]?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: d.look,
             bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
+            bedtimeOnce = p[K.bedtimeOnce] ?: d.bedtimeOnce,
         )
     }
 
@@ -148,6 +152,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { p ->
             p[K.look] = next.look.name
             p[K.bedtime] = next.bedtime
+            p[K.bedtimeOnce] = next.bedtimeOnce
         }
     }
 

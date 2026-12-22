@@ -1,6 +1,7 @@
-What's new in 2.3.1
+What's new in 2.3.2
 
-- New Wall design: posters side by side in rows. On a TV the focused poster opens into a wide card with the logo, year, length and progress, and OK lets that card grow into the title page. On phones and tablets a tap opens the title right under its row.
-- New Index design: the names of your films and series in large type, with the page in the colour of the title you stand on.
-- Both work on phones, tablets, foldables and TV. Choose between Stage, Wall, Index and Classic in Settings → Interface.
-- Pictures that were already loaded for a row appear at once when a title is opened.
+- New Tonight design: every title is a bar that runs from now to the minute it ends, with your bedtime as a line across them. What still fits comes first. Choose it in Settings → Interface.
+- Move the bedtime with the arrows on a TV, or drag the line on a phone or tablet. Tap it to pick a time. The app remembers it.
+- A series can take up to six episodes for the evening. The end time follows, and playback stops after the last one.
+- Title pages in this design show when the title would end and how long before or after bed that is.
+- The sleep timer in the player can now stop after one, two or three episodes.
