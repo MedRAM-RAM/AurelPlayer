@@ -50,7 +50,7 @@
   and heard on its web socket, so every Jellyfin app fits in at either end. `Receiver` listens while the app is on screen (or its player
   runs) and does what is asked; `Elsewhere` holds the one device that is steered. It shows an order's outcome at once and ignores the
   server's old answer for a moment, sends orders one after the other, and works out a running position from the server's clock. Another
-  device's state is polled: Jellyfin's session feed is for administrators only. On an Aurel link the server has to be 5.1.74 or newer:
+  device's state is polled: Jellyfin's session feed is for administrators only. On an Aurel link the server has to be 5.3.01 or newer:
   before that its gateway signed every app on a link in as one device (`/aurel/hello` says `Devices` when it does not).
 - **Home rows**: `Settings.rows` holds the viewer's order with `-` before a hidden row; a row it does not know follows its usual
   neighbour (`arrange`). Recommendations are asked for after the home page stands, one after the other, and kept for six hours:

@@ -4,7 +4,7 @@
     <string name="devices_hint">Play on a TV or another phone, and control it from here</string>
     <string name="devices_none">No other device is open right now</string>
     <string name="devices_none_hint">Open Aurel Player or a Jellyfin app on the TV or another phone, with the same account. It appears here by itself.</string>
-    <string name="devices_old_server">This Aurel Server counts all devices on one link as the same device. Update it to 5.1.74 or newer, and they appear here.</string>
+    <string name="devices_old_server">This Aurel Server counts all devices on one link as the same device. Update Aurel Server, and they appear here.</string>
     <string name="device_plays">Playing %1$s</string>
     <string name="device_idle">Nothing is playing</string>
     <string name="menu_elsewhere">Play on another device</string>

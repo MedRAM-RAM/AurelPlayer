@@ -84,5 +84,5 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] From Jellyfin Web on a computer: play on Aurel Player, seek, change the subtitles, send a message.
 - [ ] Watch something on one device, go to the home page of another that stays open: it follows after a few seconds.
 - [ ] TV asleep or app closed: the remote page says so and the strip goes.
-- [ ] Aurel link with Aurel Server 5.1.73 and older: the devices page asks to update the server; with 5.1.74 phone and TV see each other.
+- [ ] Aurel link with Aurel Server 5.3.0 and older: the devices page asks to update the server; with 5.3.01 phone and TV see each other.
 - [ ] Android 7 to 9 TV box: the arrow keys from the phone work.

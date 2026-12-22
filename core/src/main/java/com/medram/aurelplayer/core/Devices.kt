@@ -114,7 +114,7 @@ suspend fun JellyfinClient.device(id: String): Device? = io {
     api.sessionApi.getSessions(controllableByUserId = userId).content.firstOrNull { it.id == id }?.let { device(it, now) }
 }
 
-/** True on a link of an Aurel Server from before 5.1.74: the apps on it count as one device, and none sees the others. */
+/** True on a link of an Aurel Server from before 5.3.01: the apps on it count as one device, and none sees the others. */
 suspend fun JellyfinClient.appsShareOneDevice(): Boolean {
     val link = session?.takeIf { it.isAurelLink } ?: return false
     return locator.check(link.serverUrl.substringBeforeLast("/k/"), gateway = true)?.apart == false
