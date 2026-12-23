@@ -90,6 +90,12 @@
   layout; the classic one of its own is gone. The settings page draws the real `Controls` (`PlayerSample`: the density is made smaller, so
   everything is laid out as on the whole screen), so a new piece shows there by itself. On a phone held sideways a title or tools above the
   timeline still make way while subtitles are on.
+- **The app is chosen piece by piece too** (2.14.03, `core/AppParts`, pages in `looks/AppDesign.kt`): interface, bottom bar and libraries. The old
+  gallery of designs is gone; a design is now only the arrangement of the home page, one choice among the others. The samples are the real pages
+  (`Screen`: smaller density, `LocalSample`), so a new piece shows there by itself. A piece that is null follows the arrangement. Colours of the
+  ground come from `Aurel.bg/card/card2` and `Look.ground`, corners from `artworkShape`: never write these as numbers in a page.
+- **An update is part of the top of the page** (2.14.03, the owner's word: not a bar of its own, easy to reach with the remote). `UpdateTop` above an
+  upright page, `UpdateEntry` in the top bar beside Search and on top of the rail. Do not put a bar back at the bottom. Keep `UpdateTopTest` green.
 - **The remote** (2.14.02, the owner's word: no violet boxes). `tvFocus` lights a button from behind, `frame` puts a white frame around what
   would hide the light. Back leads to the menu first (`ClassicShell`, `rememberTopMenu`), the rail beside a page is entered sideways only, and
   `RemotePage` puts the focus back on what was opened; the looks' own pages keep their place themselves. Keep `RemoteWaysTest` green.

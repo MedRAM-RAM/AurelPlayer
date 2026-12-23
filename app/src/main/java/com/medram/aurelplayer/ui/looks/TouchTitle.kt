@@ -85,9 +85,10 @@ import kotlinx.coroutines.launch
 /**
  * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
  * text starts. A [written] title has its name in large letters below a sharp-edged picture instead of the logo on it.
- * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo.
+ * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo,
+ * with [blur] the page stands on its picture out of focus.
  */
-internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false)
+internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false, val blur: Boolean = false)
 
 /**
  * What a title page for fingers tells: the title with its pictures and its story, the line of facts, the [small] ones under
@@ -125,6 +126,7 @@ internal fun TouchTitle(face: TitleFace, onBack: () -> Unit, style: TitleStyle) 
     TallFrame(Modifier.drawBehind { drawRect(style.ground, alpha = (open() * 2.5f).coerceAtMost(1f)) }) { height ->
         val list = rememberLazyListState()
         val cover = height * style.cover
+        if (style.blur) BlurGround(LocalScene.current, Modifier.windowSized().graphicsLayer { alpha = (open() * 2.5f).coerceAtMost(1f) }, face.item.picture)
         Cover(face.item, cover, list, style, open)
         LazyColumn(
             Modifier.fillMaxSize().graphicsLayer { alpha = ((open() - 0.2f) / 0.6f).coerceIn(0f, 1f); translationY = (1f - open()) * 30.dp.toPx() },

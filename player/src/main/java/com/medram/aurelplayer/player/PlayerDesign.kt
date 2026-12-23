@@ -171,16 +171,16 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
 }
 
 /** Left and right stay among the choices of one piece. Without this a remote at the end of a row jumps to another piece far below. */
-private fun Modifier.ownRow(): Modifier = focusProperties {
+fun Modifier.ownRow(): Modifier = focusProperties {
     onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
 }.focusGroup()
 
 @Composable
-private fun faceName(f: Face): String = if (LocalConfiguration.current.locales[0].language == "ar") f.arabic else f.latin
+fun faceName(f: Face): String = if (LocalConfiguration.current.locales[0].language == "ar") f.arabic else f.latin
 
 private val knobs = listOf(
     Knob.DOT to R.string.design_dot, Knob.RING to R.string.design_ring, Knob.PILL to R.string.design_pill, Knob.LINE to R.string.design_line, Knob.SQUARE to R.string.design_square_knob,
-    Knob.DIAMOND to R.string.design_diamond, Knob.STAR to R.string.design_star, Knob.HEART to R.string.design_heart, Knob.NONE to R.string.design_none,
+    Knob.DIAMOND to R.string.design_diamond, Knob.NONE to R.string.design_none,
 )
 
 /** A head of the timeline on a piece of it, in its own color: seen, not described. */
@@ -205,11 +205,11 @@ private fun KnobTile(knob: Knob, name: String, chosen: Boolean, color: Color, on
 }
 
 @Composable
-private fun Label(text: String) = Text(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), color = Color.White, fontSize = LocalLineSize.current)
+fun Label(text: String) = Text(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), color = Color.White, fontSize = LocalLineSize.current)
 
 /** A piece and what it can be. first: a remote starts at the choice in use. */
 @Composable
-private fun <T> Pick(title: Int, now: T, choices: List<Pair<T, Int>>, first: Boolean = false, onPick: (T) -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).ownRow()) {
+fun <T> Pick(title: Int, now: T, choices: List<Pair<T, Int>>, first: Boolean = false, onPick: (T) -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).ownRow()) {
     val start = remember { now }
     Label(stringResource(title))
     Choices { choices.forEach { (value, name) -> PanelChip(stringResource(name), value == now, { onPick(value) }, initial = first && value == start) } }

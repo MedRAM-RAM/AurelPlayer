@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.components
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -22,8 +24,10 @@ import com.medram.aurelplayer.player.focusFrame
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 
-/** Posters and stills: small radius, no frame. */
-internal val artworkShape = RoundedCornerShape(8.dp)
+/** Posters and stills: small corners unless others are chosen, no frame. */
+internal val artworkShape: Shape @Composable get() = RoundedCornerShape(artworkCorner)
+
+internal val artworkCorner: Dp @Composable get() = (LocalAppParts.current.corner ?: 8).dp
 
 /** Bottom scrim for text over artwork; fades into the canvas colour. */
 internal val photoShade = Brush.verticalGradient(
@@ -48,7 +52,7 @@ internal fun Modifier.pressable(onClick: () -> Unit, scaleTo: Float = 0.97f, tou
 
 /** The remote's ring, drawn a little outside a card's picture so that the picture and the words under it stay whole. */
 @Composable
-internal fun Modifier.framed(touches: MutableInteractionSource, corner: Dp = 8.dp): Modifier {
+internal fun Modifier.framed(touches: MutableInteractionSource, corner: Dp = artworkCorner): Modifier {
     if (!television()) return this
     val focused by touches.collectIsFocusedAsState()
     return if (focused) focusFrame(corner) else this

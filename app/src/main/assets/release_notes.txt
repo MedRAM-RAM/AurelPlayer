@@ -1,12 +1,21 @@
-What's new in 2.14.02
+What's new in 2.14.03
 
-Player (Settings > Appearance > Player)
-- Show the logo, the name, or both. Each has its own place and size, and the line with the episode can be hidden.
-- Choose what stands at the head of the timeline: a dot, a ring, a pill, a line, a square, a diamond, a star, a heart, or nothing, in three sizes.
+Your own interface, piece by piece
+- Settings > Appearance > Interface shows your home page and a library in small, and every change appears there at once: the arrangement of the home page, the background color, the color of the watched line, how round the corners of pictures are, and the font.
+- The Index arrangement can stand on a blurred picture of the title it is on, instead of a single color. The picture goes on behind the bottom bar.
 
-Television
-- No more violet boxes: the place of the remote is shown by a soft white light in the shape of the button, and by a white frame around pictures.
-- Back on the remote now goes straight to Home, Search, Favorites and Settings from anywhere on the page. In the other designs it goes to the bar at the top. Press it once more to leave.
-- Going up or down on a page no longer jumps to the menu at its side.
-- After closing a title the remote is on the title you opened, not back at the menu.
-- The large titles at the top of the home page have a Details button beside Play.
+Your own bottom bar
+- Settings > Appearance > Bottom bar: full width, floating or compact; its color, size and ends; the Library, Favourites or both; names under every icon, under the open page only, or none; and how the open page is marked.
+
+Your own libraries
+- Settings > Appearance > Libraries: the libraries as wide pictures, squares or a list, in three sizes, with the name below the picture, on it, or hidden.
+- Inside a library: posters, wide pictures or a list, in three sizes, with or without names, years and watched marks.
+- Each page can go back to the original look by itself.
+
+App updates
+- An update is now part of the top of the screen instead of a separate bar at the bottom.
+- On a television it is one of the buttons in the top bar or the side menu, one step from where Back leads. It fills up while the update downloads; press it to see what is new, install, or stop the download.
+- In the Index arrangement Back now leads straight to the top bar from anywhere in a list.
+
+The player
+- The star and the heart are gone from the heads of the progress bar. If you had one of them, the dot takes its place.

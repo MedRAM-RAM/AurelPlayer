@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.theme.Aurel
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -64,11 +65,12 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-internal val detailBackground = Color(0xFF09090B)
-private val coverShade = Brush.verticalGradient(
+internal val detailBackground: Color @Composable get() = Aurel.bg
+private fun coverShade(ground: Color) = Brush.verticalGradient(
     0f to Color(0x99000000), 0.22f to Color.Transparent, 0.52f to Color.Transparent,
-    0.76f to detailBackground.copy(alpha = 0.55f), 1f to detailBackground,
+    0.76f to ground.copy(alpha = 0.55f), 1f to ground,
 )
+
 @Composable
 internal fun DetailBack(onBack: () -> Unit) {
     Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -95,7 +97,7 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
                 model = cover, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(), onError = { index++ },
             )
-            Box(Modifier.matchParentSize().background(coverShade))
+            Box(Modifier.matchParentSize().background(detailBackground.let { remember(it) { coverShade(it) } }))
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

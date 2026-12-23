@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.player
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.graphics.Color as AColor
 import android.graphics.Typeface
@@ -175,17 +177,18 @@ fun SubtitleStyleEditor(s: PlayerSettings, onChange: ((PlayerSettings) -> Player
 }
 
 @Composable
-internal fun Colors(now: Long, onPick: (Long) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    colors.forEach { (color, name) ->
+@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+fun Colors(now: Long?, choices: List<Pair<Long, Int>> = colors, modifier: Modifier = Modifier, onPick: (Long) -> Unit) = FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    choices.forEach { (color, name) ->
         val touches = remember { MutableInteractionSource() }
         val focused by touches.collectIsFocusedAsState()
         val chosen = now == color
         val label = stringResource(name)
         Box(
             Modifier.size(48.dp).tvFocus(ring = false).selectable(chosen, touches, null, role = Role.RadioButton) { onPick(color) }.semantics { contentDescription = label }
-                .padding(5.dp).border(2.dp, if (focused) Color.White else if (chosen) Color.White.copy(alpha = 0.55f) else Color.Transparent, CircleShape).padding(5.dp).clip(CircleShape).background(Color(color)),
+                .padding(5.dp).border(2.dp, if (focused) Color.White else if (chosen) Color.White.copy(alpha = 0.55f) else Color.Transparent, CircleShape).padding(5.dp).clip(CircleShape).background(Color(color)).border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape),
             contentAlignment = Alignment.Center,
-        ) { if (chosen) Icon(PlayerIcons.Check, null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
+        ) { if (chosen) Icon(PlayerIcons.Check, null, tint = if (Color(color).luminance() < 0.3f) Color.White else Color.Black, modifier = Modifier.size(16.dp)) }
     }
 }
 

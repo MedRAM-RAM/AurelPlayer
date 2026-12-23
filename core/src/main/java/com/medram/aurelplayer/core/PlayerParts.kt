@@ -40,7 +40,7 @@ data class PlayerParts(
     enum class Size { SMALL, MEDIUM, LARGE }
 
     /** What stands at the head of the timeline, where the title is now. */
-    enum class Knob { DOT, RING, PILL, LINE, SQUARE, DIAMOND, STAR, HEART, NONE }
+    enum class Knob { DOT, RING, PILL, LINE, SQUARE, DIAMOND, NONE }
 
     /** What stands beside the timeline: with the whole length, with what is left, or alone. */
     enum class Time { TOTAL, LEFT, PLAIN }

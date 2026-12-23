@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.core.AppParts
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +59,9 @@ abstract class LookTest(private val look: Look) {
         wallClock = { at }
     }
 
-    internal fun open(face: Face? = null) = rule.setContent {
+    internal fun open(face: Face? = null, parts: AppParts = AppParts()) = rule.setContent {
         keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-        AurelTheme(look, face) {
+        AurelTheme(look, face, parts) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()

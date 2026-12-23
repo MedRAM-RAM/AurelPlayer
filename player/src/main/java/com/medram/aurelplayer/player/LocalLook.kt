@@ -15,4 +15,4 @@ val LocalPlayerParts = staticCompositionLocalOf<PlayerParts?> { null }
 internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerParts.of(LocalLook.current)
 
 /** Whether the controls are only shown as they would be, in the settings: nothing there takes the remote. */
-internal val LocalSample = staticCompositionLocalOf { false }
+val LocalSample = staticCompositionLocalOf { false }

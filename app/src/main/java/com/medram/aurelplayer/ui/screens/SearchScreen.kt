@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.components.cardScale
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -210,7 +211,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
 }
 
 @Composable
-internal fun posterCells() = GridCells.Adaptive(if (television()) 138.dp else 104.dp)
+internal fun posterCells() = GridCells.Adaptive((if (television()) 138.dp else 104.dp) * cardScale())
 
 /** Before the first letters: what was searched for lately, and titles to try. */
 @Composable

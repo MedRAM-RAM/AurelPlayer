@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -286,6 +287,8 @@ private fun BoxScope.WallCard(slot: Slot, n: Int, focus: () -> Float, on: () -> 
     val dressed = remember { booleanArrayOf(false) }
     val dress = open || (dressed[0] && live)
     SideEffect { dressed[0] = dress }
+    val corner = (LocalAppParts.current.corner ?: 6).dp
+    val line = Color(LocalAppParts.current.progress)
     fun wide() = Wall.POSTER + (Wall.OPEN - Wall.POSTER) * Wall.open(n, focus(), on())
     Box(
         Modifier.align(Alignment.TopStart).padding(start = Wall.START.dp).size(Wall.OPEN.dp, Wall.HIGH.dp).graphicsLayer {
@@ -301,13 +304,13 @@ private fun BoxScope.WallCard(slot: Slot, n: Int, focus: () -> Float, on: () -> 
                 val gap = 1.5.dp.toPx()
                 drawRoundRect(
                     Color.White, Offset((if (rtl) size.width - w else 0f) - gap, -gap), Size(w + 2 * gap, size.height + 2 * gap),
-                    CornerRadius(7.5.dp.toPx()), Stroke(3.dp.toPx()), alpha = seen,
+                    CornerRadius((corner + 1.5.dp).toPx()), Stroke(3.dp.toPx()), alpha = seen,
                 )
             }
         },
     ) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer { clip = true; shape = CardShape(wide().dp.toPx(), 6.dp.toPx(), rtl) }.background(cardGround)
+            Modifier.fillMaxSize().graphicsLayer { clip = true; shape = CardShape(wide().dp.toPx(), corner.toPx(), rtl) }.background(cardGround)
                 .focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap),
         ) {
             // The words of a card without a picture give way to the ones the open card says.
@@ -324,7 +327,7 @@ private fun BoxScope.WallCard(slot: Slot, n: Int, focus: () -> Float, on: () -> 
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).drawBehind {
                         val w = wide().dp.toPx()
                         drawRect(Color.Black.copy(alpha = 0.45f))
-                        drawRect(Color.White, Offset(if (rtl) size.width - w * seen else 0f, 0f), Size(w * seen, size.height))
+                        drawRect(line, Offset(if (rtl) size.width - w * seen else 0f, 0f), Size(w * seen, size.height))
                     },
                 )
             }

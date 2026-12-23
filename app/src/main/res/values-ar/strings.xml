@@ -118,6 +118,12 @@
     <string name="update_verifying">جاري التحقق من التحديث %1$s…</string>
     <string name="update_ready">التحديث %1$s جاهز للتثبيت</string>
     <string name="update_failed">تعذّر تنزيل التحديث %1$s</string>
+    <string name="update_short_downloading">التحديث %1$s%%</string>
+    <string name="update_short_verifying">فحص التحديث</string>
+    <string name="update_short_ready">تثبيت التحديث</string>
+    <string name="update_short_available">تنزيل التحديث</string>
+    <string name="update_go_on">متابعة التنزيل</string>
+    <string name="update_stop_download">إيقاف التنزيل</string>
     <string name="update_download">تنزيل</string>
     <string name="update_install">تثبيت</string>
     <string name="update_allow">السماح</string>

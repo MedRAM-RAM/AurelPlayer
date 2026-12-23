@@ -12,7 +12,6 @@ import com.medram.aurelplayer.SampleLibrary as Sample
 import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Route
-import com.medram.aurelplayer.ui.looks.LookGrid
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import org.junit.Assert.assertEquals
@@ -85,15 +84,6 @@ class StageLookTest : LookTest(Look.STAGE) {
     }
 
     @Test
-    fun theChosenLookIsMarkedAndAnotherCanBePicked() {
-        val picks = mutableListOf<Look>()
-        rule.setContent { AurelTheme(Look.STAGE) { Surface(color = Aurel.bg) { LookGrid(Look.STAGE, Sample.home.resume + Sample.home.featured) { picks += it } } } }
-        shoot("looks-tv")
-        press("LO")
-        assertEquals(1, picks.size)
-    }
-
-    @Test
     @Config(qualifiers = PHONE)
     fun theViewersFontIsThatOfEveryPage() {
         open(Face.CAIRO)
@@ -152,12 +142,5 @@ class StageLookTest : LookTest(Look.STAGE) {
         openPage(Sample.sintel)
         rule.onNodeWithText("Resume from 41:18").assertIsDisplayed()
         shoot("stage-phone-side-title")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun theLooksAreShownUprightOnAPhone() {
-        rule.setContent { AurelTheme(Look.STAGE) { Surface(color = Aurel.bg) { LookGrid(Look.CLASSIC, Sample.home.resume + Sample.home.featured) {} } } }
-        shoot("looks-phone")
     }
 }

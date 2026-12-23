@@ -214,8 +214,9 @@ class SettingsPagesTest {
 
     @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
         design()
+        for (gone in listOf("نجمة", "قلب")) rule.onNodeWithContentDescription(gone).assertDoesNotExist()
         val seen = mutableListOf(picture())
-        for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "نجمة" to PlayerParts.Knob.STAR, "قلب" to PlayerParts.Knob.HEART)) {
+        for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "معيّن" to PlayerParts.Knob.DIAMOND, "خط" to PlayerParts.Knob.LINE)) {
             rule.onNodeWithContentDescription(name).performScrollTo().performClick()
             parts { it == PlayerParts(knob = knob) }
             seen += picture()

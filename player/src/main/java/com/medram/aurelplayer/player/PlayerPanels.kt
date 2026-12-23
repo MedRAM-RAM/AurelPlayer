@@ -192,16 +192,16 @@ internal fun PanelSection(title: String) {
 
 /** A sentence between the lines of a panel. */
 @Composable
-internal fun PanelNote(text: String, color: Color = Muted) = Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 13.sp, lineHeight = 20.sp)
+fun PanelNote(text: String, color: Color = Muted) = Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 13.sp, lineHeight = 20.sp)
 
 /** Choices side by side, in as many rows as they need. */
 @kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun Choices(content: @Composable () -> Unit) = FlowRow(Modifier.padding(horizontal = 8.dp)) { content() }
+fun Choices(content: @Composable () -> Unit) = FlowRow(Modifier.padding(horizontal = 8.dp)) { content() }
 
 /** One of a few choices side by side; the chosen one is filled. The remote's ring keeps a gap, so it shows on that one too. */
 @Composable
-internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null, initial: Boolean = false, font: FontFamily? = null) {
+fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null, initial: Boolean = false, font: FontFamily? = null) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val ink = if (selected) Ink else Color.White
@@ -222,7 +222,7 @@ internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, bad
 
 /** An amount between two buttons. Tapping the amount goes back to the usual one where there is a way [onReset]. */
 @Composable
-internal fun Stepper(title: String, value: String, onLess: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, less: Boolean = true, more: Boolean = true, onReset: (() -> Unit)? = null) {
+fun Stepper(title: String, value: String, onLess: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, less: Boolean = true, more: Boolean = true, onReset: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), color = Color.White, fontSize = LocalLineSize.current)
         Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)), verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +293,7 @@ internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean =
 }
 
 @Composable
-internal fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).tvFocus().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), color = Color.White, fontSize = LocalLineSize.current)
         Switch(checked = checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary))

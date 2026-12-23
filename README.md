@@ -26,6 +26,11 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - On a box that displays the phone layout, choose Settings → Appearance → TV and remote mode → TV or TV Box. Automatic detection remains the default.
 - On a television, Back leads from anywhere on a page to the menu with Home, Search, Favorites and Settings, and from there out of the app.
 
+## The look of the app
+
+Settings → Appearance → Interface, Bottom bar and Libraries show the app's own pages in small and change them piece by piece: the arrangement of the home page,
+the background, the corners of pictures and the font; the shape, color, size, names and buttons of the bottom bar; and how libraries and the titles inside them stand.
+
 ## The player's look
 
 Settings → Appearance → Player shows the player itself in small and changes it piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
