@@ -1,5 +1,11 @@
 package com.medram.aurelplayer.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.clickable
+import com.medram.aurelplayer.player.PlayerIcons
 import android.app.ActivityOptions
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -78,7 +84,9 @@ import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.LookShell
-import com.medram.aurelplayer.ui.looks.LooksScreen
+import com.medram.aurelplayer.ui.looks.BarDesignScreen
+import com.medram.aurelplayer.ui.looks.LibraryDesignScreen
+import com.medram.aurelplayer.ui.looks.PagesDesignScreen
 import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
@@ -104,7 +112,9 @@ import com.medram.aurelplayer.ui.screens.SettingsScreen
 import com.medram.aurelplayer.ui.screens.TogetherScreen
 import com.medram.aurelplayer.ui.screens.WishScreen
 import com.medram.aurelplayer.ui.theme.Aurel
-import com.medram.aurelplayer.update.UpdateBar
+import com.medram.aurelplayer.update.UpdateEntry
+import com.medram.aurelplayer.update.UpdateTop
+import com.medram.aurelplayer.update.moving
 import com.medram.aurelplayer.update.UpdatePrompts
 import java.util.UUID
 
@@ -214,16 +224,12 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                 com.medram.aurelplayer.MiniPlayer()
                 ElsewhereBar(stack.top, stack::push)
                 GroupBar(stack.top, stack::push)
-                if (!tv) TabBar {
-                    Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
-                    Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
-                    Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
-                    Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
-                }
+                Aurel.bg.let { page -> if (!tv) BottomBar(stack) { page } }
             }
         },
     ) { pad ->
-        Row(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())
+        val page = Aurel.bg
+        UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) { Row(Modifier.fillMaxSize()
             .then(if (tv) Modifier.padding(horizontal = 32.dp, vertical = 20.dp) else Modifier)) {
             if (tv && stack.entries.size == 1) TelevisionRail(stack, rail) { onRail = it }
             Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -244,10 +250,9 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                         RemotePage(stack, d, route) { PageOf(route, stack, actions) }
                     }
                 }
-                UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
                 UpdatePrompts(updater, openUpdate, onUpdateOpened)
             }
-        }
+        } }
     }
 }
 
@@ -263,7 +268,9 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Settings -> SettingsScreen(actions, backIfPushed)
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         is Route.SettingsPage -> SettingsPartScreen(route.part, actions, back)
-        Route.Looks -> LooksScreen(back)
+        Route.Looks -> PagesDesignScreen(back)
+        Route.BarLooks -> BarDesignScreen(back)
+        Route.LibraryLooks -> LibraryDesignScreen(back)
         Route.PlayerLooks -> PlayerDesignScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
@@ -301,6 +308,7 @@ internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember {
     ) {
         @Composable
         fun item(route: Route, icon: ImageVector, label: Int) = RailItem(stack, route, icon, label, if (stack.tab == route) Modifier.focusRequester(enter) else Modifier, start = !returning)
+        UpdateEntry(LocalContext.current.app.updater) { notice, open -> RailUpdate(notice.short, notice.progress?.let { notice.moving() }, open) }
         item(Route.Home, AurelIcons.Home, R.string.tab_home)
         item(Route.Search, AurelIcons.Search, R.string.tab_search)
         item(Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
@@ -329,36 +337,20 @@ private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: I
     }
 }
 
-/** A flat bar on the canvas colour with a hairline on top; no pill, no tint. */
+/** An update on top of the four places, filled as far as it has been downloaded. */
 @Composable
-private fun TabBar(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().background(Aurel.bg).windowInsetsPadding(WindowInsets.navigationBars),
+private fun RailUpdate(text: String, progress: Float?, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    val ink = if (focused) Color.Black else Aurel.text
+    val fill = if (focused) Color(0xFFC9C9CE) else Aurel.text.copy(alpha = 0.2f)
+    Column(
+        Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp)).background(if (focused) Color.White else Aurel.card2)
+            .drawBehind { if (progress != null) drawRect(fill, Offset(0f, size.height * (1f - progress)), size) }
+            .tvFocus(ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp).testTag("update"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Aurel.line))
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-    }
-}
-
-/** Icon and name; the open tab is white and a touch larger, the others muted. Tapping it again goes back to its top. */
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Tab(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
-    val selected = stack.tab == route
-    val tint by animateColorAsState(if (selected) Aurel.text else Aurel.dim, tween(180), label = "tab tint")
-    val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "tab scale")
-    androidx.compose.foundation.layout.Column(
-        Modifier.weight(1f).fillMaxHeight()
-            .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-                if (selected) { while (stack.pop()) Unit } else stack.selectTab(route)
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = scale; scaleY = scale })
-        Text(
-            stringResource(label), color = tint, style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+        Icon(PlayerIcons.Download, null, tint = ink)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 2, textAlign = TextAlign.Center)
     }
 }

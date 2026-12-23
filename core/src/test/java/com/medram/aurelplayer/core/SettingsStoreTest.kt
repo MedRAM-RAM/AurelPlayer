@@ -104,7 +104,7 @@ class SettingsStoreTest {
         s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
         assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
         val own = PlayerParts(
-            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.HEART, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }
@@ -236,5 +236,26 @@ class SettingsStoreTest {
         s.leaveSession()
         s.moveSession(salma.copy(serverUrl = "http://c/k/x"))
         assertNull("whoever left does not come back by it", s.currentSession())
+    }
+
+    @Test
+    fun aHeadThatIsNoLongerThereBecomesTheDot() {
+        val kept = PlayerParts(knob = PlayerParts.Knob.RING, knobSize = PlayerParts.Size.LARGE)
+        for (gone in listOf("STAR", "HEART")) assertEquals(kept.copy(knob = PlayerParts.Knob.DOT), PlayerParts.decode(kept.encode().replace("RING", gone)))
+    }
+
+    @Test
+    fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
+        val own = AppParts(
+            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.ISLAND, AppParts.BarGround.WHITE, AppParts.Names.OPEN, AppParts.Mark.LINE, PlayerParts.Size.LARGE, false, AppParts.Places.BOTH,
+            AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,
+        )
+        assertEquals(own, AppParts.decode(own.encode()))
+        assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
+        assertEquals("unknown pieces are the usual ones", AppParts(corner = 24), AppParts.decode("corner=99,bar=WAVE,ground=red,new=1"))
+        assertEquals("each page takes back only its own", AppParts(), own.plainBar().plainPages().plainLibraries())
+        assertEquals(own.bar, own.plainPages().plainLibraries().bar)
+        assertEquals(own.ground, own.plainBar().plainLibraries().ground)
+        assertEquals(own.tiles, own.plainBar().plainPages().tiles)
     }
 }

@@ -51,6 +51,8 @@ data class UiSettings(
     val face: Face? = null,
     /** The pieces chosen for the player; null as long as it goes along with the design. */
     val player: PlayerParts? = null,
+    /** The pieces of the pages, the bar and the libraries. */
+    val app: AppParts = AppParts(),
 ) {
     /** The design the player takes its fonts from. */
     val inPlayer: Look get() = playerLook ?: look
@@ -164,6 +166,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val look = stringPreferencesKey("look")
         val playerLook = stringPreferencesKey("player_look")
         val playerParts = stringPreferencesKey("player_parts")
+        val appParts = stringPreferencesKey("app_parts")
         val bedtime = intPreferencesKey("bedtime")
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
@@ -241,6 +244,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             opening = p[K.opening] ?: d.opening,
             face = face(p[K.face]),
             player = p[K.playerParts]?.let(PlayerParts::decode),
+            app = p[K.appParts]?.let(AppParts::decode) ?: d.app,
         )
     }
 
@@ -308,6 +312,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.opening] = next.opening
             next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
             next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
+            p[K.appParts] = next.app.encode()
         }
     }
 

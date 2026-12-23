@@ -1,5 +1,9 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.update.LocalTopTaken
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -162,7 +166,9 @@ private val leadShade = Brush.verticalGradient(0.38f to Color.Transparent, 0.66f
 /** The rows' names. They stay at the top while the wall scrolls, below the status bar and with the wall's colour behind it. */
 @Composable
 private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, onPick: (String) -> Unit) {
-    val bar = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    // Below an update, and in a sample, the page has no status bar above it.
+    val bar = if (LocalTopTaken.current) 0f else WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    val ground = Look.WALL.ground
     val names = rememberLazyListState()
     val index = tabs.indexOfFirst { it.key == current }.coerceAtLeast(0)
     LaunchedEffect(index) { names.animateScrollToItem(index, if (index > 0) -160 else 0) }
@@ -172,7 +178,7 @@ private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, on
     }
     LazyRow(
         Modifier.fillMaxWidth().height(58.dp).graphicsLayer { translationY = inset() }
-            .drawBehind { val up = inset(); drawRect(Color(0xFF0E0E10), Offset(0f, -up), Size(size.width, size.height + up)) },
+            .drawBehind { val up = inset(); drawRect(ground, Offset(0f, -up), Size(size.width, size.height + up)) },
         state = names, contentPadding = PaddingValues(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         items(tabs, key = { it.key }) { tab ->
@@ -210,13 +216,15 @@ private fun WallLine(line: List<Slot>, cell: DpSize, open: String?, onPick: (Slo
 private fun WallPoster(slot: Slot, cell: DpSize, chosen: Boolean? = null, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     val item = (slot as? Slot.Title)?.item
     val shown by animateFloatAsState(if (chosen == false) 0.45f else 1f, tween(250), label = "poster")
+    // The wall has no gaps and no corners unless they are asked for.
+    val corner = (LocalAppParts.current.corner ?: 0).dp
     Box(
-        Modifier.size(cell).background(cardGround).tvFocus(frame = true, corner = 0.dp).combined(onClick, onHold)
+        Modifier.size(cell).clip(RoundedCornerShape(corner)).background(cardGround).tvFocus(frame = true, corner = corner).combined(onClick, onHold)
             .semantics { contentDescription = item?.name ?: (slot as? Slot.All)?.library?.name.orEmpty(); if (chosen == true) selected = true },
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) { PosterFace(slot, still = false) }
         item?.progress?.let { Watched(it, Modifier.align(Alignment.BottomStart)) }
-        if (chosen == true) Box(Modifier.fillMaxSize().border(3.dp, Color.White))
+        if (chosen == true) Box(Modifier.fillMaxSize().border(3.dp, Color.White, RoundedCornerShape(corner)))
     }
 }
 

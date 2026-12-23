@@ -72,8 +72,6 @@
     <string name="design_pill">Pill</string>
     <string name="design_square_knob">Square</string>
     <string name="design_diamond">Diamond</string>
-    <string name="design_star">Star</string>
-    <string name="design_heart">Heart</string>
     <string name="design_dot">Dot</string>
     <string name="design_line">Line</string>
     <string name="design_none">No head</string>

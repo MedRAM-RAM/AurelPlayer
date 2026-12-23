@@ -1,5 +1,14 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import com.medram.aurelplayer.update.moving
+import com.medram.aurelplayer.update.UpdateEntry
+import com.medram.aurelplayer.app
+import com.medram.aurelplayer.player.LocalSample
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -69,7 +78,7 @@ internal class TopMenu {
 @Composable
 internal fun rememberTopMenu(onEnter: () -> Unit = {}): TopMenu {
     val menu = remember { TopMenu() }
-    BackHandler(enabled = television() && pageShown() && !menu.open) { onEnter(); menu.enter.requestFocus() }
+    BackHandler(enabled = television() && pageShown() && !menu.open && !LocalSample.current) { onEnter(); menu.enter.requestFocus() }
     return menu
 }
 
@@ -84,6 +93,18 @@ internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier 
     ) {
         if (start != null) Box(Modifier.weight(1f)) { start() }
         else Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White)
+        // Beside the item Back leads to, so an update is one step away.
+        UpdateEntry(ctx.app.updater) { notice, open ->
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val here = notice.moving()
+            TopItem(
+                notice.short, Modifier.testTag("update").clip(RoundedCornerShape(10.dp)).drawBehind {
+                    drawRect(Color.White.copy(alpha = 0.12f))
+                    val wide = size.width * here
+                    if (notice.progress != null) drawRect(Color.White.copy(alpha = 0.2f), Offset(if (rtl) size.width - wide else 0f, 0f), Size(wide, size.height))
+                }, below, open,
+            )
+        }
         TopItem(stringResource(R.string.tab_search), Modifier.focusRequester(menu.enter), below) { actions.go(Route.Search) }
         TopItem(stringResource(R.string.tab_library), Modifier, below) { actions.go(Route.Libraries) }
         TopItem(stringResource(R.string.tab_settings), Modifier, below) { actions.go(Route.Settings) }
@@ -97,32 +118,6 @@ private fun TopItem(text: String, modifier: Modifier, below: FocusRequester, onC
         text, onClick, modifier.focusProperties { down = below }, height = 40.dp, corner = 10.dp, padding = 14.dp,
         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
     )
-}
-
-/** The phone's four places as plain icons on the page's own ground. */
-@Composable
-internal fun LookBar(stack: BackStack, ground: () -> Color) {
-    Row(
-        Modifier.fillMaxWidth().drawBehind { drawRect(ground()) }.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp).height(60.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Place(stack, Route.Home, PlayerIcons.Home, R.string.tab_home)
-        Place(stack, Route.Search, PlayerIcons.Search, R.string.tab_search)
-        Place(stack, Route.Libraries, PlayerIcons.Shelves, R.string.tab_library)
-        Place(stack, Route.Settings, PlayerIcons.Options, R.string.tab_settings)
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Place(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
-    val selected = stack.tab == route
-    val tint by animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = 0.62f), tween(200), label = "place")
-    Box(
-        Modifier.weight(1f).fillMaxHeight().selectable(selected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-            if (selected) { while (stack.pop()) Unit } else stack.selectTab(route)
-        },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, stringResource(label), tint = tint, modifier = Modifier.size(25.dp)) }
 }
 
 /** The heading of a page that was opened from another: its name, the way back when there is one, and at its [end] what turns the whole page. */

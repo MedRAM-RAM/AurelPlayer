@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -227,12 +228,13 @@ private fun Brand(modifier: Modifier = Modifier) {
 }
 
 private val heroTop = Brush.verticalGradient(0f to Color(0x99000000), 1f to Color.Transparent)
-private val heroBottom = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color(0x8C09090B), 1f to Aurel.bg)
+private fun heroBottom(ground: Color) = Brush.verticalGradient(0f to ground.copy(alpha = 0f), 0.55f to ground.copy(alpha = 0.55f), 1f to ground)
 
 /** Edge-to-edge featured titles behind the status bar, with a slow parallax while the page scrolls. */
 @Composable
 private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState) {
     val tv = television()
+    val ground = Aurel.bg
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val pager = rememberPagerState { titles.size }
     val scope = rememberCoroutineScope()
@@ -264,7 +266,7 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
                     },
                 )
                 Box(Modifier.fillMaxWidth().height(120.dp).background(heroTop))
-                Box(Modifier.matchParentSize().background(heroBottom))
+                Box(Modifier.matchParentSize().background(remember(ground) { heroBottom(ground) }))
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
