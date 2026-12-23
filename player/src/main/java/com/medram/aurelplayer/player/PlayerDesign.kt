@@ -1,7 +1,11 @@
 package com.medram.aurelplayer.player
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,6 +15,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,16 +27,23 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as GeometrySize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -119,7 +133,11 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
         fun by(step: Int) = onChange { it.copy(bar = (it.bar + step).coerceIn(PlayerParts.BAR)) }
         Stepper(stringResource(R.string.design_thick), p.bar.toString(), { by(-1) }, { by(1) }, Modifier.ownRow(), less = p.bar > PlayerParts.BAR.first, more = p.bar < PlayerParts.BAR.last)
         Pick(R.string.design_ends, p.round, listOf(true to R.string.design_round, false to R.string.design_square)) { v -> onChange { it.copy(round = v) } }
-        Pick(R.string.design_knob, p.knob, listOf(Knob.DOT to R.string.design_dot, Knob.LINE to R.string.design_line, Knob.NONE to R.string.design_none)) { v -> onChange { it.copy(knob = v) } }
+        Column(Modifier.ownRow()) {
+            Label(stringResource(R.string.design_knob))
+            Choices { knobs.forEach { (knob, name) -> KnobTile(knob, stringResource(name), knob == p.knob, Color(p.barColor)) { onChange { it.copy(knob = knob) } } } }
+        }
+        if (p.knob != Knob.NONE) Pick(R.string.design_knob_size, p.knobSize, sizes) { v -> onChange { it.copy(knobSize = v) } }
         Label(stringResource(R.string.design_color))
         Row(Modifier.padding(horizontal = 8.dp).ownRow()) { Colors(p.barColor) { v -> onChange { it.copy(barColor = v) } } }
     }
@@ -146,6 +164,32 @@ private fun Modifier.ownRow(): Modifier = focusProperties {
 
 @Composable
 private fun faceName(f: Face): String = if (LocalConfiguration.current.locales[0].language == "ar") f.arabic else f.latin
+
+private val knobs = listOf(
+    Knob.DOT to R.string.design_dot, Knob.RING to R.string.design_ring, Knob.PILL to R.string.design_pill, Knob.LINE to R.string.design_line, Knob.SQUARE to R.string.design_square_knob,
+    Knob.DIAMOND to R.string.design_diamond, Knob.STAR to R.string.design_star, Knob.HEART to R.string.design_heart, Knob.NONE to R.string.design_none,
+)
+
+/** A head of the timeline on a piece of it, in its own color: seen, not described. */
+@Composable
+private fun KnobTile(knob: Knob, name: String, chosen: Boolean, color: Color, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    Box(
+        Modifier.tvFocus(ring = false).selectable(chosen, touches, LocalIndication.current, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = name }
+            .border(2.dp, if (focused) Color.White else if (chosen) Color.White.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(13.dp)).padding(4.dp)
+            .size(72.dp, 48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x1FFFFFFF))
+            .drawBehind {
+                val high = 4.dp.toPx()
+                val edge = 10.dp.toPx()
+                val wide = size.width - edge * 2
+                fun bar(share: Float, ink: Color) = drawRoundRect(ink, Offset(edge, center.y - high / 2), GeometrySize(wide * share, high), CornerRadius(high / 2))
+                bar(1f, Color(0x52FFFFFF))
+                bar(0.5f, color)
+                if (knob != Knob.NONE) drawKnob(knob, color, center, 14.dp.toPx())
+            },
+    )
+}
 
 @Composable
 private fun Label(text: String) = Text(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), color = Color.White, fontSize = LocalLineSize.current)

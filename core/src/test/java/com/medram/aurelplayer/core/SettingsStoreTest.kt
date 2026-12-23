@@ -104,7 +104,7 @@ class SettingsStoreTest {
         s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
         assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
         val own = PlayerParts(
-            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.LINE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.HEART, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }

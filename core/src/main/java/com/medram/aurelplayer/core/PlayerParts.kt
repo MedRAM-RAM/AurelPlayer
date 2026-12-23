@@ -13,6 +13,7 @@ data class PlayerParts(
     val round: Boolean = true,
     val barColor: Long = 0xFFFFFFFF,
     val knob: Knob = Knob.DOT,
+    val knobSize: Size = Size.MEDIUM,
     val time: Time = Time.TOTAL,
     val timeSize: Size = Size.MEDIUM,
     val timeAbove: Boolean = true,
@@ -30,7 +31,8 @@ data class PlayerParts(
 
     enum class Size { SMALL, MEDIUM, LARGE }
 
-    enum class Knob { DOT, LINE, NONE }
+    /** What stands at the head of the timeline, where the title is now. */
+    enum class Knob { DOT, RING, PILL, LINE, SQUARE, DIAMOND, STAR, HEART, NONE }
 
     /** What stands beside the timeline: with the whole length, with what is left, or alone. */
     enum class Time { TOTAL, LEFT, PLAIN }
@@ -41,7 +43,7 @@ data class PlayerParts(
     enum class Shade { LIGHT, NORMAL, DARK }
 
     fun encode(): String = listOf(
-        "title" to title, "titleSize" to titleSize, "logo" to logo, "titleFace" to (titleFace ?: ""), "bar" to bar, "round" to round, "barColor" to barColor, "knob" to knob,
+        "title" to title, "titleSize" to titleSize, "logo" to logo, "titleFace" to (titleFace ?: ""), "bar" to bar, "round" to round, "barColor" to barColor, "knob" to knob, "knobSize" to knobSize,
         "time" to time, "timeSize" to timeSize, "timeAbove" to timeAbove, "ends" to ends, "largeButtons" to largeButtons, "tvButtons" to tvButtons, "toolsAbove" to toolsAbove,
         "words" to words, "shade" to shade,
     ).joinToString(",") { (key, value) -> "$key=$value" }
@@ -56,7 +58,7 @@ data class PlayerParts(
             fun flag(key: String, usual: Boolean) = saved[key]?.toBooleanStrictOrNull() ?: usual
             return PlayerParts(
                 saved.one("title", d.title), saved.one("titleSize", d.titleSize), flag("logo", d.logo), Face.entries.firstOrNull { it.name == saved["titleFace"] },
-                saved["bar"]?.toIntOrNull()?.coerceIn(BAR) ?: d.bar, flag("round", d.round), saved["barColor"]?.toLongOrNull() ?: d.barColor, saved.one("knob", d.knob),
+                saved["bar"]?.toIntOrNull()?.coerceIn(BAR) ?: d.bar, flag("round", d.round), saved["barColor"]?.toLongOrNull() ?: d.barColor, saved.one("knob", d.knob), saved.one("knobSize", d.knobSize),
                 saved.one("time", d.time), saved.one("timeSize", d.timeSize), flag("timeAbove", d.timeAbove), saved.one("ends", d.ends), flag("largeButtons", d.largeButtons),
                 flag("tvButtons", d.tvButtons), flag("toolsAbove", d.toolsAbove), flag("words", d.words), saved.one("shade", d.shade),
             )

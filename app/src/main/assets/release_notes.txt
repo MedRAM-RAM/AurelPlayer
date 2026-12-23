@@ -1,13 +1,6 @@
-What's new in 2.14.01
+What's new in 2.14.02
 
 Player
-- Shape the player piece by piece in Settings > Appearance > Player. The player itself is shown at the top of the page and follows every choice at once.
-- Title: at the top in the middle, at the top on the side, above the timeline, or hidden. Choose its size, its font, and whether the logo stands in for the name.
-- Timeline: its thickness, round or square ends, the color, and a dot, a line or no marker.
-- Time: elapsed and length, elapsed and remaining, or elapsed only. Choose the size, above or below the timeline, and how the time it ends at is shown.
-- Buttons: large or small in the middle, tools above or below the timeline, with or without the languages, and how dark the picture gets behind them.
-- The ready-made player designs are gone from the settings. Your player keeps its colors and places until you change a piece.
-- The classic player now shares one layout with the others: its title stands at the top.
-
-Fixed
-- Quick taps on a setting are all counted. Before, some of them could be lost.
+- Choose what stands at the head of the timeline: a dot, a ring, a pill, a line, a square, a diamond, a star, a heart, or nothing. Each is shown as it looks, in the color of your timeline.
+- The head comes in three sizes.
+- Both are in Settings > Appearance > Player, and the player at the top of the page follows at once.

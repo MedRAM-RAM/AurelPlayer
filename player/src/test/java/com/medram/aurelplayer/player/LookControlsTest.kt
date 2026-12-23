@@ -215,6 +215,25 @@ class LookControlsTest {
         shoot("player-parts-subtitled")
     }
 
+    @Test
+    @Config(qualifiers = SIDE)
+    fun everyHeadOfTheTimeline() {
+        var parts by mutableStateOf(PlayerParts(barColor = 0xFFC4B5FF, knobSize = PlayerParts.Size.LARGE))
+        rule.setContent {
+            CompositionLocalProvider(LocalPlayerParts provides parts) {
+                Controls(
+                    state = clear, playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {},
+                    onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, drawingInsets = WindowInsets(0),
+                )
+            }
+        }
+        for (knob in PlayerParts.Knob.entries) {
+            rule.runOnIdle { parts = parts.copy(knob = knob) }
+            rule.onNodeWithContentDescription("موضع التشغيل").assertIsDisplayed()
+            shoot("player-head-${knob.name.lowercase()}")
+        }
+    }
+
     @Test fun classic() { open(Look.CLASSIC); shoot("player-classic") }
     @Test @Config(qualifiers = SIDE) fun classicOnAPhoneSideways() { open(Look.CLASSIC, clear); shoot("player-classic-side") }
     @Test @Config(qualifiers = UPRIGHT) fun classicUpright() { open(Look.CLASSIC); shoot("player-classic-phone") }

@@ -104,7 +104,7 @@ internal class Transport(
 )
 
 /** How the timeline is drawn. */
-internal class BarStyle(val height: Dp, val round: Boolean, val color: Color, val knob: PlayerParts.Knob)
+internal class BarStyle(val height: Dp, val round: Boolean, val color: Color, val knob: PlayerParts.Knob, val knobSize: PlayerParts.Size)
 
 /** Darkens the picture where the controls are. It lies below the subtitles, or they would go dim with it. */
 @Composable
@@ -265,7 +265,7 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean) {
     val sample = LocalSample.current
     var on by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
-    val style = BarStyle((if (tall) (parts.bar - 1).coerceAtLeast(PlayerParts.BAR.first) else parts.bar).dp, parts.round, Color(parts.barColor), parts.knob)
+    val style = BarStyle((if (tall) (parts.bar - 1).coerceAtLeast(PlayerParts.BAR.first) else parts.bar).dp, parts.round, Color(parts.barColor), parts.knob, parts.knobSize)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
             t.frame?.let { bitmap ->

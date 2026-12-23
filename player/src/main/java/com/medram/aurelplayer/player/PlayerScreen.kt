@@ -1024,12 +1024,13 @@ private fun SeekBar(
     val tv = television()
     val active = dragging || lit
     val barHeight by animateDpAsState(style.height + if (active) 2.dp else 0.dp, label = "bar")
-    val rest = maxOf(12.dp, style.height + 6.dp)
+    // However small, it stands out from the bar.
+    val rest = maxOf(maxOf(12.dp, style.height + 6.dp) * listOf(0.75f, 1f, 1.45f)[style.knobSize.ordinal], style.height + 3.dp)
     val knob by animateDpAsState(
         when {
             // Without a knob there is one under the finger only: it says that the bar was taken hold of.
             style.knob == PlayerParts.Knob.NONE -> if (dragging) rest else 0.dp
-            active -> maxOf(rest, minOf(style.height * 3, style.height + 14.dp))
+            active -> rest + 6.dp
             tv -> 0.dp
             else -> rest
         },
@@ -1076,12 +1077,7 @@ private fun SeekBar(
                         part(a, fraction * w, style.color)
                     }
                     val k = knob.toPx()
-                    val x = fraction * w
-                    if (style.knob == PlayerParts.Knob.LINE) {
-                        val thin = 4.dp.toPx().coerceAtMost(k)
-                        val high = k * 1.7f
-                        drawRoundRect(style.color, Offset((x - thin / 2).coerceIn(0f, w - thin), y - high / 2), Size(thin, high), CornerRadius(if (style.round) thin / 2 else 0f))
-                    } else drawCircle(style.color, radius = k / 2, center = Offset(x, y))
+                    if (k > 0) drawKnob(style.knob, style.color, Offset(fraction * w, y), k)
                 },
         )
     }
