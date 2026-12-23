@@ -40,6 +40,7 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.SettingsPartScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -175,7 +176,7 @@ class SettingsPagesTest {
         // The first of two: the time it ends at can be hidden as well.
         rule.onAllNodesWithText("مخفي")[0].performClick()
         parts { it.title == PlayerParts.Title.NONE && it.copy(title = PlayerParts.Title.MIDDLE) == PlayerParts() }
-        rule.onNodeWithText("الشعار بدل الاسم").assertDoesNotExist()
+        rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
         assertFalse("the sample did not follow", before.sameAs(picture()))
         repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
         parts { it.bar == 9 }
@@ -189,6 +190,26 @@ class SettingsPagesTest {
         rule.waitUntil(5_000) { app.ui.value.player == null }
         rule.waitForIdle()
         rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()
+    }
+
+    @Test fun theLogoTheNameOrBothEachInItsPlace() {
+        // A logo's address is enough for the sample to have one.
+        SampleLibrary.home.let { ScreenCache.put("home", it.copy(resume = it.resume.map { film -> film.copy(logoUrl = film.logoUrl ?: "file:///none") })) }
+        design()
+        rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
+        val logo = picture()
+        rule.onNodeWithText("كلاهما").performClick()
+        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH) }
+        rule.onNodeWithText("تحت الشعار").performScrollTo().assertIsSelected()
+        val both = picture()
+        assertFalse("the name is not there", both.sameAs(logo))
+        shoot("player-design-both-phone")
+        // The logo's places come first, then the name's.
+        rule.onAllNodesWithText("أعلى الجانب")[1].performScrollTo().performClick()
+        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
+        assertFalse("the name did not move", picture().sameAs(both))
+        rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
+        parts { !it.episode }
     }
 
     @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
@@ -222,13 +243,13 @@ class SettingsPagesTest {
     @Config(qualifiers = TV)
     fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
         design()
-        rule.onNodeWithText("أعلى الوسط").assertIsFocused()
+        rule.onNodeWithText("الشعار").assertIsFocused()
         shoot("player-design-tv")
         rule.press("LO")
-        parts { it.title == PlayerParts.Title.SIDE }
+        parts { it.sign == PlayerParts.Sign.NAME }
         rule.press("LLLLLLRRRRRRRR")
         assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
-        rule.onNodeWithText("أعلى الوسط").assertIsFocused()
+        rule.onNodeWithText("الشعار").assertIsFocused()
         shoot("player-design-side-tv")
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,10 +33,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -78,12 +81,14 @@ import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
 import com.medram.aurelplayer.ui.looks.LookHome
+import com.medram.aurelplayer.ui.looks.TextAction
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -230,6 +235,7 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
     val tv = television()
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val pager = rememberPagerState { titles.size }
+    val scope = rememberCoroutineScope()
     Box(
         Modifier.fillMaxWidth().graphicsLayer {
             // Read in the draw phase: scrolling never recomposes the hero.
@@ -240,12 +246,16 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
             }
         },
     ) {
-        HorizontalPager(state = pager, key = { titles[it].id }, beyondViewportPageCount = 1) { page ->
+        // The remote would find the buttons of a page that waits out of sight.
+        HorizontalPager(state = pager, key = { titles[it].id }, beyondViewportPageCount = if (tv) 0 else 1) { page ->
             val item = titles[page]
             Box(Modifier.fillMaxWidth().then(
                 if (tv) Modifier.height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.54f).coerceIn(240.dp, 440.dp))
                 else Modifier.aspectRatio(4f / 5f).heightIn(max = 560.dp)
-            ).clipToBounds().pressable({ actions.open(item) }, scaleTo = 0.99f)) {
+            ).clipToBounds().then(
+                // The remote stops at the buttons, not at the picture around them as well.
+                if (tv) Modifier.onFocusChanged { if (it.hasFocus) scope.launch { list.animateScrollToItem(0) } } else Modifier.pressable({ actions.open(item) }, scaleTo = 0.99f)
+            )) {
                 Artwork(
                     item.backdropUrl ?: item.thumbUrl,
                     Modifier.matchParentSize().graphicsLayer {
@@ -273,11 +283,14 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
                     }
                     MediaMeta(item, extra = item.genres.take(2).joinToString(" · "), color = Color(0xFFD4D4D8))
                     Spacer(Modifier.height(6.dp))
-                    PrimaryButton(
-                        stringResource(if (item.isPlayable) R.string.play else R.string.details),
-                        onClick = { if (item.isPlayable) actions.play(item, false) else actions.open(item) },
-                        icon = if (item.isPlayable) PlayerIcons.Play else PlayerIcons.Details,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PrimaryButton(
+                            stringResource(if (item.isPlayable) R.string.play else R.string.details),
+                            onClick = { if (item.isPlayable) actions.play(item, false) else actions.open(item) },
+                            icon = if (item.isPlayable) PlayerIcons.Play else PlayerIcons.Details,
+                        )
+                        if (tv && item.isPlayable) TextAction(stringResource(R.string.details), { actions.open(item) }, icon = PlayerIcons.Details, height = 44.dp)
+                    }
                 }
             }
         }

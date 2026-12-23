@@ -15,7 +15,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,14 +39,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -182,6 +194,18 @@ fun AurelRoot(
         LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
         return
     }
+    ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+}
+
+/** The frame around every page of the classic look: the four places below on a phone, beside the page on a television. */
+@Composable
+internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableStateHolder, openUpdate: Boolean, onUpdateOpened: () -> Unit) {
+    val updater = LocalContext.current.app.updater
+    val tv = television()
+    val rail = remember { FocusRequester() }
+    var onRail by remember { mutableStateOf(false) }
+    // However far the remote has gone into a page, one Back brings it to the four places, and from there on out.
+    BackHandler(enabled = tv && stack.entries.size == 1 && !onRail) { rail.requestFocus() }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -201,9 +225,9 @@ fun AurelRoot(
     ) { pad ->
         Row(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())
             .then(if (tv) Modifier.padding(horizontal = 32.dp, vertical = 20.dp) else Modifier)) {
-            if (tv && stack.entries.size == 1) TelevisionRail(stack)
+            if (tv && stack.entries.size == 1) TelevisionRail(stack, rail) { onRail = it }
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                LaunchedEffect(Unit) { ctx.app.updater.checkIfDue() }
+                LaunchedEffect(Unit) { updater.checkIfDue() }
                 val depth = stack.entries.size
                 AnimatedContent(
                     targetState = depth to stack.top,
@@ -217,11 +241,11 @@ fun AurelRoot(
                     label = "nav",
                 ) { (d, route) ->
                     saved.SaveableStateProvider("${d - 1}:$route") {
-                        PageOf(route, stack, actions)
+                        RemotePage(stack, d, route) { PageOf(route, stack, actions) }
                     }
                 }
-                UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
-                UpdatePrompts(ctx.app.updater, openUpdate, onUpdateOpened)
+                UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
+                UpdatePrompts(updater, openUpdate, onUpdateOpened)
             }
         }
     }
@@ -258,35 +282,50 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
     }
 }
 
-/** Keep all four destinations within reach without covering the bottom of a TV row. */
+/**
+ * The four places beside a television's page. The remote enters at the open one by going towards them, never by going up
+ * or down in the page, and [onOpen] tells whether it is there.
+ */
 @Composable
-internal fun TelevisionRail(stack: BackStack) {
+internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember { FocusRequester() }, onOpen: (Boolean) -> Unit = {}) {
+    // A page that was opened from here gets the remote back when it returns; the rail has it only when the app starts.
+    val returning = remember { stack.returning }
+    DisposableEffect(Unit) { onDispose { onOpen(false) } }
     Column(
-        Modifier.width(110.dp).fillMaxHeight().padding(end = 10.dp),
+        Modifier.width(110.dp).fillMaxHeight().padding(end = 10.dp).onFocusChanged { onOpen(it.hasFocus) }.focusProperties {
+            onEnter = { if (upOrDown(requestedFocusDirection)) cancelFocusChange() else enter.requestFocus() }
+            onExit = { if (upOrDown(requestedFocusDirection)) cancelFocusChange() }
+        }.focusGroup(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        RailItem(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
-        RailItem(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
-        RailItem(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
-        RailItem(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+        @Composable
+        fun item(route: Route, icon: ImageVector, label: Int) = RailItem(stack, route, icon, label, if (stack.tab == route) Modifier.focusRequester(enter) else Modifier, start = !returning)
+        item(Route.Home, AurelIcons.Home, R.string.tab_home)
+        item(Route.Search, AurelIcons.Search, R.string.tab_search)
+        item(Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
+        item(Route.Settings, AurelIcons.Settings, R.string.tab_settings)
     }
 }
 
+private fun upOrDown(way: FocusDirection) = way == FocusDirection.Up || way == FocusDirection.Down
+
 @Composable
-private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
+private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: Int, modifier: Modifier, start: Boolean) {
     val selected = stack.tab == route
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    val ink = if (focused) Color.Black else if (selected) Aurel.text else Aurel.muted
     Column(
-        Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Aurel.card2 else Aurel.bg)
-            .tvFocus(initial = selected)
-            .selectable(selected, role = Role.Tab) { if (!selected) stack.selectTab(route) },
+        modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (focused) Color.White else if (selected) Aurel.card2 else Aurel.bg)
+            .tvFocus(initial = selected && start, ring = false)
+            .selectable(selected, touches, indication = null, role = Role.Tab) { if (!selected) stack.selectTab(route) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Icon(icon, null, tint = if (selected) Aurel.accent else Aurel.text)
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
-            color = if (selected) Aurel.text else Aurel.muted, maxLines = 1)
+        Icon(icon, null, tint = ink)
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
     }
 }
 

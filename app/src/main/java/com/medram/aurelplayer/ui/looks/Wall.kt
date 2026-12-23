@@ -144,11 +144,11 @@ private val cardShade = Brush.verticalGradient(0.28f to Color.Transparent, 0.62f
 internal fun WallHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val wall = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu { rows.firstOrNull()?.let { places.row = it.key } }
     val row = rememberWallRow(rows, places)
     WideFrame { height ->
-        WallRows(rows, places, row, wall, FIRST, height, actions::openSlot, onHold, actions::start, up = top)
-        TopBar(actions, below = wall, enter = top, modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { translationY = -Wall.scroll(row.value, rows.size, FIRST, height.value).dp.toPx() })
+        WallRows(rows, places, row, wall, FIRST, height, actions::openSlot, onHold, actions::start, up = top.enter)
+        TopBar(actions, below = wall, menu = top, modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { translationY = -Wall.scroll(row.value, rows.size, FIRST, height.value).dp.toPx() })
     }
 }
 

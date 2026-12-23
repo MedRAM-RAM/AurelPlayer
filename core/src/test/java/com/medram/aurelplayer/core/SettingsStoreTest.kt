@@ -104,7 +104,7 @@ class SettingsStoreTest {
         s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
         assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
         val own = PlayerParts(
-            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.HEART, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.HEART, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }
@@ -125,6 +125,7 @@ class SettingsStoreTest {
     fun aPieceThatCannotBeReadIsTheUsualOne() {
         assertEquals(PlayerParts(bar = 14, words = false), PlayerParts.decode("title=CEILING,bar=900,words=false,round=,new=1"))
         assertEquals(PlayerParts(), PlayerParts.decode(""))
+        assertEquals("the name instead of the logo, as 2.14.01 wrote it", PlayerParts(sign = PlayerParts.Sign.NAME), PlayerParts.decode("title=MIDDLE,logo=false"))
     }
 
     @Test

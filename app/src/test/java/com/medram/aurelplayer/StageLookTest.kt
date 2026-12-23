@@ -26,6 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = TV)
 class StageLookTest : LookTest(Look.STAGE) {
     @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar()
+
+    @Test
     fun theRemoteWalksTheRowsAndOpensATitle() {
         open()
         rule.onNodeWithTag("rows").assertIsFocused()

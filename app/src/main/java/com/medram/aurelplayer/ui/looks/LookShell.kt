@@ -33,6 +33,7 @@ import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.PageOf
+import com.medram.aurelplayer.ui.RemotePage
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.update.UpdateBar
@@ -112,7 +113,10 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
                     if (bare(route) || opens) Modifier.fillMaxSize()
                     else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
                         .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
-                ) { PageOf(route, stack, actions) }
+                ) {
+                    // The look's own pages keep their place in their rows by themselves.
+                    if (own) PageOf(route, stack, actions) else RemotePage(stack, depth, route) { PageOf(route, stack, actions) }
+                }
             }
         }
     }

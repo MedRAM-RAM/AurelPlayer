@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.player.LocalReturning
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
@@ -67,7 +68,9 @@ internal fun rememberLanding(ready: Boolean): FocusRequester {
     val landing = remember { FocusRequester() }
     val input = LocalInputModeManager.current
     val tv = television()
-    var landed by remember { mutableStateOf(false) }
+    val returning = LocalReturning.current
+    // A page opened again puts the remote back by itself.
+    var landed by remember { mutableStateOf(returning) }
     LaunchedEffect(ready) {
         if (!tv || !ready || landed) return@LaunchedEffect
         landed = true

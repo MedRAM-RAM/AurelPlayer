@@ -55,6 +55,7 @@ import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerParts.Ends
 import com.medram.aurelplayer.core.PlayerParts.Knob
 import com.medram.aurelplayer.core.PlayerParts.Shade
+import com.medram.aurelplayer.core.PlayerParts.Sign
 import com.medram.aurelplayer.core.PlayerParts.Size
 import com.medram.aurelplayer.core.PlayerParts.Time
 import com.medram.aurelplayer.core.PlayerParts.Title
@@ -114,13 +115,25 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
     val sizes = listOf(Size.SMALL to R.string.design_small, Size.MEDIUM to R.string.design_medium, Size.LARGE to R.string.design_large)
     val spots = listOf(true to R.string.design_above, false to R.string.design_below)
     group(stringResource(R.string.design_title)) {
-        Pick(R.string.design_place, p.title, listOf(Title.MIDDLE to R.string.design_top_middle, Title.SIDE to R.string.design_top_side, Title.FOOT to R.string.design_above, Title.NONE to R.string.design_hidden), first = true) { v -> onChange { it.copy(title = v) } }
-        if (p.title == Title.FOOT && !tv) PanelNote(stringResource(R.string.design_title_note))
-        if (p.title != Title.NONE) {
-            Pick(R.string.design_size, p.titleSize, sizes) { v -> onChange { it.copy(titleSize = v) } }
-            SwitchLine(stringResource(R.string.design_logo), p.logo) { v -> onChange { it.copy(logo = v) } }
+        val none = p.title == Title.NONE
+        val both = p.sign == Sign.BOTH
+        val places = listOf(Title.MIDDLE to R.string.design_top_middle, Title.SIDE to R.string.design_top_side, Title.FOOT to R.string.design_above)
+        // Hiding it is one of the answers to what is shown, though it is kept as a place.
+        Pick(
+            R.string.design_shows, p.sign.takeIf { !none }, listOf(Sign.LOGO to R.string.design_sign_logo, Sign.NAME to R.string.design_sign_name, Sign.BOTH to R.string.design_sign_both, null to R.string.design_hidden), first = true,
+        ) { v -> onChange { if (v == null) it.copy(title = Title.NONE) else it.copy(sign = v, title = it.title.takeIf { at -> at != Title.NONE } ?: Title.MIDDLE) } }
+        if (p.sign == Sign.LOGO && !none) PanelNote(stringResource(R.string.design_logo_note))
+        if (!none) {
+            Pick(if (both) R.string.design_logo_place else R.string.design_place, p.title, places) { v -> onChange { it.copy(title = v) } }
+            Pick(if (both) R.string.design_logo_size else R.string.design_size, p.titleSize, sizes) { v -> onChange { it.copy(titleSize = v) } }
+            if (both) {
+                Pick(R.string.design_name_place, p.name, listOf<Pair<Title?, Int>>(null to R.string.design_with_logo) + places) { v -> onChange { it.copy(name = v) } }
+                Pick(R.string.design_name_size, p.nameSize, sizes) { v -> onChange { it.copy(nameSize = v) } }
+            }
+            if ((p.title == Title.FOOT || both && p.name == Title.FOOT) && !tv) PanelNote(stringResource(R.string.design_title_note))
+            SwitchLine(stringResource(R.string.design_episode), p.episode) { v -> onChange { it.copy(episode = v) } }
             // A logo brings its own letters.
-            if (!p.logo) Column(Modifier.ownRow()) {
+            if (p.sign != Sign.LOGO) Column(Modifier.ownRow()) {
                 Label(stringResource(R.string.design_face))
                 Choices {
                     PanelChip(stringResource(R.string.design_face_own), p.titleFace == null, { onChange { it.copy(titleFace = null) } })

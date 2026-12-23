@@ -330,11 +330,11 @@ internal fun Watched(progress: Float, modifier: Modifier = Modifier, height: Dp 
 internal fun StageHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val strip = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu()
     WideFrame {
-        TopBar(actions, below = strip, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200))), enter = top)
+        TopBar(actions, below = strip, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200))), menu = top)
         StageRows(
-            rows, places, strip, up = top, onHold = onHold,
+            rows, places, strip, up = top.enter, onHold = onHold,
             onOpen = actions::openSlot, onPlay = actions::start,
         )
     }

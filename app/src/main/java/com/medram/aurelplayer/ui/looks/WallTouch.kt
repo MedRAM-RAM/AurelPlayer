@@ -211,7 +211,7 @@ private fun WallPoster(slot: Slot, cell: DpSize, chosen: Boolean? = null, onHold
     val item = (slot as? Slot.Title)?.item
     val shown by animateFloatAsState(if (chosen == false) 0.45f else 1f, tween(250), label = "poster")
     Box(
-        Modifier.size(cell).background(cardGround).tvFocus().combined(onClick, onHold)
+        Modifier.size(cell).background(cardGround).tvFocus(frame = true, corner = 0.dp).combined(onClick, onHold)
             .semantics { contentDescription = item?.name ?: (slot as? Slot.All)?.library?.name.orEmpty(); if (chosen == true) selected = true },
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) { PosterFace(slot, still = false) }

@@ -195,7 +195,7 @@ internal fun Synopsis(item: Item) {
             Text(
                 text, style = MaterialTheme.typography.bodyMedium, color = Aurel.text.copy(alpha = 0.88f),
                 maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp).animateContentSize().tvFocus().clickable { open = !open },
+                modifier = Modifier.padding(top = 10.dp).animateContentSize().clip(RoundedCornerShape(12.dp)).tvFocus().clickable { open = !open },
             )
         }
     }
@@ -222,7 +222,7 @@ private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID
 @Composable
 private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape)) {

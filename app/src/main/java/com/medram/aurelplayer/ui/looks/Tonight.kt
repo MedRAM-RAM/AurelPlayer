@@ -158,7 +158,7 @@ private const val KEY = "tonight"
 internal fun TonightHome(lanes: List<Lane>, first: String, bed: Bed, actions: Actions, onHold: (Item) -> Unit) {
     val guide = remember { FocusRequester() }
     val sleep = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu()
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) BedPicker(bed) { picking = false }
     WideFrame { height ->
@@ -180,9 +180,9 @@ internal fun TonightHome(lanes: List<Lane>, first: String, bed: Bed, actions: Ac
                 eveningHeading(lanes, bed), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 44.sp),
                 color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            BedStepper(bed, sleep, up = top, down = guide)
+            BedStepper(bed, sleep, up = top.enter, down = guide)
         }
-        TopBar(actions, below = sleep, enter = top, modifier = Modifier.align(Alignment.TopCenter))
+        TopBar(actions, below = sleep, menu = top, modifier = Modifier.align(Alignment.TopCenter))
     }
 }
 

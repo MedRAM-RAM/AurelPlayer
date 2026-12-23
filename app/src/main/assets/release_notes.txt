@@ -1,6 +1,12 @@
 What's new in 2.14.02
 
-Player
-- Choose what stands at the head of the timeline: a dot, a ring, a pill, a line, a square, a diamond, a star, a heart, or nothing. Each is shown as it looks, in the color of your timeline.
-- The head comes in three sizes.
-- Both are in Settings > Appearance > Player, and the player at the top of the page follows at once.
+Player (Settings > Appearance > Player)
+- Show the logo, the name, or both. Each has its own place and size, and the line with the episode can be hidden.
+- Choose what stands at the head of the timeline: a dot, a ring, a pill, a line, a square, a diamond, a star, a heart, or nothing, in three sizes.
+
+Television
+- No more violet boxes: the place of the remote is shown by a soft white light in the shape of the button, and by a white frame around pictures.
+- Back on the remote now goes straight to Home, Search, Favorites and Settings from anywhere on the page. In the other designs it goes to the bar at the top. Press it once more to leave.
+- Going up or down on a page no longer jumps to the menu at its side.
+- After closing a title the remote is on the title you opened, not back at the menu.
+- The large titles at the top of the home page have a Details button beside Play.

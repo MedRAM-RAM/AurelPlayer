@@ -90,6 +90,9 @@
   layout; the classic one of its own is gone. The settings page draws the real `Controls` (`PlayerSample`: the density is made smaller, so
   everything is laid out as on the whole screen), so a new piece shows there by itself. On a phone held sideways a title or tools above the
   timeline still make way while subtitles are on.
+- **The remote** (2.14.02, the owner's word: no violet boxes). `tvFocus` lights a button from behind, `frame` puts a white frame around what
+  would hide the light. Back leads to the menu first (`ClassicShell`, `rememberTopMenu`), the rail beside a page is entered sideways only, and
+  `RemotePage` puts the focus back on what was opened; the looks' own pages keep their place themselves. Keep `RemoteWaysTest` green.
 - **Player screen.** All popups share `GlassPanel` (`PlayerPanels.kt`). The default buttons are audio, subtitles, options, lock and next. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.

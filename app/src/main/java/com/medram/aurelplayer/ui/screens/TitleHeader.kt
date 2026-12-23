@@ -1,7 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,6 +22,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,6 +56,8 @@ import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import java.util.Locale
 import java.util.UUID
@@ -120,7 +122,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var showLogo by remember(logo) { mutableStateOf(false) }
     val seriesLink = item.seriesId?.let { id ->
-        Modifier.tvFocus().clickable { actions.open(item.copy(id = id)) }
+        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.open(item.copy(id = id)) }
     } ?: Modifier
     Box(contentAlignment = Alignment.BottomCenter) {
         if (logo != null) {

@@ -418,10 +418,10 @@ private fun BoxScope.IndexLists(
 internal fun IndexHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val names = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu()
     WideFrame { height ->
-        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, up = top)
-        TopBar(actions, below = names, enter = top, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200)))) {
+        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, up = top.enter)
+        TopBar(actions, below = names, menu = top, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200)))) {
             Sections(rows, rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0), Modifier.offset(x = (-14).dp)) { places.row = it }
         }
     }
