@@ -12,6 +12,8 @@
     <string name="part_app">التحديثات وحول التطبيق</string>
     <string name="set_player_look">المشغّل</string>
     <string name="player_look_same">مثل الواجهة</string>
+    <string name="player_look_own">شكل خاص بك</string>
+    <string name="player_look_reset">إعادة الشكل الأصلي</string>
     <string name="set_app_language">لغة التطبيق</string>
     <string name="language_device">لغة الجهاز</string>
     <string name="set_subtitle_style">شكل الترجمة</string>

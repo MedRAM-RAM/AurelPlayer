@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -199,18 +200,18 @@ internal fun Choices(content: @Composable () -> Unit) = FlowRow(Modifier.padding
 
 /** One of a few choices side by side; the chosen one is filled. The remote's ring keeps a gap, so it shows on that one too. */
 @Composable
-internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null) {
+internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null, initial: Boolean = false, font: FontFamily? = null) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val ink = if (selected) Ink else Color.White
     Row(
         Modifier.border(2.dp, if (focused && television()) Color.White else Color.Transparent, RoundedCornerShape(13.dp)).padding(4.dp)
             .heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Color.White else Color(0x1FFFFFFF))
-            .tvFocus(ring = false).selectable(selected, touches, androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick)
+            .tvFocus(initial = initial, ring = false).selectable(selected, touches, androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        Text(text, color = ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = font, maxLines = 1)
         if (badge != null) {
             Spacer(Modifier.width(6.dp))
             Text(badge, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)

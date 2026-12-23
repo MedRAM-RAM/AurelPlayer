@@ -6,6 +6,8 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -94,6 +96,35 @@ class SettingsStoreTest {
         assertEquals(Look.WALL to Look.INDEX, s.currentUi().let { it.look to it.inPlayer })
         s.updateUi { it.copy(playerLook = null) }
         assertEquals(Look.WALL, s.currentUi().inPlayer)
+    }
+
+    @Test
+    fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
+        assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
+        val own = PlayerParts(
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.LINE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
+        )
+        s.updateUi { it.copy(player = own) }
+        assertEquals(own, s.currentUi().parts)
+        s.updateUi { it.copy(player = null, playerLook = null) }
+        assertEquals(PlayerParts.of(Look.WALL), s.currentUi().parts)
+    }
+
+    @Test
+    fun ofSeveralQuickChangesNoneIsLost() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        List(5) { launch { s.updateUi { it.copy(player = it.parts.copy(bar = it.parts.bar + 1)) } } }.joinAll()
+        List(3) { launch { s.updatePlayer { it.copy(subtitleBottomPercent = it.subtitleBottomPercent + 2) } } }.joinAll()
+        assertEquals(11 to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
+    }
+
+    @Test
+    fun aPieceThatCannotBeReadIsTheUsualOne() {
+        assertEquals(PlayerParts(bar = 14, words = false), PlayerParts.decode("title=CEILING,bar=900,words=false,round=,new=1"))
+        assertEquals(PlayerParts(), PlayerParts.decode(""))
     }
 
     @Test

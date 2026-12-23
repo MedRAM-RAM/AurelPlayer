@@ -15,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.player.Opening
 import com.medram.aurelplayer.player.PlayRequest
 import com.medram.aurelplayer.player.PlayerHost
+import com.medram.aurelplayer.player.LocalPlayerParts
 import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
 import com.medram.aurelplayer.player.R as PlayerR
@@ -169,7 +171,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
             AurelTheme(ui.inPlayer, ui.face) {
-                PlayerScreen(vm, this, inPip)
+                CompositionLocalProvider(LocalPlayerParts provides ui.player) { PlayerScreen(vm, this, inPip) }
                 if (handingOver) HandOver()
                 if (gathering) Gather()
             }

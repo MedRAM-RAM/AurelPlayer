@@ -67,7 +67,7 @@ import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.LookShell
 import com.medram.aurelplayer.ui.looks.LooksScreen
-import com.medram.aurelplayer.ui.looks.PlayerLooksScreen
+import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
 import com.medram.aurelplayer.ui.screens.DiscoverScreen
@@ -240,7 +240,7 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         is Route.SettingsPage -> SettingsPartScreen(route.part, actions, back)
         Route.Looks -> LooksScreen(back)
-        Route.PlayerLooks -> PlayerLooksScreen(back)
+        Route.PlayerLooks -> PlayerDesignScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
         Route.Together -> TogetherScreen(onBack = back)

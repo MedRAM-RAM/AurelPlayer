@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +44,7 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Person
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.SegmentType
@@ -51,6 +53,7 @@ import com.medram.aurelplayer.core.StreamInfo
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,11 +83,11 @@ class LookControlsTest {
         nextEpisode = item, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
     )
 
-    private fun open(look: Look, state: PlayerUiState = state(), playing: Boolean = true, frame: Boolean = false, tab: InfoTab? = null) = rule.setContent {
+    private fun open(look: Look, state: PlayerUiState = state(), playing: Boolean = true, frame: Boolean = false, tab: InfoTab? = null, parts: PlayerParts? = null) = rule.setContent {
         var at by remember { mutableLongStateOf(3_869_000L) }
         var info by remember { mutableStateOf(tab) }
         val picture = remember { shots?.resolve("bg-charge.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) } }
-        CompositionLocalProvider(LocalLook provides look, LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLook provides look, LocalPlayerParts provides parts, LocalLayoutDirection provides LayoutDirection.Rtl) {
             MaterialTheme(darkColorScheme(primary = Color.White, onPrimary = Color.Black), typography = type(look)) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) {
                     picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -174,6 +177,50 @@ class LookControlsTest {
         // Down again finds the tool it left, not the first one.
         press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
         rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
+    }
+
+    /** Without subtitles, which take the room at the foot. */
+    private val clear = state(ItemKind.MOVIE).copy(subtitleKey = null)
+
+    @Test
+    @Config(qualifiers = SIDE)
+    fun thePiecesStandWhereTheyWereChosen() {
+        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.FOOT, bar = 12, round = false, barColor = 0xFFFFE26A, knob = PlayerParts.Knob.LINE, time = PlayerParts.Time.LEFT, timeAbove = false, toolsAbove = true, largeButtons = false))
+        fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
+        val order = listOf(rule.onNodeWithText("شحنة"), rule.onNodeWithContentDescription("خيارات المشغّل"), rule.onNodeWithContentDescription("موضع التشغيل"), rule.onNodeWithText("−39:31")).map(::top)
+        assertEquals("title, tools, timeline, time", order.sorted(), order)
+        rule.onNodeWithText("1:04:29").assertIsDisplayed()
+        shoot("player-parts-foot")
+    }
+
+    @Test
+    @Config(qualifiers = SIDE)
+    fun whatIsHiddenIsNotThere() {
+        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
+        rule.onNodeWithText("شحنة").assertDoesNotExist()
+        rule.onNodeWithText("ينتهي", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("1:44:00", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("الإنجليزية 5.1").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsDisplayed()
+        shoot("player-parts-bare")
+    }
+
+    @Test
+    @Config(qualifiers = SIDE)
+    fun aTitleAtTheFootMakesWayForSubtitles() {
+        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, toolsAbove = true))
+        fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
+        assertTrue(top(rule.onNodeWithText("كامينانديس")) < top(rule.onNodeWithContentDescription("إيقاف مؤقت")))
+        assertTrue(top(rule.onNodeWithContentDescription("موضع التشغيل")) < top(rule.onNodeWithContentDescription("خيارات المشغّل")))
+        shoot("player-parts-subtitled")
+    }
+
+    @Test fun classic() { open(Look.CLASSIC); shoot("player-classic") }
+    @Test @Config(qualifiers = SIDE) fun classicOnAPhoneSideways() { open(Look.CLASSIC, clear); shoot("player-classic-side") }
+    @Test @Config(qualifiers = UPRIGHT) fun classicUpright() { open(Look.CLASSIC); shoot("player-classic-phone") }
+    @Test @Config(qualifiers = UPRIGHT) fun theLargestPiecesUpright() {
+        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, bar = 14, time = PlayerParts.Time.TOTAL, timeSize = PlayerParts.Size.LARGE, ends = PlayerParts.Ends.LARGE, toolsAbove = true, shade = PlayerParts.Shade.DARK))
+        shoot("player-parts-large-phone")
     }
 
     @Test fun stage() { open(Look.STAGE, frame = true); shoot("player-stage") }

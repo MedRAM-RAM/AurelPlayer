@@ -12,6 +12,8 @@
     <string name="part_app">Updates and about</string>
     <string name="set_player_look">Player</string>
     <string name="player_look_same">Same as the interface</string>
+    <string name="player_look_own">Your own design</string>
+    <string name="player_look_reset">Back to the usual design</string>
     <string name="set_app_language">App language</string>
     <string name="language_device">The device\'s own</string>
     <string name="set_subtitle_style">Subtitle style</string>

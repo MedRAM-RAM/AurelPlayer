@@ -1,7 +1,18 @@
 package com.medram.aurelplayer.player
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.PlayerParts
 
 /** The design in use. Screens drawn outside the app's theme keep the classic one. */
 val LocalLook = staticCompositionLocalOf { Look.CLASSIC }
+
+/** The pieces chosen for the player; null as long as they are those of the design. */
+val LocalPlayerParts = staticCompositionLocalOf<PlayerParts?> { null }
+
+@Composable
+internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerParts.of(LocalLook.current)
+
+/** Whether the controls are only shown as they would be, in the settings: nothing there takes the remote. */
+internal val LocalSample = staticCompositionLocalOf { false }
