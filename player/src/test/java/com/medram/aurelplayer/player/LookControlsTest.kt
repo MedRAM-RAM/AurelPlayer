@@ -5,8 +5,8 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -29,6 +29,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -44,8 +45,8 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Person
-import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayMethod
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.SourceSupport
@@ -191,6 +192,37 @@ class LookControlsTest {
         assertEquals("title, tools, timeline, time", order.sorted(), order)
         rule.onNodeWithText("1:04:29").assertIsDisplayed()
         shoot("player-parts-foot")
+    }
+
+    private val logo = shots?.resolve("logo-charge.png")?.path ?: "file:///none"
+
+    @Test
+    @Config(qualifiers = SIDE)
+    fun theNameStandsApartFromTheLogo() {
+        open(Look.STAGE, state().copy(subtitleKey = null, logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.FOOT, nameSize = PlayerParts.Size.MEDIUM))
+        val timeline = rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot().top
+        val name = rule.onNodeWithText("كامينانديس").getUnclippedBoundsInRoot()
+        assertTrue(rule.onNodeWithTag("logo").getUnclippedBoundsInRoot().bottom < timeline / 2)
+        assertTrue(name.top > timeline / 2 && name.bottom <= timeline)
+        shoot("player-parts-apart")
+    }
+
+    @Test
+    @Config(qualifiers = SIDE)
+    fun theLogoInTheMiddleAndTheNameBesideItDoNotTouch() {
+        open(Look.STAGE, state().copy(title = "اسم طويل جدًا لعمل لا ينتهي اسمه إلا بعد كلمات كثيرة", logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE, episode = false))
+        val name = rule.onNodeWithText("اسم طويل", substring = true).getUnclippedBoundsInRoot()
+        val sign = rule.onNodeWithTag("logo").getUnclippedBoundsInRoot()
+        assertTrue("$sign $name", sign.right <= name.left)
+        rule.onNodeWithText("طريق الجنوب", substring = true).assertDoesNotExist()
+        shoot("player-parts-beside")
+    }
+
+    @Test
+    fun uprightAndWithoutALogoNothingIsLost() {
+        open(Look.STAGE, state().copy(logoUrl = null), parts = PlayerParts(sign = PlayerParts.Sign.LOGO))
+        rule.onNodeWithText("كامينانديس").assertIsDisplayed()
+        rule.onNodeWithTag("logo").assertDoesNotExist()
     }
 
     @Test

@@ -27,6 +27,10 @@ class IndexLookTest : LookTest(Look.INDEX) {
     private fun assertOn(name: String) = rule.onNodeWithTag("rows").assertIsFocused().assert(hasContentDescription(name, substring = true))
 
     @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar(before = 2)
+
+    @Test
     fun theRemoteWalksTheNamesAndTheirLists() {
         open()
         assertOn("تابع, شحنة")

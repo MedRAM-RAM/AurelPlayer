@@ -24,10 +24,11 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
 - The app starts in Arabic on a TV. The sign-in page and Settings → Appearance have the other languages.
 - On a box that displays the phone layout, choose Settings → Appearance → TV and remote mode → TV or TV Box. Automatic detection remains the default.
+- On a television, Back leads from anywhere on a page to the menu with Home, Search, Favorites and Settings, and from there out of the app.
 
 ## The player's look
 
-Settings → Appearance → Player shows the player itself in small and changes it piece by piece: where the title stands, its size, logo and font; the
+Settings → Appearance → Player shows the player itself in small and changes it piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
 thickness, ends and color of the timeline and the shape and size of its head; which times are shown, how large and where; the buttons and the darkening behind them.
 
 ## Playback tools

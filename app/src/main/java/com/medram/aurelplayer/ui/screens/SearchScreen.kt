@@ -203,7 +203,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
         shape = RoundedCornerShape(10.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Aurel.card, unfocusedContainerColor = Aurel.card,
-            focusedBorderColor = if (television()) Aurel.accent else Aurel.line2, unfocusedBorderColor = Color.Transparent,
+            focusedBorderColor = if (television()) Color.White else Aurel.line2, unfocusedBorderColor = Color.Transparent,
         ),
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     )

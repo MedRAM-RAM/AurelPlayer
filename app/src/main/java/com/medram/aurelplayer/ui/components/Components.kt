@@ -218,7 +218,7 @@ fun SkeletonRow(wide: Boolean) {
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Button(
-        onClick = onClick, modifier = modifier.tvFocus(), shape = RoundedCornerShape(8.dp),
+        onClick = onClick, modifier = modifier.tvFocus(frame = true), shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) {

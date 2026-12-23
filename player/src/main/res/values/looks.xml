@@ -49,7 +49,16 @@
     <string name="design_small">Small</string>
     <string name="design_medium">Medium</string>
     <string name="design_large">Large</string>
-    <string name="design_logo">Logo instead of the name</string>
+    <string name="design_sign_logo">Logo</string>
+    <string name="design_sign_name">Name</string>
+    <string name="design_sign_both">Both</string>
+    <string name="design_logo_note">A title without a logo shows its name.</string>
+    <string name="design_logo_place">Place of the logo</string>
+    <string name="design_logo_size">Size of the logo</string>
+    <string name="design_name_place">Place of the name</string>
+    <string name="design_name_size">Size of the name</string>
+    <string name="design_with_logo">Below the logo</string>
+    <string name="design_episode">Episode number and name</string>
     <string name="design_face">Title font</string>
     <string name="design_face_own">As in the app</string>
     <string name="design_bar">Timeline</string>

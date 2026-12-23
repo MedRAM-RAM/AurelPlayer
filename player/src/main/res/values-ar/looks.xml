@@ -48,7 +48,16 @@
     <string name="design_small">صغير</string>
     <string name="design_medium">متوسط</string>
     <string name="design_large">كبير</string>
-    <string name="design_logo">الشعار بدل الاسم</string>
+    <string name="design_sign_logo">الشعار</string>
+    <string name="design_sign_name">الاسم</string>
+    <string name="design_sign_both">كلاهما</string>
+    <string name="design_logo_note">العمل الذي لا شعار له يظهر اسمه.</string>
+    <string name="design_logo_place">مكان الشعار</string>
+    <string name="design_logo_size">حجم الشعار</string>
+    <string name="design_name_place">مكان الاسم</string>
+    <string name="design_name_size">حجم الاسم</string>
+    <string name="design_with_logo">تحت الشعار</string>
+    <string name="design_episode">رقم الحلقة واسمها</string>
     <string name="design_face">خط العنوان</string>
     <string name="design_face_own">كما في التطبيق</string>
     <string name="design_bar">شريط التقدّم</string>

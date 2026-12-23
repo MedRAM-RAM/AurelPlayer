@@ -1,9 +1,14 @@
 package com.medram.aurelplayer
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Item
@@ -21,6 +26,7 @@ import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.Calendar
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.ExternalResource
@@ -36,6 +42,7 @@ abstract class LookTest(private val look: Look) {
     @get:Rule(order = 1) val rule = createComposeRule()
     internal lateinit var stack: BackStack
     internal val played = mutableListOf<String>()
+    private lateinit var keys: OnBackPressedDispatcher
 
     @Before fun seed() {
         SampleLibrary.seed()
@@ -52,6 +59,7 @@ abstract class LookTest(private val look: Look) {
     }
 
     internal fun open(face: Face? = null) = rule.setContent {
+        keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
         AurelTheme(look, face) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
@@ -67,6 +75,24 @@ abstract class LookTest(private val look: Look) {
     }
 
     internal fun press(keys: String) = rule.press(keys)
+
+    /** The remote's Back key, as far as the open page answers it. */
+    internal fun pressBack() {
+        rule.runOnIdle { keys.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    /** From deep in the page Back leads to the bar on top, whose last place is the settings, and Down from there into the page. */
+    internal fun assertBackOpensTheBar(before: Int = 1) {
+        open()
+        press("DDDLL")
+        repeat(before) { pressBack() }
+        rule.onNodeWithText("البحث").assertIsFocused().assertIsDisplayed()
+        press("LL")
+        rule.onNodeWithText("الإعدادات").assertIsFocused()
+        press("O")
+        rule.runOnIdle { assertEquals(Route.Settings, stack.top) }
+    }
 
     internal fun openPage(item: Item) {
         rule.runOnIdle { stack.push(Route.Detail(item.id.toString())) }

@@ -64,9 +64,24 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     val top: Route get() = entries.last()
     val tab: Route get() = entries.first()
 
-    fun push(r: Route) { entries.add(r) }
+    /** Called before another page covers the open one. */
+    var onLeave: () -> Unit = {}
 
-    fun pop(): Boolean = if (entries.size > 1) { entries.removeAt(entries.lastIndex); true } else false
+    fun push(r: Route) {
+        onLeave()
+        returning = false
+        entries.add(r)
+    }
+
+    /** Whether the open page is one that was covered before. */
+    var returning = false
+        private set
+
+    fun pop(): Boolean {
+        returning = entries.size > 1
+        if (returning) entries.removeAt(entries.lastIndex)
+        return returning
+    }
 
     /** Puts [r] in the place of [old], if that is still the open page. */
     fun swap(old: Route, r: Route) {
@@ -74,6 +89,7 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     }
 
     fun selectTab(r: Route) {
+        returning = false
         entries.clear()
         entries.add(r)
     }

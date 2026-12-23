@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,7 +62,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,9 +81,6 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.PlayerParts
 import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.ui.platform.LocalDensity
 
 /** What the controls show and do, worked out once in [Controls] and laid out by the design in use. */
 internal class Transport(
@@ -137,15 +138,15 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
         val lift = buttonLift(tv, maxWidth, maxHeight, t.state)
         // What was chosen for above the timeline makes way where subtitles need that room.
         val room = lift == 0.dp
-        val foot = parts.title == PlayerParts.Title.FOOT && room
+        val signs = signs(t, parts, tall, room)
         val edge = if (tv) 48.dp else if (tall) 20.dp else (maxWidth * 0.04f).coerceIn(20.dp, 44.dp)
-        Header(t, parts, !foot, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
+        Header(t, parts, signs, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
         if (!tv || parts.tvButtons) TouchTransport(t, parts.largeButtons, Modifier.align(Alignment.Center).offset(y = -lift))
         else AnimatedVisibility(!t.playing && !t.state.loading && t.info == null, Modifier.align(Alignment.Center), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(76.dp).aboveSubtitles())
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = maxOf(edge, side)).padding(bottom = if (tv) 26.dp else if (tall) 24.dp else 10.dp).belowSubtitles()) {
-            if (foot) Title(t, parts, tall, foot = true, Modifier.padding(bottom = if (parts.timeAbove || parts.toolsAbove) 10.dp else 6.dp))
+            signs[PlayerParts.Title.FOOT]?.let { sign -> Title(t, parts, sign, tall, foot = true, Modifier.padding(bottom = if (parts.timeAbove || parts.toolsAbove) 10.dp else 6.dp)) }
             AnimatedVisibility(t.info != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
                 Box(Modifier.fillMaxWidth().height(176.dp).padding(bottom = 8.dp)) {
                     t.state.stream?.item?.let { InfoPane(it, t.info) }
@@ -164,9 +165,25 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
 @Composable
 private fun InfoPane(item: Item, tab: InfoTab?) = if (tab == InfoTab.CAST) CastPane(item) else DetailsPane(item)
 
+/** What stands at one place: the logo, the name, or both with the logo above. */
+private class Sign(val logo: Boolean, val name: Boolean)
+
+/** Which places have what. Upright there is none in the middle, and without [room] none above the timeline: both go to the side then. */
+private fun signs(t: Transport, parts: PlayerParts, tall: Boolean, room: Boolean): Map<PlayerParts.Title, Sign> {
+    if (parts.title == PlayerParts.Title.NONE) return emptyMap()
+    fun PlayerParts.Title.now() = if (this == PlayerParts.Title.MIDDLE && tall || this == PlayerParts.Title.FOOT && !room) PlayerParts.Title.SIDE else this
+    val both = parts.sign == PlayerParts.Sign.BOTH
+    val named = (parts.name.takeIf { both } ?: parts.title).now()
+    val logo = t.state.logoUrl != null && parts.sign != PlayerParts.Sign.NAME
+    if (!logo) return mapOf(named to Sign(logo = false, name = true))
+    val at = parts.title.now()
+    return if (!both) mapOf(at to Sign(logo = true, name = false)) else if (named == at) mapOf(at to Sign(logo = true, name = true))
+    else mapOf(at to Sign(logo = true, name = false), named to Sign(logo = false, name = true))
+}
+
 /** Back on touch screens, and the title unless it stands at the foot. Upright there is no room for it in the middle. */
 @Composable
-private fun Header(t: Transport, parts: PlayerParts, titled: Boolean, tall: Boolean, edge: Dp, modifier: Modifier) {
+private fun Header(t: Transport, parts: PlayerParts, signs: Map<PlayerParts.Title, Sign>, tall: Boolean, edge: Dp, modifier: Modifier) {
     val tv = television()
     Box(modifier.fillMaxWidth().padding(top = if (tv) 30.dp else if (tall) 16.dp else 8.dp)) {
         if (!tv) IconButton(onClick = t.onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(48.dp)) {
@@ -175,16 +192,20 @@ private fun Header(t: Transport, parts: PlayerParts, titled: Boolean, tall: Bool
         if (!tv) Row(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)) { t.top.forEach { c -> Tool(c, words = false) {} } }
         val side = if (tv) edge else 60.dp
         val end = if (tv) edge else 12.dp + 48.dp * t.top.size
-        if (!titled || parts.title == PlayerParts.Title.NONE) return@Box
-        if (parts.title == PlayerParts.Title.MIDDLE && !tall) Title(t, parts, tall, foot = false, Modifier.align(Alignment.Center).padding(horizontal = 112.dp), Alignment.CenterHorizontally)
-        else Title(t, parts, tall, foot = false, Modifier.align(Alignment.CenterStart).padding(start = side, end = end))
+        val middle = signs[PlayerParts.Title.MIDDLE]
+        val beside = signs[PlayerParts.Title.SIDE]
+        // Two of them share the width.
+        val share = if (middle != null && beside != null) 0.34f else 1f
+        middle?.let { Title(t, parts, it, tall, foot = false, Modifier.align(Alignment.Center).then(if (share < 1f) Modifier.fillMaxWidth(0.3f) else Modifier.padding(horizontal = 112.dp)), Alignment.CenterHorizontally) }
+        beside?.let { Title(t, parts, it, tall, foot = false, Modifier.align(Alignment.CenterStart).fillMaxWidth(share).padding(start = side, end = if (middle != null) 0.dp else end)) }
     }
 }
 
-/** The logo or the name, and the episode below it. */
+/** The logo, the name, and the episode below whichever says the name. */
 @Composable
-private fun Title(t: Transport, parts: PlayerParts, tall: Boolean, foot: Boolean, modifier: Modifier, side: Alignment.Horizontal = Alignment.Start) {
-    val size = parts.titleSize.ordinal
+private fun Title(t: Transport, parts: PlayerParts, sign: Sign, tall: Boolean, foot: Boolean, modifier: Modifier, side: Alignment.Horizontal = Alignment.Start) {
+    val both = parts.sign == PlayerParts.Sign.BOTH && t.state.logoUrl != null
+    val size = (if (both) parts.nameSize else parts.titleSize).ordinal
     val face = MaterialTheme.typography.headlineMedium
     // At the top it stands between buttons, at the foot it has the whole width.
     val (letters, line) = when {
@@ -193,20 +214,21 @@ private fun Title(t: Transport, parts: PlayerParts, tall: Boolean, foot: Boolean
     }
     val style = (if (size == 0 && parts.titleFace == null) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium) else face)
         .copy(fontSize = letters.sp, lineHeight = line.sp).let { s -> parts.titleFace?.let { s.copy(fontFamily = it.family, fontWeight = FontWeight.Bold) } ?: s }
+    val large = parts.titleSize.ordinal
     Column(modifier, horizontalAlignment = side) {
-        val logo = t.state.logoUrl.takeIf { parts.logo }
-        if (logo != null) AsyncImage(
-            logo, t.state.title, Modifier.height((if (television() || foot) listOf(44, 62, 88) else if (tall) listOf(28, 36, 46) else listOf(34, 46, 62))[size].dp).widthIn(max = if (size == 2) 380.dp else 300.dp),
+        if (sign.logo) AsyncImage(
+            t.state.logoUrl, t.state.title.takeIf { !both }, Modifier.testTag("logo").height((if (television() || foot) listOf(44, 62, 88) else if (tall) listOf(28, 36, 46) else listOf(34, 46, 62))[large].dp).widthIn(max = if (large == 2) 380.dp else 300.dp),
             contentScale = ContentScale.Fit, alignment = if (side == Alignment.Start) Alignment.CenterStart else Alignment.Center,
-        ) else Text(t.state.title, style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Episode(t, Modifier.padding(top = if (logo != null) 6.dp else 0.dp))
+        )
+        if (sign.name) Text(t.state.title, Modifier.padding(top = if (sign.logo) 4.dp else 0.dp), style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sign.name || !both) Episode(t, parts.episode, Modifier.padding(top = if (sign.logo && !sign.name) 6.dp else 0.dp))
     }
 }
 
 /** The episode's name and who watches along; a film's year says nothing here. */
 @Composable
-private fun Episode(t: Transport, modifier: Modifier) {
-    val line = listOfNotNull(t.state.subtitle.takeIf { t.state.stream?.item?.seriesId != null }, t.state.company?.line()).joinToString(" · ")
+private fun Episode(t: Transport, named: Boolean, modifier: Modifier) {
+    val line = listOfNotNull(t.state.subtitle.takeIf { named && t.state.stream?.item?.seriesId != null }, t.state.company?.line()).joinToString(" · ")
     if (line.isEmpty()) return
     Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp), color = Soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }

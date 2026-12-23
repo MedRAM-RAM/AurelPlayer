@@ -1113,7 +1113,7 @@ private fun SkipButton(text: String, onClick: () -> Unit, armed: Boolean, modifi
     // [armed]: the controls are away and OK on the remote does this, so it looks the part.
     val ink = if (armed) Color(0xFF111113) else Color.White
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).tvFocus().clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
+        modifier.height(48.dp).tvFocus(frame = armed).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = if (armed) TextStyle.Default else TextStyle(shadow = TextShadow))
@@ -1140,7 +1140,7 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.player_play_now), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).tvFocus().clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.tvFocus(frame = true).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
                 if (!armed) Text(
                     stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow),
