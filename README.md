@@ -28,7 +28,7 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 ## The player's look
 
 Settings → Appearance → Player shows the player itself in small and changes it piece by piece: where the title stands, its size, logo and font; the
-thickness, ends, color and marker of the timeline; which times are shown, how large and where; the buttons and the darkening behind them.
+thickness, ends and color of the timeline and the shape and size of its head; which times are shown, how large and where; the buttons and the darkening behind them.
 
 ## Playback tools
 

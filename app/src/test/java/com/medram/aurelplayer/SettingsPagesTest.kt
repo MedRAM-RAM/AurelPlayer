@@ -191,6 +191,22 @@ class SettingsPagesTest {
         rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()
     }
 
+    @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
+        design()
+        val seen = mutableListOf(picture())
+        for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "نجمة" to PlayerParts.Knob.STAR, "قلب" to PlayerParts.Knob.HEART)) {
+            rule.onNodeWithContentDescription(name).performScrollTo().performClick()
+            parts { it == PlayerParts(knob = knob) }
+            seen += picture()
+        }
+        for (a in seen.indices) for (b in 0 until a) assertFalse("two heads look alike", seen[a].sameAs(seen[b]))
+        shoot("player-design-head-phone")
+        rule.onNodeWithText("حجم الرأس").assertExists()
+        rule.onNodeWithContentDescription("بلا رأس").performScrollTo().performClick()
+        parts { it.knob == PlayerParts.Knob.NONE }
+        rule.onNodeWithText("حجم الرأس").assertDoesNotExist()
+    }
+
     @Test fun aPlayerThatHadADesignOfItsOwnStartsFromIt() {
         runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.TONIGHT) } }
         rule.waitUntil(5_000) { app.ui.value.playerLook == Look.TONIGHT }
