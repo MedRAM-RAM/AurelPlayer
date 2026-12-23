@@ -83,12 +83,14 @@
   Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.
 - **Remote keys** go to the strip as a whole (`Modifier.remote`), not to each poster, so a held key never loses its place. OK acts on
   release and holding it opens the title menu.
-- **Player controls** (`LookControls.kt`): `Controls` works out what to show once, the design only arranges it. Remote seeking
+- **Player controls** (`LookControls.kt`): `Controls` works out what to show once, `PlayerParts` says how it is drawn. Remote seeking
   collects steps and seeks when the key rests.
-- **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
-  logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
-  timeline; narrow screens stack the title above the icons. The default balanced layout includes audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and
-  Cast tabs sit under the timeline at the interface language's start edge and expand below it. Brightness and
+- **The player is chosen piece by piece** (2.14.01, `core/PlayerParts`), not as one of several ready designs (the owner's word, 2026-12-23: do not
+  bring a gallery of players back). Until a piece is chosen the player goes along with the app's design (`PlayerParts.of`). There is one
+  layout; the classic one of its own is gone. The settings page draws the real `Controls` (`PlayerSample`: the density is made smaller, so
+  everything is laid out as on the whole screen), so a new piece shows there by itself. On a phone held sideways a title or tools above the
+  timeline still make way while subtitles are on.
+- **Player screen.** All popups share `GlassPanel` (`PlayerPanels.kt`). The default buttons are audio, subtitles, options, lock and next. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above

@@ -35,7 +35,7 @@ enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AM
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
     val look: Look = Look.STAGE,
-    /** The design of the player alone; null as long as it goes along with [look]. */
+    /** A design the player alone was given before 2.14.01; its fonts and pieces are where [player] starts from. */
     val playerLook: Look? = null,
     /** The usual bedtime in minutes after midnight, for the tonight look. */
     val bedtime: Int = 23 * 60 + 30,
@@ -49,9 +49,16 @@ data class UiSettings(
     val opening: Boolean = true,
     /** The font of the app's own words; null leaves it to the design. */
     val face: Face? = null,
+    /** The pieces chosen for the player; null as long as it goes along with the design. */
+    val player: PlayerParts? = null,
 ) {
-    /** The design the player shows. */
+    /** The design the player takes its fonts from. */
     val inPlayer: Look get() = playerLook ?: look
+
+    /** Whether the player has left the design of the app. */
+    val ownPlayer: Boolean get() = player != null || playerLook != null && playerLook != look
+
+    val parts: PlayerParts get() = player ?: PlayerParts.of(inPlayer)
 
     companion object {
         const val HIDDEN = "-"
@@ -156,6 +163,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val equalizer = stringPreferencesKey("player_equalizer")
         val look = stringPreferencesKey("look")
         val playerLook = stringPreferencesKey("player_look")
+        val playerParts = stringPreferencesKey("player_parts")
         val bedtime = intPreferencesKey("bedtime")
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
@@ -182,9 +190,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
-    val player: Flow<PlayerSettings> = store.data.map { p ->
+    val player: Flow<PlayerSettings> = store.data.map(::readPlayer)
+
+    private fun readPlayer(p: Preferences): PlayerSettings {
         val d = PlayerSettings()
-        PlayerSettings(
+        return PlayerSettings(
             playbackMode = p[K.mode]?.let { runCatching { PlaybackMode.valueOf(it) }.getOrNull() } ?: d.playbackMode,
             maxBitrateMbps = p[K.bitrate] ?: d.maxBitrateMbps,
             cacheMb = p[K.cache] ?: d.cacheMb,
@@ -217,9 +227,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
-    val ui: Flow<UiSettings> = store.data.map { p ->
+    val ui: Flow<UiSettings> = store.data.map(::readUi)
+
+    private fun readUi(p: Preferences): UiSettings {
         val d = UiSettings()
-        UiSettings(
+        return UiSettings(
             look = look(p[K.look]) ?: d.look,
             playerLook = look(p[K.playerLook]),
             bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
@@ -228,6 +240,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             searches = p[K.searches].lines(),
             opening = p[K.opening] ?: d.opening,
             face = face(p[K.face]),
+            player = p[K.playerParts]?.let(PlayerParts::decode),
         )
     }
 
@@ -282,9 +295,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun currentUi(): UiSettings = ui.first()
 
+    /** Reads and writes in one go, so of several quick changes none is lost. */
     suspend fun updateUi(change: (UiSettings) -> UiSettings) {
-        val next = change(currentUi())
         store.edit { p ->
+            val next = change(readUi(p))
             p[K.look] = next.look.name
             next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
             p[K.bedtime] = next.bedtime
@@ -293,6 +307,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.searches] = next.searches.joinToString("\n")
             p[K.opening] = next.opening
             next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
+            next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
         }
     }
 
@@ -409,8 +424,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     suspend fun updatePlayer(change: (PlayerSettings) -> PlayerSettings) {
-        val next = change(currentPlayer())
         store.edit { p ->
+            val next = change(readPlayer(p))
             p[K.mode] = next.playbackMode.name
             p[K.bitrate] = next.maxBitrateMbps
             p[K.cache] = next.cacheMb

@@ -13,7 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -25,13 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
-import com.medram.aurelplayer.ui.looks.PlayerLookGrid
+import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.SettingsPartScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
 import com.medram.aurelplayer.ui.theme.AurelTheme
@@ -39,6 +45,7 @@ import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -147,20 +154,80 @@ class SettingsPagesTest {
         shoot("settings-language-phone", dialog = true)
     }
 
-    @Test fun thePlayersLooksAreShown() {
-        val picks = mutableListOf<Look?>()
-        show { PlayerLookGrid(null, Look.STAGE, SampleLibrary.home.resume + SampleLibrary.home.featured) { picks += it } }
-        shoot("player-looks-phone")
-        rule.onNodeWithText("مثل الواجهة").assertIsSelected().performClick()
-        rule.runOnIdle { assertEquals(listOf<Look?>(null), picks) }
+    /** The page as the app shows it, with the choices kept where the app keeps them. */
+    private fun design() = show { PlayerDesignScreen(null) }
+
+    private fun parts(what: (PlayerParts) -> Boolean) {
+        rule.waitUntil(5_000) { what(app.ui.value.parts) }
+        rule.waitForIdle()
+    }
+
+    private val sample get() = rule.onNodeWithContentDescription("شكل المشغّل كما سيظهر")
+
+    /** The sample alone, held at one moment. */
+    private fun picture(): android.graphics.Bitmap = sample.captureToImage().asAndroidBitmap()
+
+    @Test fun everyPieceOfThePlayerIsChosenByItselfAndSeenAtOnce() {
+        design()
+        shoot("player-design-phone")
+        val top = sample.getUnclippedBoundsInRoot().top
+        val before = picture()
+        // The first of two: the time it ends at can be hidden as well.
+        rule.onAllNodesWithText("مخفي")[0].performClick()
+        parts { it.title == PlayerParts.Title.NONE && it.copy(title = PlayerParts.Title.MIDDLE) == PlayerParts() }
+        rule.onNodeWithText("الشعار بدل الاسم").assertDoesNotExist()
+        assertFalse("the sample did not follow", before.sameAs(picture()))
+        repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
+        parts { it.bar == 9 }
+        rule.onNodeWithText("مستقيمة").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("بنفسجي").performScrollTo().performClick()
+        rule.onNodeWithText("المنقضي والمتبقي").performScrollTo().performClick()
+        parts { it == PlayerParts(title = PlayerParts.Title.NONE, bar = 9, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
+        shoot("player-design-own-phone")
+        assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
+        rule.onNodeWithText("إعادة الشكل الأصلي").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.player == null }
+        rule.waitForIdle()
+        rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()
+    }
+
+    @Test fun aPlayerThatHadADesignOfItsOwnStartsFromIt() {
+        runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.TONIGHT) } }
+        rule.waitUntil(5_000) { app.ui.value.playerLook == Look.TONIGHT }
+        design()
+        rule.onNodeWithText("أعلى الجانب").assertIsSelected()
+        shoot("player-design-tonight-phone")
+        rule.onAllNodesWithText("فوق الشريط")[0].performClick()
+        parts { it == PlayerParts.of(Look.TONIGHT).copy(title = PlayerParts.Title.FOOT) }
+        shoot("player-design-foot-phone")
     }
 
     @Test
     @Config(qualifiers = TV)
-    fun thePlayersLooksOnATelevision() {
-        show { PlayerLookGrid(Look.WALL, Look.STAGE, SampleLibrary.home.resume + SampleLibrary.home.featured) {} }
-        shoot("player-looks-tv")
+    fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
+        design()
+        rule.onNodeWithText("أعلى الوسط").assertIsFocused()
+        shoot("player-design-tv")
+        rule.press("LO")
+        parts { it.title == PlayerParts.Title.SIDE }
+        rule.press("LLLLLLRRRRRRRR")
+        assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
+        rule.onNodeWithText("أعلى الوسط").assertIsFocused()
+        shoot("player-design-side-tv")
     }
+
+    @Test @Config(qualifiers = "ar-w844dp-h390dp-land-xhdpi") fun thePlayersPiecesOnAPhoneSideways() { design(); shoot("player-design-sideways") }
+
+    private fun designIsNotCut(size: String) {
+        design()
+        for (n in 1..5) {
+            shoot("player-design-$size-$n")
+            rule.onRoot().performTouchInput { swipeUp() }
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi") fun thePiecesFitOnASmallPhone() = designIsNotCut("small")
+    @Test @Config(qualifiers = "en-w360dp-h780dp-xhdpi", fontScale = 1.3f) fun thePiecesFitInLargeEnglishLetters() = designIsNotCut("large")
 
     @Test fun theOtherSubjectsAreDrawn() {
         var part by mutableStateOf("PLAYBACK")

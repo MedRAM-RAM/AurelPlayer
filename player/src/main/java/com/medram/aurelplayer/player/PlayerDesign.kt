@@ -1,0 +1,159 @@
+package com.medram.aurelplayer.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.medram.aurelplayer.core.Face
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.PlayMethod
+import com.medram.aurelplayer.core.PlayerParts
+import com.medram.aurelplayer.core.PlayerParts.Ends
+import com.medram.aurelplayer.core.PlayerParts.Knob
+import com.medram.aurelplayer.core.PlayerParts.Shade
+import com.medram.aurelplayer.core.PlayerParts.Size
+import com.medram.aurelplayer.core.PlayerParts.Time
+import com.medram.aurelplayer.core.PlayerParts.Title
+import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.SourceSupport
+import com.medram.aurelplayer.core.StreamInfo
+import kotlinx.coroutines.delay
+
+/**
+ * The player as it will be: its own controls over a picture of [item], laid out for this screen held sideways and made as
+ * small as the place for it. The time runs, but nothing here can be pressed.
+ */
+@Composable
+fun PlayerSample(item: Item?, settings: PlayerSettings, parts: PlayerParts, modifier: Modifier = Modifier) {
+    val (long, short) = LocalConfiguration.current.let { maxOf(it.screenWidthDp, it.screenHeightDp).toFloat() to minOf(it.screenWidthDp, it.screenHeightDp).toFloat() }
+    // A screen that is nearly square would leave no room for the choices.
+    val wide = (long / short).coerceIn(16f / 9f, 21f / 9f)
+    val words = stringResource(R.string.design_sample)
+    val length = item?.runtimeMs?.takeIf { it > 60_000 } ?: 6_240_000L
+    var at by remember(item?.id) { mutableLongStateOf(item?.positionMs?.takeIf { it in 1 until length } ?: (length * 2 / 5)) }
+    LaunchedEffect(item?.id) { while (true) { delay(1000); at = if (at + 1000 < length) at + 1000 else 0 } }
+    // Without a library to show there is still a title to place.
+    val name = item?.let { it.seriesName ?: it.name } ?: stringResource(R.string.design_title)
+    val state = remember(item, settings, name) { sampleState(item, name, settings) }
+    BoxWithConstraints(modifier.aspectRatio(wide).background(Color(0xFF26262B)).clearAndSetSemantics { contentDescription = words }) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density * (maxWidth.value / long), density.fontScale), LocalPlayerParts provides parts, LocalSample provides true) {
+            AsyncImage(item?.backdropUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) {
+                Controls(
+                    state = state, playing = true, position = at, buffered = at + length / 12, duration = length, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
+                    onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
+                    drawingInsets = WindowInsets(0), audio = (Languages.displayName(settings.audioLanguage.ifEmpty { "eng" }) ?: "") + " 5.1",
+                )
+            }
+        }
+        // Lies over the controls and takes every touch.
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+    }
+}
+
+private fun sampleState(item: Item?, name: String, settings: PlayerSettings): PlayerUiState {
+    val episode = item?.kind == ItemKind.EPISODE
+    return PlayerUiState(
+        title = name, subtitle = if (episode) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item?.year?.toString(),
+        logoUrl = item?.logoUrl, loading = false, settings = settings, nextEpisode = item.takeIf { episode },
+        stream = item?.let { StreamInfo(it, "", PlayMethod.DIRECT_PLAY, "", null, null, null, null, null, null, null, emptyList(), emptyList(), emptyList(), SourceSupport(true, true, null)) },
+        // A picture subtitle by its number: it is named beside its button and asks for no room of its own.
+        subtitles = listOf(SubtitleOption("s", "", settings.subtitleLanguage.ifEmpty { "ara" }, codec = "", imageOrdinal = 0)), subtitleKey = "s",
+    )
+}
+
+/** Every piece of the player by itself. Choices that change nothing as things stand are left out. [group] draws the ground of those that belong together. */
+@Composable
+fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -> Unit, group: @Composable (title: String, content: @Composable () -> Unit) -> Unit) {
+    val tv = television()
+    val sizes = listOf(Size.SMALL to R.string.design_small, Size.MEDIUM to R.string.design_medium, Size.LARGE to R.string.design_large)
+    val spots = listOf(true to R.string.design_above, false to R.string.design_below)
+    group(stringResource(R.string.design_title)) {
+        Pick(R.string.design_place, p.title, listOf(Title.MIDDLE to R.string.design_top_middle, Title.SIDE to R.string.design_top_side, Title.FOOT to R.string.design_above, Title.NONE to R.string.design_hidden), first = true) { v -> onChange { it.copy(title = v) } }
+        if (p.title == Title.FOOT && !tv) PanelNote(stringResource(R.string.design_title_note))
+        if (p.title != Title.NONE) {
+            Pick(R.string.design_size, p.titleSize, sizes) { v -> onChange { it.copy(titleSize = v) } }
+            SwitchLine(stringResource(R.string.design_logo), p.logo) { v -> onChange { it.copy(logo = v) } }
+            // A logo brings its own letters.
+            if (!p.logo) Column(Modifier.ownRow()) {
+                Label(stringResource(R.string.design_face))
+                Choices {
+                    PanelChip(stringResource(R.string.design_face_own), p.titleFace == null, { onChange { it.copy(titleFace = null) } })
+                    Face.entries.filter { it != Face.DEVICE }.forEach { f -> PanelChip(faceName(f), p.titleFace == f, { onChange { it.copy(titleFace = f) } }, font = f.family) }
+                }
+            }
+        }
+    }
+    group(stringResource(R.string.design_bar)) {
+        fun by(step: Int) = onChange { it.copy(bar = (it.bar + step).coerceIn(PlayerParts.BAR)) }
+        Stepper(stringResource(R.string.design_thick), p.bar.toString(), { by(-1) }, { by(1) }, Modifier.ownRow(), less = p.bar > PlayerParts.BAR.first, more = p.bar < PlayerParts.BAR.last)
+        Pick(R.string.design_ends, p.round, listOf(true to R.string.design_round, false to R.string.design_square)) { v -> onChange { it.copy(round = v) } }
+        Pick(R.string.design_knob, p.knob, listOf(Knob.DOT to R.string.design_dot, Knob.LINE to R.string.design_line, Knob.NONE to R.string.design_none)) { v -> onChange { it.copy(knob = v) } }
+        Label(stringResource(R.string.design_color))
+        Row(Modifier.padding(horizontal = 8.dp).ownRow()) { Colors(p.barColor) { v -> onChange { it.copy(barColor = v) } } }
+    }
+    group(stringResource(R.string.design_time)) {
+        Pick(R.string.design_shows, p.time, listOf(Time.TOTAL to R.string.design_time_total, Time.LEFT to R.string.design_time_left, Time.PLAIN to R.string.design_time_plain)) { v -> onChange { it.copy(time = v) } }
+        Pick(R.string.design_end, p.ends, listOf(Ends.SMALL to R.string.design_small, Ends.LARGE to R.string.design_large, Ends.NONE to R.string.design_hidden)) { v -> onChange { it.copy(ends = v) } }
+        Pick(R.string.design_size, p.timeSize, sizes) { v -> onChange { it.copy(timeSize = v) } }
+        Pick(R.string.design_place, p.timeAbove, spots) { v -> onChange { it.copy(timeAbove = v) } }
+    }
+    group(stringResource(R.string.design_buttons)) {
+        if (tv) SwitchLine(stringResource(R.string.design_middle_tv), p.tvButtons) { v -> onChange { it.copy(tvButtons = v) } }
+        if (!tv || p.tvButtons) Pick(R.string.design_middle, p.largeButtons, listOf(false to R.string.design_small, true to R.string.design_large)) { v -> onChange { it.copy(largeButtons = v) } }
+        Pick(R.string.design_tools, p.toolsAbove, spots) { v -> onChange { it.copy(toolsAbove = v) } }
+        if (p.toolsAbove && !tv) PanelNote(stringResource(R.string.design_tools_note))
+        SwitchLine(stringResource(R.string.design_words), p.words) { v -> onChange { it.copy(words = v) } }
+        Pick(R.string.design_shade, p.shade, listOf(Shade.LIGHT to R.string.design_light, Shade.NORMAL to R.string.design_medium, Shade.DARK to R.string.design_strong)) { v -> onChange { it.copy(shade = v) } }
+    }
+}
+
+/** Left and right stay among the choices of one piece. Without this a remote at the end of a row jumps to another piece far below. */
+private fun Modifier.ownRow(): Modifier = focusProperties {
+    onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+}.focusGroup()
+
+@Composable
+private fun faceName(f: Face): String = if (LocalConfiguration.current.locales[0].language == "ar") f.arabic else f.latin
+
+@Composable
+private fun Label(text: String) = Text(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), color = Color.White, fontSize = LocalLineSize.current)
+
+/** A piece and what it can be. first: a remote starts at the choice in use. */
+@Composable
+private fun <T> Pick(title: Int, now: T, choices: List<Pair<T, Int>>, first: Boolean = false, onPick: (T) -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).ownRow()) {
+    val start = remember { now }
+    Label(stringResource(title))
+    Choices { choices.forEach { (value, name) -> PanelChip(stringResource(name), value == now, { onPick(value) }, initial = first && value == start) } }
+}

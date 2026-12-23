@@ -172,7 +172,7 @@ private fun Desk.Appearance() {
     val ui by app.ui.collectAsState()
     SetGroup {
         SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), leads = true) { actions.go(Route.Looks) }
-        SetRow(stringResource(R.string.set_player_look), ui.playerLook?.let { stringResource(it.title) } ?: stringResource(R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
+        SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
         // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
         if (ui.look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }
     }

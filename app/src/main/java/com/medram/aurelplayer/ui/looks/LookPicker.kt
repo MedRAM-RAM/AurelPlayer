@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
@@ -31,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,14 +44,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -66,7 +62,6 @@ import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.theme.Aurel
-import com.medram.aurelplayer.ui.theme.figures
 import com.medram.aurelplayer.ui.theme.indexFace
 import kotlinx.coroutines.launch
 
@@ -104,33 +99,6 @@ internal fun LooksScreen(onBack: (() -> Unit)?) {
     }
 }
 
-/** Choosing the player's design, apart from the interface or along with it. */
-@Composable
-internal fun PlayerLooksScreen(onBack: (() -> Unit)?) {
-    val app = LocalContext.current.app
-    val ui by app.ui.collectAsState()
-    val scope = rememberCoroutineScope()
-    val home = remember { ScreenCache.get("home")?.value as? Home }
-    Column(Modifier.fillMaxSize()) {
-        PageHeading(stringResource(R.string.set_player_look), onBack)
-        PlayerLookGrid(ui.playerLook, ui.look, remember(home) { home?.pictures().orEmpty() }) { look -> scope.launch { app.settings.updateUi { it.copy(playerLook = look) } } }
-    }
-}
-
-/** [current] is null as long as the player goes along with the interface's [look]. */
-@Composable
-internal fun PlayerLookGrid(current: Look?, look: Look, art: List<Item>, onPick: (Look?) -> Unit) {
-    LazyVerticalGrid(
-        GridCells.Adaptive(if (wideLook()) 250.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            ChoiceRow(stringResource(R.string.player_look_same), current == null, stringResource(look.title), initial = current == null) { onPick(null) }
-        }
-        items(looks) { LookCard(it, it == current, 16f / 9f, null, { onPick(it) }) { PlayerPreview(it, art) } }
-    }
-}
-
 internal fun Home.pictures(): List<Item> = (unfinished(resume, nextUp) + featured).filter { it.backdropUrl != null }.distinctBy { it.seriesId ?: it.id }.take(12)
 
 @Composable
@@ -141,13 +109,13 @@ internal fun LookGrid(current: Look, art: List<Item>, onPick: (Look) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         items(looks) { look ->
-            LookCard(look, look == current, if (wide) 16f / 9f else 9f / 17f, stringResource(look.hint), { onPick(look) }) { Preview(look, wide, art) }
+            LookCard(look, look == current, if (wide) 16f / 9f else 9f / 17f, { onPick(look) }) { Preview(look, wide, art) }
         }
     }
 }
 
 @Composable
-private fun LookCard(look: Look, selected: Boolean, shape: Float, hint: String?, onPick: () -> Unit, preview: @Composable () -> Unit) {
+private fun LookCard(look: Look, selected: Boolean, shape: Float, onPick: () -> Unit, preview: @Composable () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     Column(Modifier.tvFocus(initial = selected, ring = false).selectable(selected, touches, indication = null, role = Role.RadioButton, onClick = onPick)) {
@@ -159,45 +127,7 @@ private fun LookCard(look: Look, selected: Boolean, shape: Float, hint: String?,
             Text(stringResource(look.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text)
             if (selected) Icon(PlayerIcons.Check, null, tint = Color.White, modifier = Modifier.size(17.dp))
         }
-        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp), color = Aurel.muted, modifier = Modifier.padding(horizontal = 5.dp))
-    }
-}
-
-private val controlShade = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.3f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))
-
-/** A sketch of the player's controls over a picture: where the title stands, how the timeline is drawn, and the end time. */
-@Composable
-private fun PlayerPreview(look: Look, art: List<Item>) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val u = maxWidth / 160
-        val type = LocalDensity.current
-        val film = art.getOrNull(looks.indexOf(look) % art.size.coerceAtLeast(1))
-        Art(art, looks.indexOf(look), Modifier.fillMaxSize(), square = true)
-        Box(Modifier.fillMaxSize().background(controlShade))
-        val name = film?.let { it.seriesName ?: it.name }.orEmpty()
-        val title = @Composable { size: Float, modifier: Modifier ->
-            val size2 = with(type) { (u * size).toSp() }
-            Text(name, modifier, style = if (look == Look.INDEX) indexFace else MaterialTheme.typography.titleMedium, fontSize = size2, lineHeight = size2 * 1.3f, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        when (look) {
-            Look.STAGE -> title(8.5f, Modifier.align(Alignment.TopCenter).padding(top = u * 5))
-            Look.CLASSIC, Look.TONIGHT -> title(7f, Modifier.align(Alignment.TopStart).padding(start = u * 8, top = u * 6))
-            Look.WALL -> title(10f, Modifier.align(Alignment.BottomStart).padding(start = u * 8, bottom = u * 22))
-            Look.INDEX -> title(15f, Modifier.align(Alignment.BottomStart).padding(start = u * 8, bottom = u * 20))
-        }
-        Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(u * 15))
-        if (look == Look.TONIGHT) Text("23:40", Modifier.align(Alignment.BottomStart).padding(start = u * 8, bottom = u * 19), style = figures, fontSize = with(type) { (u * 13).toSp() }, lineHeight = with(type) { (u * 15).toSp() }, color = Color.White)
-        // The tools follow the language. The time runs from the left in every one of them, as in the player.
-        Row(Modifier.align(Alignment.BottomStart).padding(start = u * 8, bottom = u * 5), horizontalArrangement = Arrangement.spacedBy(u * 4)) { repeat(3) { Dot(false, u * 5) } }
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            val square = look == Look.INDEX
-            val high = u * if (square) 3f else 2f
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = u * 8).padding(bottom = u * 15), horizontalArrangement = Arrangement.spacedBy(u * 1)) {
-                val end = RoundedCornerShape(if (square) 0.dp else high)
-                Box(Modifier.weight(0.42f).height(high).background(if (look == Look.CLASSIC) Aurel.accent else Color.White, end))
-                Box(Modifier.weight(0.58f).height(high).background(Color.White.copy(alpha = 0.35f), end))
-            }
-        }
+        Text(stringResource(look.hint), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp), color = Aurel.muted, modifier = Modifier.padding(horizontal = 5.dp))
     }
 }
 

@@ -59,7 +59,7 @@ fun focusTint(): Color = if (LocalLook.current == Look.CLASSIC) Color(0xFFB9A9FF
 
 /** Attach before the clickable/selectable node. A separate ring keeps selected and focused distinct. */
 fun Modifier.tvFocus(initial: Boolean = false, ring: Boolean = true): Modifier = composed {
-    if (!television()) return@composed this
+    if (!television() || LocalSample.current) return@composed this
     val tint = focusTint()
     var focused by remember { mutableStateOf(false) }
     val target = if (initial) {

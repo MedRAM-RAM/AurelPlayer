@@ -16,7 +16,7 @@ Companion app: [Aurel Server](https://github.com/MedRAM-RAM/Aurel).
 
 Open Aurel Player from the TV home screen. Use the arrow keys to move and press OK to select. Hold OK on a title for its quick menu.
 
-- During playback, OK pauses and shows the controls. In the classic design it shows them first.
+- During playback, OK pauses and shows the controls. With the pause and seek buttons in the middle (Settings → Appearance → Player) it shows them first.
 - Press left or right to seek when the controls are hidden or the timeline is focused. The video loads when you stop pressing.
 - While the controls are hidden, OK skips an intro or starts the next episode when that is offered.
 - Press Back to close a panel, hide the controls, or leave playback.
@@ -24,6 +24,11 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
 - The app starts in Arabic on a TV. The sign-in page and Settings → Appearance have the other languages.
 - On a box that displays the phone layout, choose Settings → Appearance → TV and remote mode → TV or TV Box. Automatic detection remains the default.
+
+## The player's look
+
+Settings → Appearance → Player shows the player itself in small and changes it piece by piece: where the title stands, its size, logo and font; the
+thickness, ends, color and marker of the timeline; which times are shown, how large and where; the buttons and the darkening behind them.
 
 ## Playback tools
 

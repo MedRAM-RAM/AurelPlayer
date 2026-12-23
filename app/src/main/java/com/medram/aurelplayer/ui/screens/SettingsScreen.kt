@@ -146,9 +146,8 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
     ) { onOpen(part) }
 
     if (session != null) Profile(session, open == SettingsPart.ACCOUNT, if (open != null && television()) Modifier.onFocusChanged { if (it.isFocused) onOpen(SettingsPart.ACCOUNT) } else Modifier) { onOpen(SettingsPart.ACCOUNT) }
-    val same = stringResource(ui.look.title)
     SetGroup {
-        line(SettingsPart.LOOK, if (ui.inPlayer == ui.look) same else same + DOT + stringResource(ui.inPlayer.title))
+        line(SettingsPart.LOOK, stringResource(ui.look.title))
         line(SettingsPart.SUBTITLES, stringResource(R.string.part_subtitles_hint))
         line(SettingsPart.PLAYBACK, stringResource(R.string.part_playback_hint))
         // A remote has no gestures, only the step it seeks by.
