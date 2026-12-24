@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -34,22 +35,28 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.cast.CannotShow
+import com.medram.aurelplayer.player.FrameRates
+import com.medram.aurelplayer.player.LocalPlayerParts
 import com.medram.aurelplayer.player.Opening
 import com.medram.aurelplayer.player.PlayRequest
 import com.medram.aurelplayer.player.PlayerHost
-import com.medram.aurelplayer.player.LocalPlayerParts
 import com.medram.aurelplayer.player.PlayerScreen
 import com.medram.aurelplayer.player.PlayerViewModel
 import com.medram.aurelplayer.player.R as PlayerR
 import com.medram.aurelplayer.player.isTelevision
+import com.medram.aurelplayer.player.rate
 import com.medram.aurelplayer.ui.looks.PlateDialog
-import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.screens.DevicePlate
 import com.medram.aurelplayer.ui.screens.TogetherPlate
 import com.medram.aurelplayer.ui.screens.rememberTogether
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.lang.ref.WeakReference
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class PlayerActivity : AurelActivity(), PlayerHost {
@@ -153,6 +160,9 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         live = WeakReference(this)
         vm.start(request)
         lifecycleScope.launch { app.usage.follow({ vm.state.value }, { vm.running }) }
+        if (isTelevision()) lifecycleScope.launch {
+            vm.state.map { s -> s.rate.takeIf { s.settings.matchRate && !s.before } }.distinctUntilChanged().collect(::match)
+        }
         lifecycleScope.launch {
             vm.state.collect { state ->
                 val player = vm.player ?: return@collect
@@ -176,6 +186,21 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                 if (gathering) Gather()
             }
         }
+    }
+
+    /** Asks the television for the film's own number of pictures. While it changes nothing is missed. */
+    private suspend fun match(rate: Float?) {
+        val screen = ContextCompat.getDisplayOrDefault(this)
+        val now = screen.mode
+        val modes = screen.supportedModes.map { FrameRates.Mode(it.modeId, it.physicalWidth, it.physicalHeight, it.refreshRate) }
+        val best = if (rate == null) 0 else FrameRates.best(modes, now.modeId, rate) ?: return
+        if (window.attributes.preferredDisplayModeId == best) return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = best }
+        val player = vm.player ?: return
+        if (best == 0 || best == now.modeId || !player.playWhenReady || vm.state.value.company != null) return
+        player.pause()
+        delay(FrameRates.CHANGE_MS)
+        player.play()
     }
 
     private fun attachService(): Boolean {
@@ -327,6 +352,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         var busy by remember { mutableStateOf(false) }
         var note by remember { mutableStateOf<String?>(null) }
         val refused = stringResource(R.string.menu_failed)
+        val cannot = stringResource(R.string.elsewhere_cannot)
         PlateDialog({ handingOver = false }) {
             DevicePlate(note, busy) { device ->
                 val item = vm.state.value.stream?.item ?: return@DevicePlate
@@ -335,7 +361,12 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                 scope.launch {
                     note = null
                     try {
-                        if (attempt { app.elsewhere.play(device, item, order) }) finish() else note = refused
+                        app.elsewhere.play(device, item, order)
+                        finish()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        note = if (e is CannotShow) cannot else refused
                     } finally {
                         busy = false
                     }

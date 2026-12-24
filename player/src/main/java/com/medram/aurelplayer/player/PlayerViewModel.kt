@@ -97,6 +97,9 @@ data class PlayerStats(
     val bufferedSec: Int = 0,
 )
 
+/** How many pictures the film has in a second. */
+val PlayerUiState.rate: Float? get() = stream?.let { s -> s.item.versions.firstOrNull { it.id == s.mediaSourceId }?.video?.fps }
+
 data class PlayerUiState(
     val title: String = "",
     val subtitle: String? = null,
@@ -111,6 +114,8 @@ data class PlayerUiState(
     val activeSegment: Segment? = null,
     val nextEpisode: Item? = null,
     val countdown: Int? = null,
+    /** It has come to its end and nothing follows. */
+    val over: Boolean = false,
     val stillWatching: Boolean = false,
     val fallbackNotice: Boolean = false,
     val settings: PlayerSettings = PlayerSettings(),
@@ -447,6 +452,7 @@ class PlayerViewModel(
 
     private fun begin(s: StreamInfo, start: Long, kind: EngineKind, go: Boolean) {
         ended = false
+        _state.update { it.copy(over = false) }
         val e = exo ?: return
         // In a group it waits for the word.
         val play = go && turn == null
@@ -1208,7 +1214,11 @@ class PlayerViewModel(
             // Every device of the group says so, and the server moves on once.
             turn?.let { together?.next(it); return }
             val next = _state.value.nextEpisode
-            if (next != null && goesOn() && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
+            when {
+                countdownJob != null -> Unit
+                next != null && goesOn() && !nextDismissed -> playNext(auto = true, item = next)
+                else -> _state.update { it.copy(over = true) }
+            }
         }
     }
 

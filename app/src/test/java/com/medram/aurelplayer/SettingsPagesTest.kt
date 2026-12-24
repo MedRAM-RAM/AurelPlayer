@@ -155,6 +155,22 @@ class SettingsPagesTest {
         shoot("settings-language-phone", dialog = true)
     }
 
+    @Test fun spoilersAreHiddenWhenAsked() {
+        show { SettingsPartScreen("LOOK", actions) {} }
+        rule.onNodeWithText("إخفاء ما يحرق الأحداث").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.veil && app.client.veil }
+        shoot("settings-veil-phone")
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun aTelevisionCanFollowTheFilm() {
+        show { SettingsPartScreen("PLAYBACK", actions) {} }
+        rule.onNodeWithText("مطابقة معدل إطارات الفيلم").performScrollTo().performClick()
+        becomes { it.matchRate }
+        shoot("settings-rate-tv")
+    }
+
     /** The page as the app shows it, with the choices kept where the app keeps them. */
     private fun design() = show { PlayerDesignScreen(null) }
 

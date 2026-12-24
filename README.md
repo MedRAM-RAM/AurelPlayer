@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest stable release** [2.14.0](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.14.0): subtitles that come in time by themselves, recognized intros, a watch history for everyone, sign-in without a link on the server's own phone, and new settings, panels and fonts.
+**Latest stable release** [2.14.1](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.14.1): play on Chromecast and DLNA screens, manage Jellyfin from the app, pictures while seeking, manual search, a design you shape piece by piece, and hidden spoilers.
 
 مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
 ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.

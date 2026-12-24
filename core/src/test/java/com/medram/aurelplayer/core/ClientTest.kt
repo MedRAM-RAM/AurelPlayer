@@ -216,6 +216,25 @@ class ClientTest {
         assertFalse(sent, "\"Played\":true" in sent || "\"IsFavorite\":false" in sent || "\"Played\":false" in sent)
     }
 
+    @Test fun anEpisodeNobodySawKeepsItsSecrets() {
+        val seen = UUID(5, 1)
+        val new = UUID(5, 2)
+        fun episode(id: UUID, played: Boolean) = FakeServer.item(id, "One", type = "Episode", more = """"Overview":"He dies.","ImageTags":{"Primary":"t"},"UserData":{"PlaybackPositionTicks":0,"PlayCount":0,"IsFavorite":false,"Played":$played,"Key":"k","ItemId":"$id"}""")
+        server.on("GET /Shows/$film/Episodes", """{"Items":[${episode(seen, true)},${episode(new, false)}],"TotalRecordCount":2,"StartIndex":0}""")
+        server.on("GET /Items/$new", episode(new, false))
+        assertEquals("nothing is hidden unasked", listOf("He dies.", "He dies."), ask { episodes(film, null) }.map { it.overview })
+        client.veil = true
+        val (first, second) = ask { episodes(film, null) }
+        assertEquals("He dies.", first.overview)
+        assertTrue(first.thumbUrl!!, "maxWidth=640" in first.thumbUrl!!)
+        assertEquals(null, second.overview)
+        // Few enough points to show colours only, and nothing asks for more of them.
+        assertTrue(second.thumbUrl!!, "width=14" in second.thumbUrl!! && "maxWidth" !in second.thumbUrl!!)
+        val opened = ask { item(new) }
+        assertEquals("whoever opens it reads of it", "He dies.", opened.overview)
+        assertTrue("width=14" in opened.thumbUrl!!)
+    }
+
     @Test fun recommendationsSayWhatTheyComeFrom() {
         server.on(
             "GET /Movies/Recommendations",

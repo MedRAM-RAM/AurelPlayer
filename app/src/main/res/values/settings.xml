@@ -33,6 +33,10 @@
     </plurals>
     <string name="set_opening">Opening animation</string>
     <string name="set_opening_hint">The logo unfolds when you open the app</string>
+    <string name="set_veil">Hide spoilers</string>
+    <string name="set_veil_hint">Episodes you have not watched show a blurred picture and no story</string>
+    <string name="set_match_rate">Match the film\'s frame rate</string>
+    <string name="set_match_rate_hint">Smoother motion. The screen may go dark for a moment when a film starts</string>
     <string name="set_font">Font</string>
     <string name="font_of_design">The design\'s own</string>
     <string name="set_sync">Correct subtitle timing</string>
