@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +34,7 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Page
 import com.medram.aurelplayer.core.Query
 import com.medram.aurelplayer.core.SortBy
@@ -42,6 +44,7 @@ import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.looks.Story
+import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.looks.day
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.time.LocalDate
@@ -56,18 +59,21 @@ fun PersonScreen(id: String, name: String, actions: Actions, onBack: () -> Unit)
     val person = remember(id) { UUID.fromString(id) }
     val about = rememberLoad(person, cacheKey = "item:$person", freshMs = HOUR) { client.item(person) }
     val query = remember(person) { Query(person = person, sort = SortBy.RELEASED, ascending = false) }
-    PersonContent(name, (about.state as? Load.Ok)?.value, remember(person) { ScreenCache.obtain("person:$person") { LibraryResults() } }, actions, onBack) { client.page(query, it) }
+    val known = (about.state as? Load.Ok)?.value
+    var menu by remember { mutableStateOf(false) }
+    if (menu) TitleMenu(known ?: Item(person, name, ItemKind.PERSON), actions, onChanged = about.reload) { menu = false }
+    PersonContent(known?.name ?: name, known, remember(person) { ScreenCache.obtain("person:$person") { LibraryResults() } }, actions, onBack, onMenu = { menu = true }) { client.page(query, it) }
 }
 
 @Composable
-internal fun PersonContent(name: String, about: Item?, results: LibraryResults, actions: Actions, onBack: () -> Unit, loadPage: suspend (Int) -> Page) {
+internal fun PersonContent(name: String, about: Item?, results: LibraryResults, actions: Actions, onBack: () -> Unit, onMenu: () -> Unit = {}, loadPage: suspend (Int) -> Page) {
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(results, attempt) {
         results.catchUp()
         results.collectPages(loadPage)
     }
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
-        PageHeading(name, onBack)
+        PageHeading(name, onBack) { RowButton(LibraryIcons.More, stringResource(R.string.more), onMenu) }
         val empty = stringResource(R.string.empty)
         BoxWithConstraints {
             // Beside the titles where there is room, so that it stays in sight while they are walked through.

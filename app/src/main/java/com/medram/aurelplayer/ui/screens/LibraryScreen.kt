@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.core.AppParts.Titles
 import com.medram.aurelplayer.ui.theme.LocalAppParts
@@ -337,7 +338,7 @@ internal fun LibraryGrid(results: LibraryResults, list: Boolean, actions: Action
         columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(if (tv) tvWidth else minWidth),
         state = results.grid,
         // Room for the remote's ring around the first row.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (tv) 14.dp else 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (tv) 14.dp else 8.dp, bottom = 24.dp + LocalFoot.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(if (list) 14.dp else 16.dp),
         modifier = modifier.fillMaxSize(),

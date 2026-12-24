@@ -88,6 +88,8 @@ data class PlayerSettings(
     val seekStepSec: Int = 10,
     val gestures: Boolean = true,
     val longPressSpeed: Float = 2f,
+    /** Whether a finger on the timeline only shows the place, and a tap on what it shows goes there. */
+    val seekPictures: Boolean = true,
     /** The same on every device, whatever font its maker put there. */
     val subtitleFace: Face = Face.NASKH,
     val subtitleSize: Float = 1f,
@@ -154,6 +156,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val passthrough = stringPreferencesKey("passthrough")
         val autoSkip = booleanPreferencesKey("auto_skip_segments")
         val findIntros = booleanPreferencesKey("find_intros")
+        val seekPictures = booleanPreferencesKey("seek_pictures")
         val syncSubtitles = booleanPreferencesKey("sync_subtitles")
         val intros = booleanPreferencesKey("cinema_intros")
         val autoNext = booleanPreferencesKey("auto_next")
@@ -217,6 +220,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             passthrough = p[K.passthrough]?.let { runCatching { Passthrough.valueOf(it) }.getOrNull() } ?: d.passthrough,
             autoSkipSegments = p[K.autoSkip] ?: d.autoSkipSegments,
             findIntros = p[K.findIntros] ?: d.findIntros,
+            seekPictures = p[K.seekPictures] ?: d.seekPictures,
             syncSubtitles = p[K.syncSubtitles] ?: d.syncSubtitles,
             cinemaIntros = p[K.intros] ?: d.cinemaIntros,
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
@@ -450,6 +454,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.passthrough] = next.passthrough.name
             p[K.autoSkip] = next.autoSkipSegments
             p[K.findIntros] = next.findIntros
+            p[K.seekPictures] = next.seekPictures
             p[K.syncSubtitles] = next.syncSubtitles
             p[K.intros] = next.cinemaIntros
             p[K.autoNext] = next.autoNextEpisode

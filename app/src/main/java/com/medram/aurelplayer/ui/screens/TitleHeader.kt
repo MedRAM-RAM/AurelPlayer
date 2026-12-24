@@ -62,6 +62,7 @@ import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -159,9 +160,10 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
 
 @Composable
 private fun TitleFacts(item: Item) {
-    val facts = remember(item) {
+    val critics = item.critics?.takeIf { it > 0 }?.let { stringResource(R.string.facts_critics, it.roundToInt().toString()) }
+    val facts = remember(item, critics) {
         listOfNotNull(
-            item.episodeLabel, item.year?.toString(),
+            critics, item.episodeLabel, item.year?.toString(),
             item.runtimeMs?.takeIf { it > 0 }?.let(PlaybackRules::formatTime),
             item.officialRating?.takeIf { it.isNotBlank() }, item.resolution,
         )

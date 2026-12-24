@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.AurelLink
@@ -86,14 +87,14 @@ internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, 
     val tv = television()
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
         PageHeading("Aurel Server", onBack)
-        Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
+        Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalFoot.current)) {
             if (host is Host.Old) Quiet(stringResource(R.string.server_old_hint, words.name(host.version)))
             else if (version != null) Quiet(stringResource(R.string.server_version, words.name(version)))
             val asks = !tv && (host as? Host.Aurel)?.asks == true
             Column(Modifier.padding(horizontal = 2.dp, vertical = 8.dp)) {
                 if (asks) LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass) { actions.go(Route.Discover) }
-                if (host is Host.Aurel) LongEntry(stringResource(R.string.requests), stringResource(R.string.requests_hint), LibraryIcons.Inbox, initial = tv) { actions.go(Route.Requests) }
-                if (onOpen != null) LongEntry(stringResource(R.string.server_open), null, PlayerIcons.External, initial = tv && host !is Host.Aurel, onClick = onOpen)
+                if (!tv && host is Host.Aurel) LongEntry(stringResource(R.string.requests), stringResource(R.string.requests_hint), LibraryIcons.Inbox) { actions.go(Route.Requests) }
+                if (onOpen != null) LongEntry(stringResource(R.string.server_open), null, PlayerIcons.External, initial = tv, onClick = onOpen)
             }
             if (status == null) return@Column
             val free = status.free
@@ -104,10 +105,10 @@ internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, 
             }
             if (status.parts.isNotEmpty()) SectionTitle(stringResource(R.string.server_parts))
             Column(Modifier.padding(horizontal = 2.dp)) {
-                status.parts.forEach { part ->
+                status.parts.forEachIndexed { i, part ->
                     val wakes = part.running == Running.STARTING || starting == part.id
                     LongEntry(
-                        stringResource(part.name), stringResource(if (wakes) R.string.server_starting else if (part.running == Running.ON) R.string.server_on else R.string.server_off), part.icon,
+                        stringResource(part.name), stringResource(if (wakes) R.string.server_starting else if (part.running == Running.ON) R.string.server_on else R.string.server_off), part.icon, initial = tv && onOpen == null && i == 0,
                     ) {
                         if (part.running != Running.OFF || starting != null) return@LongEntry
                         starting = part.id

@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Catalog
@@ -199,7 +200,7 @@ private fun WishGrid(results: WishResults, onRetry: () -> Unit, onOpen: (Wish) -
     val at = remember(results, items.isEmpty()) { items.find { it.imdb == results.opened }?.imdb ?: items.firstOrNull()?.imdb }
     LazyVerticalGrid(
         posterCells(), Modifier.fillMaxSize(), results.grid,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (television()) 14.dp else 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (television()) 14.dp else 8.dp, bottom = 24.dp + LocalFoot.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val error = results.error

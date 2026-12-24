@@ -1,15 +1,13 @@
 package com.medram.aurelplayer.player
 
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -57,8 +55,10 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -67,20 +67,20 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.PlayerParts
-import kotlin.math.roundToInt
 
 /** What the controls show and do, worked out once in [Controls] and laid out by the design in use. */
 internal class Transport(
@@ -95,7 +95,7 @@ internal class Transport(
     val top: List<Ctl>,
     val actions: List<Ctl>,
     val info: InfoTab?,
-    val frame: Bitmap?,
+    val aim: Aim?,
     val onBack: () -> Unit,
     val onPlayPause: () -> Unit,
     val onSeekBack: () -> Unit,
@@ -135,6 +135,8 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
     val side = with(LocalDensity.current) { LocalLayoutDirection.current.let { maxOf(insets.getLeft(this, it), insets.getRight(this, it)) }.toDp() }
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets.only(WindowInsetsSides.Vertical))) {
         val tall = maxHeight > maxWidth
+        val wideness = maxWidth
+        val height = maxHeight
         val lift = buttonLift(tv, maxWidth, maxHeight, t.state)
         // What was chosen for above the timeline makes way where subtitles need that room.
         val room = lift == 0.dp
@@ -146,20 +148,32 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
             Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(76.dp).aboveSubtitles())
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = maxOf(edge, side)).padding(bottom = if (tv) 26.dp else if (tall) 24.dp else 10.dp).belowSubtitles()) {
-            signs[PlayerParts.Title.FOOT]?.let { sign -> Title(t, parts, sign, tall, foot = true, Modifier.padding(bottom = if (parts.timeAbove || parts.toolsAbove) 10.dp else 6.dp)) }
+            // The pictures of a place need the room of what stands above the timeline.
+            val hush = Modifier.hushed(t.aim != null)
+            signs[PlayerParts.Title.FOOT]?.let { sign -> Title(t, parts, sign, tall, foot = true, hush.padding(bottom = if (parts.timeAbove || parts.toolsAbove) 10.dp else 6.dp)) }
             AnimatedVisibility(t.info != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
                 Box(Modifier.fillMaxWidth().height(176.dp).padding(bottom = 8.dp)) {
                     t.state.stream?.item?.let { InfoPane(it, t.info) }
                 }
             }
             val toolsAbove = parts.toolsAbove && room
-            if (toolsAbove) Actions(t, parts.words, tall)
-            if (parts.timeAbove) Times(t, parts, tall, low = !room)
-            Timeline(t, parts, tall)
+            if (toolsAbove) Box(hush) { Actions(t, parts.words, tall) }
+            if (parts.timeAbove) Box(hush) { Times(t, parts, tall, low = !room) }
+            // As large as three of them can be side by side; upright the outer two reach past the edges.
+            val wide = if (tall) minOf(wideness * 0.62f, 360.dp) else minOf(wideness * 0.36f, (height - 170.dp).coerceAtLeast(90.dp) * 1.6f, 380.dp)
+            Timeline(t, parts, tall, wide)
             if (!parts.timeAbove) Times(t, parts, tall, low = false)
             if (!toolsAbove) Actions(t, parts.words, tall)
         }
     }
+}
+
+/** Out of sight and out of reach, in the room it has. */
+@Composable
+private fun Modifier.hushed(on: Boolean): Modifier {
+    val seen by animateFloatAsState(if (on) 0f else 1f, tween(160), label = "hushed")
+    val quiet = if (on) Modifier.clearAndSetSemantics {}.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } } else Modifier
+    return graphicsLayer { alpha = seen }.then(quiet)
 }
 
 @Composable
@@ -236,7 +250,7 @@ private fun Episode(t: Transport, named: Boolean, modifier: Modifier) {
 @Composable
 private fun TouchTransport(t: Transport, large: Boolean, modifier: Modifier) {
     // Fades with the details, which need the room on a phone held sideways.
-    AnimatedVisibility(t.info == null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
+    AnimatedVisibility(t.info == null && t.aim == null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SeekButton(false, t.state.settings.seekStepSec, t.onSeekBack)
@@ -281,7 +295,7 @@ private fun Times(t: Transport, parts: PlayerParts, tall: Boolean, low: Boolean)
 private fun rtlWords(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
 
 @Composable
-private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean) {
+private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) {
     val tv = television()
     // A sample shows the timeline as the remote finds it.
     val sample = LocalSample.current
@@ -290,15 +304,7 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean) {
     val style = BarStyle((if (tall) (parts.bar - 1).coerceAtLeast(PlayerParts.BAR.first) else parts.bar).dp, parts.round, Color(parts.barColor), parts.knob, parts.knobSize)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
-            t.frame?.let { bitmap ->
-                Image(
-                    bitmap.asImageBitmap(), null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.offset {
-                        val w = 168.dp.toPx()
-                        IntOffset((t.fraction * width - w / 2).coerceIn(0f, (width - w).coerceAtLeast(0f)).roundToInt(), -(94.dp + 34.dp).roundToPx())
-                    }.size(168.dp, 94.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black).border(2.dp, Color.White, RoundedCornerShape(8.dp)),
-                )
-            }
+            AimView(t.aim, wide, t.fraction, width)
             t.bar(
                 style, on || sample && tv && !parts.tvButtons,
                 Modifier.fillMaxWidth().then(

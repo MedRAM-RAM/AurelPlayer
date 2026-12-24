@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
@@ -38,6 +39,7 @@ import com.medram.aurelplayer.core.renamePlaylist
 import com.medram.aurelplayer.core.rights
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
@@ -69,6 +71,8 @@ internal class PlaylistEdits(
     val rename: suspend (String) -> Unit,
     /** Null when this user may not delete the list. */
     val delete: (suspend () -> Unit)?,
+    /** Null for those who may not change its pictures. */
+    val pictures: (() -> Unit)? = null,
 )
 
 /** A playlist in its own order. A tap plays from there on through the rest. */
@@ -81,13 +85,15 @@ fun PlaylistScreen(id: String, name: String, actions: Actions, onBack: () -> Uni
     val whole = rememberLoad(list, cacheKey = "item:$list", freshMs = 0) { client.item(list) }
     val rights = rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }
     val own = (whole.state as? Load.Ok)?.value
+    val admin = (rights.state as? Load.Ok)?.value?.admin == true
     val mayDelete = own?.canDelete == true && (rights.state as? Load.Ok)?.value?.delete == true
-    val edits = remember(list, mayDelete) {
+    val edits = remember(list, mayDelete, admin) {
         PlaylistEdits(
             move = { entry, to -> client.moveInPlaylist(list, entry, to) },
             remove = { client.removeFromPlaylist(list, listOf(it)) },
             rename = { client.renamePlaylist(list, it); whole.reload() },
             delete = if (mayDelete) suspend { client.delete(list); ScreenCache.clear() } else null,
+            pictures = if (admin) ({ actions.go(Route.Pictures(id, name)) }) else null,
         )
     }
     PlaylistContent(own?.name ?: name, load, actions, onBack, edits)
@@ -105,7 +111,7 @@ internal fun PlaylistContent(name: String, load: Loaded<List<Item>>, actions: Ac
         when (val state = load.state) {
             Load.Loading -> repeat(4) { Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(72.dp)) }
             is Load.Fail -> ErrorBox(state.message, load.reload)
-            is Load.Ok -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+            is Load.Ok -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
                 item(key = "head") {
                     val length = titles.sumOf { it.runtimeMs ?: 0 }
                     Text(
@@ -167,6 +173,7 @@ private fun ListMenu(name: String, edits: PlaylistEdits, onGone: () -> Unit, onD
         when (sheet) {
             ListSheet.MAIN -> Plate(name, note) {
                 Entry(stringResource(R.string.playlist_rename), LibraryIcons.Pencil, initial = true) { sheet = ListSheet.RENAME }
+                if (edits.pictures != null) Entry(stringResource(R.string.menu_edit_pictures), LibraryIcons.Picture) { onDismiss(); edits.pictures.invoke() }
                 if (edits.delete != null) Entry(stringResource(R.string.delete), LibraryIcons.Trash) { sheet = ListSheet.DELETE }
             }
             ListSheet.RENAME -> Plate(stringResource(R.string.playlist_rename), note) {

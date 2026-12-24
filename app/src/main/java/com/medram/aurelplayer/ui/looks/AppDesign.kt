@@ -1,6 +1,12 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.core.AppParts.Side
+import com.medram.aurelplayer.core.AppParts.Align
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.update.LocalTopTaken
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -81,9 +87,9 @@ import com.medram.aurelplayer.player.ownRow
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
-import com.medram.aurelplayer.ui.BottomBar
+import com.medram.aurelplayer.ui.BesidePlaces
+import com.medram.aurelplayer.ui.Footed
 import com.medram.aurelplayer.ui.Route
-import com.medram.aurelplayer.ui.TelevisionRail
 import com.medram.aurelplayer.ui.names
 import com.medram.aurelplayer.ui.places
 import com.medram.aurelplayer.ui.screens.Home
@@ -170,30 +176,62 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_l
     }
 }
 
-/** The bar with the app's places on a phone. */
+/** The bar with the app's places: at the foot of a phone, and at the chosen side of a television. */
 @Composable
-internal fun BarDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_bar, onBack, { it.plainBar() }, { modifier ->
-    val words = stringResource(R.string.sample_bar)
-    // As large as it is on the phone, with a piece of the page above it.
-    Box(modifier.height(232.dp).clip(RoundedCornerShape(14.dp)).clipToBounds().clearAndSetSemantics { contentDescription = words }) {
-        Screen(Modifier.align(Alignment.BottomCenter).fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true), upright = true) { HomeSample() }
-    }
-}) { ui, change ->
-    val parts = ui.app
-    val set = { v: (AppParts) -> AppParts -> change { it.copy(app = v(it.app)) } }
-    SetGroup(stringResource(R.string.bar_form)) {
-        Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to R.string.bar_edge, Bar.FLOAT to R.string.bar_float, Bar.ISLAND to R.string.bar_island), first = true) { v -> set { it.copy(bar = v) } }
-        if (parts.bar != Bar.EDGE) Pick(R.string.bar_ends, parts.barRound, listOf(true to R.string.bar_round, false to R.string.bar_soft)) { v -> set { it.copy(barRound = v) } }
-        Pick(
-            R.string.bar_ground, parts.under(),
-            listOf(BarGround.PAGE to if (parts.bar == Bar.EDGE) R.string.bar_page else R.string.bar_outline, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
-        ) { v -> set { it.copy(barGround = v) } }
-        Pick(R.string.bar_size, parts.barSize, sizes) { v -> set { it.copy(barSize = v) } }
-    }
-    SetGroup(stringResource(R.string.bar_places)) {
-        Pick(R.string.bar_shows, parts.places(ui.look), listOf(Places.LIBRARY to R.string.tab_library, Places.FAVORITES to R.string.tab_favorites, Places.BOTH to R.string.bar_both)) { v -> set { it.copy(places = v) } }
-        Pick(R.string.bar_names, parts.names(ui.look), listOf(Names.NONE to R.string.bar_names_none, Names.OPEN to R.string.bar_names_open, Names.ALL to R.string.bar_names_all)) { v -> set { it.copy(barNames = v) } }
-        Pick(R.string.bar_mark, parts.barMark, listOf(Mark.NONE to R.string.bar_mark_none, Mark.DOT to R.string.bar_mark_dot, Mark.LINE to R.string.bar_mark_line, Mark.FILL to R.string.bar_mark_fill)) { v -> set { it.copy(barMark = v) } }
+internal fun BarDesignScreen(onBack: (() -> Unit)?) {
+    val tv = television()
+    AppDesign(if (tv) R.string.set_places else R.string.set_bar, onBack, { it.plainBar() }, { modifier ->
+        val words = stringResource(R.string.sample_bar)
+        if (tv) Column(modifier.clearAndSetSemantics { contentDescription = words }) { Screen(Modifier.fillMaxWidth()) { HomeSample() } }
+        // As large as it is on the phone, with a piece of the page above it.
+        else Box(modifier.height(232.dp).clip(RoundedCornerShape(14.dp)).clipToBounds().clearAndSetSemantics { contentDescription = words }) {
+            Screen(Modifier.align(Alignment.BottomCenter).fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true), upright = true) { HomeSample() }
+        }
+    }) { ui, change ->
+        val parts = ui.app
+        val set = { v: (AppParts) -> AppParts -> change { it.copy(app = v(it.app)) } }
+        // The places of the other arrangements belong to the top of their home page.
+        val fixed = tv && ui.look != Look.CLASSIC
+        val scale = @Composable {
+            fun by(step: Int) = set { it.copy(barScale = (it.barScale + step).coerceIn(AppParts.SCALE)) }
+            Stepper(stringResource(R.string.bar_size), stringResource(R.string.bar_percent, parts.barScale.toString()), { by(-10) }, { by(10) }, Modifier.ownRow(), less = parts.barScale > AppParts.SCALE.first, more = parts.barScale < AppParts.SCALE.last)
+        }
+        val lift = @Composable {
+            fun by(step: Int) = set { it.copy(barLift = (it.barLift + step).coerceIn(AppParts.LIFT)) }
+            Stepper(stringResource(R.string.bar_lift), parts.barLift.toString(), { by(-5) }, { by(5) }, Modifier.ownRow(), less = parts.barLift > AppParts.LIFT.first, more = parts.barLift < AppParts.LIFT.last)
+        }
+        if (fixed) {
+            SetGroup { scale() }
+            PanelNote(stringResource(R.string.bar_fixed))
+            return@AppDesign
+        }
+        SetGroup(stringResource(R.string.bar_place)) {
+            if (tv) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val sides = listOf(Side.START to if (rtl) R.string.side_right else R.string.side_left, Side.END to if (rtl) R.string.side_left else R.string.side_right, Side.TOP to R.string.side_top, Side.BOTTOM to R.string.side_bottom)
+                Pick(R.string.bar_side, parts.barSide, sides, first = true) { v -> set { it.copy(barSide = v) } }
+            }
+            scale()
+            if (parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM)) lift()
+            if (!tv && parts.bar == Bar.ISLAND) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                Pick(R.string.bar_side, parts.barAlign, listOf(Align.START to if (rtl) R.string.side_right else R.string.side_left, Align.CENTER to R.string.side_middle, Align.END to if (rtl) R.string.side_left else R.string.side_right)) { v -> set { it.copy(barAlign = v) } }
+            }
+        }
+        SetGroup(stringResource(R.string.bar_form)) {
+            Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float, Bar.ISLAND to R.string.bar_island), first = !tv) { v -> set { it.copy(bar = v) } }
+            if (parts.bar != Bar.EDGE) Pick(R.string.bar_ends, parts.barRound, listOf(true to R.string.bar_round, false to R.string.bar_soft)) { v -> set { it.copy(barRound = v) } }
+            // Beside the page of a television the places have no ground of their own.
+            if (!tv || parts.bar != Bar.EDGE) Pick(
+                R.string.bar_ground, parts.under(),
+                listOf(BarGround.PAGE to if (parts.bar == Bar.EDGE) R.string.bar_page else R.string.bar_outline, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
+            ) { v -> set { it.copy(barGround = v) } }
+        }
+        SetGroup(stringResource(R.string.bar_places)) {
+            Pick(R.string.bar_shows, parts.places(ui.look), listOf(Places.LIBRARY to R.string.tab_library, Places.FAVORITES to R.string.tab_favorites, Places.BOTH to R.string.bar_both)) { v -> set { it.copy(places = v) } }
+            Pick(R.string.bar_names, parts.names(ui.look), listOf(Names.NONE to R.string.bar_names_none, Names.OPEN to R.string.bar_names_open, Names.ALL to R.string.bar_names_all)) { v -> set { it.copy(barNames = v) } }
+            if (!tv) Pick(R.string.bar_mark, parts.barMark, listOf(Mark.NONE to R.string.bar_mark_none, Mark.DOT to R.string.bar_mark_dot, Mark.LINE to R.string.bar_mark_line, Mark.FILL to R.string.bar_mark_fill)) { v -> set { it.copy(barMark = v) } }
+        }
     }
 }
 
@@ -243,7 +281,7 @@ private fun AppDesign(
 @Composable
 internal fun Designing(onReset: (() -> Unit)?, sample: @Composable (Modifier) -> Unit, pieces: @Composable () -> Unit) {
     val choices = @Composable { modifier: Modifier ->
-        Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+        Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp + LocalFoot.current)) {
             CompositionLocalProvider(LocalLineSize provides 16.sp) { pieces() }
             if (onReset != null) SetGroup { SetRow(stringResource(R.string.player_look_reset), onClick = onReset) }
         }
@@ -308,13 +346,7 @@ private fun HomeSample() {
     val wide = wideLook()
     if (look == Look.CLASSIC) {
         val page = Aurel.bg
-        if (tv) Row(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp)) {
-            TelevisionRail(stack)
-            Box(Modifier.weight(1f)) { HomeContent(load, still) }
-        } else Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { HomeContent(load, still) }
-            BottomBar(stack) { page }
-        }
+        Footed(stack, { page }, bar = !tv) { BesidePlaces(stack, tv, shown = true, remember { FocusRequester() }, {}) { HomeContent(load, still) } }
         return
     }
     val scene = LocalScene.current
@@ -323,11 +355,10 @@ private fun HomeSample() {
     Box(Modifier.fillMaxSize().background(ground)) { if (blurred) BlurGround(scene) }
     Column(Modifier.fillMaxSize()) {
         if (look == Look.INDEX) SceneGround(scene)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Footed(stack, { if (blurred) Color.Transparent else if (look == Look.INDEX) scene.ground.value else ground }, bar = !wide) {
             if (wide && look == Look.INDEX) IndexScene(scene) else if (wide && look == Look.STAGE) StageScene(scene)
             LookHome(load, still)
         }
-        if (!wide) BottomBar(stack) { if (blurred) Color.Transparent else if (look == Look.INDEX) scene.ground.value else ground }
     }
 }
 

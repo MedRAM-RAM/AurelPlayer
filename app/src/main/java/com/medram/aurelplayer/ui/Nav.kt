@@ -40,6 +40,8 @@ sealed interface Route : Parcelable {
      * is to [stay]: there may be more of a series to ask for.
      */
     @Parcelize data class Wish(val imdb: String, val series: Boolean, val name: String, val stay: Boolean = false) : Route
+    /** Every copy the search sites have of a title, to pick one by hand. One that was not asked for yet is put on the server's list first: [add]. */
+    @Parcelize data class Releases(val imdb: String, val series: Boolean, val name: String, val season: Int? = null, val add: Boolean = false) : Route
     /** The remote control for the device with this session [id]. */
     @Parcelize data class Remote(val id: String, val name: String) : Route
     @Parcelize data class Library(val id: String, val name: String) : Route
@@ -47,6 +49,13 @@ sealed interface Route : Parcelable {
     @Parcelize data class Detail(val id: String, val season: String? = null) : Route
     @Parcelize data class Playlist(val id: String, val name: String) : Route
     @Parcelize data class Person(val id: String, val name: String) : Route
+    /** What an administrator changes about a title: its subtitles, its details, its pictures, and which title it is. */
+    @Parcelize data class Subtitles(val id: String, val name: String) : Route
+    @Parcelize data class Edit(val id: String, val name: String) : Route
+    @Parcelize data class Pictures(val id: String, val name: String) : Route
+    @Parcelize data class Identify(val id: String, val name: String) : Route
+    /** The Jellyfin server itself: who watches, its tasks and what happened. */
+    @Parcelize data object Jellyfin : Route
     /** Everything of one genre or studio. */
     @Parcelize data class Listing(val name: String, val studio: Boolean) : Route
 }
@@ -66,6 +75,9 @@ internal fun Item.route(): Route = when {
 class BackStack(val entries: SnapshotStateList<Route>) {
     val top: Route get() = entries.last()
     val tab: Route get() = entries.first()
+
+    /** Puts the remote back on the open page, where it was last. */
+    var toPage: () -> Boolean = { false }
 
     /** Called before another page covers the open one. */
     var onLeave: () -> Unit = {}

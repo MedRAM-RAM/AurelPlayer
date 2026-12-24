@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Coming
@@ -108,7 +109,7 @@ internal fun DownloadsContent(keeps: Keeps, actions: Actions, edits: KeepEdits, 
             Text(stringResource(R.string.downloads_none), style = MaterialTheme.typography.titleMedium, color = Aurel.text)
             Text(stringResource(R.string.downloads_none_hint), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted)
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
             if (keeps.all.isNotEmpty()) item(key = "head") {
                 Text(
                     listOfNotNull(

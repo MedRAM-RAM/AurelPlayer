@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.TrailerActivity
 import com.medram.aurelplayer.app
@@ -29,6 +31,7 @@ import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.Refresh
 import com.medram.aurelplayer.core.Rights
 import com.medram.aurelplayer.core.Step
 import com.medram.aurelplayer.core.Trailer
@@ -40,11 +43,15 @@ import com.medram.aurelplayer.core.createCollection
 import com.medram.aurelplayer.core.createPlaylist
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.forget
+import com.medram.aurelplayer.core.isKnownElsewhere
+import com.medram.aurelplayer.core.join
 import com.medram.aurelplayer.core.playlists
 import com.medram.aurelplayer.core.refresh
 import com.medram.aurelplayer.core.rights
+import com.medram.aurelplayer.core.split
 import com.medram.aurelplayer.core.titlesOf
 import com.medram.aurelplayer.core.trailers
+import com.medram.aurelplayer.core.twins
 import com.medram.aurelplayer.core.unfold
 import com.medram.aurelplayer.core.youtubeId
 import com.medram.aurelplayer.player.LocalLook
@@ -55,7 +62,6 @@ import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
-import com.medram.aurelplayer.ui.route
 import com.medram.aurelplayer.ui.screens.DevicePlate
 import com.medram.aurelplayer.ui.screens.KeepPlate
 import com.medram.aurelplayer.ui.screens.LibraryIcons
@@ -73,7 +79,7 @@ import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
-private enum class Sheet { MAIN, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, DELETE }
+private enum class Sheet { MAIN, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, CHAPTERS, LINKS, EDIT, DELETE }
 
 /** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
 internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
@@ -132,7 +138,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                 val rights = (rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }.state as? Load.Ok)?.value ?: Rights()
                 Main(
                     item, page, rights, extras, actions, left, client, onChanged, onDismiss, run = ::run, open = { note = null; sheet = it },
-                    onTrailer = { trailer(it) }, onRefresh = { run { client.refresh(item.id); note = asked } },
+                    onTrailer = { trailer(it) },
                     onShuffle = {
                         run {
                             val titles = client.titlesOf(item).shuffled()
@@ -171,6 +177,25 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                 item.studios.take(6).forEachIndexed { i, it -> Entry(it, LibraryIcons.Film, initial = i == 0 && item.genres.isEmpty()) { onDismiss(); actions.go(Route.Listing(it, studio = true)) } }
             }
             Sheet.FILE -> FileSheet(item)
+            Sheet.CHAPTERS -> Plate(stringResource(R.string.menu_chapters)) {
+                // The remote starts at the one the title was left in.
+                val at = item.chapters.indexOfLast { it.startMs <= item.positionMs }.coerceAtLeast(0)
+                val words = timeWords()
+                item.chapters.forEachIndexed { i, it ->
+                    LongEntry(it.name.ifBlank { stringResource(R.string.menu_chapter, (i + 1).toString()) }.let(words::name), PlaybackRules.formatTime(it.startMs), initial = i == at) { onDismiss(); actions.playFrom(item, it.startMs, Picks()) }
+                }
+            }
+            Sheet.LINKS -> Plate(stringResource(R.string.menu_links), note) {
+                item.links.forEach { Entry(it.name, PlayerIcons.External) { note = if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, it.url.toUri())) }.isSuccess) null else noApp } }
+            }
+            Sheet.EDIT -> Edits(item, page?.season, note, !busy, client, go = { onDismiss(); actions.go(it) }, onRefresh = { what -> run { client.refresh(item.id, what); note = asked } }) { act ->
+                run {
+                    act()
+                    ScreenCache.clear()
+                    onDismiss()
+                    onChanged()
+                }
+            }
             Sheet.DELETE -> Confirm(
                 stringResource(R.string.menu_delete), stringResource(R.string.menu_delete_text, item.name), note, stringResource(R.string.delete), !busy, onCancel = ::back,
             ) {
@@ -189,7 +214,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
 @Composable
 private fun Main(
     item: Item, page: TitlePage?, rights: Rights, extras: List<Extra>, actions: Actions, left: Sheet?, client: JellyfinClient, onChanged: () -> Unit, onDismiss: () -> Unit,
-    run: (suspend () -> Unit) -> Unit, open: (Sheet) -> Unit, onTrailer: (Trailer) -> Unit, onRefresh: () -> Unit, onShuffle: () -> Unit,
+    run: (suspend () -> Unit) -> Unit, open: (Sheet) -> Unit, onTrailer: (Trailer) -> Unit, onShuffle: () -> Unit,
 ) {
     val tv = television()
     val kind = item.kind
@@ -231,15 +256,20 @@ private fun Main(
         first = false
     }
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
+    if (rights.subtitles && item.isPlayable) Do(R.string.menu_find_subtitles, PlayerIcons.Captions, onClick = then { actions.go(Route.Subtitles(item.id.toString(), item.name)) })
+    if (item.isPlayable && item.chapters.size > 1) Do(R.string.menu_chapters, LibraryIcons.List, Sheet.CHAPTERS) { open(Sheet.CHAPTERS) }
     if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
         if (only != null) onTrailer(only) else open(Sheet.TRAILERS)
     }
     val asks = (rememberHost() as? Host.Aurel)?.asks == true
     if (asks && kind == ItemKind.SERIES) item.imdb?.let { imdb -> Do(R.string.menu_more_seasons, LibraryIcons.Inbox, onClick = then { actions.go(Route.Wish(imdb, series = true, item.name, stay = true)) }) }
+    if ((rememberHost() as? Host.Aurel)?.picks == true && (kind == ItemKind.MOVIE || kind == ItemKind.SERIES)) item.imdb?.let { imdb ->
+        Do(R.string.releases, PlayerIcons.Search, onClick = then { actions.go(Route.Releases(imdb, kind == ItemKind.SERIES, item.name, page?.season?.index)) })
+    }
     if (kind == ItemKind.EPISODE) item.seriesId?.let { series -> Do(R.string.menu_series, LibraryIcons.TV, onClick = then { actions.go(Route.Detail(series.toString(), item.seasonId?.toString())) }) }
     if (opened) {
-        Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
+        if (kind != ItemKind.PERSON) Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
         val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
         Do(if (favorite.checked) R.string.favorite_in else R.string.favorite_add, if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart) { favorite.change(!favorite.checked) }
         if (title) {
@@ -258,8 +288,36 @@ private fun Main(
     if (rights.collections && (kind == ItemKind.MOVIE || kind == ItemKind.SERIES)) Do(R.string.menu_collection, LibraryIcons.Layers, Sheet.COLLECTION) { open(Sheet.COLLECTION) }
     if (item.genres.isNotEmpty() || item.studios.isNotEmpty()) Do(R.string.menu_browse, LibraryIcons.Tag, Sheet.BROWSE) { open(Sheet.BROWSE) }
     if (version != null) Do(R.string.menu_file, LibraryIcons.File, Sheet.FILE) { open(Sheet.FILE) }
-    if (rights.admin && item.route() !is Route.Person) Do(R.string.menu_refresh, LibraryIcons.Refresh, onClick = onRefresh)
+    // A television has no browser to speak of.
+    if (!tv && item.links.isNotEmpty()) Do(R.string.menu_links, LibraryIcons.Globe, Sheet.LINKS) { open(Sheet.LINKS) }
+    if (rights.admin) Do(R.string.menu_edit, LibraryIcons.Pencil, Sheet.EDIT) { open(Sheet.EDIT) }
     if (rights.delete && item.canDelete) Do(R.string.menu_delete, LibraryIcons.Trash, Sheet.DELETE) { open(Sheet.DELETE) }
+}
+
+/** What an administrator can change about a title. [act] does something to its files, after which every page has to look again. */
+@Composable
+private fun Edits(item: Item, season: Item?, note: String?, ready: Boolean, client: JellyfinClient, go: (Route) -> Unit, onRefresh: (Refresh) -> Unit, act: (suspend () -> Unit) -> Unit) {
+    val id = item.id.toString()
+    val twins = if (item.kind == ItemKind.MOVIE) (rememberLoad(item.id) { client.twins(item) }.state as? Load.Ok)?.value.orEmpty() else emptyList()
+    val words = timeWords()
+    Plate(stringResource(R.string.menu_edit), note) {
+        if (item.kind != ItemKind.PLAYLIST) Entry(stringResource(R.string.menu_edit_details), LibraryIcons.Pencil, initial = true) { go(Route.Edit(id, item.name)) }
+        Entry(stringResource(R.string.menu_edit_pictures), LibraryIcons.Picture, initial = item.kind == ItemKind.PLAYLIST) { go(Route.Pictures(id, item.name)) }
+        if (item.kind.isKnownElsewhere) LongEntry(stringResource(R.string.menu_identify), stringResource(R.string.menu_identify_hint), PlayerIcons.Search) { go(Route.Identify(id, item.name)) }
+        if (season != null && season.id != item.id) {
+            GroupName(words.name(season.name))
+            Entry(stringResource(R.string.menu_edit_details), LibraryIcons.Pencil) { go(Route.Edit(season.id.toString(), season.name)) }
+            Entry(stringResource(R.string.menu_edit_pictures), LibraryIcons.Picture) { go(Route.Pictures(season.id.toString(), season.name)) }
+        }
+        GroupName(stringResource(R.string.menu_refresh))
+        LongEntry(stringResource(R.string.refresh_missing), stringResource(R.string.refresh_missing_hint), ready = ready) { onRefresh(Refresh.MISSING) }
+        LongEntry(stringResource(R.string.refresh_details), stringResource(R.string.refresh_details_hint), ready = ready) { onRefresh(Refresh.DETAILS) }
+        LongEntry(stringResource(R.string.refresh_all), stringResource(R.string.refresh_all_hint), ready = ready) { onRefresh(Refresh.ALL) }
+        val several = item.kind == ItemKind.MOVIE && item.versions.size > 1
+        if (several || twins.isNotEmpty()) GroupName(stringResource(R.string.menu_versions))
+        if (twins.isNotEmpty()) LongEntry(stringResource(R.string.menu_join), stringResource(R.string.menu_join_hint), LibraryIcons.Layers, ready = ready) { act { client.join(listOf(item.id) + twins.map { it.id }) } }
+        if (several) LongEntry(stringResource(R.string.menu_split), stringResource(R.string.menu_split_hint), LibraryIcons.File, ready = ready) { act { client.split(item.id) } }
+    }
 }
 
 /** Which file, which sound and which subtitles to play. */

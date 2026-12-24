@@ -1,5 +1,8 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.ui.looks.LookShell
+import com.medram.aurelplayer.ui.ClassicShell
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -116,10 +119,40 @@ class AppDesignTest {
         assertEquals(listOf(Route.Looks, Route.BarLooks, Route.LibraryLooks), gone)
     }
 
-    @Test @Config(qualifiers = TV) fun aTelevisionHasNoBarBelow() {
+    @Test @Config(qualifiers = TV) fun aTelevisionHasItsBarUnderAnotherName() {
         show { SettingsPartScreen("LOOK", actions) {} }
-        rule.onNodeWithText("المكتبات").assertExists()
         rule.onNodeWithText("الشريط السفلي").assertDoesNotExist()
+        rule.onNodeWithText("شريط التطبيق").performClick()
+        assertEquals(listOf<Route>(Route.BarLooks), gone)
+    }
+
+    @Test @Config(qualifiers = TV) fun theBarOfATelevisionStandsOnAnySide() {
+        val words = "الشريط كما سيظهر"
+        runBlocking { app.settings.updateUi { UiSettings(look = Look.CLASSIC) } }
+        show { BarDesignScreen(null) }
+        shoot("app-bar-tv")
+        var last = picture(words)
+        fun seen(what: String) = picture(words).let { assertFalse("$what is not seen", last.sameAs(it)); last = it }
+        for ((name, side) in listOf("أسفل" to AppParts.Side.BOTTOM, "أعلى" to AppParts.Side.TOP, "يسار" to AppParts.Side.END)) {
+            pick(name) { it.app.barSide == side }
+            seen(name)
+        }
+        pick("أسفل") { it.app.barSide == AppParts.Side.BOTTOM }
+        pick("مدمج") { it.app.bar == AppParts.Bar.ISLAND }
+        seen("the compact bar")
+        rule.onNodeWithContentDescription("الحجم: أكثر").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.app.barScale == 110 }
+        rule.waitForIdle()
+        seen("the size")
+        shoot("app-bar-island-tv")
+    }
+
+    @Test @Config(qualifiers = TV) fun theOtherArrangementsKeepTheirBarAtTheTop() {
+        show { BarDesignScreen(null) }
+        rule.onNodeWithText("الموضع").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الحجم: أكثر").performClick()
+        rule.waitUntil(5_000) { app.ui.value.app.barScale == 110 }
+        shoot("app-bar-stage-tv")
     }
 
     @Test fun thePagesChangeInSightAndGoBack() {
@@ -189,6 +222,16 @@ class AppDesignTest {
         pick("مدمج") { it.app.bar == AppParts.Bar.ISLAND }
         pick("للصفحة المفتوحة") { it.app.barNames == AppParts.Names.OPEN }
         seen("the compact bar")
+        pick("يسار") { it.app.barAlign == AppParts.Align.END }
+        seen("the side")
+        rule.onNodeWithContentDescription("البعد عن الحافة: أكثر").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.app.barLift == 15 }
+        rule.waitForIdle()
+        seen("the distance")
+        rule.onNodeWithContentDescription("الحجم: أقل").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.app.barScale == 90 }
+        rule.waitForIdle()
+        seen("the size")
         shoot("app-bar-island-phone")
         pick("إعادة الشكل الأصلي") { it.app == AppParts() }
     }
@@ -249,6 +292,37 @@ class AppDesignTest {
         return stack
     }
 
+    /** The whole app in one arrangement, with a compact bar lying over it. */
+    private fun shell(look: Look) {
+        val stack = BackStack(mutableStateListOf(Route.Home))
+        rule.setContent {
+            AurelTheme(look, null, AppParts(bar = AppParts.Bar.ISLAND, barLift = 20)) {
+                Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+                    val saved = rememberSaveableStateHolder()
+                    if (look == Look.CLASSIC) ClassicShell(stack, actions, saved, false) {} else LookShell(stack, actions, saved, false) {}
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun thePageGoesOnBehindAFloatingBar() {
+        shell(Look.CLASSIC)
+        SampleLibrary.shoot(rule, "foot-classic", false)
+        repeat(4) { rule.onRoot().performTouchInput { swipeUp() }; rule.waitForIdle() }
+        SampleLibrary.shoot(rule, "foot-classic-end", false)
+        val bar = rule.onNodeWithTag("bar").getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        assertEquals("the distance that was chosen", 20f, (screen.bottom - bar.bottom).value, 1f)
+        val last = rule.onAllNodesWithText("2017").fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom } / rule.density.density
+        assertTrue("the end of the page stays hidden: $last under ${bar.top}", last <= bar.top.value)
+    }
+
+    @Test fun theStageIsClearOfAFloatingBar() { shell(Look.STAGE); SampleLibrary.shoot(rule, "foot-stage", false) }
+    @Test fun theWallIsClearOfAFloatingBar() { shell(Look.WALL); SampleLibrary.shoot(rule, "foot-wall", false) }
+    @Test fun theIndexIsClearOfAFloatingBar() { shell(Look.INDEX); SampleLibrary.shoot(rule, "foot-index", false) }
+    @Test fun theEveningIsClearOfAFloatingBar() { shell(Look.TONIGHT); SampleLibrary.shoot(rule, "foot-tonight", false) }
+
     @Test fun bothPlacesOfTheBarLeadToTheirPages() {
         val stack = bar(AppParts(places = AppParts.Places.BOTH, barNames = AppParts.Names.ALL, bar = AppParts.Bar.ISLAND))
         rule.onNodeWithText("المفضلة").performClick()
@@ -261,7 +335,8 @@ class AppDesignTest {
     @Test fun withoutChoicesTheBarGoesWithTheDesign() {
         bar(AppParts(), Look.CLASSIC)
         rule.onNodeWithText("المفضلة").assertIsDisplayed()
-        rule.onNodeWithText("المكتبة").assertDoesNotExist()
+        // Home leads to the libraries from the bar only.
+        rule.onNodeWithText("المكتبة").assertIsDisplayed()
     }
 
     @Test fun anIconAloneIsStillSaid() {

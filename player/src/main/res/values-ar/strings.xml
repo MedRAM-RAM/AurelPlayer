@@ -7,6 +7,8 @@
     <string name="player_seek_forward">تقديم %1$s ثوانٍ</string>
     <string name="player_options">خيارات المشغّل</string>
     <string name="player_lock">قفل الشاشة</string>
+    <string name="player_unlock_hold">استمر في الضغط لفتح القفل</string>
+    <string name="player_jump">انتقل إلى %1$s</string>
     <string name="player_unlock">فتح القفل</string>
     <string name="player_pip">صورة داخل صورة</string>
     <string name="player_next">الحلقة التالية</string>

@@ -170,6 +170,7 @@ suspend fun JellyfinClient.rights(): Rights = io {
         collections = policy.isAdministrator || policy.enableCollectionManagement,
         delete = session?.isAurelLink == false,
         download = policy.enableContentDownloading,
+        subtitles = policy.isAdministrator || policy.enableSubtitleManagement,
         joinGroups = policy.syncPlayAccess != SyncPlayUserAccessType.NONE,
         openGroups = policy.syncPlayAccess == SyncPlayUserAccessType.CREATE_AND_JOIN_GROUPS,
     )

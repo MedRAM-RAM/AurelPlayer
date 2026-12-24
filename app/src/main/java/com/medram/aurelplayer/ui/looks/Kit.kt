@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.LocalFoot
 import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
@@ -135,7 +136,7 @@ internal fun TallFrame(modifier: Modifier = Modifier, content: @Composable BoxSc
         val scale = min(maxWidth / 390.dp, maxHeight / 760.dp).coerceIn(1f, 1.35f)
         val base = LocalDensity.current
         val height = maxHeight / scale
-        CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) { content(height) }
+        CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale), LocalFoot provides LocalFoot.current / scale) { content(height) }
     }
 }
 

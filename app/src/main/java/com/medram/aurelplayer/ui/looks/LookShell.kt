@@ -1,7 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
 import androidx.compose.ui.graphics.Color
-import com.medram.aurelplayer.ui.BottomBar
+import com.medram.aurelplayer.ui.Footed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -70,19 +69,21 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
             val stage = look.ground
             val clear = blurred && (stack.top == Route.Home || stack.top is Route.Detail)
             val ground = { if (clear) Color.Transparent else if (!own) plain else if (look == Look.INDEX) scene.ground.value else stage }
-            // Above the page on an upright screen; a wide one has it among the places at its top. A title keeps its picture whole.
-            UpdateTop(updater, shown = !wide && stack.entries.size == 1, ground = ground, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                CompositionLocalProvider(LocalScene provides scene) {
-                    if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
-                    Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+            Footed(stack, ground, bar = !wide, strips = {
+                AwayBar()
+                MiniPlayer()
+                ElsewhereBar(stack.top, stack::push)
+                GroupBar(stack.top, stack::push)
+            }) {
+                // Above the page on an upright screen; a wide one has it among the places at its top. A title keeps its picture whole.
+                UpdateTop(updater, shown = !wide && stack.entries.size == 1, ground = ground, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalScene provides scene) {
+                        if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
+                        Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+                    }
+                    UpdatePrompts(updater, openUpdate, onUpdateOpened)
                 }
-                UpdatePrompts(updater, openUpdate, onUpdateOpened)
             }
-            AwayBar()
-            MiniPlayer()
-            ElsewhereBar(stack.top, stack::push)
-            GroupBar(stack.top, stack::push)
-            if (!wide) BottomBar(stack, ground)
         }
     }
 }

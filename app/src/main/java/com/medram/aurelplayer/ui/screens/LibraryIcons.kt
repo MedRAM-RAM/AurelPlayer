@@ -32,6 +32,7 @@ internal object LibraryIcons {
     val Tag = outline("tag", "M4 3h7.2a2 2 0 0 1 1.4 0.6l7.8 7.8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1 -2.8 0L3.6 12.6A2 2 0 0 1 3 11.2V4a1 1 0 0 1 1 -1zM8 8v0.01")
     val EyeOff = outline("eyeOff", "M10.7 5.1a10.7 10.7 0 0 1 11.2 6.6a1 1 0 0 1 0 0.7a10.7 10.7 0 0 1 -1.4 2.5M14.1 14.2a3 3 0 0 1 -4.2 -4.2M17.5 17.5a10.75 10.75 0 0 1 -15.4 -5.2a1 1 0 0 1 0 -0.7a10.75 10.75 0 0 1 4.4 -5.1M2 2l20 20")
     val Pencil = outline("pencil", "M16.5 4.5l3 3L8 19l-4 1 1 -4zM14 7l3 3")
+    val Picture = outline("picture", "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2zM3 16.5l5 -5 4 4 3 -3 6 5.5M15.5 8.5v0.01")
     val Person = outline("person", "M12 12a4 4 0 1 0 0 -8a4 4 0 0 0 0 8zM5 20.5a7 7 0 0 1 14 0")
     val Clock = outline("clock", "M12 21a9 9 0 1 0 0 -18a9 9 0 0 0 0 18zM12 7.5V12l3 2")
     /** A screen with waves coming in from its corner. */

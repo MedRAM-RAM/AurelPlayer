@@ -195,7 +195,10 @@ class PlayerViewModel(
     val mpvAvailable get() = android.os.Build.VERSION.SDK_INT >= 26 && current?.method == PlayMethod.DIRECT_PLAY
     private var triedMpv = false
     private var ended = false
-    private var previewCache: Pair<Int, ByteArray>? = null
+    /** The last few sheets of small pictures as they came, never a full-size bitmap of one on a low RAM TV box. A finger goes back and forth between neighbours. */
+    private val previewCache = object : LinkedHashMap<Int, ByteArray>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?) = size > 4
+    }
     private var reporting: Job? = null
     private var loadGeneration = 0
     private var advancing = false
@@ -356,7 +359,7 @@ class PlayerViewModel(
         if (newTitle) {
             detection?.cancel()
             episodeRequest?.cancel()
-            previewCache = null
+            previewCache.clear()
             if (current != null) picks = Picks()
             _state.update { it.copy(tools = if (current == null) it.tools else it.tools.next(), episodes = it.episodes.takeIf { _ -> it.queue.ids.isNotEmpty() },
                 episodeError = false, picture = PictureOptions(), detecting = false, detectFailed = false,
@@ -1332,7 +1335,6 @@ class PlayerViewModel(
     }
 
 
-    /** Keep one compressed tile, never a full-size bitmap sheet on a low RAM TV box. */
     suspend fun preview(positionMs: Long): Bitmap? {
         val s = current ?: return null
         val t = s.trickplay ?: return null
@@ -1340,12 +1342,12 @@ class PlayerViewModel(
         val tile = index / t.perTile
         val x = (index % t.tileW) * t.width
         val y = (index % t.perTile / t.tileW) * t.height
-        val cached = previewCache?.takeIf { it.first == tile }?.second
+        val cached = previewCache[tile]
         val bytes = cached ?: withContext(Dispatchers.IO) {
             runCatching { client.preview(s, tile)?.let { read(it, MAX_PREVIEW_BYTES) } }.getOrNull()
         } ?: return null
         if (s !== current) return null
-        previewCache = tile to bytes
+        previewCache[tile] = bytes
         return withContext(Dispatchers.Default) {
             runCatching {
                 @Suppress("DEPRECATION")

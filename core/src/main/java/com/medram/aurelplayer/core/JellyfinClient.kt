@@ -91,6 +91,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             ),
         )
 
+    private val patient: ApiClient by lazy {
+        jellyfin.createApi(httpClientOptions = HttpClientOptions(requestTimeout = 180.seconds, connectTimeout = 5.seconds, socketTimeout = 180.seconds))
+    }
+
+    /** For what the server itself has to ask others on the internet for, which takes it longer than any other answer. */
+    internal suspend fun <T> patiently(block: suspend (ApiClient) -> T): T = withContext(Dispatchers.IO) {
+        patient.update(baseUrl = api.baseUrl, accessToken = api.accessToken)
+        block(patient)
+    }
+
     val networks = LocalNetworks(context)
     val locator = ServerLocator(context, networks)
 
@@ -556,7 +566,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     }
 
     /** Subtitles the server's providers (OpenSubtitles and others) offer for the item, best first. */
-    suspend fun searchSubtitles(itemId: UUID, language: String): List<RemoteSubtitle> = io {
+    suspend fun searchSubtitles(itemId: UUID, language: String): List<RemoteSubtitle> = patiently { api ->
         api.subtitleApi.searchRemoteSubtitles(itemId = itemId, language = language).content.map {
             RemoteSubtitle(
                 id = it.id.orEmpty(),
@@ -567,12 +577,15 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 rating = it.communityRating,
                 hearingImpaired = it.hearingImpaired == true,
                 language = it.threeLetterIsoLanguageName ?: language,
+                exact = it.isHashMatch == true,
+                forced = it.forced == true,
+                machine = it.machineTranslated == true || it.aiTranslated == true,
             )
-        }.filter { it.id.isNotEmpty() }.sortedByDescending { it.downloads ?: 0 }
+        }.filter { it.id.isNotEmpty() }.sortedWith(compareBy({ !it.exact }, { -(it.downloads ?: 0) }))
     }
 
     /** Saves a found subtitle beside the video on the server. */
-    suspend fun downloadSubtitle(itemId: UUID, subtitleId: String) = io {
+    suspend fun downloadSubtitle(itemId: UUID, subtitleId: String) = patiently { api ->
         api.subtitleApi.downloadRemoteSubtitles(itemId = itemId, subtitleId = subtitleId)
         Unit
     }
@@ -754,6 +767,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             year = d.productionYear,
             runtimeMs = d.runTimeTicks?.let(Segments::ticksToMs),
             rating = d.communityRating,
+            critics = d.criticRating,
             officialRating = d.officialRating,
             genres = d.genres.orEmpty(),
             seriesId = d.seriesId,
@@ -778,6 +792,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             studios = d.studios.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) },
             versions = d.mediaSources.orEmpty().mapNotNull(::version),
             trailers = d.remoteTrailers.orEmpty().mapNotNull { t -> t.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { Trailer(t.name.orEmpty(), it) } },
+            links = d.externalUrls.orEmpty().mapNotNull { l -> l.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { Link(l.name.orEmpty().ifBlank { it }, it) } },
             localTrailers = d.localTrailerCount ?: 0,
             extras = d.specialFeatureCount ?: 0,
             canDelete = d.canDelete == true,

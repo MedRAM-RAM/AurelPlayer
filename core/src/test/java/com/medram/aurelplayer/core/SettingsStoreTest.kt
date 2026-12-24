@@ -171,6 +171,9 @@ class SettingsStoreTest {
     @Test
     fun timingAndIntrosAreLookedAfterUntilSomebodySaysNo() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
+        assertEquals(true, s.currentPlayer().seekPictures)
+        s.updatePlayer { it.copy(seekPictures = false) }
+        assertEquals(false, s.currentPlayer().seekPictures)
         assertEquals(true to true, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
         s.updatePlayer { it.copy(syncSubtitles = false, findIntros = false) }
         assertEquals(false to false, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
@@ -247,12 +250,13 @@ class SettingsStoreTest {
     @Test
     fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
         val own = AppParts(
-            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.ISLAND, AppParts.BarGround.WHITE, AppParts.Names.OPEN, AppParts.Mark.LINE, PlayerParts.Size.LARGE, false, AppParts.Places.BOTH,
+            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.ISLAND, AppParts.BarGround.WHITE, AppParts.Names.OPEN, AppParts.Mark.LINE, 130, false, AppParts.Places.BOTH, 24, AppParts.Align.END, AppParts.Side.BOTTOM,
             AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,
         )
         assertEquals(own, AppParts.decode(own.encode()))
         assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
         assertEquals("unknown pieces are the usual ones", AppParts(corner = 24), AppParts.decode("corner=99,bar=WAVE,ground=red,new=1"))
+        assertEquals("a size from before the steps", AppParts(barScale = 120), AppParts.decode("barSize=LARGE"))
         assertEquals("each page takes back only its own", AppParts(), own.plainBar().plainPages().plainLibraries())
         assertEquals(own.bar, own.plainPages().plainLibraries().bar)
         assertEquals(own.ground, own.plainBar().plainLibraries().ground)
