@@ -1,27 +1,10 @@
-What's new in 2.14.04
+What's new in 2.14.05
 
-Classic home
-- The Films and Series buttons at the top are gone; both are in the library.
-- The large picture shows the rating, year, length and age rating instead of the Play and Details buttons. Press the picture to open the title.
-
-Seeking
-- Drag along the timeline to see three large pictures, before, now and next, that glide with your finger.
-- Lift your finger and the picture stays. Tap it to go there, or go back to stay where you were. You can turn this off in Settings > Controls.
-- The pictures come from Jellyfin. Aurel Server 5.6.11 or newer turns them on by itself.
-- The lock button changes its place. Hold it until the ring around it is full to unlock the screen.
-
-Manage Jellyfin from the app
-- From a title's menu: find, add and delete subtitles; edit its details; change its pictures; correct a title Jellyfin took for another one; refresh it, or join and split its files.
-- From Settings > Account: change your password and picture, and see who is watching, the server's tasks and its latest events.
-- What you see depends on the rights of your account.
-
-Requests
-- Requests are on phones only; the television no longer lists them.
-- Films and series are listed apart.
-- Each film says when it comes out for homes and how many days are left, or that it is still in cinemas. Series tell the day of the next episode.
-- Manual search, for administrators with Aurel Server 5.6.11 or newer: see every copy the search sites have, filter by resolution, size, seeders, language, source, format, age, search site and words in the name, sort them, and download the one you pick.
-
-App bar
-- A floating or compact bar now shows the page behind it.
-- Choose its size and its distance from the edge. On a television the Classic bar can stand at either side, the top or the bottom.
-- On a television the remote returns to the item you left when you come back from the bar.
+Play on another device
+- Chromecast and DLNA screens on your home network now appear in the list next to your other devices. The TV needs no app.
+- The app's remote works with them: pause, seek, volume, audio, subtitles, and the next or previous episode.
+- The next episode starts by itself, and your place is saved in the library as usual.
+- If a screen cannot play a title as it is, the server converts it for that screen.
+- If a DLNA screen shows no subtitles, choose "Write it into the picture" in the remote's subtitle list.
+- While a screen plays, a notification lets you pause, stop or open the remote.
+- Works on devices without Google services.

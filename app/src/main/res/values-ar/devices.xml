@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">الأجهزة</string>
-    <string name="devices_hint">شغّل على التلفاز أو هاتف آخر</string>
-    <string name="devices_none">لا يوجد جهاز آخر مفتوح الآن</string>
-    <string name="devices_none_hint">افتح Aurel Player أو تطبيق Jellyfin على التلفاز أو على هاتف آخر بالحساب نفسه، وسيظهر هنا تلقائيًا.</string>
+    <string name="devices_hint">شغّل على Chromecast أو DLNA أو جهاز آخر</string>
+    <string name="devices_none">لم يُعثر على جهاز آخر</string>
+    <string name="devices_none_hint">شغّل شاشة تدعم Chromecast أو DLNA على الشبكة نفسها، أو افتح Aurel Player أو تطبيق Jellyfin على التلفاز أو على هاتف آخر بالحساب نفسه، وسيظهر هنا تلقائيًا.</string>
     <string name="devices_old_server">خادم Aurel Server هذا يعدّ كل الأجهزة على الرابط الواحد جهازًا واحدًا. حدّث Aurel Server فتظهر هنا.</string>
     <string name="device_plays">يعرض %1$s</string>
     <string name="device_idle">لا يعرض شيئًا الآن</string>
@@ -35,4 +35,9 @@
     <string name="key_right">يمين</string>
     <string name="key_ok">موافق</string>
     <string name="key_menu">القائمة</string>
+    <string name="devices_allow_hint">للعثور على شاشات Chromecast وDLNA</string>
+    <string name="elsewhere_cannot">لا تستطيع هذه الشاشة عرض هذا العنوان.</string>
+    <string name="remote_burn">كتابتها داخل الصورة</string>
+    <string name="remote_burn_hint">إن لم تُظهر الشاشة الترجمة. يحوّل الخادم الفيديو لأجلها.</string>
+    <string name="cast_channel">العرض على شاشة أخرى</string>
 </resources>

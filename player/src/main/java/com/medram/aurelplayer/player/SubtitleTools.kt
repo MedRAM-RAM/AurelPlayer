@@ -4,9 +4,13 @@ import android.text.SpannableStringBuilder
 import com.medram.aurelplayer.core.Chapter
 import com.medram.aurelplayer.core.Habits
 import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.SegmentType
+import com.medram.aurelplayer.core.StreamInfo
+import com.medram.aurelplayer.core.SubtitleFormats
 import com.medram.aurelplayer.core.Subtitled
+import com.medram.aurelplayer.core.TrackInfo
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CharacterCodingException
@@ -33,7 +37,30 @@ data class SubtitleOption(
     val uri: String? = null,
     /** Picture subtitles (PGS, VobSub) stay with ExoPlayer: the n-th picture track of the file. */
     val imageOrdinal: Int? = null,
-)
+) {
+    companion object {
+        /** The subtitles the server has for a title. */
+        fun of(tracks: List<TrackInfo>): List<SubtitleOption> {
+            var image = 0
+            return tracks.mapNotNull { t ->
+                val text = SubtitleFormats.isText(t.codec)
+                if (text && t.deliveryUrl == null) return@mapNotNull null
+                SubtitleOption(
+                    key = "s:${t.index}",
+                    label = t.title,
+                    language = t.language,
+                    codec = t.codec,
+                    forced = t.forced,
+                    hearingImpaired = t.hearingImpaired,
+                    external = t.external,
+                    isDefault = t.default,
+                    url = t.deliveryUrl.takeIf { text },
+                    imageOrdinal = if (text) null else image++,
+                )
+            }
+        }
+    }
+}
 
 object SubtitleTiming {
     /** Values shown at [timeMs]. The list is sorted by start. */
@@ -178,6 +205,15 @@ object Languages {
 }
 
 object SubtitleChoice {
+    /** The same for a title that is about to play: what of it is heard, and what the server says, follow from [s]. */
+    fun begin(s: StreamInfo, options: List<SubtitleOption>, last: Subtitled?, series: Subtitled?, settings: PlayerSettings, app: String): SubtitleOption? {
+        // What the server says of a title that was never played is a guess of its own, and one that is told nothing knows nothing.
+        val there = s.subtitleDefault?.takeIf { settings.history && (last != null || s.item.positionMs > 0 || s.item.played) }
+        val heard = (s.audioPick?.let(s.audio::getOrNull) ?: s.audio.firstOrNull { Languages.same(it.language, settings.audioLanguage) }
+            ?: s.audio.firstOrNull { it.default } ?: s.audio.firstOrNull())?.language
+        return begin(options, last, there, series, settings.subtitleLanguage, s.habits, app, heard)
+    }
+
     /**
      * The subtitle a title begins with, null for none. [last] is what was chosen for it on this device, [there] what the server
      * has for it, [series] what was chosen for the episode before. Without any of them it goes by language: [own] is the one set

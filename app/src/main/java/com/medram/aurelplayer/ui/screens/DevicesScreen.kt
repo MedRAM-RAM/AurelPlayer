@@ -1,5 +1,9 @@
 package com.medram.aurelplayer.ui.screens
 
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,8 +25,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +60,7 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.looks.Ink
+import com.medram.aurelplayer.ui.looks.LongEntry
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.looks.Plate
 import com.medram.aurelplayer.ui.looks.timeWords
@@ -64,10 +72,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun DevicesScreen(actions: Actions, onBack: () -> Unit) = DevicesContent(rememberDevices(), { actions.go(Route.Remote(it.id, it.name)) }, onBack)
 
-/** The other devices, asked again every few seconds while someone looks. */
+/** The other devices, asked again every few seconds while someone looks, and the screens on the network behind them. */
 @Composable
 internal fun rememberDevices(): Loaded<List<Device>> {
-    val client = LocalContext.current.app.client
+    val app = LocalContext.current.app
+    val client = app.client
     val lifecycle = LocalLifecycleOwner.current
     var tick by remember { mutableIntStateOf(0) }
     val state by produceState<Load<List<Device>>>(Load.Loading, tick) {
@@ -86,7 +95,40 @@ internal fun rememberDevices(): Loaded<List<Device>> {
             }
         }
     }
-    return Loaded(state) { tick++ }
+    // The question whether the app may use the network lies over the page: once it is answered the search begins anew.
+    val screens by produceState(emptyList<Device>()) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { app.screens.look().collect { all -> value = all.map { it.device } } }
+    }
+    val searched by produceState(false) {
+        delay(SEARCH_MS)
+        value = true
+    }
+    val showing by app.casting.now.collectAsState()
+    val places = remember { ArrayList<String>() }
+    val near = (listOfNotNull(showing?.device) + screens).distinctBy { it.id }
+    return Loaded(gather(state, near, searched, places)) { tick++ }
+}
+
+/** Until then an empty list says nothing yet. */
+private const val SEARCH_MS = 4_000L
+
+/** One list of all of them. Whatever comes later stands further down, so that nothing moves away under a finger. */
+internal fun gather(server: Load<List<Device>>, near: List<Device>, searched: Boolean, places: MutableList<String>): Load<List<Device>> {
+    val all = (server as? Load.Ok)?.value.orEmpty() + near
+    if (all.isEmpty()) return if (server is Load.Ok && !searched) Load.Loading else server
+    all.forEach { if (it.id !in places) places += it.id }
+    return Load.Ok(all.sortedBy { places.indexOf(it.id) })
+}
+
+private const val LAN_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+
+/** Newer systems ask before an app may look for screens in the home network. */
+@Composable
+private fun AllowNetwork() {
+    val ctx = LocalContext.current
+    var allowed by remember { mutableStateOf(Build.VERSION.SDK_INT < 37 || ctx.checkSelfPermission(LAN_PERMISSION) == PackageManager.PERMISSION_GRANTED) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    if (!allowed) LongEntry(stringResource(R.string.login_allow_lan), stringResource(R.string.devices_allow_hint), LibraryIcons.TV) { ask.launch(LAN_PERMISSION) }
 }
 
 @Composable
@@ -96,9 +138,13 @@ internal fun DevicesContent(devices: Loaded<List<Device>>, onOpen: (Device) -> U
         when (val state = devices.state) {
             Load.Loading -> Waiting()
             is Load.Fail -> ErrorBox(state.message, devices.reload)
-            is Load.Ok -> if (state.value.isEmpty()) NoDevices(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) else {
+            is Load.Ok -> if (state.value.isEmpty()) Column {
+                NoDevices(Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
+                AllowNetwork()
+            } else {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
                     itemsIndexed(state.value, key = { _, it -> it.id }) { i, it -> DeviceRow(it, initial = i == 0) { onOpen(it) } }
+                    item(key = "allow") { AllowNetwork() }
                 }
             }
         }
@@ -154,16 +200,19 @@ private fun DeviceRow(device: Device, initial: Boolean = false, ready: Boolean =
     }
 }
 
-/** The devices as a choice in a small window. */
+/** The devices as a choice in a small window. While it is [busy] the one that was picked opens. */
 @Composable
 internal fun DevicePlate(note: String?, busy: Boolean, devices: Loaded<List<Device>> = rememberDevices(), onPick: (Device) -> Unit) {
-    Plate(stringResource(R.string.menu_elsewhere), note) {
+    var picked by remember { mutableStateOf<String?>(null) }
+    val words = timeWords()
+    Plate(stringResource(R.string.menu_elsewhere), if (busy) picked?.let { stringResource(R.string.elsewhere_opening, words.name(it)) } else note) {
         when (val state = devices.state) {
             Load.Loading -> Waiting()
             is Load.Fail -> ErrorBox(state.message, devices.reload)
             is Load.Ok -> if (state.value.isEmpty()) NoDevices(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) else {
-                state.value.forEachIndexed { i, it -> DeviceRow(it, initial = i == 0, ready = !busy) { onPick(it) } }
+                state.value.forEachIndexed { i, it -> key(it.id) { DeviceRow(it, initial = i == 0, ready = !busy) { picked = it.name; onPick(it) } } }
             }
         }
+        AllowNetwork()
     }
 }

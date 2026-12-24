@@ -201,6 +201,14 @@
   what was found, as a search takes a minute or more; a series is searched only when a season or an episode was chosen. A title nobody asked for
   yet is put on the server's list first, without a search of its own.
 
+- **Chromecast and DLNA** (2.14.05, `core/cast`, `CastService`): both are spoken directly, without Google's library, so they work on devices without Google
+  services too. A screen fetches the title from the server by itself; this device sends it there, follows it (`Casting`), reports the progress and sends the
+  next episode, so the app has to stay alive, which `CastService` sees to. What a screen turns down is sent once more in the plainest form
+  (H.264, 1080p, stereo). A screen cannot send a header, so it gets the session's token as `ApiKey` in the address: the one exception to "no token
+  in a URL", for screens on the home network only; with an Aurel link no token is added. Chromecasts sign their own certificates, so theirs is not
+  checked. DLNA has no common way for subtitles: they are offered beside the film, and drawn into the picture on request.
+  Tested against made-up screens (`FakeScreens`), not yet on real ones.
+
 ## Not done yet
 - Passthrough "always".
 

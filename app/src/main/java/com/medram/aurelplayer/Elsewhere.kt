@@ -7,12 +7,17 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.core.cast.Casting
+import com.medram.aurelplayer.core.cast.Screen
+import com.medram.aurelplayer.core.cast.Screens
 import com.medram.aurelplayer.core.device
 import com.medram.aurelplayer.core.devices
 import com.medram.aurelplayer.core.send
 import com.medram.aurelplayer.ui.looks.attempt
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +54,7 @@ class Seen(val device: Device, val contact: Contact = Contact.HERE, private val 
             is Order.Mute -> playing.copy(muted = order.on ?: !playing.muted)
             is Order.Audio -> playing.copy(audio = order.index)
             is Order.Subtitle -> playing.copy(subtitle = order.index.takeIf { it >= 0 })
+            is Order.Burn -> playing.copy(burned = order.on)
             else -> playing
         }
         return Seen(device.copy(playing = next), contact, now)
@@ -63,7 +69,11 @@ private const val OPENING_MS = 8_000L
 private const val LOOK_MS = 8_000L
 
 /** The device that plays for this one, asked again and again while the app is on screen. */
-class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow<Boolean>, private val scope: CoroutineScope, private val television: Boolean) {
+class Elsewhere(
+    private val client: JellyfinClient, private val shown: StateFlow<Boolean>, private val scope: CoroutineScope, private val television: Boolean,
+    /** The screens without the app, which this device itself has to look after. */
+    private val screens: Screens? = null, private val casting: Casting? = null,
+) {
     private val chosen = MutableStateFlow<String?>(null)
     private val _seen = MutableStateFlow<Seen?>(null)
     val seen: StateFlow<Seen?> = _seen.asStateFlow()
@@ -95,7 +105,9 @@ class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow
                 if (!on) return@collectLatest
                 delay(1_200)
                 while (true) {
-                    if (chosen.value == null && client.session != null && client.online.value) attempt {
+                    val own = casting?.now?.value?.device?.takeIf { it.id to it.playing?.item?.id != dismissed }
+                    if (chosen.value == null && own != null) follow(own)
+                    else if (chosen.value == null && client.session != null && client.online.value) attempt {
                         client.devices().firstOrNull { it.playing != null && it.user == client.session?.userName && it.id to it.playing?.item?.id != dismissed }?.let(::follow)
                     }
                     delay(LOOK_MS)
@@ -104,16 +116,23 @@ class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow
         }
     }
 
+    /** How a device is now; null when it has left. */
+    private suspend fun look(id: String): Seen? {
+        casting?.now?.value?.takeIf { it.device.id == id }?.let { return Seen(it.device, if (it.opening) Contact.WAITING else Contact.HERE) }
+        return (screens?.find(id)?.device ?: client.device(id))?.let { Seen(it) }
+    }
+
     private suspend fun watch(id: String) {
         var idle = 0
         while (true) {
-            var device: Device? = null
-            val answered = attempt { device = client.device(id) }
+            var now: Seen? = null
+            val answered = attempt { now = look(id) }
+            val device = now?.device
             val held = SystemClock.elapsedRealtime() < holdUntil && (opening == null || device?.playing?.item?.id != opening)
             if (answered && !held) {
                 opening = null
                 val last = _seen.value
-                _seen.value = device?.let { Seen(it) } ?: last?.let { Seen(it.device.copy(playing = null), Contact.GONE) }
+                _seen.value = now ?: last?.let { Seen(it.device.copy(playing = null), Contact.GONE) }
                 idle = if (device?.playing == null) idle + 1 else 0
             }
             if (pages == 0 && idle >= 4) return leave()
@@ -149,12 +168,28 @@ class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow
 
     /** Plays [item], or what [order] names for it, on [device] and stays with it. */
     suspend fun play(device: Device, item: Item, order: Order.Play) {
+        val screen = screens?.find(device.id)
+        if (screen != null && casting != null) return show(casting, screen, item, order)
         client.send(device.id, order)
         opening = item.id
         holdUntil = SystemClock.elapsedRealtime() + OPENING_MS
         _seen.value = Seen(device.copy(playing = NowPlaying(item, order.positionMs ?: 0, paused = true)), Contact.WAITING)
         chosen.value = device.id
     }
+
+    /** Comes back once the film runs. Whoever does not wait for that may go: the screen opens all the same. */
+    private suspend fun show(casting: Casting, screen: Screen, item: Item, order: Order.Play) = scope.async {
+        runCatching {
+            opening = null
+            holdUntil = 0
+            _refused.value = false
+            _seen.value = Seen(screen.device.copy(playing = NowPlaying(item, order.positionMs ?: 0, paused = true)), Contact.WAITING)
+            chosen.value = screen.id
+            casting.play(screen, item, order)
+            hurry.trySend(Unit)
+            Unit
+        }.onFailure { if (it !is CancellationException && chosen.value == screen.id) leave() }
+    }.await().getOrThrow()
 
     /** Asks the device for [order] and shows the outcome before it tells. */
     fun send(order: Order) {
@@ -167,7 +202,7 @@ class Elsewhere(private val client: JellyfinClient, private val shown: StateFlow
     }
 
     private suspend fun deliver(asked: Asked) {
-        val done = attempt { client.send(asked.device, asked.order) }
+        val done = attempt { if (casting?.now?.value?.device?.id == asked.device) casting.send(asked.order) else client.send(asked.device, asked.order) }
         _refused.value = !done
         if (!done) {
             holdUntil = 0

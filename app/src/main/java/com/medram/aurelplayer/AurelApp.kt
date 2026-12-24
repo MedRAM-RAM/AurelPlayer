@@ -17,19 +17,27 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.AurelServer
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.StreamInfo
+import com.medram.aurelplayer.core.cast.Casting
+import com.medram.aurelplayer.core.cast.Screens
 import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.SettingsStore
 import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.core.settle
 import com.medram.aurelplayer.downloads.Keeper
+import com.medram.aurelplayer.player.Languages
+import com.medram.aurelplayer.player.SubtitleChoice
+import com.medram.aurelplayer.player.SubtitleOption
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.stats.Usage
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
 import com.medram.aurelplayer.wishes.Asks
 import com.medram.aurelplayer.wishes.tellAsked
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +71,10 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
     lateinit var receiver: Receiver
         private set
     lateinit var elsewhere: Elsewhere
+        private set
+    lateinit var screens: Screens
+        private set
+    lateinit var casting: Casting
         private set
     lateinit var keeper: Keeper
         private set
@@ -125,7 +137,10 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         val main = MainScope()
         receiver = Receiver(this, main)
         together = Together(client, main)
-        elsewhere = Elsewhere(client, receiver.shown, main, isTelevision())
+        screens = Screens(this, client.networks)
+        casting = Casting(client, client.networks, main, { player.value }, ::beginning)
+        elsewhere = Elsewhere(client, receiver.shown, main, isTelevision(), screens, casting)
+        main.launch { casting.now.map { it != null }.distinctUntilChanged().collect { if (it) CastService.start(this@AurelApp) } }
         gathering = Gathering(this, together, main)
         receiver.start()
         gathering.start()
@@ -143,6 +158,18 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         UpdateJob.schedule(this)
         usage = Usage(this, scope)
         usage.start()
+    }
+
+    /** The sound and the subtitle a title begins with on another screen: those it would begin with here. */
+    private suspend fun beginning(s: StreamInfo): Picks {
+        val set = player.value
+        val audio = s.audio.firstOrNull { set.audioLanguage.isNotBlank() && Languages.same(it.language, set.audioLanguage) }
+        val heard = if (audio == null) s else s.copy(audioPick = s.audio.indexOf(audio))
+        val user = client.session?.userId ?: return Picks()
+        val option = SubtitleChoice.begin(
+            heard, SubtitleOption.of(s.subtitles), settings.subtitled(user, s.item.id), s.item.seriesId?.let { settings.subtitled(user, it) }, set, Locale.getDefault().language,
+        )
+        return Picks(audio = audio?.index, subtitle = option?.key?.removePrefix("s:")?.toIntOrNull())
     }
 
     private var opened = false
