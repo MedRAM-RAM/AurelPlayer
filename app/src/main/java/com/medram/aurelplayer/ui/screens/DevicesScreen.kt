@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +55,7 @@ import com.medram.aurelplayer.core.Device
 import com.medram.aurelplayer.core.DeviceKind
 import com.medram.aurelplayer.core.appsShareOneDevice
 import com.medram.aurelplayer.core.devices
+import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
@@ -63,10 +66,12 @@ import com.medram.aurelplayer.ui.looks.Ink
 import com.medram.aurelplayer.ui.looks.LongEntry
 import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.looks.Plate
+import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The other devices that are open right now; each leads to its remote control. */
 @Composable
@@ -114,10 +119,10 @@ private const val SEARCH_MS = 4_000L
 
 /** One list of all of them. Whatever comes later stands further down, so that nothing moves away under a finger. */
 internal fun gather(server: Load<List<Device>>, near: List<Device>, searched: Boolean, places: MutableList<String>): Load<List<Device>> {
-    val all = (server as? Load.Ok)?.value.orEmpty() + near
+    val all = (server as? Load.Ok)?.value.orEmpty().sortedBy { if (it.kind == DeviceKind.TV && it.app.contains("Aurel", ignoreCase = true)) 0 else 1 } + near
     if (all.isEmpty()) return if (server is Load.Ok && !searched) Load.Loading else server
     all.forEach { if (it.id !in places) places += it.id }
-    return Load.Ok(all.sortedBy { places.indexOf(it.id) })
+    return Load.Ok(all.sortedWith(compareBy({ if (it.kind == DeviceKind.TV && it.app.contains("Aurel", ignoreCase = true)) 0 else 1 }, { places.indexOf(it.id) })))
 }
 
 private const val LAN_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -214,5 +219,50 @@ internal fun DevicePlate(note: String?, busy: Boolean, devices: Loaded<List<Devi
             }
         }
         AllowNetwork()
+    }
+}
+
+/** Selects a playback destination independently of the title currently open. */
+@Composable
+internal fun CastChoice(onDismiss: () -> Unit) {
+    val app = LocalContext.current.app
+    val scope = rememberCoroutineScope()
+    val target by app.elsewhere.target.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val connected = stringResource(R.string.cast_connected, target?.name.orEmpty())
+    val failed = stringResource(R.string.cast_failed)
+    val timeout = stringResource(R.string.cast_timeout)
+    val network = stringResource(R.string.cast_network)
+    fun reason(e: Exception) = if (e is java.net.SocketTimeoutException) timeout else network
+    LaunchedEffect(target?.id) {
+        val device = target ?: return@LaunchedEffect
+        while (true) {
+            delay(10_000)
+            try { app.elsewhere.check(device) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (app.elsewhere.target.value?.id == device.id) {
+                    app.elsewhere.disconnect()
+                    error = "$failed: ${reason(e)}"
+                }
+                break
+            }
+        }
+    }
+    PlateDialog(onDismiss) {
+        Column {
+            DevicePlate(error ?: connected.takeIf { target != null }, busy) { device ->
+                busy = true
+                error = null
+                scope.launch {
+                    try { app.elsewhere.connect(device) }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { error = "$failed: ${reason(e)}" }
+                    finally { busy = false }
+                }
+            }
+            if (target != null) LongEntry(stringResource(R.string.cast_disconnect), null, PlayerIcons.Close) { app.elsewhere.disconnect() }
+        }
     }
 }

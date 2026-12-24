@@ -109,6 +109,8 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     private suspend fun transport(call: String, vararg with: Pair<String, Any>) = soap.ask(to.transport, Screens.TRANSPORT, call, "InstanceID" to 0, *with)
     private suspend fun sound(call: String, vararg with: Pair<String, Any>) = to.sound?.let { soap.ask(it, Screens.SOUND, call, "InstanceID" to 0, "Channel" to "Master", *with) }.orEmpty()
 
+    override suspend fun probe() { transport("GetTransportInfo") }
+
     override suspend fun load(reel: Reel) {
         began = false
         last = 0

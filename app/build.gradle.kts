@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 46
-val appVersionName = "2.14.12"
+val appVersionCode = 47
+val appVersionName = "2.14.13"
 
 android {
     namespace = "com.medram.aurelplayer"

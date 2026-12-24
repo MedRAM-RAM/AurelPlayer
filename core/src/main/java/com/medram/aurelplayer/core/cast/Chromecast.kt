@@ -257,6 +257,8 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
         return found
     }
 
+    override suspend fun probe() { line().ask(RECEIVER, CONTROL, JSONObject().put("type", "GET_STATUS")) }
+
     override suspend fun load(reel: Reel) {
         title = null
         last = Told(Stage.WAITING, reel.startMs)

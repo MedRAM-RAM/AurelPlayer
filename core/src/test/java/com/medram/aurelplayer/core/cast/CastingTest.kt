@@ -209,6 +209,17 @@ class CastingTest {
         assertFalse(playing!!.paused)
     }
 
+    @Test fun bothScreensCanBeCheckedWithoutStartingPlayback() = runBlocking {
+        casting.connect(chromecast)
+        assertTrue("GET_STATUS" in cast.types())
+        assertFalse("LAUNCH" in cast.types())
+        assertFalse("LOAD" in cast.types())
+        casting.connect(television)
+        assertTrue(tv.count("GetTransportInfo") > 0)
+        assertEquals(0, tv.count("SetAVTransportURI"))
+        assertNull(casting.now.value)
+    }
+
     @Test fun aMessageComesOutAsItWentIn() {
         val long = CastMessage("sender-0", "receiver-0", "urn:x-cast:com.google.cast.media", "ربيع".repeat(400))
         assertEquals(long, CastMessage.decode(long.encode()))
