@@ -7,19 +7,16 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -28,7 +25,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +35,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +49,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -78,6 +73,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -86,7 +82,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -100,9 +97,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
@@ -110,13 +110,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.text.Cue
@@ -127,11 +125,12 @@ import androidx.media3.ui.SubtitleView
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
-import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -196,17 +195,22 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     var subtitleView by remember { mutableStateOf<SubtitleView?>(null) }
     val haptics = LocalHapticFeedback.current
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    val modern = LocalLook.current != Look.CLASSIC
+    // Where the remote starts on the button in the middle, OK shows the controls first.
+    val direct = !playerParts().tvButtons
     var begun by remember { mutableStateOf(false) }
     var sound by remember { mutableStateOf<String?>(null) }
     var scrub by remember { mutableStateOf<Job?>(null) }
+    // Where a finger that moves over the picture started from.
+    var from by remember { mutableStateOf<Long?>(null) }
+    // A finger only shows a place; what it shows has to be tapped to go there.
+    val asks = state.settings.seekPictures && !tv
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var ratio by remember { mutableFloatStateOf(0f) }
     val band = remember { FreeBand() }
 
     fun bump() {
         hideJob?.cancel()
-        hideJob = scope.launch { delay(4000); if (playing && panel == null && info == null) controls = false }
+        hideJob = scope.launch { delay(4000); if (playing && panel == null && info == null && seekPreview == null) controls = false }
     }
 
     fun openPanel(p: Panel?) {
@@ -223,6 +227,18 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         scrub = null
         seekPreview?.let { player?.seekTo(it); position = it }
         seekPreview = null
+    }
+
+    /** Goes to [at], or only shows it until it is tapped. */
+    fun aim(at: Long) {
+        if (asks) { seekPreview = at; controls = true } else { player?.seekTo(at); position = at }
+        bump()
+    }
+
+    /** Stays where the title is. */
+    fun letGo() {
+        seekPreview = null
+        bump()
     }
 
     /** One step of the remote. The time moves at once; the stream is asked for it only when the key rests. */
@@ -280,6 +296,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     }
     LaunchedEffect(hint) { if (hint != null) { delay(900); hint = null } }
     LaunchedEffect(controls, playing, info) { if (controls) bump() }
+    // What waits for a tap goes with the controls it is shown in, and with the title it belongs to.
+    LaunchedEffect(controls) { if (!tv && !controls) seekPreview = null }
+    LaunchedEffect(state.stream?.item?.id) { seekPreview = null }
+    LaunchedEffect(state.over) { if (state.over) host.close() }
     BackHandler(enabled = tv && controls && !state.stillWatching && state.error == null) { controls = false }
     BackHandler(enabled = tv && !controls && state.countdown != null && panel == null) { vm.cancelNext() }
     BackHandler(enabled = panel != null || info != null) {
@@ -288,6 +308,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             else -> info = null
         }
     }
+    BackHandler(enabled = asks && seekPreview != null) { letGo() }
 
     val modal = state.stillWatching || state.error != null
     val remote = if (!tv || inPip) Modifier else Modifier.onPreviewKeyEvent { event ->
@@ -312,7 +333,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (controls) return@onPreviewKeyEvent false
                 step(key.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT, key.repeatCount)
-                if (!modern) return@onPreviewKeyEvent true
+                if (!direct) return@onPreviewKeyEvent true
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (controls) return@onPreviewKeyEvent false
@@ -321,7 +342,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 if (state.before) { vm.skipIntros(); return@onPreviewKeyEvent true }
                 if (state.countdown != null) { vm.playNext(); return@onPreviewKeyEvent true }
                 if (state.activeSegment != null && (!state.settings.autoSkipSegments || state.company != null)) { vm.skipSegment(); return@onPreviewKeyEvent true }
-                if (modern) { if (p.isPlaying) p.pause() else p.play() }
+                if (direct) { if (p.isPlaying) p.pause() else p.play() }
             }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (controls) return@onPreviewKeyEvent false
             else -> return@onPreviewKeyEvent false
@@ -370,7 +391,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 }
             },
         )
-        if (modern) AnimatedVisibility(!begun && state.error == null && !inPip, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
+        AnimatedVisibility(!begun && state.error == null && !inPip, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
             // The title's own picture stands in until the first frame, so opening a film never shows an empty screen.
             AsyncImage(state.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.4f))
         }
@@ -391,11 +412,13 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     when {
                         panel != null -> openPanel(null)
                         info != null -> { info = null; controls = true }
+                        asks && seekPreview != null -> letGo()
                         else -> controls = !controls
                     }
                 },
                 onDoubleTap = { zone ->
                     val p = player ?: return@GestureLayer
+                    seekPreview = null
                     when (zone) {
                         -1 -> { p.seekBack(); hint = "−${state.settings.seekStepSec}s" }
                         1 -> { p.seekForward(); hint = "+${state.settings.seekStepSec}s" }
@@ -404,8 +427,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 },
                 onHorizontal = { fraction, done ->
                     val p = player ?: return@GestureLayer
-                    val target = PlaybackRules.dragSeek(p.currentPosition, duration, fraction)
-                    if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
+                    val start = from ?: (seekPreview.takeIf { asks } ?: p.currentPosition).also { from = it }
+                    val target = PlaybackRules.dragSeek(start, duration, fraction)
+                    if (done) from = null
+                    if (asks) aim(target) else if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
                 },
                 onVerticalStart = { rightSide ->
                     levelJob?.cancel()
@@ -455,7 +480,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             strokeWidth = 3.dp,
         )
 
-        (hint ?: seekPreview?.takeIf { !modern || !transportVisible }?.let { PlaybackRules.formatTime(it) } ?: if (speedBoost) "${state.settings.longPressSpeed}×" else null)?.let {
+        (hint ?: seekPreview?.takeIf { !transportVisible }?.let { PlaybackRules.formatTime(it) } ?: if (speedBoost) "${state.settings.longPressSpeed}×" else null)?.let {
             Text(
                 it,
                 color = Color.White,
@@ -496,11 +521,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
                     onPlayPause = {
-                        if (seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
+                        if (tv && seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
                         bump()
                     },
-                    onSeekBack = { if (tv) step(false) else player?.seekBack(); bump() },
-                    onSeekForward = { if (tv) step(true) else player?.seekForward(); bump() },
+                    onSeekBack = { if (tv) step(false) else { seekPreview = null; player?.seekBack() }; bump() },
+                    onSeekForward = { if (tv) step(true) else { seekPreview = null; player?.seekForward() }; bump() },
                     preview = vm::preview, previewAt = seekPreview, audio = sound,
                     onAction = { action ->
                         when (action) {
@@ -513,7 +538,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                         }
                     },
                     speed = player?.playbackParameters?.speed ?: 1f,
-                    onSeek = { player?.seekTo(it); bump() },
+                    onSeek = ::aim, onJump = if (asks) ({ commit(); bump() }) else null,
                     onAudio = { openPanel(Panel.AUDIO) },
                     onSubtitles = { openPanel(Panel.SUBTITLES) },
                     onOptions = { openPanel(Panel.OPTIONS) },
@@ -539,13 +564,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             }
         }
         if (locked && !inPip) {
-            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-                IconButton(
-                    onClick = { locked = false; controls = true },
-                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp).belowSubtitles(),
-                ) {
-                    Icon(PlayerIcons.Unlock, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(28.dp))
-                }
+            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
+                LockPlace { UnlockButton(onHold = ::bump) { locked = false; controls = true; bump() } }
             }
         }
         }
@@ -858,6 +878,8 @@ internal fun Controls(
     onAction: (Shortcut) -> Unit = {},
     preview: suspend (Long) -> android.graphics.Bitmap? = { null },
     previewAt: Long? = null,
+    /** Goes to [previewAt] when what is shown of it is tapped; null where nothing waits for that. */
+    onJump: (() -> Unit)? = null,
     speed: Float = 1f,
     audio: String? = null,
     /** False where [ControlsShade] is drawn apart, below the subtitles. */
@@ -882,7 +904,8 @@ internal fun Controls(
             Shortcut.AUDIO -> Ctl(PlayerIcons.Audio, label, audio, onClick = onAudio)
             Shortcut.SUBS -> Ctl(PlayerIcons.Captions, label, chosen, onClick = onSubtitles)
             Shortcut.OPTIONS -> Ctl(PlayerIcons.Options, label, onClick = onOptions)
-            Shortcut.LOCK -> if (!tv) Ctl(PlayerIcons.Lock, label, onClick = onLock) else null
+            // It has a place of its own, where the finger finds it again to unlock.
+            Shortcut.LOCK -> null
             Shortcut.NEXT -> if (state.nextEpisode != null) Ctl(PlayerIcons.Next, label, onClick = onNext) else null
             Shortcut.CHAPTERS -> if (item?.chapters.isNullOrEmpty()) null else Ctl(AurelIcons.Library, label) { onAction(action) }
             Shortcut.EPISODES -> if (item?.seriesId == null && state.queue.ids.isEmpty()) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
@@ -892,20 +915,16 @@ internal fun Controls(
         }
     }
     val target = dragging?.let { shown } ?: previewAt
-    val frameIndex = target?.let { state.stream?.trickplay?.index(it) }
-    var frame by remember(item?.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(item?.id, frameIndex) {
-        if (target == null || frameIndex == null) frame = null
-        else { delay(90); frame = preview(target) }
-    }
+    val film = state.stream?.trickplay
+    val sight = target?.takeIf { film != null || onJump != null }?.let { Aim(it, film, preview, onJump.takeIf { dragging == null }, onSeek) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val bar = @Composable { style: BarStyle?, lit: Boolean, modifier: Modifier ->
+    val bar = @Composable { style: BarStyle, lit: Boolean, modifier: Modifier ->
         SeekBar(
             fraction = fraction,
             buffered = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f,
             chapters = chapters,
             segments = segments,
-            bubble = dragging?.let { PlaybackRules.formatTime(shown) + (chapter?.let { c -> "  ·  $c" } ?: "") },
+            dragging = dragging != null,
             onChange = { dragging = it },
             onDone = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
             modifier = modifier,
@@ -913,162 +932,77 @@ internal fun Controls(
             lit = lit,
         )
     }
-    if (LocalLook.current != Look.CLASSIC) {
-        val details = if (item == null) emptyList() else listOfNotNull(
-            Ctl(PlayerIcons.Details, stringResource(R.string.player_details), open = info == InfoTab.DETAILS) { onInfo(InfoTab.DETAILS) },
-            if (item.people.isEmpty()) null else Ctl(PlayerIcons.Cast, stringResource(R.string.player_cast), open = info == InfoTab.CAST) { onInfo(InfoTab.CAST) },
-        )
-        LookControls(
-            Transport(
-                state, playing, shown, duration, fraction, speed, chapter, top, actions + details, info, frame,
-                onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) },
-            ),
-            drawingInsets,
-        )
-        return
-    }
-    val uiDirection = LocalLayoutDirection.current
-
-    Box(Modifier.fillMaxSize()) {
-        // A lateral camera cutout only affects the top actions. Measure the timeline from
-        // the full window so rotating the phone or switching to RTL never shifts its centre.
-        BoxWithConstraints(Modifier.fillMaxSize()
-            .windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Vertical))
-            .padding(vertical = if (tv) 20.dp else 0.dp)) {
-            val inset = if (tv) maxWidth * 0.05f else (maxWidth * 0.04f).coerceIn(12.dp, 44.dp)
-            val screenWidth = maxWidth
-            val lift = buttonLift(tv, maxWidth, maxHeight, state)
-            // Subtitles then stand right above the timeline, so the title goes to the top and the tools below it.
-            val room = lift > 0.dp
-            val tools = @Composable { modifier: Modifier ->
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Row(modifier.horizontalScroll(rememberScrollState())) { actions.forEach { CtlButton(it) } } }
-            }
-            val stack = maxWidth - inset * 2 < 48.dp * actions.size + 180.dp && maxHeight >= 400.dp
-            Row(
-                Modifier.fillMaxWidth().windowInsetsPadding(drawingInsets.only(WindowInsetsSides.Horizontal))
-                    .padding(horizontal = if (tv) inset else 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CtlButton(Ctl(PlayerIcons.Back, stringResource(R.string.player_back), onClick = onBack))
-                // The film or series logo from Jellyfin; without one the title shows only at the bottom.
-                Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    val logo = state.logoUrl
-                    if (logo != null) AsyncImage(logo, state.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(40.dp).widthIn(max = 220.dp))
-                    else if (room) MediaTitle(state, Modifier.fillMaxWidth(), Alignment.Start)
-                }
-                top.forEach { CtlButton(it) }
-            }
-
-            frame?.let { bitmap ->
-                Image(bitmap.asImageBitmap(), null, Modifier.align(Alignment.Center).zIndex(1f).width(if (tv) 222.dp else 154.dp)
-                    .heightIn(max = 126.dp).background(Color.Black).padding(2.dp))
-            }
-            // Transport and timeline stay left to right, like horizontal seeking.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                AnimatedVisibility(info == null, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut() + scaleOut(targetScale = 0.9f), modifier = Modifier.align(Alignment.Center).offset(y = -lift)) {
-                    val step = state.settings.seekStepSec
-                    Row(
-                        Modifier.width((maxWidth * 0.38f).coerceIn(240.dp, 420.dp)),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SeekButton(false, step, onSeekBack)
-                        IconButton(
-                            onClick = onPlayPause,
-                            modifier = Modifier.size(if (tv) 92.dp else 80.dp).tvFocus(initial = true),
-                        ) {
-                            Icon(
-                                if (playing) PlayerIcons.Pause else PlayerIcons.Play,
-                                stringResource(if (playing) R.string.player_pause else R.string.player_play),
-                                tint = Color.White,
-                                modifier = Modifier.size(52.dp).aboveSubtitles(),
-                            )
-                        }
-                        SeekButton(true, step, onSeekForward)
-                    }
-                }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp).belowSubtitles()) {
-                    if (!room) {
-                        if (stack) MediaTitle(state, Modifier.fillMaxWidth())
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            tools(Modifier.widthIn(max = if (stack) screenWidth else screenWidth * 0.68f))
-                            if (!stack) MediaTitle(state, Modifier.weight(1f).padding(start = 8.dp))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    bar(
-                        null, false,
-                        Modifier.fillMaxWidth().then(if (tv) Modifier.tvFocus().onPreviewKeyEvent {
-                            val key = it.nativeKeyEvent
-                            if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
-                            when (key.keyCode) {
-                                KeyEvent.KEYCODE_DPAD_LEFT -> onSeekBack()
-                                KeyEvent.KEYCODE_DPAD_RIGHT -> onSeekForward()
-                                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (key.repeatCount == 0) onPlayPause()
-                                else -> return@onPreviewKeyEvent false
-                            }
-                            true
-                        }.focusable() else Modifier),
-                    )
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(PlaybackRules.formatTime(shown), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
-                        Text(
-                            chapter?.let { "  ·  $it" }.orEmpty(),
-                            color = SoftWhite, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(shadow = TextShadow), modifier = Modifier.weight(1f),
-                        )
-                        if (duration > shown && speed > 0 && screenWidth >= 480.dp) {
-                            val time = clock(LocalContext.current, System.currentTimeMillis() + ((duration - shown) / speed).toLong())
-                            Text(stringResource(R.string.player_ends_at, "\u2068$time\u2069"), color = SoftWhite, fontSize = 13.sp, modifier = Modifier.padding(end = 18.dp))
-                        }
-                        Text("−" + PlaybackRules.formatTime(duration - shown), color = SoftWhite, fontSize = 13.sp, style = TextStyle(shadow = TextShadow))
-                    }
-                    // Details and cast follow the interface language: at the start edge, read in its direction.
-                    CompositionLocalProvider(LocalLayoutDirection provides uiDirection) {
-                        if (item != null || room) InfoTabs(item, info, onInfo) { if (room) tools(Modifier) }
-                    }
-                }
-            }
-        }
+    val details = if (item == null) emptyList() else listOfNotNull(
+        Ctl(PlayerIcons.Details, stringResource(R.string.player_details), open = info == InfoTab.DETAILS) { onInfo(InfoTab.DETAILS) },
+        if (item.people.isEmpty()) null else Ctl(PlayerIcons.Cast, stringResource(R.string.player_cast), open = info == InfoTab.CAST) { onInfo(InfoTab.CAST) },
+    )
+    LookControls(
+        Transport(
+            state, playing, shown, duration, fraction, speed, chapter, top, actions + details, info, sight,
+            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) },
+        ),
+        drawingInsets,
+    )
+    if (!tv && info == null && sight == null && Shortcut.LOCK in Shortcut.resolve(state.settings.buttons)) LockPlace {
+        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK)) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
     }
 }
 
+private val UNLOCK = 60.dp
+
+/** Where the lock is: at the edge, away from the timeline and the tools, and in the same place whether it is open or shut. */
 @Composable
-private fun InfoTabs(item: Item?, open: InfoTab?, onOpen: (InfoTab) -> Unit, tools: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (item != null) InfoChip(PlayerIcons.Details, stringResource(R.string.player_details), open == InfoTab.DETAILS) { onOpen(InfoTab.DETAILS) }
-            if (!item?.people.isNullOrEmpty()) InfoChip(PlayerIcons.Cast, stringResource(R.string.player_cast), open == InfoTab.CAST) { onOpen(InfoTab.CAST) }
-            Spacer(Modifier.weight(1f))
-            tools()
-        }
-        if (item != null) AnimatedVisibility(open != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(168.dp)) {
-                when (open) {
-                    InfoTab.CAST -> CastPane(item)
-                    else -> DetailsPane(item)
-                }
-            }
-        }
-    }
+internal fun LockPlace(content: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+    // Upright there is no room beside the buttons in the middle, so it goes below them.
+    val tall = maxHeight > maxWidth
+    Box(Modifier.align(BiasAlignment(-1f, if (tall) 0.4f else 0f)).padding(horizontal = 14.dp)) { content() }
 }
 
+/** Unlocks after the finger has rested on it for as long as the ring takes to close. Letting go before leaves the screen locked. */
 @Composable
-private fun InfoChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
-            .tvFocus().clickable(onClick = onClick).padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = if (selected) accent else Color.White, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = if (selected) accent else Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, style = TextStyle(shadow = TextShadow))
-        Spacer(Modifier.width(4.dp))
-        Icon(
-            PlayerIcons.Chevron, null, tint = if (selected) accent else SoftWhite,
-            modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = if (selected) 180f else 0f },
-        )
+internal fun UnlockButton(onHold: () -> Unit, onUnlock: () -> Unit) {
+    val ring = remember { Animatable(0f) }
+    val hold by rememberUpdatedState(onHold)
+    val unlock by rememberUpdatedState(onUnlock)
+    val haptics = LocalHapticFeedback.current
+    var told by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.player_unlock)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            Modifier.size(UNLOCK).semantics {
+                contentDescription = label
+                role = Role.Button
+                // A screen reader asks for a double tap already.
+                onClick { unlock(); true }
+            }.pointerInput(Unit) {
+                coroutineScope {
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                        hold()
+                        val closing = launch {
+                            ring.animateTo(1f, tween(((1f - ring.value) * 1_100).toInt(), easing = LinearEasing))
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            unlock()
+                        }
+                        waitForUpOrCancellation()?.consume()
+                        if (closing.isActive) {
+                            closing.cancel()
+                            told = true
+                            launch { ring.animateTo(0f, tween(250)) }
+                        }
+                    }
+                }
+            }.drawBehind {
+                val line = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                val inset = 4.dp.toPx()
+                val round = Size(size.width - 2 * inset, size.height - 2 * inset)
+                drawCircle(Color(0x73000000), size.minDimension / 2)
+                drawArc(Color(0x52FFFFFF), 0f, 360f, false, Offset(inset, inset), round, style = line)
+                if (ring.value > 0f) drawArc(Color.White, -90f, 360f * ring.value, false, Offset(inset, inset), round, style = line)
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(PlayerIcons.Unlock, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+        if (told) Text(stringResource(R.string.player_unlock_hold), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
     }
 }
 
@@ -1129,7 +1063,7 @@ internal fun CastPane(item: Item) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(item.people, key = { it.id.toString() + it.role }) { p ->
+        items(item.people) { p ->
             Column(Modifier.width(84.dp).then(if (television()) Modifier.tvFocus().focusable() else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
                     Text(p.name.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), color = SoftWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -1146,25 +1080,6 @@ internal fun CastPane(item: Item) {
 }
 
 @Composable
-private fun MediaTitle(state: PlayerUiState, modifier: Modifier, side: Alignment.Horizontal = Alignment.End) {
-    Column(modifier, horizontalAlignment = side) {
-        listOfNotNull(state.subtitle, state.company?.line()).joinToString(" · ").ifEmpty { null }?.let {
-            Text(it, color = SoftWhite, fontSize = 13.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
-        }
-        Text(state.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow))
-    }
-}
-
-@Composable
-private fun CtlButton(c: Ctl) {
-    IconButton(onClick = c.onClick, modifier = Modifier.size(if (television()) 56.dp else 48.dp).tvFocus()) {
-        Icon(c.icon, c.label, tint = Color.White, modifier = Modifier.size(24.dp))
-    }
-}
-
-@Composable
 fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
     IconButton(onClick = onClick, modifier = Modifier.size(60.dp).tvFocus().semantics { contentDescription = label }) {
@@ -1176,8 +1091,8 @@ fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
 }
 
 /**
- * The timeline. Gaps split it at named chapters, intro / recap / credits show as amber stretches, the played part is
- * the accent colour, and the bar and its knob grow while dragged, with the time (and chapter) in a bubble above.
+ * The timeline. Gaps split it at named chapters, intro / recap / credits show as lighter stretches, and the bar and its
+ * knob grow while they are dragged or the remote is on them. The time counts beside it meanwhile.
  */
 @Composable
 private fun SeekBar(
@@ -1185,43 +1100,33 @@ private fun SeekBar(
     buffered: Float,
     chapters: List<Float>,
     segments: List<Pair<ClosedFloatingPointRange<Float>, SegmentType>>,
-    bubble: String?,
+    dragging: Boolean,
     onChange: (Float) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier,
-    style: BarStyle? = null,
+    style: BarStyle,
     lit: Boolean = false,
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     var width by remember { mutableIntStateOf(1) }
     val label = stringResource(R.string.player_seek_bar)
-    val accent = MaterialTheme.colorScheme.primary
     val tv = television()
-    val active = bubble != null || lit
-    val barHeight by animateDpAsState(if (style != null) style.height + (if (active) 2.dp else 0.dp) else if (active || tv) 8.dp else 5.dp, label = "bar")
+    val active = dragging || lit
+    val barHeight by animateDpAsState(style.height + if (active) 2.dp else 0.dp, label = "bar")
+    // However small, it stands out from the bar.
+    val rest = maxOf(maxOf(12.dp, style.height + 6.dp) * listOf(0.75f, 1f, 1.45f)[style.knobSize.ordinal], style.height + 3.dp)
     val knob by animateDpAsState(
         when {
-            style == null -> if (active || tv) 20.dp else 14.dp
-            active -> style.height * 3
+            // Without a knob there is one under the finger only: it says that the bar was taken hold of.
+            style.knob == PlayerParts.Knob.NONE -> if (dragging) rest else 0.dp
+            active -> rest + 6.dp
             tv -> 0.dp
-            else -> style.knob
+            else -> rest
         },
         label = "knob",
     )
-    val density = LocalDensity.current
     Box(modifier) {
-        // The new designs count in the line above the bar instead.
-        if (bubble != null && style == null) {
-            var bubbleWidth by remember { mutableIntStateOf(0) }
-            val x = (fraction * width - bubbleWidth / 2f).coerceIn(0f, (width - bubbleWidth).toFloat().coerceAtLeast(0f))
-            Text(
-                bubble, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.offset { IntOffset(x.roundToInt(), with(density) { (-34).dp.roundToPx() }) }
-                    .onSizeChanged { bubbleWidth = it.width },
-                style = TextStyle(shadow = TextShadow),
-            )
-        }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -1242,8 +1147,8 @@ private fun SeekBar(
                 .drawBehind {
                     val h = barHeight.toPx()
                     val y = size.height / 2
-                    val r = CornerRadius(style?.corner?.toPx()?.coerceAtMost(h / 2) ?: (h / 2))
-                    val gap = (style?.gap ?: 3.dp).toPx()
+                    val r = CornerRadius(if (style.round) h / 2 else 0f)
+                    val gap = 3.dp.toPx()
                     val w = size.width
                     // The bar is drawn piece by piece between chapter starts.
                     val cuts = listOf(0f) + chapters + 1f
@@ -1256,13 +1161,13 @@ private fun SeekBar(
                             val e = to.coerceIn(a, b)
                             if (e > s) drawRoundRect(color, Offset(s, y - h / 2), Size(e - s, h), r)
                         }
-                        part(a, b, Color(if (style == null) 0x40FFFFFF else 0x52FFFFFF))
-                        segments.forEach { (range, _) -> part(range.start * w, range.endInclusive * w, if (style == null) SegmentColor.copy(alpha = 0.55f) else Color(0x4DFFFFFF)) }
-                        part(a, buffered * w, Color(if (style == null) 0x40FFFFFF else 0x29FFFFFF))
-                        part(a, fraction * w, Color.White)
+                        part(a, b, Color(0x52FFFFFF))
+                        segments.forEach { (range, _) -> part(range.start * w, range.endInclusive * w, Color(0x4DFFFFFF)) }
+                        part(a, buffered * w, Color(0x29FFFFFF))
+                        part(a, fraction * w, style.color)
                     }
                     val k = knob.toPx()
-                    drawCircle(Color.White, radius = k / 2, center = Offset(fraction * w, y))
+                    if (k > 0) drawKnob(style.knob, style.color, Offset(fraction * w, y), k)
                 },
         )
     }
@@ -1298,7 +1203,7 @@ private fun SkipButton(text: String, onClick: () -> Unit, armed: Boolean, modifi
     // [armed]: the controls are away and OK on the remote does this, so it looks the part.
     val ink = if (armed) Color(0xFF111113) else Color.White
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).tvFocus().clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
+        modifier.height(48.dp).tvFocus(frame = armed).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = if (armed) TextStyle.Default else TextStyle(shadow = TextShadow))
@@ -1325,7 +1230,7 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.player_play_now), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).tvFocus().clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.tvFocus(frame = true).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
                 if (!armed) Text(
                     stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow),

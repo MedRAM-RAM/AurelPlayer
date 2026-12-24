@@ -7,10 +7,8 @@ import org.jellyfin.sdk.api.client.extensions.playlistApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CreatePlaylistDto
 import org.jellyfin.sdk.model.api.MediaType
-import org.jellyfin.sdk.model.api.MetadataRefreshMode
 import org.jellyfin.sdk.model.api.UpdatePlaylistDto
 import org.jellyfin.sdk.model.api.request.GetPlaylistItemsRequest
-import org.jellyfin.sdk.model.api.request.RefreshItemRequest
 
 /** The user's playlists. */
 suspend fun JellyfinClient.playlists(): List<Item> = items(null, limit = 200, kinds = listOf(BaseItemKind.PLAYLIST)).items
@@ -65,13 +63,5 @@ suspend fun JellyfinClient.removeFromCollection(collection: UUID, ids: List<UUID
 /** Deletes a title and its files from the server for good. */
 suspend fun JellyfinClient.delete(id: UUID) = io {
     api.libraryApi.deleteItem(itemId = id)
-    Unit
-}
-
-/** Has the server look for the title's missing details and pictures again. */
-suspend fun JellyfinClient.refresh(id: UUID) = io {
-    api.libraryApi.refreshItem(
-        RefreshItemRequest(itemId = id, metadataRefreshMode = MetadataRefreshMode.FULL_REFRESH, imageRefreshMode = MetadataRefreshMode.FULL_REFRESH, replaceAllMetadata = false, replaceAllImages = false),
-    )
     Unit
 }

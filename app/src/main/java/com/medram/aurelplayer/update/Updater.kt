@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.update
 
+import androidx.annotation.VisibleForTesting
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -66,6 +67,10 @@ class Updater(
     private val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    /** Lets a test show the app at any point of an update. */
+    @VisibleForTesting internal fun pretend(state: UpdateState) { _state.value = state }
+
     private var job: Job? = null
     @Volatile private var cancelled = false
 

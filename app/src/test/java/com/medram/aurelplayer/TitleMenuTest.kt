@@ -115,4 +115,20 @@ class TitleMenuTest : LookTest(Look.STAGE) {
         rule.onNode(hasText("شحنة", substring = true) and hasText("نهائيًا", substring = true)).assertIsDisplayed()
         shoot("menu-delete-tv", dialog = true)
     }
+
+    @Test
+    fun anAdministratorChangesTheTitleOnTheServer() {
+        menu()
+        choose("تعديل على الخادم")
+        shoot("menu-edit-phone", dialog = true)
+        choose("تعديل البيانات")
+        rule.runOnIdle { assertEquals(Route.Edit(SampleLibrary.charge.id.toString(), SampleLibrary.charge.name), stack.top) }
+    }
+
+    @Test
+    fun subtitlesAreLookedForFromTheTitle() {
+        menu()
+        choose("الترجمات: بحث وإضافة")
+        rule.runOnIdle { assertEquals(Route.Subtitles(SampleLibrary.charge.id.toString(), SampleLibrary.charge.name), stack.top) }
+    }
 }

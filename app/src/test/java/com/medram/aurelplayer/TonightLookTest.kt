@@ -37,6 +37,10 @@ class TonightLookTest : LookTest(Look.TONIGHT) {
     @Before fun evening() = itIs(21, 41)
 
     @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar()
+
+    @Test
     fun theEveningOpensAtAnUnfinishedTitleAndCountsWhatEndsBeforeBed() {
         open()
         assertOn("شحنة")

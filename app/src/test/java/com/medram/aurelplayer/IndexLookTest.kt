@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.core.AppParts
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -25,6 +26,32 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = TV)
 class IndexLookTest : LookTest(Look.INDEX) {
     private fun assertOn(name: String) = rule.onNodeWithTag("rows").assertIsFocused().assert(hasContentDescription(name, substring = true))
+
+    @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar()
+
+    @Test
+    fun theBlurredPictureStandsBehindTheTelevisionsPages() {
+        open(parts = AppParts(blur = true))
+        shoot("index-blur-tv-home")
+        press("DD")
+        assertOn("دموع من فولاذ")
+        openPage(Sample.sintel)
+        shoot("index-blur-tv-title")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theBlurredPictureGoesOnBehindTheBar() {
+        open(parts = AppParts(blur = true))
+        shoot("index-blur-phone-home")
+        openPage(Sample.sintel)
+        shoot("index-blur-phone-title")
+        rule.runOnIdle { stack.selectTab(Route.Libraries) }
+        rule.waitForIdle()
+        shoot("index-blur-phone-libraries")
+    }
 
     @Test
     fun theRemoteWalksTheNamesAndTheirLists() {

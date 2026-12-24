@@ -97,6 +97,9 @@ data class PlayerStats(
     val bufferedSec: Int = 0,
 )
 
+/** How many pictures the film has in a second. */
+val PlayerUiState.rate: Float? get() = stream?.let { s -> s.item.versions.firstOrNull { it.id == s.mediaSourceId }?.video?.fps }
+
 data class PlayerUiState(
     val title: String = "",
     val subtitle: String? = null,
@@ -111,6 +114,8 @@ data class PlayerUiState(
     val activeSegment: Segment? = null,
     val nextEpisode: Item? = null,
     val countdown: Int? = null,
+    /** It has come to its end and nothing follows. */
+    val over: Boolean = false,
     val stillWatching: Boolean = false,
     val fallbackNotice: Boolean = false,
     val settings: PlayerSettings = PlayerSettings(),
@@ -195,7 +200,10 @@ class PlayerViewModel(
     val mpvAvailable get() = android.os.Build.VERSION.SDK_INT >= 26 && current?.method == PlayMethod.DIRECT_PLAY
     private var triedMpv = false
     private var ended = false
-    private var previewCache: Pair<Int, ByteArray>? = null
+    /** The last few sheets of small pictures as they came, never a full-size bitmap of one on a low RAM TV box. A finger goes back and forth between neighbours. */
+    private val previewCache = object : LinkedHashMap<Int, ByteArray>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?) = size > 4
+    }
     private var reporting: Job? = null
     private var loadGeneration = 0
     private var advancing = false
@@ -356,7 +364,7 @@ class PlayerViewModel(
         if (newTitle) {
             detection?.cancel()
             episodeRequest?.cancel()
-            previewCache = null
+            previewCache.clear()
             if (current != null) picks = Picks()
             _state.update { it.copy(tools = if (current == null) it.tools else it.tools.next(), episodes = it.episodes.takeIf { _ -> it.queue.ids.isNotEmpty() },
                 episodeError = false, picture = PictureOptions(), detecting = false, detectFailed = false,
@@ -444,6 +452,7 @@ class PlayerViewModel(
 
     private fun begin(s: StreamInfo, start: Long, kind: EngineKind, go: Boolean) {
         ended = false
+        _state.update { it.copy(over = false) }
         val e = exo ?: return
         // In a group it waits for the word.
         val play = go && turn == null
@@ -599,29 +608,9 @@ class PlayerViewModel(
 
     // ---- Subtitles ----
 
-    private fun options(tracks: List<TrackInfo>): List<SubtitleOption> {
-        var image = 0
-        return tracks.mapNotNull { t ->
-            val text = SubtitleFormats.isText(t.codec)
-            if (text && t.deliveryUrl == null) return@mapNotNull null
-            SubtitleOption(
-                key = "s:${t.index}",
-                label = t.title,
-                language = t.language,
-                codec = t.codec,
-                forced = t.forced,
-                hearingImpaired = t.hearingImpaired,
-                external = t.external,
-                isDefault = t.default,
-                url = t.deliveryUrl.takeIf { text },
-                imageOrdinal = if (text) null else image++,
-            )
-        }
-    }
-
     private suspend fun setupSubtitles(s: StreamInfo) {
         fileCount = 0
-        val list = options(s.subtitles)
+        val list = SubtitleOption.of(s.subtitles)
         times.clear()
         val item = s.item
         val app = Locale.getDefault().language
@@ -640,12 +629,7 @@ class PlayerViewModel(
             showSubtitle("s:$pick".takeIf { pick != Picks.NO_SUBTITLE })
             return remember(series = false)
         }
-        // What the server says of a title that was never played is a guess of its own, and one that is told nothing knows nothing.
-        val there = s.subtitleDefault?.takeIf { settings.history && (last != null || item.positionMs > 0 || item.played) }
-        val series = item.seriesId?.let { remembered(it) }
-        val heard = (s.audioPick?.let(s.audio::getOrNull) ?: s.audio.firstOrNull { Languages.same(it.language, settings.audioLanguage) }
-            ?: s.audio.firstOrNull { it.default } ?: s.audio.firstOrNull())?.language
-        val option = SubtitleChoice.begin(all, last, there, series, settings.subtitleLanguage, s.habits, app, heard)
+        val option = SubtitleChoice.begin(s, all, last, item.seriesId?.let { remembered(it) }, settings, app)
         if (option != null && last?.timed == true && option == SubtitleChoice.again(all, last)) times[option.key] = last.offsetMs to last.stretch
         showSubtitle(option?.key)
         if (last?.untold == true && !s.local) remember(series = false)
@@ -893,7 +877,7 @@ class PlayerViewModel(
                 // The server refreshes the item after saving the file; give it a moment.
                 var fresh: List<SubtitleOption> = emptyList()
                 for (attempt in 0 until 6) {
-                    fresh = options(client.subtitles(s.item.id, s.mediaSourceId)).filter { it.key !in known }
+                    fresh = SubtitleOption.of(client.subtitles(s.item.id, s.mediaSourceId)).filter { it.key !in known }
                     if (fresh.isNotEmpty()) break
                     delay(1_500)
                 }
@@ -1230,7 +1214,11 @@ class PlayerViewModel(
             // Every device of the group says so, and the server moves on once.
             turn?.let { together?.next(it); return }
             val next = _state.value.nextEpisode
-            if (next != null && goesOn() && !nextDismissed && countdownJob == null) playNext(auto = true, item = next)
+            when {
+                countdownJob != null -> Unit
+                next != null && goesOn() && !nextDismissed -> playNext(auto = true, item = next)
+                else -> _state.update { it.copy(over = true) }
+            }
         }
     }
 
@@ -1332,7 +1320,6 @@ class PlayerViewModel(
     }
 
 
-    /** Keep one compressed tile, never a full-size bitmap sheet on a low RAM TV box. */
     suspend fun preview(positionMs: Long): Bitmap? {
         val s = current ?: return null
         val t = s.trickplay ?: return null
@@ -1340,12 +1327,12 @@ class PlayerViewModel(
         val tile = index / t.perTile
         val x = (index % t.tileW) * t.width
         val y = (index % t.perTile / t.tileW) * t.height
-        val cached = previewCache?.takeIf { it.first == tile }?.second
+        val cached = previewCache[tile]
         val bytes = cached ?: withContext(Dispatchers.IO) {
             runCatching { client.preview(s, tile)?.let { read(it, MAX_PREVIEW_BYTES) } }.getOrNull()
         } ?: return null
         if (s !== current) return null
-        previewCache = tile to bytes
+        previewCache[tile] = bytes
         return withContext(Dispatchers.Default) {
             runCatching {
                 @Suppress("DEPRECATION")

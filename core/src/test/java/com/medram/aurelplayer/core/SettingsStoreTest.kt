@@ -6,6 +6,8 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -97,6 +99,36 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
+        assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
+        val own = PlayerParts(
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
+        )
+        s.updateUi { it.copy(player = own) }
+        assertEquals(own, s.currentUi().parts)
+        s.updateUi { it.copy(player = null, playerLook = null) }
+        assertEquals(PlayerParts.of(Look.WALL), s.currentUi().parts)
+    }
+
+    @Test
+    fun ofSeveralQuickChangesNoneIsLost() = runTest(UnconfinedTestDispatcher()) {
+        val s = store(this)
+        List(5) { launch { s.updateUi { it.copy(player = it.parts.copy(bar = it.parts.bar + 1)) } } }.joinAll()
+        List(3) { launch { s.updatePlayer { it.copy(subtitleBottomPercent = it.subtitleBottomPercent + 2) } } }.joinAll()
+        assertEquals(11 to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
+    }
+
+    @Test
+    fun aPieceThatCannotBeReadIsTheUsualOne() {
+        assertEquals(PlayerParts(bar = 14, words = false), PlayerParts.decode("title=CEILING,bar=900,words=false,round=,new=1"))
+        assertEquals(PlayerParts(), PlayerParts.decode(""))
+        assertEquals("the name instead of the logo, as 2.14.01 wrote it", PlayerParts(sign = PlayerParts.Sign.NAME), PlayerParts.decode("title=MIDDLE,logo=false"))
+    }
+
+    @Test
     fun subtitleStyleAndHistoryAreKept() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         assertTrue(s.player.first().history)
@@ -139,6 +171,9 @@ class SettingsStoreTest {
     @Test
     fun timingAndIntrosAreLookedAfterUntilSomebodySaysNo() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
+        assertEquals(true, s.currentPlayer().seekPictures)
+        s.updatePlayer { it.copy(seekPictures = false) }
+        assertEquals(false, s.currentPlayer().seekPictures)
         assertEquals(true to true, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
         s.updatePlayer { it.copy(syncSubtitles = false, findIntros = false) }
         assertEquals(false to false, s.currentPlayer().let { it.syncSubtitles to it.findIntros })
@@ -204,5 +239,27 @@ class SettingsStoreTest {
         s.leaveSession()
         s.moveSession(salma.copy(serverUrl = "http://c/k/x"))
         assertNull("whoever left does not come back by it", s.currentSession())
+    }
+
+    @Test
+    fun aHeadThatIsNoLongerThereBecomesTheDot() {
+        val kept = PlayerParts(knob = PlayerParts.Knob.RING, knobSize = PlayerParts.Size.LARGE)
+        for (gone in listOf("STAR", "HEART")) assertEquals(kept.copy(knob = PlayerParts.Knob.DOT), PlayerParts.decode(kept.encode().replace("RING", gone)))
+    }
+
+    @Test
+    fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
+        val own = AppParts(
+            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.ISLAND, AppParts.BarGround.WHITE, AppParts.Names.OPEN, AppParts.Mark.LINE, 130, false, AppParts.Places.BOTH, 24, AppParts.Align.END, AppParts.Side.BOTTOM,
+            AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,
+        )
+        assertEquals(own, AppParts.decode(own.encode()))
+        assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
+        assertEquals("unknown pieces are the usual ones", AppParts(corner = 24), AppParts.decode("corner=99,bar=WAVE,ground=red,new=1"))
+        assertEquals("a size from before the steps", AppParts(barScale = 120), AppParts.decode("barSize=LARGE"))
+        assertEquals("each page takes back only its own", AppParts(), own.plainBar().plainPages().plainLibraries())
+        assertEquals(own.bar, own.plainPages().plainLibraries().bar)
+        assertEquals(own.ground, own.plainBar().plainLibraries().ground)
+        assertEquals(own.tiles, own.plainBar().plainPages().tiles)
     }
 }

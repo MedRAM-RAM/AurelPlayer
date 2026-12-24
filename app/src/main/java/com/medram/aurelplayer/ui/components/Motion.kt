@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.components
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,23 +14,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.medram.aurelplayer.player.focusTint
+import com.medram.aurelplayer.player.focusFrame
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 
-/** Posters and stills: small radius, no frame. */
-internal val artworkShape = RoundedCornerShape(8.dp)
+/** Posters and stills: small corners unless others are chosen, no frame. */
+internal val artworkShape: Shape @Composable get() = RoundedCornerShape(artworkCorner)
+
+internal val artworkCorner: Dp @Composable get() = (LocalAppParts.current.corner ?: 8).dp
 
 /** Bottom scrim for text over artwork; fades into the canvas colour. */
 internal val photoShade = Brush.verticalGradient(
@@ -48,18 +47,13 @@ internal fun Modifier.pressable(onClick: () -> Unit, scaleTo: Float = 0.97f, tou
     val pressed by touches.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) scaleTo else 1f, calmSpring, label = "press")
     return graphicsLayer { scaleX = scale; scaleY = scale }
-        .tvFocus(ring = ring).clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
+        .tvFocus(ring = ring, frame = true).clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
 }
 
 /** The remote's ring, drawn a little outside a card's picture so that the picture and the words under it stay whole. */
 @Composable
-internal fun Modifier.framed(touches: MutableInteractionSource, corner: Dp = 8.dp): Modifier {
+internal fun Modifier.framed(touches: MutableInteractionSource, corner: Dp = artworkCorner): Modifier {
     if (!television()) return this
     val focused by touches.collectIsFocusedAsState()
-    val tint = focusTint()
-    return if (!focused) this else drawBehind {
-        val out = 4.5.dp.toPx()
-        val radius = corner.toPx() + out
-        drawRoundRect(tint, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(radius, radius), Stroke(3.dp.toPx()))
-    }
+    return if (focused) focusFrame(corner) else this
 }

@@ -83,12 +83,23 @@
   Home and title pages share one backdrop (`Scene`), so opening a title moves only its own parts.
 - **Remote keys** go to the strip as a whole (`Modifier.remote`), not to each poster, so a held key never loses its place. OK acts on
   release and holding it opens the title menu.
-- **Player controls** (`LookControls.kt`): `Controls` works out what to show once, the design only arranges it. Remote seeking
+- **Player controls** (`LookControls.kt`): `Controls` works out what to show once, `PlayerParts` says how it is drawn. Remote seeking
   collects steps and seeks when the key rests.
-- **Player screen.** Play, pause and the seek-step buttons sit in the centre. At the top: back, the film or series
-  logo from Jellyfin (nothing if it has none) and a few icons. At the bottom: the action icons, the title and the marked
-  timeline; narrow screens stack the title above the icons. The default balanced layout includes audio, subtitles, options, lock and next. All popups share `GlassPanel` (`PlayerPanels.kt`). Details and
-  Cast tabs sit under the timeline at the interface language's start edge and expand below it. Brightness and
+- **The player is chosen piece by piece** (2.14.01, `core/PlayerParts`), not as one of several ready designs (the owner's word, 2026-12-23: do not
+  bring a gallery of players back). Until a piece is chosen the player goes along with the app's design (`PlayerParts.of`). There is one
+  layout; the classic one of its own is gone. The settings page draws the real `Controls` (`PlayerSample`: the density is made smaller, so
+  everything is laid out as on the whole screen), so a new piece shows there by itself. On a phone held sideways a title or tools above the
+  timeline still make way while subtitles are on.
+- **The app is chosen piece by piece too** (2.14.03, `core/AppParts`, pages in `looks/AppDesign.kt`): interface, bottom bar and libraries. The old
+  gallery of designs is gone; a design is now only the arrangement of the home page, one choice among the others. The samples are the real pages
+  (`Screen`: smaller density, `LocalSample`), so a new piece shows there by itself. A piece that is null follows the arrangement. Colours of the
+  ground come from `Aurel.bg/card/card2` and `Look.ground`, corners from `artworkShape`: never write these as numbers in a page.
+- **An update is part of the top of the page** (2.14.03, the owner's word: not a bar of its own, easy to reach with the remote). `UpdateTop` above an
+  upright page, `UpdateEntry` in the top bar beside Search and on top of the rail. Do not put a bar back at the bottom. Keep `UpdateTopTest` green.
+- **The remote** (2.14.02, the owner's word: no violet boxes). `tvFocus` lights a button from behind, `frame` puts a white frame around what
+  would hide the light. Back leads to the menu first (`ClassicShell`, `rememberTopMenu`), the rail beside a page is entered sideways only, and
+  `RemotePage` puts the focus back on what was opened; the looks' own pages keep their place themselves. Keep `RemoteWaysTest` green.
+- **Player screen.** All popups share `GlassPanel` (`PlayerPanels.kt`). The default buttons are audio, subtitles, options, lock and next. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
@@ -179,8 +190,34 @@
   day on the device and sent again with every report; the worker takes the highest, so a lost report loses nothing. Debug builds
   never report. The worker is `stats-worker/` in MedRAM-RAM/Aurel-Dashboard.
 
+- **Seek pictures** (2.14.04, `Filmstrip`): the pictures are Jellyfin's trickplay. Lifting the finger only freezes the picture; the jump needs a tap, so a
+  slip of the finger loses nothing. Aurel Server 5.6.11 switches trickplay on (`SeekPictures` there).
+- **Managing Jellyfin** (2.14.04, `Office`, `Pictures`): only what the account's rights allow is offered. An Aurel link refuses server administration, so
+  deleting pictures and titles, the password and a restart need an account of the server itself. Managing users is left to Jellyfin's own page.
+- **The bar lies over the page** (2.14.04, `Footed`, `LocalFoot`): a floating or compact bar takes no room, so everything that scrolls adds `LocalFoot.current`
+  below. The remote finds the bar by `BackStack.toPage` and `RemotePlace`, not by geometry, because the two overlap.
+- **Requests** (2.14.04): on phones only (the owner's word); a television can still ask for a title it searched for. Films before series; within them the soonest first. A film without a day for homes says since when it is in cinemas.
+- **Picking a release by hand** (2.14.04, `Releases`, `ReleasesScreen`): Aurel Server's level 4, administrators only. Filters and orders work on this device on
+  what was found, as a search takes a minute or more; a series is searched only when a season or an episode was chosen. A title nobody asked for
+  yet is put on the server's list first, without a search of its own.
+
+- **Chromecast and DLNA** (2.14.05, `core/cast`, `CastService`): both are spoken directly, without Google's library, so they work on devices without Google
+  services too. A screen fetches the title from the server by itself; this device sends it there, follows it (`Casting`), reports the progress and sends the
+  next episode, so the app has to stay alive, which `CastService` sees to. What a screen turns down is sent once more in the plainest form
+  (H.264, 1080p, stereo). A screen cannot send a header, so it gets the session's token as `ApiKey` in the address: the one exception to "no token
+  in a URL", for screens on the home network only; with an Aurel link no token is added. Chromecasts sign their own certificates, so theirs is not
+  checked. DLNA has no common way for subtitles: they are offered beside the film, and drawn into the picture on request.
+  Tested against made-up screens (`FakeScreens`), not yet on real ones.
+
+- **Hidden spoilers** (2.14.1, `UiSettings.veil`, `JellyfinClient.map`): done where the server's answer becomes an `Item`, so every design has it. The
+  still of an episode nobody has begun is asked for 14 points wide, which drawn large is a blur on every Android. Its story is left out of
+  lists and shown on its own page. A title kept on the device keeps its real picture.
+- **Frame rate** (2.14.1, `FrameRates`, `PlayerActivity.match`): on a television, when switched on. Only the display mode changes, never its size,
+  and the film rests for two seconds meanwhile, unless others watch along. Off at first, because many televisions go dark for a moment.
+- **The end of a film** closes the player when nothing follows. Repeating, a sleep timer and a group keep it open.
+
 ## Not done yet
 - Passthrough "always".
 
-- Card preview, blur of unwatched episodes.
-- Report a problem, anime upscaling shaders, frame-rate matching.
+- Card preview.
+- Report a problem, anime upscaling shaders.

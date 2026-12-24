@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.PlayerIcons
@@ -85,9 +86,10 @@ import kotlinx.coroutines.launch
 /**
  * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
  * text starts. A [written] title has its name in large letters below a sharp-edged picture instead of the logo on it.
- * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo.
+ * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo,
+ * with [blur] the page stands on its picture out of focus.
  */
-internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false)
+internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false, val blur: Boolean = false)
 
 /**
  * What a title page for fingers tells: the title with its pictures and its story, the line of facts, the [small] ones under
@@ -125,10 +127,11 @@ internal fun TouchTitle(face: TitleFace, onBack: () -> Unit, style: TitleStyle) 
     TallFrame(Modifier.drawBehind { drawRect(style.ground, alpha = (open() * 2.5f).coerceAtMost(1f)) }) { height ->
         val list = rememberLazyListState()
         val cover = height * style.cover
+        if (style.blur) BlurGround(LocalScene.current, Modifier.windowSized().graphicsLayer { alpha = (open() * 2.5f).coerceAtMost(1f) }, face.item.picture)
         Cover(face.item, cover, list, style, open)
         LazyColumn(
             Modifier.fillMaxSize().graphicsLayer { alpha = ((open() - 0.2f) / 0.6f).coerceIn(0f, 1f); translationY = (1f - open()) * 30.dp.toPx() },
-            state = list, contentPadding = PaddingValues(bottom = 32.dp),
+            state = list, contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current),
         ) {
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(cover)) {
@@ -246,7 +249,7 @@ private fun TouchTitleWide(face: TitleFace, onBack: () -> Unit, style: TitleStyl
         val scope = rememberCoroutineScope()
         // Coming back up to the buttons, the remote sees the whole picture again and not only their lines.
         val top = if (tv) Modifier.onFocusChanged { if (it.hasFocus && (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0)) scope.launch { list.animateScrollToItem(0) } } else Modifier
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current)) {
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
                     AsyncImage(

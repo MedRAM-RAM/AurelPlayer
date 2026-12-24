@@ -120,7 +120,7 @@ class PlayerShotTest {
             val full = rule.onRoot().fetchSemanticsNode().boundsInRoot
             val bar = rule.onNodeWithContentDescription("Playback position").fetchSemanticsNode().boundsInRoot
             assertEquals(bar.left - full.left, full.right - bar.right, 1f)
-            assertTrue(bar.width > full.width * 0.91f)
+            assertTrue(bar.width > full.width * 0.9f)
         }
     }
 

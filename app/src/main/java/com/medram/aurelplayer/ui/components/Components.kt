@@ -1,5 +1,11 @@
 package com.medram.aurelplayer.ui.components
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.medram.aurelplayer.core.PlayerParts
+import com.medram.aurelplayer.core.AppParts.Titles
+import com.medram.aurelplayer.core.AppParts.Caption
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -94,11 +100,17 @@ internal fun Artwork(url: String?, modifier: Modifier) {
     }
 }
 
+/** How large covers are, against the usual size. */
+@Composable
+internal fun cardScale(): Float = scale(LocalAppParts.current.cards)
+
+internal fun scale(size: PlayerParts.Size): Float = when (size) { PlayerParts.Size.SMALL -> 0.8f; PlayerParts.Size.MEDIUM -> 1f; PlayerParts.Size.LARGE -> 1.42f }
+
 /** A clean 2:3 poster with its title and year underneath. */
 @Composable
-fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp else 112.dp, modifier: Modifier = Modifier) {
+fun Poster(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 138.dp else 112.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).pressable(onClick, touches = touches)) {
+    Column(modifier.width(width).pressable(onClick, touches = touches).said(item.seriesName ?: item.name)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
             Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
@@ -110,22 +122,28 @@ fun Poster(item: Item, onClick: () -> Unit, width: Dp = if (television()) 138.dp
 
 /** A 16:9 still for "continue watching" and "next up", title underneath. */
 @Composable
-fun WideCard(item: Item, onClick: () -> Unit, width: Dp = if (television()) 264.dp else 248.dp, modifier: Modifier = Modifier) {
+fun WideCard(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 264.dp else 248.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).pressable(onClick, touches = touches)) {
+    Column(modifier.width(width).pressable(onClick, touches = touches).said(item.seriesName ?: item.name)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches).clip(artworkShape)) {
             Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize().absent(item))
+            Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
         }
         Caption(item.seriesName ?: item.name, if (item.seriesName != null) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString())
     }
 }
 
+/** The name of a cover that has none written under it. */
+@Composable
+internal fun Modifier.said(name: String): Modifier = if (LocalAppParts.current.caption != Caption.NONE) this else semantics { contentDescription = name }
+
 /** Library grid cell (poster) or list row (poster beside its details). */
 @Composable
 internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, list: Boolean) {
     if (!list) {
-        Poster(item, onClick, width = Dp.Unspecified, modifier = modifier.fillMaxWidth())
+        if (LocalAppParts.current.titles == Titles.STILLS) WideCard(item, onClick, width = Dp.Unspecified, modifier = modifier.fillMaxWidth())
+        else Poster(item, onClick, width = Dp.Unspecified, modifier = modifier.fillMaxWidth())
         return
     }
     Row(modifier.fillMaxWidth().pressable(onClick, scaleTo = 0.985f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -145,11 +163,13 @@ internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, li
 
 @Composable
 internal fun Caption(title: String, detail: String?) {
+    val caption = LocalAppParts.current.caption
+    if (caption == Caption.NONE) return
     Text(
         title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
     )
-    if (!detail.isNullOrBlank()) {
+    if (!detail.isNullOrBlank() && caption == Caption.FULL) {
         Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -179,6 +199,7 @@ internal fun MediaMeta(label: String?, rating: Float?, extra: String = "", color
 /** One quiet corner mark at most: watched, or the number of unwatched episodes. */
 @Composable
 private fun Corner(item: Item, modifier: Modifier) {
+    if (!LocalAppParts.current.marks) return
     when {
         item.played -> Box(modifier.size(20.dp).background(Color(0xE609090B), CircleShape), contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Color.White, modifier = Modifier.size(13.dp))
@@ -194,7 +215,7 @@ private fun Corner(item: Item, modifier: Modifier) {
 @Composable
 fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(3.dp).background(Color(0x66000000))) {
-        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color.White))
+        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color(LocalAppParts.current.progress)))
     }
 }
 
@@ -218,7 +239,7 @@ fun SkeletonRow(wide: Boolean) {
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Button(
-        onClick = onClick, modifier = modifier.tvFocus(), shape = RoundedCornerShape(8.dp),
+        onClick = onClick, modifier = modifier.tvFocus(frame = true), shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) {

@@ -25,6 +25,7 @@
     <string name="wish_watch">Watch</string>
     <string name="wish_follow">Follow the request</string>
     <string name="wish_asked">Asked for. Requests shows it until it arrives.</string>
+    <string name="wish_asked_tv">Asked for. It comes to your library once it is found.</string>
     <!-- One word where possible: these stand side by side under the button. -->
     <string name="wish_trailer_short">Trailer</string>
     <string name="wish_search_short">Search again</string>
@@ -51,8 +52,6 @@
     </plurals>
 
     <string name="requests">Requests</string>
-    <string name="requests_coming">On the way</string>
-    <string name="requests_waiting">Not here yet</string>
     <string name="requests_none">Nothing is asked for right now</string>
     <string name="requests_none_hint">Pick a film or series in Discover and ask for it. It shows here until it is in the library.</string>
     <string name="requests_none_coming">Nothing is on its way right now</string>
@@ -126,5 +125,4 @@
     <string name="genre_reality">Reality TV</string>
     <string name="genre_talk">Talk show</string>
     <string name="genre_game">Game show</string>
-    <string name="requests_none_hint_tv">Search for a film or series and ask for it from its page. It shows here until it is in the library.</string>
 </resources>

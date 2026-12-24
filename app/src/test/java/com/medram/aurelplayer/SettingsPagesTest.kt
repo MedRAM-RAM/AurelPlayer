@@ -13,7 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -25,20 +30,23 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
-import com.medram.aurelplayer.ui.looks.PlayerLookGrid
+import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.SettingsPartScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -147,20 +155,133 @@ class SettingsPagesTest {
         shoot("settings-language-phone", dialog = true)
     }
 
-    @Test fun thePlayersLooksAreShown() {
-        val picks = mutableListOf<Look?>()
-        show { PlayerLookGrid(null, Look.STAGE, SampleLibrary.home.resume + SampleLibrary.home.featured) { picks += it } }
-        shoot("player-looks-phone")
-        rule.onNodeWithText("مثل الواجهة").assertIsSelected().performClick()
-        rule.runOnIdle { assertEquals(listOf<Look?>(null), picks) }
+    @Test fun spoilersAreHiddenWhenAsked() {
+        show { SettingsPartScreen("LOOK", actions) {} }
+        rule.onNodeWithText("إخفاء ما يحرق الأحداث").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.veil && app.client.veil }
+        shoot("settings-veil-phone")
     }
 
     @Test
     @Config(qualifiers = TV)
-    fun thePlayersLooksOnATelevision() {
-        show { PlayerLookGrid(Look.WALL, Look.STAGE, SampleLibrary.home.resume + SampleLibrary.home.featured) {} }
-        shoot("player-looks-tv")
+    fun aTelevisionCanFollowTheFilm() {
+        show { SettingsPartScreen("PLAYBACK", actions) {} }
+        rule.onNodeWithText("مطابقة معدل إطارات الفيلم").performScrollTo().performClick()
+        becomes { it.matchRate }
+        shoot("settings-rate-tv")
     }
+
+    /** The page as the app shows it, with the choices kept where the app keeps them. */
+    private fun design() = show { PlayerDesignScreen(null) }
+
+    private fun parts(what: (PlayerParts) -> Boolean) {
+        rule.waitUntil(5_000) { what(app.ui.value.parts) }
+        rule.waitForIdle()
+    }
+
+    private val sample get() = rule.onNodeWithContentDescription("شكل المشغّل كما سيظهر")
+
+    /** The sample alone, held at one moment. */
+    private fun picture(): android.graphics.Bitmap = sample.captureToImage().asAndroidBitmap()
+
+    @Test fun everyPieceOfThePlayerIsChosenByItselfAndSeenAtOnce() {
+        design()
+        shoot("player-design-phone")
+        val top = sample.getUnclippedBoundsInRoot().top
+        val before = picture()
+        // The first of two: the time it ends at can be hidden as well.
+        rule.onAllNodesWithText("مخفي")[0].performClick()
+        parts { it.title == PlayerParts.Title.NONE && it.copy(title = PlayerParts.Title.MIDDLE) == PlayerParts() }
+        rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
+        assertFalse("the sample did not follow", before.sameAs(picture()))
+        repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
+        parts { it.bar == 9 }
+        rule.onNodeWithText("مستقيمة").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("بنفسجي").performScrollTo().performClick()
+        rule.onNodeWithText("المنقضي والمتبقي").performScrollTo().performClick()
+        parts { it == PlayerParts(title = PlayerParts.Title.NONE, bar = 9, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
+        shoot("player-design-own-phone")
+        assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
+        rule.onNodeWithText("إعادة الشكل الأصلي").performScrollTo().performClick()
+        rule.waitUntil(5_000) { app.ui.value.player == null }
+        rule.waitForIdle()
+        rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()
+    }
+
+    @Test fun theLogoTheNameOrBothEachInItsPlace() {
+        // A logo's address is enough for the sample to have one.
+        SampleLibrary.home.let { ScreenCache.put("home", it.copy(resume = it.resume.map { film -> film.copy(logoUrl = film.logoUrl ?: "file:///none") })) }
+        design()
+        rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
+        val logo = picture()
+        rule.onNodeWithText("كلاهما").performClick()
+        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH) }
+        rule.onNodeWithText("تحت الشعار").performScrollTo().assertIsSelected()
+        val both = picture()
+        assertFalse("the name is not there", both.sameAs(logo))
+        shoot("player-design-both-phone")
+        // The logo's places come first, then the name's.
+        rule.onAllNodesWithText("أعلى الجانب")[1].performScrollTo().performClick()
+        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
+        assertFalse("the name did not move", picture().sameAs(both))
+        rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
+        parts { !it.episode }
+    }
+
+    @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
+        design()
+        for (gone in listOf("نجمة", "قلب")) rule.onNodeWithContentDescription(gone).assertDoesNotExist()
+        val seen = mutableListOf(picture())
+        for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "معيّن" to PlayerParts.Knob.DIAMOND, "خط" to PlayerParts.Knob.LINE)) {
+            rule.onNodeWithContentDescription(name).performScrollTo().performClick()
+            parts { it == PlayerParts(knob = knob) }
+            seen += picture()
+        }
+        for (a in seen.indices) for (b in 0 until a) assertFalse("two heads look alike", seen[a].sameAs(seen[b]))
+        shoot("player-design-head-phone")
+        rule.onNodeWithText("حجم الرأس").assertExists()
+        rule.onNodeWithContentDescription("بلا رأس").performScrollTo().performClick()
+        parts { it.knob == PlayerParts.Knob.NONE }
+        rule.onNodeWithText("حجم الرأس").assertDoesNotExist()
+    }
+
+    @Test fun aPlayerThatHadADesignOfItsOwnStartsFromIt() {
+        runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.TONIGHT) } }
+        rule.waitUntil(5_000) { app.ui.value.playerLook == Look.TONIGHT }
+        design()
+        rule.onNodeWithText("أعلى الجانب").assertIsSelected()
+        shoot("player-design-tonight-phone")
+        rule.onAllNodesWithText("فوق الشريط")[0].performClick()
+        parts { it == PlayerParts.of(Look.TONIGHT).copy(title = PlayerParts.Title.FOOT) }
+        shoot("player-design-foot-phone")
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
+        design()
+        rule.onNodeWithText("الشعار").assertIsFocused()
+        shoot("player-design-tv")
+        rule.press("LO")
+        parts { it.sign == PlayerParts.Sign.NAME }
+        rule.press("LLLLLLRRRRRRRR")
+        assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
+        rule.onNodeWithText("الشعار").assertIsFocused()
+        shoot("player-design-side-tv")
+    }
+
+    @Test @Config(qualifiers = "ar-w844dp-h390dp-land-xhdpi") fun thePlayersPiecesOnAPhoneSideways() { design(); shoot("player-design-sideways") }
+
+    private fun designIsNotCut(size: String) {
+        design()
+        for (n in 1..5) {
+            shoot("player-design-$size-$n")
+            rule.onRoot().performTouchInput { swipeUp() }
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi") fun thePiecesFitOnASmallPhone() = designIsNotCut("small")
+    @Test @Config(qualifiers = "en-w360dp-h780dp-xhdpi", fontScale = 1.3f) fun thePiecesFitInLargeEnglishLetters() = designIsNotCut("large")
 
     @Test fun theOtherSubjectsAreDrawn() {
         var part by mutableStateOf("PLAYBACK")

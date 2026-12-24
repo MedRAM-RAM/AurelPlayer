@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">Manual search</string>
+    <string name="releases_hint">See every copy the search sites have, and pick one</string>
+    <string name="releases_short">Manual</string>
+    <string name="releases_asking">Every search site is being asked. This can take a minute or two.</string>
+    <string name="releases_none">The search sites have nothing for this now.</string>
+    <string name="releases_filtered">No copy fits these filters.</string>
+    <string name="releases_of">%1$s of %2$s copies</string>
+    <string name="releases_again">Search again</string>
+    <string name="releases_words">Words</string>
+    <string name="releases_words_title">Words in the name</string>
+    <string name="releases_words_hint">All of them must be in the name. Put a minus before a word to leave it out: 1080p -HDR</string>
+    <string name="releases_take">Download this copy</string>
+    <string name="releases_taken">The download was started. Follow it in Requests.</string>
+    <string name="releases_taken_tv">The download was started</string>
+    <string name="releases_taking">Being handed to the download client…</string>
+    <string name="releases_unfit">Outside the server’s download settings</string>
+    <string name="releases_why">Why the server would not take it by itself</string>
+    <string name="releases_season">Whole season</string>
+    <string name="releases_search">Search</string>
+    <string name="releases_seeders">Seeders: %1$s</string>
+    <string name="releases_score">Score: %1$s</string>
+    <string name="releases_today">Today</string>
+    <string name="sift_lines">Resolution</string>
+    <string name="sift_source">Source</string>
+    <string name="sift_codec">Video format</string>
+    <string name="sift_marks">Picture and sound</string>
+    <string name="sift_language">Language</string>
+    <string name="sift_site">Search site</string>
+    <string name="sift_least">At least this large</string>
+    <string name="sift_most">At most this large</string>
+    <string name="sift_seeders">At least this many seeders</string>
+    <string name="sift_age">Published within</string>
+    <string name="sift_day">A day</string>
+    <string name="sift_week">A week</string>
+    <string name="sift_month">A month</string>
+    <string name="sift_year">A year</string>
+    <string name="sift_kind">Kind</string>
+    <string name="sift_parts">Contents</string>
+    <string name="sift_whole">Whole seasons</string>
+    <string name="sift_single">Single episodes</string>
+    <string name="sift_more">Server</string>
+    <string name="sift_fitting">Fits the download settings</string>
+    <string name="sift_unknown">Unknown</string>
+    <string name="order_by">Sort: %1$s</string>
+    <string name="order_title">Sort by</string>
+    <string name="order_server">Server’s choice</string>
+    <string name="order_seeders">Most seeders</string>
+    <string name="order_small">Smallest</string>
+    <string name="order_large">Largest</string>
+    <string name="order_new">Newest</string>
+    <string name="order_quality">Best picture</string>
+    <string name="requests_all">All</string>
+    <string name="days_today">Today</string>
+    <string name="days_tomorrow">Tomorrow</string>
+    <string name="wish_cinema_on">In cinemas on %1$s</string>
+    <string name="wish_cinema_since">In cinemas since %1$s</string>
+    <string name="wish_home_unknown">No date for homes yet</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$s day left</item>
+        <item quantity="other">%1$s days left</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">%1$s day old</item>
+        <item quantity="other">%1$s days old</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="one">Show %1$s copy</item>
+        <item quantity="other">Show %1$s copies</item>
+    </plurals>
+</resources>

@@ -31,7 +31,11 @@ import org.jellyfin.sdk.model.api.UserDataChangedMessage
 enum class DeviceKind { TV, PHONE, BROWSER, COMPUTER }
 
 /** What a device lets others do besides playing and pausing. */
-enum class Ability { VOLUME, AUDIO, SUBTITLES, KEYS, TEXT }
+enum class Ability {
+    VOLUME, AUDIO, SUBTITLES, KEYS, TEXT,
+    /** The server can draw the subtitle into the picture, for a screen that shows none itself. */
+    BURN,
+}
 
 /** Another app signed in to the same server that is open right now and can be controlled. */
 data class Device(
@@ -56,6 +60,10 @@ data class NowPlaying(
     val sounds: List<TrackInfo> = emptyList(),
     val subtitles: List<TrackInfo> = emptyList(),
     val version: String? = null,
+    /** The subtitle is part of the picture. */
+    val burned: Boolean = false,
+    /** The intro, the recap or the credits it is in, where this device knows of them. */
+    val segment: Segment? = null,
 )
 
 /** The keys of a remote control. */
@@ -85,6 +93,8 @@ sealed interface Order {
     data class Mute(val on: Boolean?) : Order
     data class Audio(val index: Int) : Order
     data class Subtitle(val index: Int) : Order
+    /** Has the subtitle drawn into the picture. Only for [Ability.BURN]. */
+    data class Burn(val on: Boolean) : Order
     data class Key(val key: RemoteKey) : Order
     data class Text(val text: String) : Order
     data class Message(val title: String, val text: String) : Order
@@ -224,6 +234,7 @@ suspend fun JellyfinClient.send(device: String, order: Order) = io {
         is Order.Mute -> plain(when (order.on) { true -> GeneralCommandType.MUTE; false -> GeneralCommandType.UNMUTE; null -> GeneralCommandType.TOGGLE_MUTE })
         is Order.Audio -> full(GeneralCommandType.SET_AUDIO_STREAM_INDEX, "Index", order.index.toString())
         is Order.Subtitle -> full(GeneralCommandType.SET_SUBTITLE_STREAM_INDEX, "Index", order.index.toString())
+        is Order.Burn -> Unit
         is Order.Key -> plain(order.key.api)
         is Order.Text -> full(GeneralCommandType.SEND_STRING, "String", order.text)
         is Order.Message -> sessions.sendMessageCommand(device, MessageCommand(header = order.title, text = order.text, timeoutMs = 5000))

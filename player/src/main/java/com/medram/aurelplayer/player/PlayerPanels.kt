@@ -9,29 +9,30 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,10 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,22 +58,24 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
@@ -84,7 +87,6 @@ import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.RemoteSubtitle
 import java.util.Locale
 import kotlin.math.roundToInt
-import androidx.compose.ui.unit.Dp
 
 /** The player's popups. Side panels list choices; the subtitle tools float at the top so the picture stays visible. */
 internal enum class Panel { AUDIO, SUBTITLES, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH, TOOLS, CHAPTERS, EPISODES, SLEEP, SOUND, PICTURE, BUTTONS }
@@ -190,27 +192,27 @@ internal fun PanelSection(title: String) {
 
 /** A sentence between the lines of a panel. */
 @Composable
-internal fun PanelNote(text: String, color: Color = Muted) = Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 13.sp, lineHeight = 20.sp)
+fun PanelNote(text: String, color: Color = Muted) = Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 13.sp, lineHeight = 20.sp)
 
 /** Choices side by side, in as many rows as they need. */
 @kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun Choices(content: @Composable () -> Unit) = FlowRow(Modifier.padding(horizontal = 8.dp)) { content() }
+fun Choices(content: @Composable () -> Unit) = FlowRow(Modifier.padding(horizontal = 8.dp)) { content() }
 
 /** One of a few choices side by side; the chosen one is filled. The remote's ring keeps a gap, so it shows on that one too. */
 @Composable
-internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null) {
+fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: String? = null, initial: Boolean = false, font: FontFamily? = null) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val ink = if (selected) Ink else Color.White
     Row(
         Modifier.border(2.dp, if (focused && television()) Color.White else Color.Transparent, RoundedCornerShape(13.dp)).padding(4.dp)
             .heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Color.White else Color(0x1FFFFFFF))
-            .tvFocus(ring = false).selectable(selected, touches, androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick)
+            .tvFocus(initial = initial, ring = false).selectable(selected, touches, androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        Text(text, color = ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = font, maxLines = 1)
         if (badge != null) {
             Spacer(Modifier.width(6.dp))
             Text(badge, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)
@@ -220,7 +222,7 @@ internal fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, bad
 
 /** An amount between two buttons. Tapping the amount goes back to the usual one where there is a way [onReset]. */
 @Composable
-internal fun Stepper(title: String, value: String, onLess: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, less: Boolean = true, more: Boolean = true, onReset: (() -> Unit)? = null) {
+fun Stepper(title: String, value: String, onLess: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, less: Boolean = true, more: Boolean = true, onReset: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), color = Color.White, fontSize = LocalLineSize.current)
         Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF)), verticalAlignment = Alignment.CenterVertically) {
@@ -237,7 +239,7 @@ internal fun Stepper(title: String, value: String, onLess: () -> Unit, onMore: (
 @Composable
 private fun StepKey(icon: ImageVector, label: String, ready: Boolean, onClick: () -> Unit) {
     // Stays under the remote at the end of its range, or the focus would jump away.
-    Box(Modifier.size(48.dp).tvFocus().clickable(role = Role.Button) { if (ready) onClick() }.semantics { contentDescription = label; if (!ready) disabled() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).clip(CircleShape).tvFocus().clickable(role = Role.Button) { if (ready) onClick() }.semantics { contentDescription = label; if (!ready) disabled() }, contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = Color.White.copy(alpha = if (ready) 1f else 0.35f), modifier = Modifier.size(18.dp))
     }
 }
@@ -291,7 +293,7 @@ internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean =
 }
 
 @Composable
-internal fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).tvFocus().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), color = Color.White, fontSize = LocalLineSize.current)
         Switch(checked = checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary))

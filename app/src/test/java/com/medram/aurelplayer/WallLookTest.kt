@@ -29,6 +29,10 @@ class WallLookTest : LookTest(Look.WALL) {
     private fun assertOn(name: String) = wall().assertIsFocused().assert(hasContentDescription(name, substring = true))
 
     @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar()
+
+    @Test
     fun theFocusedPosterOpensInPlaceAndGrowsIntoItsPage() {
         open()
         assertOn("متابعة المشاهدة, شحنة")

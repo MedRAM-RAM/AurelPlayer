@@ -12,7 +12,6 @@ import com.medram.aurelplayer.SampleLibrary as Sample
 import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Route
-import com.medram.aurelplayer.ui.looks.LookGrid
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import org.junit.Assert.assertEquals
@@ -25,6 +24,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = TV)
 class StageLookTest : LookTest(Look.STAGE) {
+    @Test
+    @Config(qualifiers = TV)
+    fun backOpensTheBar() = assertBackOpensTheBar()
+
     @Test
     fun theRemoteWalksTheRowsAndOpensATitle() {
         open()
@@ -78,15 +81,6 @@ class StageLookTest : LookTest(Look.STAGE) {
         shoot("stage-tv-similar")
         press("D")
         shoot("stage-tv-cast")
-    }
-
-    @Test
-    fun theChosenLookIsMarkedAndAnotherCanBePicked() {
-        val picks = mutableListOf<Look>()
-        rule.setContent { AurelTheme(Look.STAGE) { Surface(color = Aurel.bg) { LookGrid(Look.STAGE, Sample.home.resume + Sample.home.featured) { picks += it } } } }
-        shoot("looks-tv")
-        press("LO")
-        assertEquals(1, picks.size)
     }
 
     @Test
@@ -148,12 +142,5 @@ class StageLookTest : LookTest(Look.STAGE) {
         openPage(Sample.sintel)
         rule.onNodeWithText("Resume from 41:18").assertIsDisplayed()
         shoot("stage-phone-side-title")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun theLooksAreShownUprightOnAPhone() {
-        rule.setContent { AurelTheme(Look.STAGE) { Surface(color = Aurel.bg) { LookGrid(Look.CLASSIC, Sample.home.resume + Sample.home.featured) {} } } }
-        shoot("looks-phone")
     }
 }

@@ -35,7 +35,7 @@ enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AM
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
     val look: Look = Look.STAGE,
-    /** The design of the player alone; null as long as it goes along with [look]. */
+    /** A design the player alone was given before 2.14.01; its fonts and pieces are where [player] starts from. */
     val playerLook: Look? = null,
     /** The usual bedtime in minutes after midnight, for the tonight look. */
     val bedtime: Int = 23 * 60 + 30,
@@ -47,11 +47,22 @@ data class UiSettings(
     val searches: List<String> = emptyList(),
     /** The logo unfolds when the app is started. */
     val opening: Boolean = true,
+    /** Episodes nobody has seen yet show a blurred picture and no story. */
+    val veil: Boolean = false,
     /** The font of the app's own words; null leaves it to the design. */
     val face: Face? = null,
+    /** The pieces chosen for the player; null as long as it goes along with the design. */
+    val player: PlayerParts? = null,
+    /** The pieces of the pages, the bar and the libraries. */
+    val app: AppParts = AppParts(),
 ) {
-    /** The design the player shows. */
+    /** The design the player takes its fonts from. */
     val inPlayer: Look get() = playerLook ?: look
+
+    /** Whether the player has left the design of the app. */
+    val ownPlayer: Boolean get() = player != null || playerLook != null && playerLook != look
+
+    val parts: PlayerParts get() = player ?: PlayerParts.of(inPlayer)
 
     companion object {
         const val HIDDEN = "-"
@@ -79,6 +90,8 @@ data class PlayerSettings(
     val seekStepSec: Int = 10,
     val gestures: Boolean = true,
     val longPressSpeed: Float = 2f,
+    /** Whether a finger on the timeline only shows the place, and a tap on what it shows goes there. */
+    val seekPictures: Boolean = true,
     /** The same on every device, whatever font its maker put there. */
     val subtitleFace: Face = Face.NASKH,
     val subtitleSize: Float = 1f,
@@ -102,6 +115,8 @@ data class PlayerSettings(
     val autoNextEpisode: Boolean = true,
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
+    /** Whether a television changes to the film's own number of pictures in a second. */
+    val matchRate: Boolean = false,
     val engine: EngineChoice = EngineChoice.EXO,
     /** Keep playing the sound when the screen is left (with a notification). */
     val backgroundPlayback: Boolean = false,
@@ -145,6 +160,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val passthrough = stringPreferencesKey("passthrough")
         val autoSkip = booleanPreferencesKey("auto_skip_segments")
         val findIntros = booleanPreferencesKey("find_intros")
+        val seekPictures = booleanPreferencesKey("seek_pictures")
         val syncSubtitles = booleanPreferencesKey("sync_subtitles")
         val intros = booleanPreferencesKey("cinema_intros")
         val autoNext = booleanPreferencesKey("auto_next")
@@ -156,11 +172,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val equalizer = stringPreferencesKey("player_equalizer")
         val look = stringPreferencesKey("look")
         val playerLook = stringPreferencesKey("player_look")
+        val playerParts = stringPreferencesKey("player_parts")
+        val appParts = stringPreferencesKey("app_parts")
         val bedtime = intPreferencesKey("bedtime")
         val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
         val opening = booleanPreferencesKey("opening")
+        val veil = booleanPreferencesKey("veil")
+        val matchRate = booleanPreferencesKey("match_rate")
         val face = stringPreferencesKey("face")
         val asked = stringPreferencesKey("asked")
         val subtitled = stringPreferencesKey("subtitled")
@@ -182,9 +202,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
-    val player: Flow<PlayerSettings> = store.data.map { p ->
+    val player: Flow<PlayerSettings> = store.data.map(::readPlayer)
+
+    private fun readPlayer(p: Preferences): PlayerSettings {
         val d = PlayerSettings()
-        PlayerSettings(
+        return PlayerSettings(
             playbackMode = p[K.mode]?.let { runCatching { PlaybackMode.valueOf(it) }.getOrNull() } ?: d.playbackMode,
             maxBitrateMbps = p[K.bitrate] ?: d.maxBitrateMbps,
             cacheMb = p[K.cache] ?: d.cacheMb,
@@ -204,11 +226,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             passthrough = p[K.passthrough]?.let { runCatching { Passthrough.valueOf(it) }.getOrNull() } ?: d.passthrough,
             autoSkipSegments = p[K.autoSkip] ?: d.autoSkipSegments,
             findIntros = p[K.findIntros] ?: d.findIntros,
+            seekPictures = p[K.seekPictures] ?: d.seekPictures,
             syncSubtitles = p[K.syncSubtitles] ?: d.syncSubtitles,
             cinemaIntros = p[K.intros] ?: d.cinemaIntros,
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
             doviFallback = p[K.dovi] ?: d.doviFallback,
+            matchRate = p[K.matchRate] ?: d.matchRate,
             engine = p[K.engine]?.let { runCatching { EngineChoice.valueOf(it) }.getOrNull() } ?: d.engine,
             buttons = p[K.buttons] ?: d.buttons,
             equalizer = p[K.equalizer] ?: d.equalizer,
@@ -217,9 +241,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
-    val ui: Flow<UiSettings> = store.data.map { p ->
+    val ui: Flow<UiSettings> = store.data.map(::readUi)
+
+    private fun readUi(p: Preferences): UiSettings {
         val d = UiSettings()
-        UiSettings(
+        return UiSettings(
             look = look(p[K.look]) ?: d.look,
             playerLook = look(p[K.playerLook]),
             bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
@@ -227,7 +253,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
             opening = p[K.opening] ?: d.opening,
+            veil = p[K.veil] ?: d.veil,
             face = face(p[K.face]),
+            player = p[K.playerParts]?.let(PlayerParts::decode),
+            app = p[K.appParts]?.let(AppParts::decode) ?: d.app,
         )
     }
 
@@ -282,9 +311,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun currentUi(): UiSettings = ui.first()
 
+    /** Reads and writes in one go, so of several quick changes none is lost. */
     suspend fun updateUi(change: (UiSettings) -> UiSettings) {
-        val next = change(currentUi())
         store.edit { p ->
+            val next = change(readUi(p))
             p[K.look] = next.look.name
             next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
             p[K.bedtime] = next.bedtime
@@ -292,7 +322,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.rows] = next.rows.joinToString("\n")
             p[K.searches] = next.searches.joinToString("\n")
             p[K.opening] = next.opening
+            p[K.veil] = next.veil
             next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
+            next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
+            p[K.appParts] = next.app.encode()
         }
     }
 
@@ -409,8 +442,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     suspend fun updatePlayer(change: (PlayerSettings) -> PlayerSettings) {
-        val next = change(currentPlayer())
         store.edit { p ->
+            val next = change(readPlayer(p))
             p[K.mode] = next.playbackMode.name
             p[K.bitrate] = next.maxBitrateMbps
             p[K.cache] = next.cacheMb
@@ -430,11 +463,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.passthrough] = next.passthrough.name
             p[K.autoSkip] = next.autoSkipSegments
             p[K.findIntros] = next.findIntros
+            p[K.seekPictures] = next.seekPictures
             p[K.syncSubtitles] = next.syncSubtitles
             p[K.intros] = next.cinemaIntros
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
             p[K.dovi] = next.doviFallback
+            p[K.matchRate] = next.matchRate
             p[K.engine] = next.engine.name
             p[K.buttons] = next.buttons
             p[K.equalizer] = next.equalizer

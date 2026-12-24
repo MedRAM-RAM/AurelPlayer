@@ -1,0 +1,250 @@
+package com.medram.aurelplayer.core.cast
+
+import android.util.Xml
+import com.medram.aurelplayer.core.Addresses
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.LocalNetworks
+import com.medram.aurelplayer.core.await
+import java.io.IOException
+import java.io.StringReader
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.xmlpull.v1.XmlPullParser
+
+/** What a DLNA screen answers when it will not. */
+internal class Unwilling(val code: Int) : Exception("The screen refused ($code)")
+
+/** Questions to DLNA screens: calls in XML over plain http. */
+internal class Soap(private val nets: LocalNetworks?) {
+    private val http = OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).followRedirects(false).build()
+
+    /** A screen is on the home network, which need not be the way to the internet. */
+    private fun client(url: String) = nets?.networkFor(Addresses.host(url))?.let { http.newBuilder().socketFactory(it.socketFactory).build() } ?: http
+
+    suspend fun get(url: String): String = withContext(Dispatchers.IO) {
+        client(url).newCall(Request.Builder().url(url).build()).await().use {
+            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
+            it.peekBody(MOST).string()
+        }
+    }
+
+    suspend fun ask(url: String, service: String, call: String, vararg with: Pair<String, Any>): Map<String, String> = withContext(Dispatchers.IO) {
+        val body = """<?xml version="1.0" encoding="utf-8"?>""" +
+            """<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>""" +
+            """<u:$call xmlns:u="$service">${with.joinToString("") { (name, value) -> "<$name>${escape(value.toString())}</$name>" }}</u:$call></s:Body></s:Envelope>"""
+        // Some screens take the type to the letter only.
+        val request = Request.Builder().url(url).header("SOAPAction", "\"$service#$call\"").post(body.toByteArray().toRequestBody(XML)).build()
+        client(url).newCall(request).await().use {
+            val answer = read(it.peekBody(MOST).string())
+            if (!it.isSuccessful) throw answer["errorCode"]?.toIntOrNull()?.let(::Unwilling) ?: IOException("HTTP ${it.code}")
+            answer
+        }
+    }
+
+    companion object {
+        private const val MOST = 1L shl 20
+        private val XML = "text/xml; charset=\"utf-8\"".toMediaType()
+
+        fun escape(text: String): String = buildString {
+            for (c in text) when {
+                c == '&' -> append("&amp;")
+                c == '<' -> append("&lt;")
+                c == '>' -> append("&gt;")
+                c == '"' -> append("&quot;")
+                c < ' ' && c != '\n' && c != '\t' -> Unit
+                else -> append(c)
+            }
+        }
+
+        /** Not every screen says what its prefixes stand for, so nobody asks. */
+        fun parser(xml: String): XmlPullParser = Xml.newPullParser().apply {
+            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+            setInput(StringReader(xml))
+        }
+
+        /** The words of an answer, by the names they stand under. */
+        fun read(xml: String): Map<String, String> {
+            val out = HashMap<String, String>()
+            if (xml.isBlank()) return out
+            try {
+                val p = parser(xml)
+                var tag: String? = null
+                while (p.next() != XmlPullParser.END_DOCUMENT) when (p.eventType) {
+                    XmlPullParser.START_TAG -> tag = p.name.substringAfter(':')
+                    XmlPullParser.END_TAG -> tag = null
+                    XmlPullParser.TEXT -> tag?.let { out[it] = out[it].orEmpty() + p.text }
+                }
+            } catch (_: Exception) {
+                // Some screens write what no reader takes to the end; what was read until there counts.
+            }
+            return out
+        }
+    }
+}
+
+/** Speaks to a DLNA screen: most televisions, Kodi, VLC, set-top boxes. */
+internal class Dlna(private val to: Renderer, private val soap: Soap, private val now: () -> Long = { System.nanoTime() / 1_000_000 }) : Beam {
+    private var began = false
+    private var sentAt = 0L
+    /** Where to go as soon as the film runs: before that no screen can. */
+    private var first: Long? = null
+    private var address = ""
+    private var last = 0L
+    private var volume: Int? = null
+    private var muted = false
+    private var asked = 0
+    /** The screen names the title's address as it was given. */
+    private var names = false
+    /** How often in a row it said that it rests: between two places of a film some do for a moment. */
+    private var rests = 0
+
+    private suspend fun transport(call: String, vararg with: Pair<String, Any>) = soap.ask(to.transport, Screens.TRANSPORT, call, "InstanceID" to 0, *with)
+    private suspend fun sound(call: String, vararg with: Pair<String, Any>) = to.sound?.let { soap.ask(it, Screens.SOUND, call, "InstanceID" to 0, "Channel" to "Master", *with) }.orEmpty()
+
+    override suspend fun load(reel: Reel) {
+        began = false
+        last = 0
+        asked = 0
+        names = false
+        rests = 0
+        address = file(reel.url)
+        first = reel.startMs.takeIf { it > 0 }
+        // Many take a new title only when they rest.
+        try { transport("Stop") } catch (_: Unwilling) { }
+        try {
+            transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to describe(reel, to.sinks))
+            transport("Play", "Speed" to 1)
+            sentAt = now()
+        } catch (_: Unwilling) {
+            sentAt = Long.MIN_VALUE / 2
+        }
+    }
+
+    override suspend fun told(): Told {
+        val state = transport("GetTransportInfo")
+        if (asked++ % 4 == 0) runCatchingAnswers {
+            volume = sound("GetVolume")["CurrentVolume"]?.trim()?.toIntOrNull()
+            muted = sound("GetMute")["CurrentMute"]?.trim() in listOf("1", "true")
+        }
+        fun say(stage: Stage) = Told(stage, last, volume, muted)
+        when (state["CurrentTransportState"]?.trim()) {
+            "PLAYING", "PAUSED_PLAYBACK" -> rests = 0
+            "TRANSITIONING" -> return say(Stage.WAITING)
+            else -> return say(
+                when {
+                    began -> if (++rests > 1) Stage.GONE else Stage.WAITING
+                    state["CurrentTransportStatus"]?.trim() == "ERROR_OCCURRED" || now() - sentAt > PATIENCE_MS -> Stage.FAILED
+                    else -> Stage.WAITING
+                },
+            )
+        }
+        val place = transport("GetPositionInfo")
+        val track = place["TrackURI"]?.trim().orEmpty()
+        // Somebody else sent a title of theirs.
+        if (file(track) == address) names = true else if (names && track.startsWith("http")) return say(Stage.GONE)
+        began = true
+        first?.let {
+            first = null
+            last = it
+            runCatchingAnswers { seek(it) }
+            return say(Stage.WAITING)
+        }
+        millis(place["RelTime"])?.let { last = it }
+        return say(if (state["CurrentTransportState"]?.trim() == "PLAYING") Stage.PLAYING else Stage.PAUSED)
+    }
+
+    /** What a screen will not do is not worth the film. */
+    private suspend fun runCatchingAnswers(block: suspend () -> Unit) = try { block() } catch (_: Unwilling) { }
+
+    override suspend fun play() { transport("Play", "Speed" to 1) }
+    override suspend fun pause() { transport("Pause") }
+    override suspend fun stop() { transport("Stop") }
+    override suspend fun seek(positionMs: Long) { transport("Seek", "Unit" to "REL_TIME", "Target" to clock(positionMs)) }
+
+    // shortcut: every screen met so far counts to 100. If one does not, read its range from the service's description.
+    override suspend fun volume(percent: Int) {
+        sound("SetVolume", "DesiredVolume" to percent.coerceIn(0, 100))
+        volume = percent
+    }
+
+    override suspend fun mute(on: Boolean) {
+        sound("SetMute", "DesiredMute" to if (on) 1 else 0)
+        muted = on
+    }
+
+    /** The subtitle goes along with the title, so another one means sending it again. */
+    override suspend fun lines(index: Int?): Boolean = false
+
+    override fun close() = Unit
+
+    companion object {
+        /** A screen that has not begun by then never will. */
+        private const val PATIENCE_MS = 15_000L
+
+        private fun file(url: String) = url.substringBefore('?').lowercase()
+
+        internal fun clock(ms: Long): String = (ms.coerceAtLeast(0) / 1000).let { "%d:%02d:%02d".format(java.util.Locale.ROOT, it / 3600, it / 60 % 60, it % 60) }
+
+        /** From "1:02:03.500"; null for "NOT_IMPLEMENTED" and the like. */
+        internal fun millis(clock: String?): Long? {
+            val part = clock?.trim()?.split(':')?.takeIf { it.size == 3 } ?: return null
+            val seconds = part[2].toDoubleOrNull() ?: return null
+            return ((part[0].toLongOrNull() ?: return null) * 3600 + (part[1].toLongOrNull() ?: return null) * 60) * 1000 + (seconds * 1000).toLong()
+        }
+
+        /** The title as DLNA describes it, with its subtitle said in each way that screens listen to. */
+        internal fun describe(reel: Reel, sinks: List<String>): String {
+            val e = Soap::escape
+            val mime = mime(reel.mime, sinks)
+            // Whether it can be read from any place, and whether it is being made meanwhile.
+            val how = if (reel.direct) "DLNA.ORG_OP=01;DLNA.ORG_CI=0" else "DLNA.ORG_OP=00;DLNA.ORG_CI=1"
+            val lines = reel.lines.firstOrNull { it.index == reel.shown }
+            val length = if (reel.durationMs > 0) """ duration="${clock(reel.durationMs)}.000"""" else ""
+            val kind = if (reel.item.kind == ItemKind.MOVIE) "object.item.videoItem.movie" else "object.item.videoItem"
+            return buildString {
+                append("""<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" """)
+                append("""xmlns:sec="http://www.sec.co.kr/" xmlns:pv="http://www.pv.com/pvns/"><item id="1" parentID="0" restricted="1">""")
+                append("<dc:title>${e(listOfNotNull(reel.title, reel.detail).joinToString(" · "))}</dc:title><upnp:class>$kind</upnp:class>")
+                reel.picture?.let { append("<upnp:albumArtURI>${e(it)}</upnp:albumArtURI>") }
+                append("<res protocolInfo=\"http-get:*:$mime:$how;DLNA.ORG_FLAGS=01700000000000000000000000000000\"$length")
+                lines?.let { append(""" pv:subtitleFileUri="${e(it.url)}" pv:subtitleFileType="SRT"""") }
+                append(">${e(reel.url)}</res>")
+                lines?.let {
+                    append("""<res protocolInfo="http-get:*:text/srt:*">${e(it.url)}</res>""")
+                    append("""<sec:CaptionInfoEx sec:type="srt">${e(it.url)}</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">${e(it.url)}</sec:CaptionInfo>""")
+                }
+                append("</item></DIDL-Lite>")
+            }
+        }
+
+        private val twins = listOf(setOf("video/x-matroska", "video/x-mkv", "video/mkv"), setOf("video/mpeg", "video/vnd.dlna.mpeg-tts", "video/mp2t"), setOf("video/x-msvideo", "video/avi", "video/x-avi", "video/x-divx"))
+
+        /** The screen's own name for a kind of file. */
+        private fun mime(ours: String, sinks: List<String>): String = if (ours in sinks) ours else twins.firstOrNull { ours in it }?.firstOrNull { it in sinks } ?: ours
+
+        /** The containers the server may send as they are. A screen that says nothing gets those that nearly all know. */
+        internal fun containers(sinks: List<String>): String {
+            if (sinks.none { it.startsWith("video/") }) return "mp4,m4v,mkv,ts,mpegts"
+            return buildList {
+                if ("video/mp4" in sinks) addAll(listOf("mp4", "m4v", "mov"))
+                if (sinks.any { it in twins[0] }) add("mkv")
+                if (sinks.any { it in twins[1] }) addAll(listOf("ts", "mpegts", "m2ts"))
+                if (sinks.any { it in twins[2] }) add("avi")
+                if ("video/webm" in sinks) add("webm")
+            }.joinToString(",")
+        }
+
+        internal fun mimeOf(container: String?): String = when (container?.substringBefore(',')?.lowercase()) {
+            "mkv", "matroska" -> "video/x-matroska"
+            "ts", "mpegts", "m2ts" -> "video/mpeg"
+            "avi" -> "video/x-msvideo"
+            "webm" -> "video/webm"
+            else -> "video/mp4"
+        }
+    }
+}

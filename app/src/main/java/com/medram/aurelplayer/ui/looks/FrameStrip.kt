@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import com.medram.aurelplayer.ui.components.artworkShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -80,7 +82,7 @@ internal fun FrameStrip(
                     val z = strip.scale(d)
                     scaleX = z; scaleY = z
                     alpha = strip.alpha(d, size)
-                }.clip(RoundedCornerShape(8.dp)).focusProperties { canFocus = false }.clickable(
+                }.clip(artworkShape).focusProperties { canFocus = false }.clickable(
                     remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = label(n.mod(size)),
                 ) { if (n == at) onOpen() else onAt(n) },
             ) { content(n.mod(size)) }
@@ -88,7 +90,7 @@ internal fun FrameStrip(
         // The ring belongs to the middle, not to a frame: it stays while the frames pass under it.
         Box(
             Modifier.zIndex(2f).size(frame.width * strip.zoom + 10.dp, frame.height * strip.zoom + 10.dp)
-                .graphicsLayer { alpha = ring }.border(2.5.dp, Color.White, RoundedCornerShape(14.dp)),
+                .graphicsLayer { alpha = ring }.border(2.5.dp, Color.White, RoundedCornerShape((LocalAppParts.current.corner ?: 8).dp + 6.dp)),
         )
     }
 }

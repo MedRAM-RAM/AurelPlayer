@@ -20,8 +20,10 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -217,43 +219,11 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
     @Suppress("DEPRECATION")
     private suspend fun nsdHosts(timeoutMs: Long): List<String> {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return emptyList()
-        val seen = Channel<NsdServiceInfo>(Channel.UNLIMITED)
-        val listener = object : NsdManager.DiscoveryListener {
-            override fun onServiceFound(info: NsdServiceInfo) { seen.trySend(info) }
-            override fun onStartDiscoveryFailed(type: String, error: Int) { seen.close() }
-            override fun onStopDiscoveryFailed(type: String, error: Int) {}
-            override fun onDiscoveryStarted(type: String) {}
-            override fun onDiscoveryStopped(type: String) {}
-            override fun onServiceLost(info: NsdServiceInfo) {}
-        }
-        try {
-            nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
-        } catch (_: Exception) {
-            return emptyList()
-        }
         val out = ArrayList<String>()
-        try {
-            withTimeoutOrNull(timeoutMs) {
-                for (info in seen) resolve(nsd, info)?.host?.hostAddress?.let { if (Addresses.v4(it) != null) out += it }
-            }
-        } finally {
-            runCatching { nsd.stopServiceDiscovery(listener) }
+        withTimeoutOrNull(timeoutMs) {
+            nsd.announced(SERVICE_TYPE).collect { info -> info.host?.hostAddress?.let { if (Addresses.v4(it) != null) out += it } }
         }
         return out.distinct()
-    }
-
-    @Suppress("DEPRECATION")
-    private suspend fun resolve(nsd: NsdManager, info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(1500) {
-        suspendCancellableCoroutine { c ->
-            try {
-                nsd.resolveService(info, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(i: NsdServiceInfo, error: Int) { if (c.isActive) c.resume(null) }
-                    override fun onServiceResolved(i: NsdServiceInfo) { if (c.isActive) c.resume(i) }
-                })
-            } catch (_: Exception) {
-                if (c.isActive) c.resume(null)
-            }
-        }
     }
 
     private fun bracket(host: String) = if (host.contains(':')) "[$host]" else host
@@ -285,4 +255,50 @@ suspend fun Call.await(): Response = suspendCancellableCoroutine { c ->
             if (c.isActive) c.resume(response) else response.close()
         }
     })
+}
+
+/** Everything that announces itself as [type] on the network, with its address, for as long as someone listens. */
+internal fun NsdManager.announced(type: String): Flow<NsdServiceInfo> = flow {
+    val seen = Channel<NsdServiceInfo>(Channel.UNLIMITED)
+    val listener = object : NsdManager.DiscoveryListener {
+        override fun onServiceFound(info: NsdServiceInfo) { seen.trySend(info) }
+        override fun onStartDiscoveryFailed(type: String, error: Int) { seen.close() }
+        override fun onStopDiscoveryFailed(type: String, error: Int) {}
+        override fun onDiscoveryStarted(type: String) {}
+        override fun onDiscoveryStopped(type: String) {}
+        override fun onServiceLost(info: NsdServiceInfo) {}
+    }
+    try {
+        discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
+    } catch (_: Exception) {
+        return@flow
+    }
+    try {
+        for (info in seen) resolved(info)?.let { emit(it) }
+    } finally {
+        runCatching { stopServiceDiscovery(listener) }
+    }
+}
+
+/** Android looks up one address at a time and refuses a second question meanwhile, so a refused one is asked again. */
+private suspend fun NsdManager.resolved(info: NsdServiceInfo): NsdServiceInfo? {
+    repeat(3) {
+        resolve(info)?.let { return it }
+        delay(300)
+    }
+    return null
+}
+
+@Suppress("DEPRECATION")
+private suspend fun NsdManager.resolve(info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(1500) {
+    suspendCancellableCoroutine { c ->
+        try {
+            resolveService(info, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(i: NsdServiceInfo, error: Int) { if (c.isActive) c.resume(null) }
+                override fun onServiceResolved(i: NsdServiceInfo) { if (c.isActive) c.resume(i) }
+            })
+        } catch (_: Exception) {
+            if (c.isActive) c.resume(null)
+        }
+    }
 }

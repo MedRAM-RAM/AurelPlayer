@@ -1,5 +1,31 @@
 package com.medram.aurelplayer.ui
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.material3.Surface
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import com.medram.aurelplayer.core.AppParts.Side
+import com.medram.aurelplayer.core.AppParts.Places
+import com.medram.aurelplayer.core.AppParts.Names
+import com.medram.aurelplayer.core.AppParts.BarGround
+import com.medram.aurelplayer.core.AppParts.Bar
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.clickable
+import com.medram.aurelplayer.player.PlayerIcons
 import android.app.ActivityOptions
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -15,7 +41,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,17 +62,26 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -66,33 +103,43 @@ import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.looks.LookShell
-import com.medram.aurelplayer.ui.looks.LooksScreen
-import com.medram.aurelplayer.ui.looks.PlayerLooksScreen
+import com.medram.aurelplayer.ui.looks.BarDesignScreen
+import com.medram.aurelplayer.ui.looks.LibraryDesignScreen
+import com.medram.aurelplayer.ui.looks.PagesDesignScreen
+import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
 import com.medram.aurelplayer.ui.screens.DiscoverScreen
 import com.medram.aurelplayer.ui.screens.DownloadsScreen
+import com.medram.aurelplayer.ui.screens.EditScreen
 import com.medram.aurelplayer.ui.screens.FavoritesScreen
 import com.medram.aurelplayer.ui.screens.HERE
 import com.medram.aurelplayer.ui.screens.HomeRowsScreen
 import com.medram.aurelplayer.ui.screens.HomeScreen
+import com.medram.aurelplayer.ui.screens.IdentifyScreen
+import com.medram.aurelplayer.ui.screens.JellyfinScreen
 import com.medram.aurelplayer.ui.screens.LibrariesScreen
 import com.medram.aurelplayer.ui.screens.LibraryScreen
 import com.medram.aurelplayer.ui.screens.ListingScreen
 import com.medram.aurelplayer.ui.screens.LoginScreen
 import com.medram.aurelplayer.ui.screens.PersonScreen
+import com.medram.aurelplayer.ui.screens.PicturesScreen
 import com.medram.aurelplayer.ui.screens.PlaylistScreen
 import com.medram.aurelplayer.ui.screens.RemoteScreen
+import com.medram.aurelplayer.ui.screens.ReleasesScreen
 import com.medram.aurelplayer.ui.screens.RequestsScreen
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SearchScreen
 import com.medram.aurelplayer.ui.screens.ServerScreen
 import com.medram.aurelplayer.ui.screens.SettingsPartScreen
 import com.medram.aurelplayer.ui.screens.SettingsScreen
+import com.medram.aurelplayer.ui.screens.SubtitlesScreen
 import com.medram.aurelplayer.ui.screens.TogetherScreen
 import com.medram.aurelplayer.ui.screens.WishScreen
 import com.medram.aurelplayer.ui.theme.Aurel
-import com.medram.aurelplayer.update.UpdateBar
+import com.medram.aurelplayer.update.UpdateEntry
+import com.medram.aurelplayer.update.UpdateTop
+import com.medram.aurelplayer.update.moving
 import com.medram.aurelplayer.update.UpdatePrompts
 import java.util.UUID
 
@@ -119,6 +166,7 @@ fun AurelRoot(
     openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, openDownloads: Boolean = false, onDownloadsOpened: () -> Unit = {},
     /** A title another app or a note asks for. */
     openTitle: Titled? = null, onTitleOpened: () -> Unit = {},
+    openRemote: Route.Remote? = null, onRemoteOpened: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val session by ctx.app.settings.session.collectAsState(initial = ctx.app.client.session)
@@ -147,6 +195,11 @@ fun AurelRoot(
         if (!openDownloads) return@LaunchedEffect
         if (stack.top != Route.Downloads) stack.push(Route.Downloads)
         onDownloadsOpened()
+    }
+    LaunchedEffect(openRemote) {
+        val remote = openRemote ?: return@LaunchedEffect
+        if (stack.top != remote) stack.push(remote)
+        onRemoteOpened()
     }
     LaunchedEffect(openTitle) {
         val title = openTitle ?: return@LaunchedEffect
@@ -182,28 +235,28 @@ fun AurelRoot(
         LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
         return
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            Column {
-                AwayBar()
-                com.medram.aurelplayer.MiniPlayer()
-                ElsewhereBar(stack.top, stack::push)
-                GroupBar(stack.top, stack::push)
-                if (!tv) TabBar {
-                    Tab(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
-                    Tab(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
-                    Tab(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
-                    Tab(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
-                }
-            }
-        },
-    ) { pad ->
-        Row(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())
-            .then(if (tv) Modifier.padding(horizontal = 32.dp, vertical = 20.dp) else Modifier)) {
-            if (tv && stack.entries.size == 1) TelevisionRail(stack)
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                LaunchedEffect(Unit) { ctx.app.updater.checkIfDue() }
+    ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+}
+
+/** The frame around every page of the classic look: its places below on a phone, beside the page on a television. */
+@Composable
+internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableStateHolder, openUpdate: Boolean, onUpdateOpened: () -> Unit) {
+    val updater = LocalContext.current.app.updater
+    val tv = television()
+    val rail = remember { FocusRequester() }
+    var onRail by remember { mutableStateOf(false) }
+    // However far the remote has gone into a page, one Back brings it to the places, and from there on out.
+    BackHandler(enabled = tv && stack.entries.size == 1 && !onRail) { rail.requestFocus() }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val page = Aurel.bg
+        Footed(stack, { page }, bar = !tv, strips = {
+            AwayBar()
+            com.medram.aurelplayer.MiniPlayer()
+            ElsewhereBar(stack.top, stack::push)
+            GroupBar(stack.top, stack::push)
+        }) {
+            UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize()) { BesidePlaces(stack, tv, stack.entries.size == 1, rail, { onRail = it }) {
+                LaunchedEffect(Unit) { updater.checkIfDue() }
                 val depth = stack.entries.size
                 AnimatedContent(
                     targetState = depth to stack.top,
@@ -217,12 +270,11 @@ fun AurelRoot(
                     label = "nav",
                 ) { (d, route) ->
                     saved.SaveableStateProvider("${d - 1}:$route") {
-                        PageOf(route, stack, actions)
+                        RemotePage(stack, d, route) { PageOf(route, stack, actions) }
                     }
                 }
-                UpdateBar(ctx.app.updater, Modifier.align(Alignment.BottomCenter))
-                UpdatePrompts(ctx.app.updater, openUpdate, onUpdateOpened)
-            }
+                UpdatePrompts(updater, openUpdate, onUpdateOpened)
+            } }
         }
     }
 }
@@ -239,8 +291,10 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Settings -> SettingsScreen(actions, backIfPushed)
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         is Route.SettingsPage -> SettingsPartScreen(route.part, actions, back)
-        Route.Looks -> LooksScreen(back)
-        Route.PlayerLooks -> PlayerLooksScreen(back)
+        Route.Looks -> PagesDesignScreen(back)
+        Route.BarLooks -> BarDesignScreen(back)
+        Route.LibraryLooks -> LibraryDesignScreen(back)
+        Route.PlayerLooks -> PlayerDesignScreen(back)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
         Route.Together -> TogetherScreen(onBack = back)
@@ -249,77 +303,154 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Requests -> RequestsScreen(actions, onBack = back)
         Route.Server -> ServerScreen(actions, onBack = back)
         is Route.Wish -> WishScreen(route, actions, onHere = { stack.swap(route, Route.Detail(it.toString())) }, onBack = back)
+        is Route.Releases -> ReleasesScreen(route, actions, onBack = back)
         is Route.Remote -> RemoteScreen(route.id, route.name, actions, onBack = back)
         is Route.Library -> if (route.id == HERE.toString()) DownloadsScreen(actions, onBack = back) else LibraryScreen(route.id, route.name, actions, onBack = back)
         is Route.Detail -> DetailScreen(route.id, route.season, actions, onBack = back)
         is Route.Playlist -> PlaylistScreen(route.id, route.name, actions, onBack = back)
         is Route.Person -> PersonScreen(route.id, route.name, actions, onBack = back)
+        is Route.Subtitles -> SubtitlesScreen(route.id, route.name, onBack = back)
+        is Route.Edit -> EditScreen(route.id, route.name, onBack = back)
+        is Route.Pictures -> PicturesScreen(route.id, route.name, onBack = back)
+        is Route.Identify -> IdentifyScreen(route.id, route.name, onBack = back)
+        Route.Jellyfin -> JellyfinScreen(actions, onBack = back)
         is Route.Listing -> ListingScreen(route.name, route.studio, actions, onBack = back)
     }
 }
 
-/** Keep all four destinations within reach without covering the bottom of a TV row. */
+/** The page of a television with the app's places at the side that was chosen for them. A bar that floats at the foot lies over the page. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun TelevisionRail(stack: BackStack) {
-    Column(
-        Modifier.width(110.dp).fillMaxHeight().padding(end = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-    ) {
-        RailItem(stack, Route.Home, AurelIcons.Home, R.string.tab_home)
-        RailItem(stack, Route.Search, AurelIcons.Search, R.string.tab_search)
-        RailItem(stack, Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
-        RailItem(stack, Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+internal fun BesidePlaces(stack: BackStack, tv: Boolean, shown: Boolean, enter: FocusRequester, onOpen: (Boolean) -> Unit, page: @Composable () -> Unit) {
+    if (!tv) return page()
+    val parts = LocalAppParts.current
+    val side = parts.barSide
+    val scale = parts.barScale / 100f
+    val floats = parts.bar != Bar.EDGE
+    val over = shown && floats && side == Side.BOTTOM
+    val across = side == Side.TOP || side == Side.BOTTOM
+    // Along the side of the page, or as high as one of its places.
+    val thick = if (across) 66.dp * scale + (if (floats) 12.dp else 0.dp) else 100.dp * scale + (if (floats) 16.dp else 0.dp)
+    val away = if (over) parts.barLift.dp else 0.dp
+    val room = if (shown) thick + 10.dp else 0.dp
+    var tall by remember { mutableIntStateOf(0) }
+    val foot = if (over) room + away else 0.dp
+    val usual = LocalBringIntoViewSpec.current
+    val hidden = with(LocalDensity.current) { foot.toPx() }
+    // What the remote goes to is scrolled clear of the bar. Rows are wider than the page is high, and nothing covers their ends.
+    val clear = remember(usual, hidden, tall) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                usual.calculateScrollDistance(offset, size, if (containerSize <= tall) containerSize - hidden else containerSize)
+        }
     }
-}
-
-@Composable
-private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
-    val selected = stack.tab == route
-    Column(
-        Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Aurel.card2 else Aurel.bg)
-            .tvFocus(initial = selected)
-            .selectable(selected, role = Role.Tab) { if (!selected) stack.selectTab(route) },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-    ) {
-        Icon(icon, null, tint = if (selected) Aurel.accent else Aurel.text)
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
-            color = if (selected) Aurel.text else Aurel.muted, maxLines = 1)
-    }
-}
-
-/** A flat bar on the canvas colour with a hairline on top; no pill, no tint. */
-@Composable
-private fun TabBar(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().background(Aurel.bg).windowInsetsPadding(WindowInsets.navigationBars),
-    ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Aurel.line))
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-    }
-}
-
-/** Icon and name; the open tab is white and a touch larger, the others muted. Tapping it again goes back to its top. */
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Tab(stack: BackStack, route: Route, icon: ImageVector, label: Int) {
-    val selected = stack.tab == route
-    val tint by animateColorAsState(if (selected) Aurel.text else Aurel.dim, tween(180), label = "tab tint")
-    val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow), label = "tab scale")
-    androidx.compose.foundation.layout.Column(
-        Modifier.weight(1f).fillMaxHeight()
-            .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-                if (selected) { while (stack.pop()) Unit } else stack.selectTab(route)
+    Box(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = if (over) 0.dp else 20.dp)) {
+        Box(
+            Modifier.fillMaxSize().padding(
+                start = if (side == Side.START) room else 0.dp, end = if (side == Side.END) room else 0.dp,
+                top = if (side == Side.TOP) room else 0.dp, bottom = if (side == Side.BOTTOM && !over) room else 0.dp,
+            ).onSizeChanged { tall = it.height },
+        ) {
+            CompositionLocalProvider(LocalFoot provides foot, LocalBringIntoViewSpec provides clear, content = page)
+        }
+        if (shown) Box(
+            when (side) {
+                Side.START -> Modifier.align(Alignment.CenterStart).width(thick).fillMaxHeight()
+                Side.END -> Modifier.align(Alignment.CenterEnd).width(thick).fillMaxHeight()
+                Side.TOP -> Modifier.align(Alignment.TopCenter).height(thick).fillMaxWidth()
+                // The page goes on behind the bar, so nothing of it counts as above.
+                Side.BOTTOM -> Modifier.align(Alignment.BottomCenter).padding(bottom = away).height(thick).fillMaxWidth()
+                    .onKeyEvent { over && it.key == Key.DirectionUp && it.type == KeyEventType.KeyDown && stack.toPage() }
             },
+            contentAlignment = Alignment.Center,
+        ) { TelevisionRail(stack, enter, onOpen) }
+    }
+}
+
+/**
+ * The places at the side of a television's page. The remote enters at the open one by going towards them, never by going
+ * along the page, and [onOpen] tells whether it is there.
+ */
+@Composable
+internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember { FocusRequester() }, onOpen: (Boolean) -> Unit = {}) {
+    // A page that was opened from here gets the remote back when it returns; the rail has it only when the app starts.
+    val returning = remember { stack.returning }
+    DisposableEffect(Unit) { onDispose { onOpen(false) } }
+    val parts = LocalAppParts.current
+    val across = parts.barSide == Side.TOP || parts.barSide == Side.BOTTOM
+    val between = parts.places(Look.CLASSIC)
+    val floats = parts.bar != Bar.EDGE
+    val shape = if (parts.barRound) (if (across) RoundedCornerShape(50) else RoundedCornerShape(28.dp)) else RoundedCornerShape(14.dp)
+    fun along(way: FocusDirection) = if (across) way == FocusDirection.Left || way == FocusDirection.Right else way == FocusDirection.Up || way == FocusDirection.Down
+    val whole = (if (floats) Modifier.floating(parts.under(), shape, Aurel.bg).padding(if (across) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(8.dp)) else Modifier)
+        .testTag("rail").onFocusChanged { onOpen(it.hasFocus) }.focusProperties {
+            onEnter = { if (along(requestedFocusDirection)) cancelFocusChange() else enter.requestFocus() }
+            onExit = { if (along(requestedFocusDirection)) cancelFocusChange() }
+        }.focusGroup()
+    val places = @Composable { each: Modifier ->
+        @Composable
+        fun item(route: Route, icon: ImageVector, label: Int) = RailItem(stack, route, icon, label, if (stack.tab == route) each.focusRequester(enter) else each, start = !returning)
+        UpdateEntry(LocalContext.current.app.updater) { notice, open -> RailUpdate(notice.short, notice.progress?.let { notice.moving() }, each, open) }
+        item(Route.Home, AurelIcons.Home, R.string.tab_home)
+        item(Route.Search, AurelIcons.Search, R.string.tab_search)
+        if (between != Places.FAVORITES) item(Route.Libraries, AurelIcons.Library, R.string.tab_library)
+        if (between != Places.LIBRARY) item(Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
+        item(Route.Settings, AurelIcons.Settings, R.string.tab_settings)
+    }
+    val scale = parts.barScale / 100f
+    if (across) Row(
+        whole.fillMaxHeight().then(if (parts.bar == Bar.ISLAND) Modifier else Modifier.fillMaxWidth()), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) { places(Modifier.width(112.dp * scale).fillMaxHeight()) }
+    else Column(
+        whole.fillMaxWidth().then(if (parts.bar == Bar.FLOAT) Modifier.fillMaxHeight() else Modifier), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        // Larger ones share the height that there is.
+    ) { places(Modifier.fillMaxWidth().weight(1f, fill = false).height(76.dp * scale)) }
+}
+
+@Composable
+private fun railLetters() = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * (LocalAppParts.current.barScale / 100f), lineHeight = it.lineHeight * (LocalAppParts.current.barScale / 100f)) }
+
+@Composable
+private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: Int, modifier: Modifier, start: Boolean) {
+    val parts = LocalAppParts.current
+    val selected = stack.tab == route
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    // On a white bar everything is the other way round.
+    val white = parts.bar != Bar.EDGE && parts.under() == BarGround.WHITE
+    val strong = if (white) Color.Black else Aurel.text
+    val ink = if (focused) (if (white) Color.White else Color.Black) else if (selected) strong else if (white) Color.Black.copy(alpha = 0.6f) else Aurel.muted
+    val named = when (parts.names(Look.CLASSIC)) { Names.ALL -> true; Names.OPEN -> selected || focused; Names.NONE -> false }
+    val name = stringResource(label)
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp))
+            .background(if (focused) strong else if (selected) strong.copy(alpha = 0.12f) else Color.Transparent)
+            .tvFocus(initial = selected && start, ring = false)
+            .selectable(selected, touches, indication = null, role = Role.Tab) { if (!selected) stack.selectTab(route) },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = scale; scaleY = scale })
-        Text(
-            stringResource(label), color = tint, style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+        Icon(icon, if (named) null else name, tint = ink, modifier = Modifier.size(24.dp * (parts.barScale / 100f)))
+        if (named) Text(name, style = railLetters(), color = ink, maxLines = 1)
+    }
+}
+
+/** An update on top of the places, filled as far as it has been downloaded. */
+@Composable
+private fun RailUpdate(text: String, progress: Float?, modifier: Modifier, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    val ink = if (focused) Color.Black else Aurel.text
+    val fill = if (focused) Color(0xFFC9C9CE) else Aurel.text.copy(alpha = 0.2f)
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(if (focused) Color.White else Aurel.card2)
+            .drawBehind { if (progress != null) drawRect(fill, Offset(0f, size.height * (1f - progress)), size) }
+            .tvFocus(ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp).testTag("update"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(PlayerIcons.Download, null, tint = ink)
+        Text(text, style = railLetters(), color = ink, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
