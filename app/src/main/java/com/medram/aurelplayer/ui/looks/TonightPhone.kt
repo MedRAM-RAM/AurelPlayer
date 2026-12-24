@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -131,7 +132,7 @@ internal fun TonightPhone(lanes: List<Lane>, bed: Bed, actions: Actions, onHold:
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             // Nothing scrolls here; the column only hands a pull from the top to the box around it.
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Column(Modifier.fillMaxWidth().height(height).windowInsetsPadding(WindowInsets.statusBars)) {
+                Column(Modifier.fillMaxWidth().height(height).padding(bottom = LocalFoot.current).windowInsetsPadding(WindowInsets.statusBars)) {
                     Text(
                         eveningHeading(lanes, bed), Modifier.padding(start = 24.dp, end = 24.dp, top = 22.dp),
                         style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 38.sp, lineBreak = LineBreak.Heading), color = Color.White,

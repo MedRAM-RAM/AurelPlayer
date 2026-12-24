@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.Contact
 import com.medram.aurelplayer.MainActivity
 import com.medram.aurelplayer.R
@@ -187,9 +188,9 @@ internal fun RemoteContent(
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth > maxHeight && maxWidth >= 560.dp) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 16.dp)) { face() }
-                if (playing != null) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), content = panel)
-            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 16.dp + LocalFoot.current)) { face() }
+                if (playing != null) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp + LocalFoot.current), content = panel)
+            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp + LocalFoot.current), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 560.dp)) {
                     face()
                     panel()

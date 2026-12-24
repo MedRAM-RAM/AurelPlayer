@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.core.Look
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -142,7 +143,7 @@ private fun PhonePage(slot: Slot, height: Dp, pager: PagerState, page: Int, acti
         val ground = Look.STAGE.ground
         Box(Modifier.fillMaxSize().background(remember(ground) { pageShade(ground) }))
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 22.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 22.dp + LocalFoot.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (item != null) PhoneTitleBlock(item, actions, open)

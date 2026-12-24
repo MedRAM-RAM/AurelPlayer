@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.geometry.Size
@@ -87,8 +88,9 @@ internal fun rememberTopMenu(onEnter: () -> Unit = {}): TopMenu {
 internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier = Modifier, menu: TopMenu = remember { TopMenu() }, start: (@Composable () -> Unit)? = null) {
     val ctx = LocalContext.current
     val now by rememberNow()
+    val scale = LocalAppParts.current.barScale / 100f
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(top = 27.dp).height(40.dp).onFocusChanged { menu.open = it.hasFocus }.focusGroup(),
+        modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(top = 27.dp).height(40.dp * scale).onFocusChanged { menu.open = it.hasFocus }.focusGroup(),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (start != null) Box(Modifier.weight(1f)) { start() }
@@ -108,15 +110,16 @@ internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier 
         TopItem(stringResource(R.string.tab_search), Modifier.focusRequester(menu.enter), below) { actions.go(Route.Search) }
         TopItem(stringResource(R.string.tab_library), Modifier, below) { actions.go(Route.Libraries) }
         TopItem(stringResource(R.string.tab_settings), Modifier, below) { actions.go(Route.Settings) }
-        Text(clock(ctx, now), style = figures.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = Color.White, modifier = Modifier.padding(start = 14.dp))
+        Text(clock(ctx, now), style = figures.copy(fontSize = 16.sp * scale, fontWeight = FontWeight.Medium), color = Color.White, modifier = Modifier.padding(start = 14.dp))
     }
 }
 
 @Composable
 private fun TopItem(text: String, modifier: Modifier, below: FocusRequester, onClick: () -> Unit) {
+    val scale = LocalAppParts.current.barScale / 100f
     TextAction(
-        text, onClick, modifier.focusProperties { down = below }, height = 40.dp, corner = 10.dp, padding = 14.dp,
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+        text, onClick, modifier.focusProperties { down = below }, height = 40.dp * scale, corner = 10.dp, padding = 14.dp * scale,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp * scale, fontWeight = FontWeight.Medium),
     )
 }
 

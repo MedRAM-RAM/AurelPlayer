@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.update.LocalTopTaken
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,7 +113,7 @@ internal fun WallTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
         val deep = if (maxHeight < cell.height * 2.4f) 1 else 2
         val lines = remember(shelf, columns) { shelf.slots().chunked(columns) }
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp + LocalFoot.current)) {
                 item(key = "top") { WallTop(resume, shelf.items, columns, deep, cell, actions, onHold) }
                 stickyHeader(key = "tabs") { WallTabs(tabs, shelf.key, list) { key = it } }
                 items(lines, key = { shelf.key + it.first().id }, contentType = { "line" }) { line ->

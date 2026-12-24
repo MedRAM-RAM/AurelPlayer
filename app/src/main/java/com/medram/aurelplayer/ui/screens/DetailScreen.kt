@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
@@ -126,7 +127,7 @@ internal fun DetailContent(
             }
             is Load.Ok -> {
                 val page = rememberTitlePage(state.value, load.reload, from, season)
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current)) {
                     item(key = "title") {
                         TitleHeader(page, coverHeight, actions, onBack)
                         Synopsis(page.item)

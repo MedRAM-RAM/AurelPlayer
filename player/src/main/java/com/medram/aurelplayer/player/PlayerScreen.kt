@@ -7,6 +7,8 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,6 +25,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +73,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -78,6 +82,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,9 +97,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
@@ -121,6 +130,7 @@ import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -190,13 +200,17 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     var begun by remember { mutableStateOf(false) }
     var sound by remember { mutableStateOf<String?>(null) }
     var scrub by remember { mutableStateOf<Job?>(null) }
+    // Where a finger that moves over the picture started from.
+    var from by remember { mutableStateOf<Long?>(null) }
+    // A finger only shows a place; what it shows has to be tapped to go there.
+    val asks = state.settings.seekPictures && !tv
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var ratio by remember { mutableFloatStateOf(0f) }
     val band = remember { FreeBand() }
 
     fun bump() {
         hideJob?.cancel()
-        hideJob = scope.launch { delay(4000); if (playing && panel == null && info == null) controls = false }
+        hideJob = scope.launch { delay(4000); if (playing && panel == null && info == null && seekPreview == null) controls = false }
     }
 
     fun openPanel(p: Panel?) {
@@ -213,6 +227,18 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         scrub = null
         seekPreview?.let { player?.seekTo(it); position = it }
         seekPreview = null
+    }
+
+    /** Goes to [at], or only shows it until it is tapped. */
+    fun aim(at: Long) {
+        if (asks) { seekPreview = at; controls = true } else { player?.seekTo(at); position = at }
+        bump()
+    }
+
+    /** Stays where the title is. */
+    fun letGo() {
+        seekPreview = null
+        bump()
     }
 
     /** One step of the remote. The time moves at once; the stream is asked for it only when the key rests. */
@@ -270,6 +296,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     }
     LaunchedEffect(hint) { if (hint != null) { delay(900); hint = null } }
     LaunchedEffect(controls, playing, info) { if (controls) bump() }
+    // What waits for a tap goes with the controls it is shown in, and with the title it belongs to.
+    LaunchedEffect(controls) { if (!tv && !controls) seekPreview = null }
+    LaunchedEffect(state.stream?.item?.id) { seekPreview = null }
     BackHandler(enabled = tv && controls && !state.stillWatching && state.error == null) { controls = false }
     BackHandler(enabled = tv && !controls && state.countdown != null && panel == null) { vm.cancelNext() }
     BackHandler(enabled = panel != null || info != null) {
@@ -278,6 +307,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             else -> info = null
         }
     }
+    BackHandler(enabled = asks && seekPreview != null) { letGo() }
 
     val modal = state.stillWatching || state.error != null
     val remote = if (!tv || inPip) Modifier else Modifier.onPreviewKeyEvent { event ->
@@ -381,11 +411,13 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     when {
                         panel != null -> openPanel(null)
                         info != null -> { info = null; controls = true }
+                        asks && seekPreview != null -> letGo()
                         else -> controls = !controls
                     }
                 },
                 onDoubleTap = { zone ->
                     val p = player ?: return@GestureLayer
+                    seekPreview = null
                     when (zone) {
                         -1 -> { p.seekBack(); hint = "−${state.settings.seekStepSec}s" }
                         1 -> { p.seekForward(); hint = "+${state.settings.seekStepSec}s" }
@@ -394,8 +426,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                 },
                 onHorizontal = { fraction, done ->
                     val p = player ?: return@GestureLayer
-                    val target = PlaybackRules.dragSeek(p.currentPosition, duration, fraction)
-                    if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
+                    val start = from ?: (seekPreview.takeIf { asks } ?: p.currentPosition).also { from = it }
+                    val target = PlaybackRules.dragSeek(start, duration, fraction)
+                    if (done) from = null
+                    if (asks) aim(target) else if (done) { p.seekTo(target); seekPreview = null } else seekPreview = target
                 },
                 onVerticalStart = { rightSide ->
                     levelJob?.cancel()
@@ -486,11 +520,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
                     onPlayPause = {
-                        if (seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
+                        if (tv && seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
                         bump()
                     },
-                    onSeekBack = { if (tv) step(false) else player?.seekBack(); bump() },
-                    onSeekForward = { if (tv) step(true) else player?.seekForward(); bump() },
+                    onSeekBack = { if (tv) step(false) else { seekPreview = null; player?.seekBack() }; bump() },
+                    onSeekForward = { if (tv) step(true) else { seekPreview = null; player?.seekForward() }; bump() },
                     preview = vm::preview, previewAt = seekPreview, audio = sound,
                     onAction = { action ->
                         when (action) {
@@ -503,7 +537,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                         }
                     },
                     speed = player?.playbackParameters?.speed ?: 1f,
-                    onSeek = { player?.seekTo(it); bump() },
+                    onSeek = ::aim, onJump = if (asks) ({ commit(); bump() }) else null,
                     onAudio = { openPanel(Panel.AUDIO) },
                     onSubtitles = { openPanel(Panel.SUBTITLES) },
                     onOptions = { openPanel(Panel.OPTIONS) },
@@ -529,13 +563,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             }
         }
         if (locked && !inPip) {
-            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-                IconButton(
-                    onClick = { locked = false; controls = true },
-                    modifier = Modifier.safeDrawingPadding().padding(24.dp).size(60.dp).belowSubtitles(),
-                ) {
-                    Icon(PlayerIcons.Unlock, stringResource(R.string.player_unlock), tint = Color.White, modifier = Modifier.size(28.dp))
-                }
+            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
+                LockPlace { UnlockButton(onHold = ::bump) { locked = false; controls = true; bump() } }
             }
         }
         }
@@ -848,6 +877,8 @@ internal fun Controls(
     onAction: (Shortcut) -> Unit = {},
     preview: suspend (Long) -> android.graphics.Bitmap? = { null },
     previewAt: Long? = null,
+    /** Goes to [previewAt] when what is shown of it is tapped; null where nothing waits for that. */
+    onJump: (() -> Unit)? = null,
     speed: Float = 1f,
     audio: String? = null,
     /** False where [ControlsShade] is drawn apart, below the subtitles. */
@@ -872,7 +903,8 @@ internal fun Controls(
             Shortcut.AUDIO -> Ctl(PlayerIcons.Audio, label, audio, onClick = onAudio)
             Shortcut.SUBS -> Ctl(PlayerIcons.Captions, label, chosen, onClick = onSubtitles)
             Shortcut.OPTIONS -> Ctl(PlayerIcons.Options, label, onClick = onOptions)
-            Shortcut.LOCK -> if (!tv) Ctl(PlayerIcons.Lock, label, onClick = onLock) else null
+            // It has a place of its own, where the finger finds it again to unlock.
+            Shortcut.LOCK -> null
             Shortcut.NEXT -> if (state.nextEpisode != null) Ctl(PlayerIcons.Next, label, onClick = onNext) else null
             Shortcut.CHAPTERS -> if (item?.chapters.isNullOrEmpty()) null else Ctl(AurelIcons.Library, label) { onAction(action) }
             Shortcut.EPISODES -> if (item?.seriesId == null && state.queue.ids.isEmpty()) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
@@ -882,12 +914,8 @@ internal fun Controls(
         }
     }
     val target = dragging?.let { shown } ?: previewAt
-    val frameIndex = target?.let { state.stream?.trickplay?.index(it) }
-    var frame by remember(item?.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(item?.id, frameIndex) {
-        if (target == null || frameIndex == null) frame = null
-        else { delay(90); frame = preview(target) }
-    }
+    val film = state.stream?.trickplay
+    val sight = target?.takeIf { film != null || onJump != null }?.let { Aim(it, film, preview, onJump.takeIf { dragging == null }, onSeek) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val bar = @Composable { style: BarStyle, lit: Boolean, modifier: Modifier ->
         SeekBar(
@@ -909,11 +937,72 @@ internal fun Controls(
     )
     LookControls(
         Transport(
-            state, playing, shown, duration, fraction, speed, chapter, top, actions + details, info, frame,
+            state, playing, shown, duration, fraction, speed, chapter, top, actions + details, info, sight,
             onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) },
         ),
         drawingInsets,
     )
+    if (!tv && info == null && sight == null && Shortcut.LOCK in Shortcut.resolve(state.settings.buttons)) LockPlace {
+        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK)) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
+    }
+}
+
+private val UNLOCK = 60.dp
+
+/** Where the lock is: at the edge, away from the timeline and the tools, and in the same place whether it is open or shut. */
+@Composable
+internal fun LockPlace(content: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+    // Upright there is no room beside the buttons in the middle, so it goes below them.
+    val tall = maxHeight > maxWidth
+    Box(Modifier.align(BiasAlignment(-1f, if (tall) 0.4f else 0f)).padding(horizontal = 14.dp)) { content() }
+}
+
+/** Unlocks after the finger has rested on it for as long as the ring takes to close. Letting go before leaves the screen locked. */
+@Composable
+internal fun UnlockButton(onHold: () -> Unit, onUnlock: () -> Unit) {
+    val ring = remember { Animatable(0f) }
+    val hold by rememberUpdatedState(onHold)
+    val unlock by rememberUpdatedState(onUnlock)
+    val haptics = LocalHapticFeedback.current
+    var told by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.player_unlock)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            Modifier.size(UNLOCK).semantics {
+                contentDescription = label
+                role = Role.Button
+                // A screen reader asks for a double tap already.
+                onClick { unlock(); true }
+            }.pointerInput(Unit) {
+                coroutineScope {
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                        hold()
+                        val closing = launch {
+                            ring.animateTo(1f, tween(((1f - ring.value) * 1_100).toInt(), easing = LinearEasing))
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            unlock()
+                        }
+                        waitForUpOrCancellation()?.consume()
+                        if (closing.isActive) {
+                            closing.cancel()
+                            told = true
+                            launch { ring.animateTo(0f, tween(250)) }
+                        }
+                    }
+                }
+            }.drawBehind {
+                val line = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                val inset = 4.dp.toPx()
+                val round = Size(size.width - 2 * inset, size.height - 2 * inset)
+                drawCircle(Color(0x73000000), size.minDimension / 2)
+                drawArc(Color(0x52FFFFFF), 0f, 360f, false, Offset(inset, inset), round, style = line)
+                if (ring.value > 0f) drawArc(Color.White, -90f, 360f * ring.value, false, Offset(inset, inset), round, style = line)
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(PlayerIcons.Unlock, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+        if (told) Text(stringResource(R.string.player_unlock_hold), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
+    }
 }
 
 @Composable

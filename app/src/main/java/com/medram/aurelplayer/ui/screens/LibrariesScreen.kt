@@ -1,18 +1,28 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.core.Refresh
+import com.medram.aurelplayer.core.refresh
+import com.medram.aurelplayer.core.rights
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.scale
 import com.medram.aurelplayer.core.AppParts.TileName
 import com.medram.aurelplayer.core.AppParts.Tiles
+import com.medram.aurelplayer.ui.looks.Entry
+import com.medram.aurelplayer.ui.looks.LongEntry
+import com.medram.aurelplayer.ui.looks.Plate
+import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,12 +80,15 @@ fun LibrariesScreen(actions: Actions, onBack: (() -> Unit)?) {
     val load = rememberLoad(cacheKey = "libraries") { client.libraries() }
     Column(Modifier.fillMaxSize()) {
         PageHeading(stringResource(R.string.tab_library), onBack)
-        LibrariesContent(load, actions, rememberHost())
+        val rights = rememberLoad(cacheKey = "rights", freshMs = 3_600_000) { client.rights() }
+        LibrariesContent(load, actions, rememberHost(), admin = (rights.state as? Load.Ok)?.value?.admin == true)
     }
 }
 
 @Composable
-internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, host: Host = Host.Unknown) {
+internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, host: Host = Host.Unknown, admin: Boolean = false) {
+    var held by remember { mutableStateOf<Library?>(null) }
+    held?.let { LibraryMenu(it, actions) { held = null } }
     val state = load.state
     val client = LocalContext.current.app.client
     val kept by client.downloads.list.collectAsState()
@@ -84,7 +97,7 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
     val wide = if (parts.tiles == Tiles.SQUARE) (if (tv) 150.dp else 104.dp) else (if (tv) 210.dp else 158.dp)
     val cells = if (parts.tiles == Tiles.LIST) GridCells.Fixed(1) else GridCells.Adaptive(wide * scale(parts.tileSize))
     LazyVerticalGrid(
-        cells, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        cells, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp + LocalFoot.current),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(if (parts.tiles != Tiles.LIST && parts.tileName == TileName.BELOW) 18.dp else 12.dp),
     ) {
         val lost = state is Load.Fail
@@ -92,25 +105,43 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
         if (!lost) item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
         if (kept.isNotEmpty() || !lost && !client.isHere) item(key = "downloads") { Tile(stringResource(R.string.downloads), null, PlayerIcons.Download, first = lost) { actions.go(Route.Downloads) } }
         if (!lost) item(key = "together") { Tile(stringResource(R.string.together), null, PlayerIcons.Cast) { actions.go(Route.Together) } }
-        if (!lost && host is Host.Aurel) {
-            if (host.asks && !tv) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
+        // Asking and following is for the phone.
+        if (!lost && !tv && host is Host.Aurel) {
+            if (host.asks) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
             item(key = "requests") { Tile(stringResource(R.string.requests), null, LibraryIcons.Inbox) { actions.go(Route.Requests) } }
         }
+        if (!lost && admin) item(key = "jellyfin") { Tile(stringResource(R.string.jellyfin_title), null, LibraryIcons.Server) { actions.go(Route.Jellyfin) } }
         when (state) {
-            is Load.Ok -> items(state.value, key = { it.id }, contentType = { "library" }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves) { actions.library(lib.id.toString(), lib.name) } }
+            is Load.Ok -> items(state.value, key = { it.id }, contentType = { "library" }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves, onHold = if (admin) ({ held = lib }) else null) { actions.library(lib.id.toString(), lib.name) } }
             is Load.Fail -> item(key = "lost", span = { GridItemSpan(maxLineSpan) }) { ErrorBox(state.message, load.reload) }
             Load.Loading -> items(5) { Skeleton(if (parts.tiles == Tiles.LIST) Modifier.fillMaxWidth().height(63.dp) else Modifier.fillMaxWidth().aspectRatio(if (parts.tiles == Tiles.SQUARE) 1f else 16f / 9f)) }
         }
     }
 }
 
+/** What an administrator can do with a whole library, by holding it. */
+@Composable
+private fun LibraryMenu(library: Library, actions: Actions, onDismiss: () -> Unit) {
+    val client = LocalContext.current.app.client
+    val doing = rememberDoing()
+    val asked = stringResource(R.string.menu_refreshing)
+    fun ask(what: Refresh) = doing.run(asked) { client.refresh(library.id, what) }
+    PlateDialog(onDismiss) {
+        Plate(library.name, doing.note) {
+            LongEntry(stringResource(R.string.library_scan), stringResource(R.string.library_scan_hint), LibraryIcons.Refresh, initial = true, ready = !doing.busy) { ask(Refresh.FILES) }
+            LongEntry(stringResource(R.string.refresh_missing), stringResource(R.string.refresh_missing_hint), LibraryIcons.Tag, ready = !doing.busy) { ask(Refresh.MISSING) }
+            Entry(stringResource(R.string.menu_edit_pictures), LibraryIcons.Picture) { onDismiss(); actions.go(Route.Pictures(library.id.toString(), library.name)) }
+        }
+    }
+}
+
 /** One place of the page, as wide, square or as a line, with its name where it was chosen to be. */
 @Composable
-private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onClick: () -> Unit) {
+private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     val parts = LocalAppParts.current
     val touches = remember { MutableInteractionSource() }
     val corner = (parts.corner ?: 10).dp
-    val place = Modifier.fillMaxWidth().tvFocus(initial = first, ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick)
+    val place = Modifier.fillMaxWidth().tvFocus(initial = first, ring = false).combinedClickable(touches, indication = null, role = Role.Button, onLongClick = onHold, onClick = onClick)
     @Composable
     fun face(modifier: Modifier, over: Boolean) = Box(modifier.framed(touches, corner).clip(RoundedCornerShape(corner)).background(Aurel.card2), contentAlignment = Alignment.Center) {
         if (picture != null) AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

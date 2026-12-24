@@ -81,7 +81,7 @@ internal class WishEdits(
 @Composable
 internal fun rememberWishEdits(): WishEdits {
     val app = LocalContext.current.app
-    return remember(app) { WishEdits(app.asks::ask, app.aurel::searchAgain, app.asks::takeBack, app.aurel::another, app.aurel::cancel) }
+    return remember(app) { WishEdits({ wish, had, part, seasons -> app.asks.ask(wish, had, part, seasons) }, app.aurel::searchAgain, app.asks::takeBack, app.aurel::another, app.aurel::cancel) }
 }
 
 /** Why the server did not do what it was asked, in words. */

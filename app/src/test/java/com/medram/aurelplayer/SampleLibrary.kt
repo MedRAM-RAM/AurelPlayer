@@ -146,7 +146,7 @@ internal object SampleLibrary {
         ScreenCache.put("inside:${saga.id}", listOf(elephants, bunny, sintel, steel, charge))
         ScreenCache.put("item:${evening.id}", evening.copy(canDelete = true))
         ScreenCache.put("playlist:${evening.id}", evenings)
-        ScreenCache.put("rights", Rights(admin = true, collections = true, delete = true, download = true))
+        ScreenCache.put("rights", Rights(admin = true, collections = true, delete = true, download = true, subtitles = true))
         ScreenCache.put("choices:library:${films.id}", choices)
         episodes.forEachIndexed { i, episode -> ScreenCache.put("following:${episode.id}", episodes.drop(i + 1)) }
         home.latest.flatMap { it.second }.forEach { ScreenCache.put("similar:${it.id}", listOf(spring, hero, agent, coffee, bunny, wingIt) - it) }

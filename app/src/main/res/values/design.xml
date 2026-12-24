@@ -69,4 +69,16 @@
     <string name="lib_caption_name">Name</string>
     <string name="lib_marks">Watched mark and episodes left</string>
     <string name="lib_covers_note">Size, name and marks also apply to search and other rows of titles.</string>
+    <string name="set_places">App bar</string>
+    <string name="bar_place">Size and place</string>
+    <string name="bar_side">Place</string>
+    <string name="side_right">Right</string>
+    <string name="side_left">Left</string>
+    <string name="side_top">Top</string>
+    <string name="side_bottom">Bottom</string>
+    <string name="side_middle">Middle</string>
+    <string name="bar_lift">Distance from the edge</string>
+    <string name="bar_percent">%1$s%%</string>
+    <string name="bar_beside">Beside the page</string>
+    <string name="bar_fixed">In this layout the bar is part of the top of the home page. With the Classic layout it can stand on any side.</string>
 </resources>

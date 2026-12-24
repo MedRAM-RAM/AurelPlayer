@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.player
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.SideEffect
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -61,6 +63,13 @@ fun television(): Boolean {
 /** True while a page is opened again that was left before: the remote goes back to where it was, not to the page's start. */
 val LocalReturning = staticCompositionLocalOf { false }
 
+/** Where the remote stood on a page when another one was opened over it. While [left], what is marked stays marked. */
+class RemotePlace(var left: Boolean) {
+    var back: (() -> Boolean)? = null
+}
+
+val LocalRemotePlace = staticCompositionLocalOf<RemotePlace?> { null }
+
 /**
  * Marks where the remote is with light: a round one behind a button, one with soft corners behind a line of text. A [frame]
  * lies around pictures and white buttons, which would hide a light behind them. Attach before the clickable/selectable node.
@@ -81,7 +90,18 @@ fun Modifier.tvFocus(initial: Boolean = false, ring: Boolean = true, frame: Bool
         }
         Modifier.focusRequester(focus)
     } else Modifier
-    then(target).focusProperties { canFocus = true }.onFocusChanged { focused = it.isFocused }
+    val place = LocalRemotePlace.current
+    val here = remember { FocusRequester() }
+    var marked by rememberSaveable { mutableStateOf(false) }
+    if (place != null && place.left && marked) SideEffect { place.back = here::requestFocus }
+    then(target).focusRequester(here).focusProperties { canFocus = true }
+        .onFocusChanged {
+            focused = it.isFocused
+            if (place != null && !place.left) {
+                marked = it.isFocused
+                if (it.isFocused) place.back = here::requestFocus
+            }
+        }
         .then(if (!ring || !focused) Modifier else if (frame) Modifier.focusFrame(corner) else Modifier.drawBehind { focusLight() })
 }
 

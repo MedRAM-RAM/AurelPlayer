@@ -1,5 +1,9 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.core.AppParts
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -153,11 +157,15 @@ class LibraryScreenTest {
     fun arabicLibraryOpensFromHomeWithoutArtwork() {
         val library = Library(UUID.randomUUID(), "الأفلام", "movies", null)
         var opened: String? = null
+        var parts by mutableStateOf(AppParts())
         val actions = Actions({}, { _, _ -> }, { id, _ -> opened = id })
         val home = Home(emptyList(), emptyList(), listOf(library), listOf(library to listOf(film)))
         rule.setContent {
-            AurelTheme { HomeContent(Loaded(Load.Ok(home)) {}, actions) }
+            AurelTheme(parts = parts) { HomeContent(Loaded(Load.Ok(home)) {}, actions) }
         }
+        rule.onNodeWithText("المكتبات").assertDoesNotExist()
+        // A bar without the library leaves the way to it here.
+        rule.runOnIdle { parts = AppParts(places = AppParts.Places.FAVORITES) }
         rule.onNodeWithText("المكتبات").assertIsDisplayed()
         rule.onNodeWithText("الأفلام").performClick()
         rule.runOnIdle { assertEquals(library.id.toString(), opened) }

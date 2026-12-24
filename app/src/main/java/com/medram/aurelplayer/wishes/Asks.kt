@@ -57,8 +57,8 @@ class Asks(
     private val checking = Mutex()
 
     /** Goes on when the page it was asked from is left: the server may take a minute to answer, and does it all the same. */
-    suspend fun ask(wish: Wish, had: Int, part: Part, seasons: List<Int>) = withContext(NonCancellable) {
-        aurel.ask(wish, part, seasons)
+    suspend fun ask(wish: Wish, had: Int, part: Part, seasons: List<Int>, quiet: Boolean = false) = withContext(NonCancellable) {
+        aurel.ask(wish, part, seasons, quiet)
         settings.updateAsked { all -> all.filter { it.imdb != wish.imdb } + Asked(wish.imdb, wish.series, wish.name, had, now()) }
     }
 

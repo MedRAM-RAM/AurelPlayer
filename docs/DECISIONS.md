@@ -190,6 +190,17 @@
   day on the device and sent again with every report; the worker takes the highest, so a lost report loses nothing. Debug builds
   never report. The worker is `stats-worker/` in MedRAM-RAM/Aurel-Dashboard.
 
+- **Seek pictures** (2.14.04, `Filmstrip`): the pictures are Jellyfin's trickplay. Lifting the finger only freezes the picture; the jump needs a tap, so a
+  slip of the finger loses nothing. Aurel Server 5.6.11 switches trickplay on (`SeekPictures` there).
+- **Managing Jellyfin** (2.14.04, `Office`, `Pictures`): only what the account's rights allow is offered. An Aurel link refuses server administration, so
+  deleting pictures and titles, the password and a restart need an account of the server itself. Managing users is left to Jellyfin's own page.
+- **The bar lies over the page** (2.14.04, `Footed`, `LocalFoot`): a floating or compact bar takes no room, so everything that scrolls adds `LocalFoot.current`
+  below. The remote finds the bar by `BackStack.toPage` and `RemotePlace`, not by geometry, because the two overlap.
+- **Requests** (2.14.04): on phones only (the owner's word); a television can still ask for a title it searched for. Films before series; within them the soonest first. A film without a day for homes says since when it is in cinemas.
+- **Picking a release by hand** (2.14.04, `Releases`, `ReleasesScreen`): Aurel Server's level 4, administrators only. Filters and orders work on this device on
+  what was found, as a search takes a minute or more; a series is searched only when a season or an episode was chosen. A title nobody asked for
+  yet is put on the server's list first, without a search of its own.
+
 ## Not done yet
 - Passthrough "always".
 

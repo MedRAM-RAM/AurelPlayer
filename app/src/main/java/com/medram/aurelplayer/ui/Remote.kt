@@ -1,5 +1,8 @@
 package com.medram.aurelplayer.ui
 
+import com.medram.aurelplayer.player.RemotePlace
+import com.medram.aurelplayer.player.LocalRemotePlace
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,10 +31,13 @@ internal fun RemotePage(stack: BackStack, depth: Int, route: Route, content: @Co
     val page = remember { FocusRequester() }
     var left by rememberSaveable { mutableStateOf(false) }
     val returning = remember { left }
+    val place = remember { RemotePlace(left) }
+    val within = remember { booleanArrayOf(false) }
     val input = LocalInputModeManager.current
     val open = stack.entries.size == depth && stack.top == route
     SideEffect {
-        if (open) stack.onLeave = { left = page.saveFocusedChild() }
+        if (open) stack.toPage = { place.back?.invoke() == true || page.requestFocus() }
+        if (open) stack.onLeave = { left = within[0]; place.left = left }
     }
     LaunchedEffect(open) {
         if (!open || !left) return@LaunchedEffect
@@ -40,11 +46,15 @@ internal fun RemotePage(stack: BackStack, depth: Int, route: Route, content: @Co
         // What was opened may take a moment to be there again.
         repeat(20) {
             withFrameNanos { }
-            if (page.restoreFocusedChild()) return@LaunchedEffect
+            if (place.back?.invoke() == true) {
+                place.left = false
+                return@LaunchedEffect
+            }
         }
+        place.left = false
         page.requestFocus()
     }
-    Box(Modifier.fillMaxSize().focusRequester(page).focusGroup()) {
-        CompositionLocalProvider(LocalReturning provides returning, content = content)
+    Box(Modifier.fillMaxSize().focusRequester(page).onFocusChanged { within[0] = it.hasFocus }.focusGroup()) {
+        CompositionLocalProvider(LocalReturning provides returning, LocalRemotePlace provides place, content = content)
     }
 }

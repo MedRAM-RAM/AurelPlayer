@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.components.cardScale
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -171,7 +172,7 @@ internal fun SearchContent(
             query.trim().length < ENOUGH -> Before(recent, suggested, actions, asks, onQuery, onForget)
             load.state is Load.Fail -> ErrorBox(load.state.message, load.reload)
             // While the letters still change, what was found last stays instead of a flash of grey.
-            found == null -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            found == null -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalFoot.current), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
             }
             found.kinds.isEmpty() && outside.isEmpty() -> if (ready) EmptyBox(stringResource(R.string.search_none))
@@ -221,7 +222,7 @@ private fun Before(recent: List<String>, suggested: List<Item>, actions: Actions
         EmptyBox(stringResource(R.string.search_start))
         return
     }
-    LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalFoot.current), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (discover) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) {
             LongEntry(stringResource(R.string.discover), stringResource(R.string.discover_hint), LibraryIcons.Compass, modifier = Modifier.offset(x = (-10).dp)) { actions.go(Route.Discover) }
         }
@@ -261,7 +262,7 @@ private fun Results(found: Found, outside: List<Wish>, actions: Actions) {
     }
     val few = if (television()) 12 else 9
     LazyVerticalGrid(
-        posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (only != null) 16.dp else 0.dp, bottom = 24.dp),
+        posterCells(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (only != null) 16.dp else 0.dp, bottom = 24.dp + LocalFoot.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         (if (only != null) listOf(only) else kinds).forEach { kind ->
@@ -310,11 +311,11 @@ fun FavoritesScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         PageHeading(stringResource(R.string.tab_favorites), onBack)
         when (val s = load.state) {
             is Load.Fail -> ErrorBox(s.message, load.reload)
-            Load.Loading -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Load.Loading -> LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalFoot.current), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(12, contentType = { "placeholder" }) { Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) }
             }
             is Load.Ok -> if (s.value.items.isEmpty()) EmptyBox(stringResource(R.string.favorites_empty))
-            else LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { posters(s.value.items, actions) }
+            else LazyVerticalGrid(posterCells(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalFoot.current), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { posters(s.value.items, actions) }
         }
     }
 }

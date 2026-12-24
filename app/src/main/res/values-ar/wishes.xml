@@ -25,6 +25,7 @@
     <string name="wish_watch">مشاهدة</string>
     <string name="wish_follow">متابعة الطلب</string>
     <string name="wish_asked">طُلب. تجده في «الطلبات» حتى يصل.</string>
+    <string name="wish_asked_tv">طُلب. يصل إلى مكتبتك بعد العثور عليه.</string>
     <!-- One word where possible: these stand side by side under the button. -->
     <string name="wish_trailer_short">الإعلان</string>
     <string name="wish_search_short">بحث من جديد</string>
@@ -59,8 +60,6 @@
     </plurals>
 
     <string name="requests">الطلبات</string>
-    <string name="requests_coming">في الطريق</string>
-    <string name="requests_waiting">لم تصل بعد</string>
     <string name="requests_none">لا طلبات الآن</string>
     <string name="requests_none_hint">اختر فيلمًا أو مسلسلًا من «اكتشف» واطلبه، فيظهر هنا حتى يصل إلى المكتبة.</string>
     <string name="requests_none_coming">لا شيء في الطريق الآن</string>
@@ -134,5 +133,4 @@
     <string name="genre_reality">تلفزيون الواقع</string>
     <string name="genre_talk">برنامج حواري</string>
     <string name="genre_game">مسابقات</string>
-    <string name="requests_none_hint_tv">ابحث عن فيلم أو مسلسل واطلبه من صفحته، فيظهر هنا حتى يصل إلى المكتبة.</string>
 </resources>

@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.BuildConfig
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
@@ -93,7 +94,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     if (!wideLook()) {
         Column(Modifier.fillMaxSize()) {
             PageHeading(stringResource(R.string.tab_settings), onBack)
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 32.dp + LocalFoot.current)) {
                 Hub(session, null, actions) { actions.go(Route.SettingsPage(it.name)) }
             }
         }
@@ -107,7 +108,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(
                 // The scroll goes outside: inside the group it would be the child the remote comes back to, and not the line.
-                Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState()).then(if (tv) Modifier.focusRestorer(list).focusGroup() else Modifier).padding(bottom = 24.dp),
+                Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState()).then(if (tv) Modifier.focusRestorer(list).focusGroup() else Modifier).padding(bottom = 24.dp + LocalFoot.current),
             ) { Hub(session, open, actions, list) { open = it } }
             Box(Modifier.weight(1f).fillMaxHeight().then(if (tv) Modifier.focusGroup() else Modifier)) { key(open) { PartContent(open, actions, Modifier.widthIn(max = 640.dp)) } }
         }

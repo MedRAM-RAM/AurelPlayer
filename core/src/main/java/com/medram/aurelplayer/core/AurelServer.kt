@@ -36,8 +36,9 @@ sealed interface Host {
     /**
      * Aurel Server. Whoever [asks] may ask for titles, whoever [rules] may also stop what others asked for.
      * [people]: whoever came in as somebody else may go on as a person of their own; a [guest] has done so.
+     * [picks]: may look through what the search sites have, and choose a copy by hand.
      */
-    data class Aurel(val version: String, val asks: Boolean, val rules: Boolean, val people: Boolean = false, val guest: Boolean = false) : Host
+    data class Aurel(val version: String, val asks: Boolean, val rules: Boolean, val people: Boolean = false, val guest: Boolean = false, val picks: Boolean = false) : Host
 }
 
 /** Why Aurel Server did not do what it was asked. */
@@ -61,6 +62,9 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
         .followRedirects(false)
         .build()
 
+    /** For a question the server itself has to ask many sites for. */
+    private val patient = http.newBuilder().readTimeout(200, TimeUnit.SECONDS).build()
+
     private val _host = MutableStateFlow<Host>(Host.Unknown)
     val host: StateFlow<Host> = _host.asStateFlow()
 
@@ -83,7 +87,7 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
             hello != null && hello.api < LEVEL -> Host.Old(hello.version)
             hello != null -> try {
                 val o = call(s, "info")
-                Host.Aurel(o.optString("version"), o.optBoolean("request"), o.optBoolean("manage"), o.optBoolean("people"), o.optBoolean("guest"))
+                Host.Aurel(o.optString("version"), o.optBoolean("request"), o.optBoolean("manage"), o.optBoolean("people"), o.optBoolean("guest"), picks = hello.api >= PICKS && o.optBoolean("manage"))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -125,12 +129,22 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
     /** The library's id of a title, null when it is not there. */
     suspend fun item(imdb: String): UUID? = get("item", "imdb" to imdb).optString("item").toUUIDOrNull()
 
-    /** Asks for a film, or for [part] of a series or the [seasons] picked from it. */
-    suspend fun ask(wish: Wish, part: Part = Part.ALL, seasons: List<Int> = emptyList()) {
+    /** Asks for a film, or for [part] of a series or the [seasons] picked from it. When it is [quiet] the server does not search: a copy is about to be picked by hand. */
+    suspend fun ask(wish: Wish, part: Part = Part.ALL, seasons: List<Int> = emptyList(), quiet: Boolean = false) {
         val body = JSONObject().put("imdb", wish.imdb).put("type", type(wish.series)).put("name", wish.name).put("year", wish.year)
         if (wish.series) if (seasons.isEmpty()) body.put("what", part.api) else body.put("seasons", JSONArray(seasons))
+        if (quiet) body.put("quiet", true)
         post("request", body)
     }
+
+    /** All that the search sites have of a film, a [season] or one [episode] of it. They are asked now, which may take minutes. */
+    suspend fun releases(imdb: String, season: Int? = null, episode: Int? = null): List<Release> {
+        val query = listOf("imdb" to imdb, "season" to season?.toString(), "episode" to episode?.toString())
+        return WishAnswers.releases(client.io(retry = false) { call(client.session ?: throw Refused(Refusal.SIGNED_OUT), "releases", query, on = patient) })
+    }
+
+    /** Downloads this copy, whatever the server would choose itself. */
+    suspend fun grab(imdb: String, release: Release) = post("grab", JSONObject().put("imdb", imdb).put("guid", release.guid).put("indexerId", release.indexerId))
 
     // ---- What is coming ----
 
@@ -198,12 +212,12 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
         return if (session().isAurelLink) client.io(retry = body == null) { call(session(), name, query, body) } else call(session(), name, query, body)
     }
 
-    private suspend fun call(s: Session, name: String, query: List<Pair<String, String?>> = emptyList(), body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun call(s: Session, name: String, query: List<Pair<String, String?>> = emptyList(), body: JSONObject? = null, on: OkHttpClient = http): JSONObject = withContext(Dispatchers.IO) {
         val base = (if (s.isAurelLink) s.serverUrl else beside(s.origin)) ?: throw IOException("No gateway")
         val url = "$base/aurel/api/$name".toHttpUrl().newBuilder().apply { query.forEach { (key, value) -> if (value != null) addQueryParameter(key, value) } }.build()
         val request = Request.Builder().url(url).header(AuthHeader.NAME, client.authHeader())
         if (body != null) request.post(body.toString().toRequestBody(json))
-        http.newCall(request.build()).await().use { r ->
+        on.newCall(request.build()).await().use { r ->
             val o = runCatching { JSONObject(r.body.string()) }.getOrNull()
             if (r.isSuccessful && o != null) return@withContext o
             val reason = o?.optString("reason")
@@ -214,6 +228,8 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
     private companion object {
         /** The level of the gateway's calls this app speaks (Aurel Server 5.3.02). */
         const val LEVEL = 2
+        /** The level that lists releases and takes the one that is picked (Aurel Server 5.6.11). */
+        const val PICKS = 4
         val json = "application/json".toMediaType()
     }
 }

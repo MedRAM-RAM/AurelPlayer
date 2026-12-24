@@ -1,21 +1,27 @@
-What's new in 2.14.03
+What's new in 2.14.04
 
-Your own interface, piece by piece
-- Settings > Appearance > Interface shows your home page and a library in small, and every change appears there at once: the arrangement of the home page, the background color, the color of the watched line, how round the corners of pictures are, and the font.
-- The Index arrangement can stand on a blurred picture of the title it is on, instead of a single color. The picture goes on behind the bottom bar.
+Classic home
+- The Films and Series buttons at the top are gone; both are in the library.
+- The large picture shows the rating, year, length and age rating instead of the Play and Details buttons. Press the picture to open the title.
 
-Your own bottom bar
-- Settings > Appearance > Bottom bar: full width, floating or compact; its color, size and ends; the Library, Favourites or both; names under every icon, under the open page only, or none; and how the open page is marked.
+Seeking
+- Drag along the timeline to see three large pictures, before, now and next, that glide with your finger.
+- Lift your finger and the picture stays. Tap it to go there, or go back to stay where you were. You can turn this off in Settings > Controls.
+- The pictures come from Jellyfin. Aurel Server 5.6.11 or newer turns them on by itself.
+- The lock button changes its place. Hold it until the ring around it is full to unlock the screen.
 
-Your own libraries
-- Settings > Appearance > Libraries: the libraries as wide pictures, squares or a list, in three sizes, with the name below the picture, on it, or hidden.
-- Inside a library: posters, wide pictures or a list, in three sizes, with or without names, years and watched marks.
-- Each page can go back to the original look by itself.
+Manage Jellyfin from the app
+- From a title's menu: find, add and delete subtitles; edit its details; change its pictures; correct a title Jellyfin took for another one; refresh it, or join and split its files.
+- From Settings > Account: change your password and picture, and see who is watching, the server's tasks and its latest events.
+- What you see depends on the rights of your account.
 
-App updates
-- An update is now part of the top of the screen instead of a separate bar at the bottom.
-- On a television it is one of the buttons in the top bar or the side menu, one step from where Back leads. It fills up while the update downloads; press it to see what is new, install, or stop the download.
-- In the Index arrangement Back now leads straight to the top bar from anywhere in a list.
+Requests
+- Requests are on phones only; the television no longer lists them.
+- Films and series are listed apart.
+- Each film says when it comes out for homes and how many days are left, or that it is still in cinemas. Series tell the day of the next episode.
+- Manual search, for administrators with Aurel Server 5.6.11 or newer: see every copy the search sites have, filter by resolution, size, seeders, language, source, format, age, search site and words in the name, sort them, and download the one you pick.
 
-The player
-- The star and the heart are gone from the heads of the progress bar. If you had one of them, the dot takes its place.
+App bar
+- A floating or compact bar now shows the page behind it.
+- Choose its size and its distance from the edge. On a television the Classic bar can stand at either side, the top or the bottom.
+- On a television the remote returns to the item you left when you come back from the bar.

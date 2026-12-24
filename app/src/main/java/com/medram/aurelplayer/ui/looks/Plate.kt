@@ -87,10 +87,10 @@ internal fun PlateDialog(onDismiss: () -> Unit, onBack: () -> Unit = onDismiss, 
 
 /** The window's ground: what it is about, the choices, and below them [foot], which does not scroll away. */
 @Composable
-internal fun Plate(title: String, detail: String? = null, foot: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Plate(title: String, detail: String? = null, foot: (@Composable () -> Unit)? = null, lines: Int = 2, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.widthIn(max = 400.dp).fillMaxWidth().background(Aurel.card2, RoundedCornerShape(18.dp)).padding(10.dp)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Aurel.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Aurel.text, maxLines = lines, overflow = TextOverflow.Ellipsis)
             if (!detail.isNullOrEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = Aurel.muted, modifier = Modifier.padding(top = 2.dp))
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
