@@ -1,6 +1,5 @@
-What's new in 2.14.11
+What's new in 2.14.12
 
-- Aurel Player now supports all 12 Aurel Server interface languages. German, Spanish, French, Hindi, Bengali, Indonesian, Japanese, Portuguese, Russian and Simplified Chinese join Arabic and English.
-- Choose a language from the globe on the sign-in page or in Settings > Appearance > App language. You can also follow the device language.
-- Send a suggestion or report a problem from the sign-in page or Settings > Updates and about > Share feedback. The form shows the device information included in your message and keeps your draft if sending fails.
-- Bengali and Indonesian are now available as preferred audio and subtitle languages.
+- Fixes playback startup on Chromecast and DLNA when Aurel Server runs on the same phone. The selected screen gets temporary links for the video, subtitles and HLS segments.
+- Improves network selection when Wi-Fi and a hotspot are active.
+- Keeps Chromecast connected during initial buffering and retries without metadata on DLNA televisions that reject it.
