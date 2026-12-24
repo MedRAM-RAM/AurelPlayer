@@ -2,9 +2,6 @@
 
 **Latest stable release** [2.14.1](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.14.1): play on Chromecast and DLNA screens, manage Jellyfin from the app, pictures while seeking, manual search, a design you shape piece by piece, and hidden spoilers.
 
-مشغّل أندرويد لمكتبة Aurel: تسجيل الدخول برابط Aurel أو بالعنوان وكلمة المرور أو Quick Connect، تصفّح المكتبة،
-ومشغّل ExoPlayer مع FFmpeg وإيماءات وترجمات وتخطّي المقدمة.
-
 An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
 browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.
 
