@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">устройства</string>
+    <string name="devices_hint">Смотреть на Chromecast, устройстве DLNA или другом телефоне</string>
+    <string name="devices_none">Другого устройства не найдено</string>
+    <string name="devices_none_hint">Включите экран с Chromecast или DLNA в той же сети, или откройте Aurel Player или приложение Jellyfin на телевизоре или другом телефоне с той же учетной записью.</string>
+    <string name="devices_old_server">Это Aurel Server подсчитывает все устройства по одной ссылке как одно и то же устройство. Обновление Aurel Server, и они появляются здесь.</string>
+    <string name="device_plays">Играть в %1$s</string>
+    <string name="device_idle">Ничего не играет</string>
+    <string name="menu_elsewhere">Смотреть на другом устройстве</string>
+    <string name="elsewhere_on">На %1$s</string>
+    <string name="elsewhere_opening">Открытие %1$s</string>
+    <string name="elsewhere_hide">Скрыть</string>
+    <string name="remote_idle">Здесь ничего не играется</string>
+    <string name="remote_idle_hint">Держите любой заголовок в библиотеке, затем выберите «Играть на другом устройстве».</string>
+    <string name="remote_gone">Это устройство больше не подключено</string>
+    <string name="remote_gone_hint">Откройте приложение на нем, и вы снова сможете его контролировать.</string>
+    <string name="remote_here">Продолжайте здесь</string>
+    <string name="remote_stop">Остановить</string>
+    <string name="remote_previous">Назад</string>
+    <string name="remote_next">Далее</string>
+    <string name="remote_volume">Громкость</string>
+    <string name="remote_mute">Без звука</string>
+    <string name="remote_unmute">Звук:</string>
+    <string name="remote_louder">громче</string>
+    <string name="remote_quieter">Тихий</string>
+    <string name="remote_arrows">Стрелы</string>
+    <string name="remote_picture">Что играет</string>
+    <string name="remote_type">Тип</string>
+    <string name="remote_type_title">Поиск по %1$s</string>
+    <string name="remote_send">Отправить</string>
+    <string name="key_up">Вверх</string>
+    <string name="key_down">Вниз</string>
+    <string name="key_left">левый</string>
+    <string name="key_right">Правильно</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">Меню</string>
+    <string name="devices_allow_hint">Найти экраны с Chromecast или DLNA</string>
+    <string name="elsewhere_cannot">Этот экран не может воспроизводить это название.</string>
+    <string name="remote_burn">Запишите это в картинку</string>
+    <string name="remote_burn_hint">Когда на экране нет субтитров, сервер преобразует видео для него.</string>
+    <string name="cast_channel">Играть на экране</string>
+</resources>

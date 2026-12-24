@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">¿Quién está viendo?</string>
+    <string name="who_which">¿Qué cuenta quieres quitar?</string>
+    <string name="who_add">Añada cuenta</string>
+    <string name="who_remove">Eliminar una cuenta</string>
+    <string name="who_remove_title">¿Retirar %1$s de este dispositivo?</string>
+    <string name="who_remove_text">La cuenta permanece en el servidor, y también lo hace todo lo que ha observado.</string>
+    <string name="who_remove_do">Quitar</string>
+    <string name="who_expired">Vuelve a iniciar sesión con la contraseña de esta cuenta.</string>
+    <string name="who_switch">Cuenta de conmutación</string>
+    <string name="who_ask">Pregunta quién está viendo cuando se abre la aplicación</string>
+    <string name="admit">Inicie sesión en otro dispositivo</string>
+    <string name="admit_hint">Con el código que muestra</string>
+    <string name="admit_text">En el otro dispositivo elija iniciar sesión con un código (Quick Connect), a continuación, escriba el código aquí. Viene con su cuenta.</string>
+    <string name="admit_code">Código</string>
+    <string name="admit_do">Déjalo entrar</string>
+    <string name="admit_unknown">Ningún dispositivo muestra este código. Puede haber expirado; pedir uno nuevo allí.</string>
+    <string name="admit_done">El dispositivo está firmado</string>
+</resources>

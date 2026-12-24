@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">खुद खोजें</string>
+    <string name="releases_hint">खोज साइटों में हर प्रति देखें, और एक चुनें</string>
+    <string name="releases_short">खुद</string>
+    <string name="releases_asking">हर खोज साइट से पूछा जा रहा है. यह एक या दो मिनट लग सकते हैं.</string>
+    <string name="releases_none">खोज साइटों के पास अब इसके लिए कुछ भी नहीं है।</string>
+    <string name="releases_filtered">इन फ़िल्टरों में कोई प्रति नहीं फिट बैठती है।</string>
+    <string name="releases_of">%1$s प्रतियों में से %2$s</string>
+    <string name="releases_again">फिर से खोजें</string>
+    <string name="releases_words">शब्द</string>
+    <string name="releases_words_title">नाम में शब्द</string>
+    <string name="releases_words_hint">एक शब्द से पहले एक शून्य डालें और इसे छोड़ देंः 1080p -HDR</string>
+    <string name="releases_take">इस प्रतिलिपि को डाउनलोड करें</string>
+    <string name="releases_taken">डाउनलोड शुरू हो गया है. अनुरोध में इसका पालन करें.</string>
+    <string name="releases_taken_tv">डाउनलोड शुरू हो गया था</string>
+    <string name="releases_taking">डाउनलोड क्लाइंट को सौंप दिया जा रहा है ...</string>
+    <string name="releases_unfit">सर्वर के बाहर डाउनलोड सेटिंग्स</string>
+    <string name="releases_why">क्यों सर्वर इसे अपने आप नहीं ले जाएगा</string>
+    <string name="releases_season">पूरा मौसम</string>
+    <string name="releases_search">खोजें</string>
+    <string name="releases_seeders">बीज बोने वाले: %1$s</string>
+    <string name="releases_score">स्कोर: %1$s</string>
+    <string name="releases_today">आज</string>
+    <string name="sift_lines">रिज़ॉल्यूशन</string>
+    <string name="sift_source">स्रोत</string>
+    <string name="sift_codec">वीडियो प्रारूप</string>
+    <string name="sift_marks">चित्र और ध्वनि</string>
+    <string name="sift_language">भाषा</string>
+    <string name="sift_site">खोज साइट</string>
+    <string name="sift_least">कम से कम इस बड़े</string>
+    <string name="sift_most">इस बड़े</string>
+    <string name="sift_seeders">कम से कम इतने सारे बीज बोने वाले</string>
+    <string name="sift_age">प्रकाशित</string>
+    <string name="sift_day">एक दिन</string>
+    <string name="sift_week">एक सप्ताह</string>
+    <string name="sift_month">एक महीने</string>
+    <string name="sift_year">एक वर्ष</string>
+    <string name="sift_kind">दयालु</string>
+    <string name="sift_parts">सामग्री</string>
+    <string name="sift_whole">पूरे मौसम</string>
+    <string name="sift_single">एकल एपिसोड</string>
+    <string name="sift_more">सर्वर</string>
+    <string name="sift_fitting">डाउनलोड सेटिंग्स फिट</string>
+    <string name="sift_unknown">पता नहीं</string>
+    <string name="order_by">प्रकारः %1$s</string>
+    <string name="order_title">क्रम</string>
+    <string name="order_server">सर्वर का चयन</string>
+    <string name="order_seeders">बीजगणक</string>
+    <string name="order_small">सबसे छोटा</string>
+    <string name="order_large">सबसे बड़ा</string>
+    <string name="order_new">सबसे नया</string>
+    <string name="order_quality">सबसे अच्छी तस्वीर</string>
+    <string name="requests_all">सभी</string>
+    <string name="days_today">आज</string>
+    <string name="days_tomorrow">कल</string>
+    <string name="wish_cinema_on">%1$s पर सिनेमाघरों में</string>
+    <string name="wish_cinema_since">%1$s से सिनेमाघरों में</string>
+    <string name="wish_home_unknown">अभी तक घरों के लिए कोई तारीख नहीं है</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$s दिन शेष</item>
+        <item quantity="other">%1$s दिन शेष</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">%1$s दिन पुराना</item>
+        <item quantity="other">%1$s दिन पुराना</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="one">%1$s प्रति दिखाएँ</item>
+        <item quantity="other">%1$s प्रतियां दिखाएँ</item>
+    </plurals>
+</resources>

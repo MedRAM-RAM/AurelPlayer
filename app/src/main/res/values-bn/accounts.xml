@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">কে দেখছেন?</string>
+    <string name="who_which">কোন অ্যাকাউন্ট সরাতে চান?</string>
+    <string name="who_add">অ্যাকাউন্ট যোগ করুন</string>
+    <string name="who_remove">অ্যাকাউন্ট মুছে ফেলুন</string>
+    <string name="who_remove_title">এই ডিভাইস থেকে %1$s সরিয়ে ফেলুন?</string>
+    <string name="who_remove_text">অ্যাকাউন্টটি সার্ভারে থাকে, এবং যা কিছু দেখেছে তাও।</string>
+    <string name="who_remove_do">সরান</string>
+    <string name="who_expired">এই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে আবার সাইন ইন করুন।</string>
+    <string name="who_switch">অ্যাকাউন্ট পরিবর্তন করুন</string>
+    <string name="who_ask">অ্যাপটি যখন খুলবে তখন কে দেখছে তা জিজ্ঞেস করুন</string>
+    <string name="admit">অন্য ডিভাইসে সাইন ইন করুন</string>
+    <string name="admit_hint">কোড দেখায়</string>
+    <string name="admit_text">অন্য ডিভাইসে একটি কোড দিয়ে সাইন ইন করুন (Quick Connect), তারপর এখানে কোডটি টাইপ করুন। এটি আপনার অ্যাকাউন্টের সাথে আসে।</string>
+    <string name="admit_code">কোড</string>
+    <string name="admit_do">ভেতরে ঢুকিয়ে দাও</string>
+    <string name="admit_unknown">কোন ডিভাইসে এই কোড দেখা যায় না, এটা মেয়াদোত্তীর্ণ হতে পারে, নতুন একটা খোঁজো।</string>
+    <string name="admit_done">ডিভাইসটি সাইন ইন করা হয়েছে</string>
+</resources>

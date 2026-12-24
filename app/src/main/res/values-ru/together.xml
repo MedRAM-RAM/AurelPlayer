@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">Смотреть вместе</string>
+    <string name="together_short">Одна и та же пленка на нескольких устройствах</string>
+    <string name="together_hint">Одна и та же пленка в один и тот же момент на нескольких устройствах. Тот, кто делает паузу или пропускает, делает это для всех.</string>
+    <string name="together_name">Группа %1$s</string>
+    <string name="together_new">Новая группа</string>
+    <string name="together_new_hint">Все на сервере видят его и могут присоединиться к нему</string>
+    <string name="together_watching">смотреть сейчас</string>
+    <string name="together_choose">Выберите любой заголовок в библиотеке, и он начнется для всех.</string>
+    <string name="together_return">Вернуться к фильму</string>
+    <string name="together_leave">Покинуть группу</string>
+    <string name="together_leave_hint">Остальные продолжают смотреть</string>
+    <string name="together_came">%1$s в группе</string>
+    <string name="together_went">%1$s покидает группу</string>
+    <string name="together_over">Группа закончилась</string>
+    <string name="together_unseen">Ваш аккаунт не может видеть, что эта группа смотрит</string>
+    <string name="together_refused">Название не начиналось. Кто-то в группе может не иметь к нему доступа.</string>
+    <string name="together_unheard">Группа не может быть достигнута</string>
+    <string name="together_forbidden">Сервер не позволяет этой учетной записи смотреть с группой.</string>
+    <string name="together_old_server">Этот Aurel Server подсчитывает все устройства по одной ссылке как одно и то же устройство, поэтому они не могут сформировать группу. Обновление Aurel Server сначала.</string>
+    <string name="set_intros">Киноинтросс</string>
+    <string name="set_intros_hint">Что показывает сервер перед фильмом, если он настроен на</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Оставить отзыв</string>
+    <string name="feedback_suggestion">Предложение</string>
+    <string name="feedback_bug">Сообщить о проблеме</string>
+    <string name="feedback_details">Подробности</string>
+    <string name="feedback_hint">Опишите предложение или как возникает проблема</string>
+    <string name="feedback_privacy">В сообщение входят марка и модель, версия Android, версия приложения, язык и тип процессора. Не указывайте пароли и ключи API.</string>
+    <string name="feedback_length">Напишите от 10 до 4000 знаков.</string>
+    <string name="feedback_sending">Отправка…</string>
+    <string name="feedback_sent">Отзыв отправлен. Спасибо!</string>
+    <string name="feedback_limit">Сегодня слишком много сообщений. Черновик сохранён; повторите завтра.</string>
+    <string name="feedback_failed">Не удалось отправить. Черновик сохранён. Проверьте соединение и повторите.</string>
+</resources>

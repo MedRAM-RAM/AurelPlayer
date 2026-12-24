@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">アカウントと視聴履歴</string>
+    <string name="part_look">外観</string>
+    <string name="part_subtitles">字幕と音声</string>
+    <string name="part_subtitles_hint">スタイル,言語,サウンドサウンド</string>
+    <string name="part_playback">再生設定</string>
+    <string name="part_playback_hint">次の話紹介質量</string>
+    <string name="part_controls">操作</string>
+    <string name="part_controls_hint">探すこと</string>
+    <string name="part_downloads">ダウンロード</string>
+    <string name="part_app">更新とアプリ情報</string>
+    <string name="set_player_look">プレーヤー</string>
+    <string name="player_look_same">インターフェースと同じ</string>
+    <string name="player_look_own">デザインはあなた</string>
+    <string name="player_look_reset">普通のデザインに戻る</string>
+    <string name="set_app_language">アプリの言語</string>
+    <string name="language_device">端末の言語</string>
+    <string name="set_subtitle_style">字幕スタイル</string>
+    <string name="set_picture">画像と品質</string>
+    <string name="history">視聴履歴</string>
+    <string name="history_note">アカウントごとに視聴履歴が保存されます。アカウントを共有すると履歴も共有されます。</string>
+    <string name="history_own">%1$s として視聴中です。このサーバーの他の人と履歴は共有されません。</string>
+    <string name="history_save">観るものを保存する</string>
+    <string name="history_save_hint">オフにすると、この端末で見た作品は履歴や「視聴を続ける」に表示されません。</string>
+    <string name="history_apart">物語を</string>
+    <string name="history_apart_hint">%1$sがあなたじゃないなら,自分の口座で</string>
+    <string name="history_apart_text">サーバーは同じライブラリでアカウントを作成します %1$sのアカウントはこのデバイスから削除されます</string>
+    <string name="person_busy">ちょっと待って</string>
+    <plurals name="seconds">
+        <item quantity="other">%1$s秒</item>
+    </plurals>
+    <string name="set_opening">開放アニメーション</string>
+    <string name="set_opening_hint">アプリを開くときロゴが展開されます</string>
+    <string name="set_veil">ネタバレを隠す</string>
+    <string name="set_veil_hint">未視聴のエピソードの画像をぼかし、あらすじを非表示にします。</string>
+    <string name="set_match_rate">映像のフレームレートに合わせる</string>
+    <string name="set_match_rate_hint">画面が暗くなるかもしれません</string>
+    <string name="set_font">フォント</string>
+    <string name="font_of_design">デザインは自体に</string>
+    <string name="set_sync">字幕のずれを補正</string>
+    <string name="set_sync_hint">声を聴き,遅すぎるまたは早すぎる字幕を追加する</string>
+    <string name="set_find_intros">導入情報とクレジットを認識する</string>
+    <string name="set_find_intros_hint">サーバーがマークしていないエピソードの音をホームネットワークで比較します</string>
+</resources>

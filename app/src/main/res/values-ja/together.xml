@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">一緒に見る</string>
+    <string name="together_short">複数のデバイスで同じフィルム</string>
+    <string name="together_hint">同じフィルムを同時に複数のデバイスで止めたり跳ねたりする人はみんなのために</string>
+    <string name="together_name">%1$sのグループ</string>
+    <string name="together_new">新しいグループ</string>
+    <string name="together_new_hint">サーバー上の誰もがそれを見ることができ,参加することができます</string>
+    <string name="together_watching">今見ている</string>
+    <string name="together_choose">ライブラリのどんなタイトルでも選んで誰にでも始めます</string>
+    <string name="together_return">フィルムに戻る</string>
+    <string name="together_leave">グループを離れ</string>
+    <string name="together_leave_hint">ほかの人は見続けます</string>
+    <string name="together_came">%1$sが参加しました</string>
+    <string name="together_went">%1$sが退出しました</string>
+    <string name="together_over">グループが終わった</string>
+    <string name="together_unseen">口座ではこのグループが見ているものを見ることはできません</string>
+    <string name="together_refused">タイトルが始まっていないのでグループ内の誰かがアクセスできないかもしれません</string>
+    <string name="together_unheard">グループには連絡が取れなかった</string>
+    <string name="together_forbidden">サーバーはこのアカウントをグループで監視させません</string>
+    <string name="together_old_server">この Aurel Server は、同じデバイスと 1 つのリンク上のすべてのデバイスをカウントします。そのため、グループを形成することはできません。 Aurel Server を最初に更新します。</string>
+    <string name="set_intros">映画館の入門</string>
+    <string name="set_intros_hint">サーバーが映画の前に表示しているものは,設定されている場合</string>
+</resources>

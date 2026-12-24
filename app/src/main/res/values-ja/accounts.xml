@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">誰が視聴しますか？</string>
+    <string name="who_which">どのアカウントを削除しますか？</string>
+    <string name="who_add">アカウントを追加</string>
+    <string name="who_remove">アカウントを削除する</string>
+    <string name="who_remove_title">この装置から%1$sを削除する?</string>
+    <string name="who_remove_text">サーバーに保存され監視されたすべてのものも保存されます</string>
+    <string name="who_remove_do">削除</string>
+    <string name="who_expired">このアカウントのパスワードでもう一度ログインしてください。</string>
+    <string name="who_switch">口座変更</string>
+    <string name="who_ask">アプリが開いているときに誰が見ているのか尋ねる</string>
+    <string name="admit">別のデバイスをサインインする</string>
+    <string name="admit_hint">暗号が示されている</string>
+    <string name="admit_text">別のデバイスでは (Quick Connect) コードでサインインを選択し,ここへコードを入力します.</string>
+    <string name="admit_code">コード</string>
+    <string name="admit_do">入れろ</string>
+    <string name="admit_unknown">デバイスにはこのコードが表示されていない. 期限切れかもしれない. 新しいコードをそこに求めなさい.</string>
+    <string name="admit_done">装置はサインイン</string>
+</resources>

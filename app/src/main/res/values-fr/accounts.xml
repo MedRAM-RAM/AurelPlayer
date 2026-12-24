@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">Qui regarde ?</string>
+    <string name="who_which">Quel compte retirer ?</string>
+    <string name="who_add">Ajouter un compte</string>
+    <string name="who_remove">Supprimer un compte</string>
+    <string name="who_remove_title">Enlever %1$s de cet appareil ?</string>
+    <string name="who_remove_text">Le compte reste sur le serveur, tout comme tout ce qu\'il a regardé.</string>
+    <string name="who_remove_do">Retirer</string>
+    <string name="who_expired">Reconnectez-vous avec le mot de passe de ce compte.</string>
+    <string name="who_switch">Changer de compte</string>
+    <string name="who_ask">Demandez qui regarde quand l\'application s\'ouvre</string>
+    <string name="admit">Connectez-vous à un autre appareil</string>
+    <string name="admit_hint">Avec le code qu\'il affiche</string>
+    <string name="admit_text">Sur l\'autre appareil, choisissez de vous connecter avec un code (Quick Connect), puis tapez le code ici. Il vient avec votre compte.</string>
+    <string name="admit_code">Code</string>
+    <string name="admit_do">Laissez entrer</string>
+    <string name="admit_unknown">Aucun périphérique n\'affiche ce code. Il peut avoir expiré; demandez-en un nouveau là-bas.</string>
+    <string name="admit_done">L\'appareil est connecté</string>
+</resources>

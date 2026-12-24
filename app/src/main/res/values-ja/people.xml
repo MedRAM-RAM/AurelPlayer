@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">この装置に Aurel Server</string>
+    <string name="here_starting">この装置でライブラリを起動する</string>
+    <string name="here_off">Aurel Server の視聴リンクが無効です。「設定 › 他のアプリで見る」で有効にしてからもう一度お試しください。</string>
+    <string name="here_gateway">Aurel Serverは他のアプリに扉を開けません完全に閉じて再開して再試してください</string>
+    <string name="here_no_user">このデバイスのAurel Serverにはまだアカウントがないので開いて設定を完了します</string>
+    <string name="here_caller">Aurel Server はこのAurel Player のコピーを認識していない.両アプリを公式リリースからインストールする.</string>
+    <string name="here_slow">ライブラリはまだ開いていますちょっと待ってもう一度やってみましょう</string>
+    <string name="person_title">誰がここで見守る?</string>
+    <string name="person_text">%1$s年の記録を持って来たんだ記録に残ってる</string>
+    <string name="person_same">これは私の口座です</string>
+    <string name="person_other">自身の歴史を持つ</string>
+    <string name="person_name">あなたの名前</string>
+    <string name="person_start">物語を書き続け</string>
+    <string name="person_not_allowed">サーバーのオーナーが自分で人を追加してリンクを頼む</string>
+    <string name="person_too_many">このサーバーには客室がないので持ち主に削除してください</string>
+    <string name="person_bad_name">その名前を使うことはできません.文字と数字は有効です.</string>
+    <string name="person_failed">サーバーが追加できなかったので,実行されているか確認して再試してください.</string>
+</resources>

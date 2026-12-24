@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">设备上 Aurel Server</string>
+    <string name="here_starting">开始使用这个设备的媒体库.</string>
+    <string name="here_off">Aurel Server 中的观看链接已关闭。请前往设置 › 在其他应用中观看，开启后重试。</string>
+    <string name="here_gateway">Aurel Server不能为其他应用打开门. 完全关闭,再打开,再试一次.</string>
+    <string name="here_no_user">现在这个设备上Aurel Server没有账户,打开它,完成设置.</string>
+    <string name="here_caller">Aurel Server不认得这个Aurel Player的复制件。安装官方发布的两个应用程序。</string>
+    <string name="here_slow">媒体库还在开启,给它一个时间,再试一次.</string>
+    <string name="person_title">谁会在这里看?</string>
+    <string name="person_text">你正在使用%1$s的账号登录。观看记录会保存到此账号。</string>
+    <string name="person_same">这是我的账户</string>
+    <string name="person_other">另一个人,有自己的历史</string>
+    <string name="person_name">你的名字</string>
+    <string name="person_start">继续我的历史</string>
+    <string name="person_not_allowed">服务器的主人自己添加了用户,请他们给你一个链接.</string>
+    <string name="person_too_many">让主人删除一个.</string>
+    <string name="person_bad_name">字母和数字可以有效.</string>
+    <string name="person_failed">服务器无法添加你,检查它是否运行,再试一次.</string>
+</resources>

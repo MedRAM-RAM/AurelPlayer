@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">Cuenta e historial</string>
+    <string name="part_look">Apariencia</string>
+    <string name="part_subtitles">Subtítulos y sonido</string>
+    <string name="part_subtitles_hint">Estilo, idiomas, sonido envolvente</string>
+    <string name="part_playback">Reproducción</string>
+    <string name="part_playback_hint">Siguiente episodio, intros, calidad</string>
+    <string name="part_controls">Controles</string>
+    <string name="part_controls_hint">Buscando y gestos</string>
+    <string name="part_downloads">Descargas</string>
+    <string name="part_app">Actualizaciones e información</string>
+    <string name="set_player_look">Reproductor</string>
+    <string name="player_look_same">Igual que la interfaz</string>
+    <string name="player_look_own">Su propio diseño</string>
+    <string name="player_look_reset">Volver al diseño habitual</string>
+    <string name="set_app_language">Idioma de la aplicación</string>
+    <string name="language_device">Idioma del dispositivo</string>
+    <string name="set_subtitle_style">Estilo de subtítulos</string>
+    <string name="set_picture">Imagen y calidad</string>
+    <string name="history">Historial de reproducción</string>
+    <string name="history_note">Cada cuenta tiene su propio historial. Al compartir una cuenta también compartes su historial.</string>
+    <string name="history_own">Usted mira aquí como %1$s. Nadie más en este servidor comparte su historia.</string>
+    <string name="history_save">Guarda lo que veo aquí</string>
+    <string name="history_save_hint">Si desactivas esta opción, lo que veas aquí no aparecerá en el historial ni en «Seguir viendo».</string>
+    <string name="history_apart">Una historia mía</string>
+    <string name="history_apart_hint">Si %1$s no eres tú, sigue con una cuenta tuya</string>
+    <string name="history_apart_text">El servidor le hace una cuenta con la misma biblioteca. La cuenta de %1$s se elimina de este dispositivo.</string>
+    <string name="person_busy">Un momento...</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$s segundo</item>
+        <item quantity="other">%1$s segundos</item>
+    </plurals>
+    <string name="set_opening">Inauguración de animación</string>
+    <string name="set_opening_hint">El logo se desarrolla cuando se abre la aplicación</string>
+    <string name="set_veil">Ocultar spoilers</string>
+    <string name="set_veil_hint">Se difumina la imagen y se oculta la sinopsis de los episodios que aún no has visto.</string>
+    <string name="set_match_rate">Ajustar la frecuencia de la pantalla a la del vídeo</string>
+    <string name="set_match_rate_hint">La pantalla puede oscurecer por un momento cuando una película comienza</string>
+    <string name="set_font">Fuente</string>
+    <string name="font_of_design">El diseño es propio</string>
+    <string name="set_sync">Sincronizar subtítulos</string>
+    <string name="set_sync_hint">Escucha las voces y movimientos añadidos subtítulos que llegan demasiado temprano o demasiado tarde</string>
+    <string name="set_find_intros">Reconocer las intromisiones y créditos</string>
+    <string name="set_find_intros_hint">Compara el sonido de los episodios cuando el servidor no los marca, en su red de inicio</string>
+</resources>

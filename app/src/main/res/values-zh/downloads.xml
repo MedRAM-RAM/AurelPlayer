@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">下载</string>
+    <string name="downloads_none">没有任何东西被保存在这个设备上</string>
+    <string name="downloads_none_hint">打开电影或集,然后选择下载.</string>
+    <string name="downloads_coming">他们正在路上</string>
+    <string name="downloads_films">电影</string>
+    <string name="downloads_free">%1$s 免费</string>
+    <string name="downloads_here">在这个设备上</string>
+    <string name="downloads_others">其他账户将%1$s存储在这个设备上</string>
+    <string name="downloads_others_delete">删除其他账户的内容</string>
+    <string name="downloads_others_text">其他账户下载的%1$s个标题被删除.</string>
+    <string name="away">服务器不开放,设备上的内容仍然播放.</string>
+    <string name="downloads_stop_all">全部暂停</string>
+    <string name="downloads_go_all">全部继续</string>
+    <plurals name="downloads_waiting">
+        <item quantity="other">另有%1$s个等待</item>
+    </plurals>
+    <string name="download">下载</string>
+    <string name="download_here">在设备上</string>
+    <string name="download_waiting">等待中</string>
+    <string name="download_wifi">预期Wi-Fi</string>
+    <string name="download_server">待待服务器</string>
+    <string name="download_paused">已暂停</string>
+    <string name="download_stuck">失败</string>
+    <string name="download_amount">%1$s / %2$s</string>
+    <string name="download_pause">暂停</string>
+    <string name="download_resume">继续</string>
+    <string name="download_again">重试</string>
+    <string name="download_cancel">取消下载</string>
+    <string name="download_delete">从该设备中删除</string>
+    <string name="download_refused">服务器没有回答,或者拒绝.</string>
+    <string name="download_ready">准备好在线观看</string>
+    <string name="download_failed">没有下载: %1$s</string>
+    <string name="offer_next">下一个: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">其他所有: %1$s</string>
+    <string name="offer_too_big">空间不够</string>
+    <string name="trouble_space">这个设备上没有足够的空间</string>
+    <string name="trouble_refused">这个帐户可能无法下载</string>
+    <string name="trouble_gone">已经不再在服务器上</string>
+    <string name="trouble_server">服务器无法发送文件</string>
+    <string name="keep_wifi">仅在 Wi-Fi 下下载</string>
+    <string name="keep_wifi_hint">除非服务器在同一本地网络上,否则不使用移动数据</string>
+    <string name="keep_tidy">观看后删除</string>
+    <string name="keep_tidy_hint">看到到最后的标题离开了这个设备.</string>
+    <string name="keep_place">存储</string>
+    <string name="keep_place_own">这种设备</string>
+</resources>

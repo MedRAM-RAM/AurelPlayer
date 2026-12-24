@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">Regarder ensemble</string>
+    <string name="together_short">Le même film sur plusieurs appareils</string>
+    <string name="together_hint">Le même film au même moment sur plusieurs appareils. Celui qui s\'arrête ou saute le fait pour tout le monde.</string>
+    <string name="together_name">Groupe %1$s</string>
+    <string name="together_new">Nouveau groupe</string>
+    <string name="together_new_hint">Tout le monde sur le serveur le voit et peut se joindre</string>
+    <string name="together_watching">à regarder maintenant</string>
+    <string name="together_choose">Choisissez n\'importe quel titre dans la bibliothèque et ça commence pour tout le monde.</string>
+    <string name="together_return">Retour au film</string>
+    <string name="together_leave">Quitter le groupe</string>
+    <string name="together_leave_hint">Les autres continuent à regarder</string>
+    <string name="together_came">%1$s a rejoint le groupe</string>
+    <string name="together_went">%1$s a quitté le groupe</string>
+    <string name="together_over">Le groupe a pris fin</string>
+    <string name="together_unseen">Votre compte ne peut pas voir ce que ce groupe regarde</string>
+    <string name="together_refused">Le titre n\'a pas commencé. Quelqu\'un du groupe n\'y a peut-être pas accès.</string>
+    <string name="together_unheard">Le groupe n\'a pas pu être atteint</string>
+    <string name="together_forbidden">Le serveur ne laisse pas ce compte regarder avec un groupe.</string>
+    <string name="together_old_server">Cette Aurel Server compte tous les périphériques sur un seul lien comme le même périphérique, de sorte qu\'ils ne peuvent pas former un groupe Aurel Server D\'abord.</string>
+    <string name="set_intros">Intros du cinéma</string>
+    <string name="set_intros_hint">Ce que le serveur montre avant un film, s\'il est configuré pour</string>
+</resources>

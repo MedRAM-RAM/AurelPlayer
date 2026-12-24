@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server en este dispositivo</string>
+    <string name="here_starting">Comenzando la biblioteca en este dispositivo.</string>
+    <string name="here_off">Los enlaces de reproducción están desactivados en Aurel Server. Actívalos en Ajustes › Ver en otras aplicaciones y vuelve a intentarlo.</string>
+    <string name="here_gateway">Aurel Server no puede abrir la puerta para otras aplicaciones. Cierra completamente, ábrela de nuevo, luego prueba una vez más.</string>
+    <string name="here_no_user">Aurel Server en este dispositivo no tiene cuenta todavía. Ábrelo y termine su configuración.</string>
+    <string name="here_caller">Aurel Server no reconoce esta copia de Aurel Player. Instala ambas aplicaciones desde sus versiones oficiales.</string>
+    <string name="here_slow">La biblioteca todavía está empezando. Dale un momento y prueba de nuevo.</string>
+    <string name="person_title">¿Quién va a mirar aquí?</string>
+    <string name="person_text">Viniste con el relato de %1$s. Todo lo que veía con él se salva en su historia.</string>
+    <string name="person_same">Esta es mi cuenta</string>
+    <string name="person_other">Alguien más, con una historia propia</string>
+    <string name="person_name">Tu nombre</string>
+    <string name="person_start">Continúa con mi propia historia</string>
+    <string name="person_not_allowed">El propietario de este servidor añade a la gente. Pregúnteles por un enlace propio.</string>
+    <string name="person_too_many">Este servidor no tiene espacio para más personas. Pídale a su propietario que elimine uno.</string>
+    <string name="person_bad_name">Ese nombre no puede usarse. Las cartas y los dígitos funcionan.</string>
+    <string name="person_failed">El servidor no podía añadirte. Comprueba que está funcionando e inténtalo de nuevo.</string>
+</resources>

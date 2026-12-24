@@ -216,8 +216,13 @@
   and the film rests for two seconds meanwhile, unless others watch along. Off at first, because many televisions go dark for a moment.
 - **The end of a film** closes the player when nothing follows. Repeating, a sleep timer and a group keep it open.
 
+- **Feedback** (`UserFeedback`, `FeedbackDialog`): explicit submissions only, with `app: "player"` to the same dashboard as Server.
+  The client uses a separate HTTP client without session headers. Repeated sends of an unchanged draft use the same UUID.
+  Deploy the dashboard worker with app-aware feedback before releasing this Player build. Older workers ignore the app field.
+- **Interface languages** (`Language.supported`): Android resources in both app and player. Indonesian uses tag `id` and Android's `values-in` resource directory.
+
 ## Not done yet
 - Passthrough "always".
 
 - Card preview.
-- Report a problem, anime upscaling shaders.
+- Anime upscaling shaders.

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">ডাউনলোড</string>
+    <string name="downloads_none">এই ডিভাইসে কিছুই রাখা হয় না</string>
+    <string name="downloads_none_hint">একটি চলচ্চিত্র বা একটি পর্ব খুলুন এবং ডাউনলোড নির্বাচন করুন। তারপর এটি ইন্টারনেট ছাড়া এখানে প্লে, অথবা সার্ভার বন্ধ আছে যখন.</string>
+    <string name="downloads_coming">আসছে</string>
+    <string name="downloads_films">সিনেমা</string>
+    <string name="downloads_free">%1$s বিনামূল্যে</string>
+    <string name="downloads_here">এই ডিভাইসে</string>
+    <string name="downloads_others">অন্যান্য অ্যাকাউন্ট এই ডিভাইসে %1$s রাখা</string>
+    <string name="downloads_others_delete">অন্য অ্যাকাউন্টগুলো মুছে ফেলুন</string>
+    <string name="downloads_others_text">অন্যান্য অ্যাকাউন্ট থেকে ডাউনলোড করা %1$s টি শিরোনাম এই ডিভাইস থেকে মুছে ফেলা হয়। তারা সার্ভারে থাকে।</string>
+    <string name="away">সার্ভারটি পাওয়া যায়নি, এই ডিভাইসে যা আছে তা এখনো বাজছে।</string>
+    <string name="downloads_stop_all">সব থামান</string>
+    <string name="downloads_go_all">সব চালিয়ে যান</string>
+    <plurals name="downloads_waiting">
+        <item quantity="one">%1$s আরো অপেক্ষা</item>
+        <item quantity="other">%1$s আরো অপেক্ষা</item>
+    </plurals>
+    <string name="download">ডাউনলোড করুন</string>
+    <string name="download_here">ডিভাইসে</string>
+    <string name="download_waiting">অপেক্ষায়</string>
+    <string name="download_wifi">ওয়াই-ফাইয়ের জন্য অপেক্ষা</string>
+    <string name="download_server">সার্ভারের জন্য অপেক্ষা করছে</string>
+    <string name="download_paused">থেমে আছে</string>
+    <string name="download_stuck">ব্যর্থ</string>
+    <string name="download_amount">%1$s এর মধ্যে %2$s</string>
+    <string name="download_pause">বিরতি</string>
+    <string name="download_resume">চালিয়ে যান</string>
+    <string name="download_again">আবার চেষ্টা করুন</string>
+    <string name="download_cancel">ডাউনলোড বাতিল করুন</string>
+    <string name="download_delete">এই ডিভাইস থেকে মুছে ফেলুন</string>
+    <string name="download_refused">সার্ভার উত্তর দেয়নি, অথবা অস্বীকার করেছে।</string>
+    <string name="download_ready">অফলাইনে দেখার জন্য প্রস্তুত</string>
+    <string name="download_failed">ডাউনলোড করা হয়নিঃ %1$s</string>
+    <string name="offer_next">পরবর্তীঃ %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">সবঃ %1$s</string>
+    <string name="offer_too_big">পর্যাপ্ত জায়গা নেই</string>
+    <string name="trouble_space">এই ডিভাইসে পর্যাপ্ত জায়গা নেই</string>
+    <string name="trouble_refused">এই অ্যাকাউন্টটি ডাউনলোড করা যাবে না</string>
+    <string name="trouble_gone">সার্ভারে আর নেই</string>
+    <string name="trouble_server">সার্ভার ফাইল পাঠাতে পারেনি</string>
+    <string name="keep_wifi">শুধু Wi-Fi-তে ডাউনলোড করো</string>
+    <string name="keep_wifi_hint">মোবাইল ডেটা ব্যবহার করা হয় না যদি না সার্ভার একই স্থানীয় নেটওয়ার্কে থাকে</string>
+    <string name="keep_tidy">দেখার পর মুছে ফেলুন</string>
+    <string name="keep_tidy_hint">এখানে শেষ পর্যন্ত দেখা একটি শিরোনাম এই ডিভাইস ছেড়ে যায়। এটি সার্ভারে থাকে।</string>
+    <string name="keep_place">স্টোরেজ</string>
+    <string name="keep_place_own">এই ডিভাইস</string>
+</resources>
