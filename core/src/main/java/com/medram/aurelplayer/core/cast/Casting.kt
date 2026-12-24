@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.core.cast
 
 import com.medram.aurelplayer.core.Ability
+import com.medram.aurelplayer.core.Addresses
 import com.medram.aurelplayer.core.Device
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.JellyfinClient
@@ -19,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
@@ -99,6 +101,7 @@ class Casting(
         private var picks = order.picks
         private var start = order.positionMs ?: first.positionMs
         private var feed: Feed? = null
+        private var media: LocalMedia? = null
         private var told = Told(Stage.WAITING)
         private var burn = false
         /** The screen turned down what it said it knows, so it gets the plainest there is. */
@@ -122,6 +125,7 @@ class Casting(
                 running.completeExceptionally(e)
             } finally {
                 withContext(NonCancellable) {
+                    closeMedia()
                     withTimeoutOrNull(6_000) {
                         report(over = true)
                         // A screen that somebody else took is none of ours.
@@ -151,16 +155,33 @@ class Casting(
             _now.value = Show(screen.device.copy(playing = playing, can = can), opening)
         }
 
+        private suspend fun closeMedia() = withContext(Dispatchers.IO) {
+            media?.close()
+            media = null
+        }
+
+        private suspend fun forScreen(reel: Reel): Reel {
+            val session = client.session ?: throw IOException("Signed out")
+            if (!session.isAurelLink || !Addresses.isLoopback(Addresses.host(session.serverUrl))) return reel
+            return withContext(Dispatchers.IO) {
+                val local = nets.addressTo(screen.host)
+                val serving = LocalMedia(local, screen.host, session.serverUrl, client.authHeader())
+                media = serving
+                serving.publish(reel, screen.renderer)
+            }
+        }
+
         /** Sends the title from [fromMs] on and waits until it runs. What the screen turns down is sent again in the plainest form. */
         private suspend fun open(fromMs: Long) {
             report(over = true)
             feed = null
             start = fromMs
             while (true) {
+                closeMedia()
                 val next = client.feed(ids[at], screen, settings(), picks, fromMs, careful, burn, usual)
                 item = next.stream.item
                 told = Told(Stage.WAITING, next.reel.startMs, told.volume, told.muted)
-                beam.load(next.reel)
+                beam.load(forScreen(next.reel))
                 feed = next
                 show(opening = true)
                 if (begins()) break
