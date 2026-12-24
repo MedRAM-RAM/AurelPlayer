@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">意見を送る</string>
+    <string name="feedback_suggestion">提案</string>
+    <string name="feedback_bug">問題を報告</string>
+    <string name="feedback_details">詳細</string>
+    <string name="feedback_hint">提案、または問題が起きる手順を書いてください</string>
+    <string name="feedback_privacy">レポートには機種名、Android のバージョン、アプリのバージョン、言語、プロセッサーの種類が含まれます。パスワードや API キーは書かないでください。</string>
+    <string name="feedback_length">10～4000 文字で書いてください。</string>
+    <string name="feedback_sending">送信中…</string>
+    <string name="feedback_sent">ご意見を送信しました。ありがとうございます。</string>
+    <string name="feedback_limit">本日の送信数が多すぎます。下書きは保存しました。明日もう一度お試しください。</string>
+    <string name="feedback_failed">送信できませんでした。下書きは保存しました。接続を確認して、もう一度お試しください。</string>
+</resources>

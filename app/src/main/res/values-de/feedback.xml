@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Rückmeldung geben</string>
+    <string name="feedback_suggestion">Vorschlag</string>
+    <string name="feedback_bug">Problem melden</string>
+    <string name="feedback_details">Details</string>
+    <string name="feedback_hint">Beschreiben Sie Ihren Vorschlag oder wie das Problem entsteht</string>
+    <string name="feedback_privacy">Mitgesendet werden Hersteller und Modell, Android-Version, App-Version, Sprache und Prozessorart. Schreiben Sie keine Passwörter oder API-Schlüssel hinein.</string>
+    <string name="feedback_length">Schreiben Sie 10 bis 4000 Zeichen.</string>
+    <string name="feedback_sending">Wird gesendet…</string>
+    <string name="feedback_sent">Ihre Rückmeldung wurde gesendet. Danke!</string>
+    <string name="feedback_limit">Heute zu viele Meldungen. Ihr Entwurf ist gespeichert; versuchen Sie es morgen erneut.</string>
+    <string name="feedback_failed">Senden nicht möglich. Ihr Entwurf ist gespeichert. Prüfen Sie die Verbindung und versuchen Sie es erneut.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">এই ডিভাইসে Aurel Server</string>
+    <string name="here_starting">এই ডিভাইসে লাইব্রেরি চালু করতে এক মিনিট সময় লাগবে।</string>
+    <string name="here_off">Aurel Server-এ দেখার লিংক বন্ধ। সেটিংস › অন্য অ্যাপে দেখুন থেকে চালু করে আবার চেষ্টা করুন।</string>
+    <string name="here_gateway">Aurel Server অন্যান্য অ্যাপের জন্য দরজা খুলতে পারে না, সম্পূর্ণরূপে বন্ধ করুন, আবার খুলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="here_no_user">এই ডিভাইসে Aurel Server এর কোন অ্যাকাউন্ট নেই, খুলুন এবং সেটআপ শেষ করুন।</string>
+    <string name="here_caller">Aurel Server Aurel Player. উভয় অ্যাপ্লিকেশন তাদের অফিসিয়াল রিলিজ থেকে ইনস্টল করুন.</string>
+    <string name="here_slow">লাইব্রেরি এখনো শুরু হচ্ছে, একটু সময় দাও আর আবার চেষ্টা করো।</string>
+    <string name="person_title">কে এখানে দেখবে?</string>
+    <string name="person_text">আপনি %1$s-এর অ্যাকাউন্টে লগইন করেছেন। এখানে যা দেখবেন তা ওই অ্যাকাউন্টের ইতিহাসে যোগ হবে।</string>
+    <string name="person_same">এটা আমার অ্যাকাউন্ট</string>
+    <string name="person_other">অন্য কেউ, তাদের নিজস্ব ইতিহাসের সাথে</string>
+    <string name="person_name">তোমার নাম</string>
+    <string name="person_start">আমার নিজের ইতিহাসের সাথে চালিয়ে যাও</string>
+    <string name="person_not_allowed">এই সার্ভারের মালিক নিজেও মানুষ যোগ করে। তাদের আপনার নিজের লিঙ্ক চাই।</string>
+    <string name="person_too_many">এই সার্ভারে আর কোনো লোকের জন্য জায়গা নেই, তার মালিককে একটা সরিয়ে ফেলতে বলুন।</string>
+    <string name="person_bad_name">এই নাম ব্যবহার করা যাবে না, অক্ষর ও সংখ্যা কাজ করে।</string>
+    <string name="person_failed">সার্ভার আপনাকে যোগ করতে পারেনি, পরীক্ষা করে দেখুন এটা চলছে কিনা এবং আবার চেষ্টা করুন।</string>
+</resources>

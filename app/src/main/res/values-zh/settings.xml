@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">账号与观看记录</string>
+    <string name="part_look">外观</string>
+    <string name="part_subtitles">字幕与声音</string>
+    <string name="part_subtitles_hint">风格,语言,周围声音</string>
+    <string name="part_playback">播放</string>
+    <string name="part_playback_hint">下一篇: 介绍,质量</string>
+    <string name="part_controls">控制</string>
+    <string name="part_controls_hint">寻找和手势</string>
+    <string name="part_downloads">下载</string>
+    <string name="part_app">更新与关于</string>
+    <string name="set_player_look">播放器</string>
+    <string name="player_look_same">接口的情况相同</string>
+    <string name="player_look_own">你自己的设计</string>
+    <string name="player_look_reset">恢复到正常的设计</string>
+    <string name="set_app_language">应用语言</string>
+    <string name="language_device">跟随系统</string>
+    <string name="set_subtitle_style">字幕样式</string>
+    <string name="set_picture">图片和质量</string>
+    <string name="history">观看记录</string>
+    <string name="history_note">每个账号都有独立的观看记录。共用账号也会共用观看记录。</string>
+    <string name="history_own">你正在以%1$s的身份观看。此服务器上的其他用户不会共享你的观看记录。</string>
+    <string name="history_save">保存此设备的观看记录</string>
+    <string name="history_save_hint">关闭后，在此设备上观看的内容不会出现在观看记录或“继续观看”中。</string>
+    <string name="history_apart">我自己的历史</string>
+    <string name="history_apart_hint">如果%1$s不是你,就继续做一个自己的账户</string>
+    <string name="history_apart_text">服务器在同一个库中为您设置账户。从此设备中移除了 %1$s 的账户。</string>
+    <string name="person_busy">一个小时.</string>
+    <plurals name="seconds">
+        <item quantity="other">%1$s秒</item>
+    </plurals>
+    <string name="set_opening">开放动画</string>
+    <string name="set_opening_hint">当你打开应用程序时,标志会展开</string>
+    <string name="set_veil">隐藏剧透</string>
+    <string name="set_veil_hint">模糊未观看剧集的图片并隐藏剧情简介。</string>
+    <string name="set_match_rate">匹配视频帧率</string>
+    <string name="set_match_rate_hint">电影开始时,屏幕可能会暗暗</string>
+    <string name="set_font">字体</string>
+    <string name="font_of_design">设计的自行</string>
+    <string name="set_sync">校正字幕时间</string>
+    <string name="set_sync_hint">听到声音并移动添加过早或过晚的字幕</string>
+    <string name="set_find_intros">识别入口和信用</string>
+    <string name="set_find_intros_hint">在您的家庭网络上,服务器不标记节目的声音</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">Tonton bersama</string>
+    <string name="together_short">Film yang sama pada beberapa perangkat</string>
+    <string name="together_hint">Film yang sama pada saat yang sama di beberapa perangkat. Siapa pun yang berhenti atau melompat melakukannya untuk semua orang.</string>
+    <string name="together_name">Kelompok %1$s</string>
+    <string name="together_new">Kelompok baru</string>
+    <string name="together_new_hint">Semua orang di server melihatnya dan bisa bergabung</string>
+    <string name="together_watching">menonton sekarang</string>
+    <string name="together_choose">Pilih judul apa pun di perpustakaan dan itu dimulai untuk semua orang.</string>
+    <string name="together_return">Kembali ke film</string>
+    <string name="together_leave">Tinggalkan kelompok</string>
+    <string name="together_leave_hint">Yang lain terus menonton</string>
+    <string name="together_came">%1$s bergabung</string>
+    <string name="together_went">%1$s keluar</string>
+    <string name="together_over">Kelompoknya sudah berakhir</string>
+    <string name="together_unseen">Akun Anda tidak bisa melihat apa yang kelompok ini menonton</string>
+    <string name="together_refused">Judulnya tidak dimulai, seseorang dalam kelompok mungkin tidak memiliki akses ke itu.</string>
+    <string name="together_unheard">Kelompok tidak bisa dihubungi</string>
+    <string name="together_forbidden">Server tidak membiarkan akun ini menonton dengan kelompok.</string>
+    <string name="together_old_server">Ini Aurel Server menghitung semua perangkat pada satu link sebagai perangkat yang sama, sehingga mereka tidak dapat membentuk sebuah grup. Update Aurel Server pertama.</string>
+    <string name="set_intros">Intros bioskop</string>
+    <string name="set_intros_hint">Apa yang ditampilkan server sebelum film, jika itu diatur untuk</string>
+</resources>

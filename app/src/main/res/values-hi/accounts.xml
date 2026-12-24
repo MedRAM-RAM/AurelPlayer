@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">कौन देख रहा है?</string>
+    <string name="who_which">कौन सा खाता हटाना है?</string>
+    <string name="who_add">खाता जोड़ें</string>
+    <string name="who_remove">खाता हटाएँ</string>
+    <string name="who_remove_title">इस डिवाइस से %1$s निकालें?</string>
+    <string name="who_remove_text">खाता सर्वर पर रहता है, और यह सब कुछ भी जो यह देखा है।</string>
+    <string name="who_remove_do">हटाएँ</string>
+    <string name="who_expired">इस खाते के पासवर्ड से फिर साइन इन करें।</string>
+    <string name="who_switch">खाता स्विच करें</string>
+    <string name="who_ask">जब ऐप खुलता है तो पूछें कि कौन देख रहा है</string>
+    <string name="admit">एक और डिवाइस में साइन इन करें</string>
+    <string name="admit_hint">कोड के साथ यह दिखाता है</string>
+    <string name="admit_text">दूसरे डिवाइस पर कोड (Quick Connect) के साथ साइन इन करें, फिर कोड यहां टाइप करें। यह आपके खाते के साथ आता है।</string>
+    <string name="admit_code">कोड</string>
+    <string name="admit_do">इसे अंदर जाने दो</string>
+    <string name="admit_unknown">कोई भी उपकरण इस कोड को नहीं दिखाता है. यह समाप्त हो सकता है; एक नया वहाँ पूछें.</string>
+    <string name="admit_done">डिवाइस में साइन इन किया गया है</string>
+</resources>

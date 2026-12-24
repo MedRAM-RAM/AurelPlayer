@@ -1,36 +1,6 @@
-What's new in 2.14.1
+What's new in 2.14.11
 
-New since the last beta
-- Hide spoilers (Settings > Appearance): episodes you have not watched show a blurred picture and no story until you open them.
-- Television: match the film's frame rate for smoother motion (Settings > Playback).
-- Playing on a Chromecast or DLNA screen: skip the intro or credits from the remote, or automatically.
-- The player closes by itself when a film ends and nothing follows.
-- Fixed: the app could close when showing the cast in the player, or in the lists of pictures, subtitles and copies, if the server listed something twice.
-
-Play on another device
-- Chromecast and DLNA screens on your home network appear next to your other devices. The TV needs no app.
-- The app's remote controls them: pause, seek, volume, audio, subtitles, and the next or previous episode.
-
-Seeking and locking
-- Drag along the timeline to see three large pictures that glide with your finger. Lift it, then tap the picture to go there, or go back to stay.
-- The pictures come from Jellyfin. Aurel Server 5.6.11 or newer turns them on by itself.
-- The lock button moved. Hold it until the ring around it is full to unlock.
-
-Manage Jellyfin from the app
-- From a title's menu: find, add and delete subtitles, edit details, change pictures, correct a wrong match, refresh, join and split files.
-- From Settings > Account: change your password and picture, and see who is watching, the server's tasks and latest events.
-- What you see depends on the rights of your account.
-
-Requests
-- On phones only, with films and series apart, and the days left until each film comes out for homes.
-- Manual search for administrators, with filters and sorting, needs Aurel Server 5.6.11 or newer.
-
-Your own design
-- Shape the interface, the bottom bar, the libraries and the player piece by piece, with a live preview (Settings > Appearance).
-- The bar can float over the page. Choose its size and place, on the television too.
-- Classic home: the large picture shows the rating, year and length instead of buttons.
-
-Television
-- A soft white light shows where the remote is, instead of violet boxes.
-- Back goes straight to the menu, and leaving a title returns to it.
-- App updates are a button in the menu.
+- Aurel Player now supports all 12 Aurel Server interface languages. German, Spanish, French, Hindi, Bengali, Indonesian, Japanese, Portuguese, Russian and Simplified Chinese join Arabic and English.
+- Choose a language from the globe on the sign-in page or in Settings > Appearance > App language. You can also follow the device language.
+- Send a suggestion or report a problem from the sign-in page or Settings > Updates and about > Share feedback. The form shows the device information included in your message and keeps your draft if sending fails.
+- Bengali and Indonesian are now available as preferred audio and subtitle languages.

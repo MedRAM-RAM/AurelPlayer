@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">Dispositivos</string>
+    <string name="devices_hint">Reproduzir no Chromecast, DLNA ou em outro celular</string>
+    <string name="devices_none">Nenhum outro dispositivo encontrado</string>
+    <string name="devices_none_hint">Ligue uma tela com Chromecast ou DLNA na mesma rede, ou abra Aurel Player ou um aplicativo Jellyfin na TV ou outro telefone com a mesma conta. Aparece aqui por si só.</string>
+    <string name="devices_old_server">Este Aurel Server conta todos os dispositivos em um link como o mesmo dispositivo. Atualizar Aurel Server, e eles aparecem aqui.</string>
+    <string name="device_plays">Jogando %1$s</string>
+    <string name="device_idle">Nada está a tocar</string>
+    <string name="menu_elsewhere">Reproduzir em outro dispositivo</string>
+    <string name="elsewhere_on">Em %1$s</string>
+    <string name="elsewhere_opening">Abertura em %1$s</string>
+    <string name="elsewhere_hide">Ocultar</string>
+    <string name="remote_idle">Nada está a tocar aqui</string>
+    <string name="remote_idle_hint">Mantenha qualquer título na biblioteca e, em seguida, escolha “Jogar em outro dispositivo”.</string>
+    <string name="remote_gone">Este dispositivo já não está ligado</string>
+    <string name="remote_gone_hint">Abra o aplicativo nele e você pode controlá-lo novamente.</string>
+    <string name="remote_here">Continuar aqui</string>
+    <string name="remote_stop">Parar</string>
+    <string name="remote_previous">Anterior</string>
+    <string name="remote_next">Próximo</string>
+    <string name="remote_volume">Volume</string>
+    <string name="remote_mute">Silenciar</string>
+    <string name="remote_unmute">Som ligado</string>
+    <string name="remote_louder">Mais alto</string>
+    <string name="remote_quieter">Mais silencioso</string>
+    <string name="remote_arrows">Setas</string>
+    <string name="remote_picture">O que está a tocar</string>
+    <string name="remote_type">Tipo</string>
+    <string name="remote_type_title">Pesquisar em %1$s</string>
+    <string name="remote_send">Enviar</string>
+    <string name="key_up">Subir</string>
+    <string name="key_down">Descer</string>
+    <string name="key_left">esquerda</string>
+    <string name="key_right">Certo</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">Menu</string>
+    <string name="devices_allow_hint">Para encontrar telas com Chromecast ou DLNA</string>
+    <string name="elsewhere_cannot">Esta tela não pode reproduzir este título.</string>
+    <string name="remote_burn">Escreva-o na imagem</string>
+    <string name="remote_burn_hint">Quando a tela não mostra legendas. O servidor converte o vídeo para ele.</string>
+    <string name="cast_channel">Reproduzindo em uma tela</string>
+</resources>

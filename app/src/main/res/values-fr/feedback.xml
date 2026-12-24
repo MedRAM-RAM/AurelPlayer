@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Donner votre avis</string>
+    <string name="feedback_suggestion">Suggestion</string>
+    <string name="feedback_bug">Signaler un problème</string>
+    <string name="feedback_details">Détails</string>
+    <string name="feedback_hint">Décrivez votre suggestion ou comment le problème se produit</string>
+    <string name="feedback_privacy">Le signalement contient la marque et le modèle, la version d\'Android, celle de l\'application, la langue et le type de processeur. N\'y mettez ni mot de passe ni clé API.</string>
+    <string name="feedback_length">Écrivez entre 10 et 4000 caractères.</string>
+    <string name="feedback_sending">Envoi…</string>
+    <string name="feedback_sent">Votre avis a été envoyé. Merci !</string>
+    <string name="feedback_limit">Trop de signalements aujourd\'hui. Votre brouillon est enregistré ; réessayez demain.</string>
+    <string name="feedback_failed">Envoi impossible. Votre brouillon est enregistré. Vérifiez la connexion, puis réessayez.</string>
+</resources>

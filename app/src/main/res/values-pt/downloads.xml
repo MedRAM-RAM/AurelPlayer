@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_none">Nada é guardado neste dispositivo</string>
+    <string name="downloads_none_hint">Abra um filme ou um episódio e escolha Baixar. Ele então joga aqui sem a internet, ou enquanto o servidor está desligado.</string>
+    <string name="downloads_coming">A caminho</string>
+    <string name="downloads_films">Filmes</string>
+    <string name="downloads_free">%1$s livre</string>
+    <string name="downloads_here">Neste dispositivo</string>
+    <string name="downloads_others">Outras contas mantêm %1$s neste dispositivo</string>
+    <string name="downloads_others_delete">Apagar o que outras contas guardam</string>
+    <string name="downloads_others_text">%1$s dos títulos que outras contas transferidas são apagadas deste dispositivo. Eles permanecem no servidor.</string>
+    <string name="away">O servidor não está disponível. O que está neste dispositivo continua a tocar.</string>
+    <string name="downloads_stop_all">Pausar tudo</string>
+    <string name="downloads_go_all">Retomar tudo</string>
+    <plurals name="downloads_waiting">
+        <item quantity="one">%1$s mais espera</item>
+        <item quantity="other">%1$s mais espera</item>
+    </plurals>
+    <string name="download">Baixar</string>
+    <string name="download_here">No dispositivo</string>
+    <string name="download_waiting">Aguardando</string>
+    <string name="download_wifi">Espera pelo Wi-Fi</string>
+    <string name="download_server">Espera pelo servidor</string>
+    <string name="download_paused">Pausado</string>
+    <string name="download_stuck">Falhou</string>
+    <string name="download_amount">%1$s de %2$s</string>
+    <string name="download_pause">Pausar</string>
+    <string name="download_resume">Retomar</string>
+    <string name="download_again">Tentar de novo</string>
+    <string name="download_cancel">Cancelar a transferência</string>
+    <string name="download_delete">Apagar deste dispositivo</string>
+    <string name="download_refused">O servidor não respondeu, nem recusou.</string>
+    <string name="download_ready">Pronto para assistir offline</string>
+    <string name="download_failed">Não baixado: %1$s</string>
+    <string name="offer_next">Próximo: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">Tudo: %1$s</string>
+    <string name="offer_too_big">espaço insuficiente</string>
+    <string name="trouble_space">Não há espaço suficiente neste dispositivo</string>
+    <string name="trouble_refused">Esta conta não pode ser baixada</string>
+    <string name="trouble_gone">Não está mais no servidor</string>
+    <string name="trouble_server">O servidor não pôde enviar o ficheiro</string>
+    <string name="keep_wifi">Baixar só no Wi-Fi</string>
+    <string name="keep_wifi_hint">Os dados móveis não são usados a menos que o servidor esteja na mesma rede local</string>
+    <string name="keep_tidy">Apagar depois de ver</string>
+    <string name="keep_tidy_hint">Um título vigiado aqui até ao fim deixa este dispositivo. Ele permanece no servidor.</string>
+    <string name="keep_place">Armazenamento</string>
+    <string name="keep_place_own">Este dispositivo</string>
+</resources>

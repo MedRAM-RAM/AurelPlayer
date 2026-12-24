@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">Compte et historique</string>
+    <string name="part_look">Apparence</string>
+    <string name="part_subtitles">Sous-titres et son</string>
+    <string name="part_subtitles_hint">Style, langues, son surround</string>
+    <string name="part_playback">Lecture</string>
+    <string name="part_playback_hint">Prochain épisode, intros, qualité</string>
+    <string name="part_controls">Commandes</string>
+    <string name="part_controls_hint">Recherche et gestes</string>
+    <string name="part_downloads">Téléchargements</string>
+    <string name="part_app">Mises à jour et à propos</string>
+    <string name="set_player_look">Lecteur</string>
+    <string name="player_look_same">Même que l\'interface</string>
+    <string name="player_look_own">Votre propre conception</string>
+    <string name="player_look_reset">Retour à la conception habituelle</string>
+    <string name="set_app_language">Langue de l’application</string>
+    <string name="language_device">Langue de l’appareil</string>
+    <string name="set_subtitle_style">Style des sous-titres</string>
+    <string name="set_picture">Image et qualité</string>
+    <string name="history">Historique de visionnage</string>
+    <string name="history_note">Chaque compte a son propre historique. Les personnes qui partagent un compte partagent aussi son historique.</string>
+    <string name="history_own">Vous regardez ici comme %1$s. Personne d\'autre sur ce serveur ne partage votre histoire.</string>
+    <string name="history_save">Sauvez ce que je regarde ici</string>
+    <string name="history_save_hint">Si cette option est désactivée, vos lectures sur cet appareil ne figurent ni dans l’historique ni dans « Continuer à regarder ».</string>
+    <string name="history_apart">Une histoire à moi</string>
+    <string name="history_apart_hint">Si %1$s n\'est pas vous, continuez avec un compte de votre propre</string>
+    <string name="history_apart_text">Le serveur fait un compte pour vous avec la même bibliothèque. Le compte de %1$s est supprimé de cet appareil.</string>
+    <string name="person_busy">Un instant...</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$s seconde</item>
+        <item quantity="other">%1$s secondes</item>
+    </plurals>
+    <string name="set_opening">Ouverture de l\'animation</string>
+    <string name="set_opening_hint">Le logo se déploie lorsque vous ouvrez l\'application</string>
+    <string name="set_veil">Masquer les révélations</string>
+    <string name="set_veil_hint">L’image des épisodes non vus est floutée et leur résumé est masqué.</string>
+    <string name="set_match_rate">Adapter la fréquence de l’écran à celle du film</string>
+    <string name="set_match_rate_hint">Un mouvement plus doux. L\'écran peut sombrer un moment où un film commence</string>
+    <string name="set_font">Police</string>
+    <string name="font_of_design">Le design est propre</string>
+    <string name="set_sync">Synchroniser les sous-titres</string>
+    <string name="set_sync_hint">Écoute les voix et les mouvements ajoutés sous-titres qui viennent trop tôt ou trop tard</string>
+    <string name="set_find_intros">Reconnaître les intros et les crédits</string>
+    <string name="set_find_intros_hint">Compare le son des épisodes lorsque le serveur ne les marque pas, sur votre réseau d\'accueil</string>
+</resources>

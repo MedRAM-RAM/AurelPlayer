@@ -10,6 +10,16 @@ browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and
 
 Companion app: [Aurel Server](https://github.com/MedRAM-RAM/Aurel).
 
+## Language and feedback
+
+The globe on the sign-in page and Settings → Appearance → App language offer the same choices as Aurel Server.
+Choose the device language, English, العربية, Deutsch, Español, Français, हिन्दी, বাংলা, Bahasa Indonesia, 日本語, Português, Русский or 简体中文.
+A TV still starts in Arabic. The new translations use the Server vocabulary and machine-assisted translations of Player-specific text.
+
+Use **Share feedback** on the sign-in page or in Settings → Updates and about to suggest a change or report a problem.
+The draft stays on this device until sent. The form shows the device and app information included with the message.
+Do not paste credentials, private links or API keys. Feedback is independent of usage statistics.
+
 ## Android TV and Google TV
 
 ![Aurel Player on the TV launcher](docs/tv-banner.png)

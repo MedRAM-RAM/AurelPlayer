@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">装置</string>
+    <string name="devices_hint">Chromecast、DLNA または別のスマートフォンで再生</string>
+    <string name="devices_none">他の装置が見つかりませんでした</string>
+    <string name="devices_none_hint">同じネットワークでChromecastまたはDLNAの画面をオンにするか,テレビや同じアカウントを持つ別の電話でAurel PlayerまたはJellyfinアプリを開くか.</string>
+    <string name="devices_old_server">このAurel Serverは,すべてのデバイスを同じデバイスとしてリンクでカウントします. 更新Aurel Server,そして彼らはここに表示されます.</string>
+    <string name="device_plays">プレイする %1$s</string>
+    <string name="device_idle">何も演奏してない</string>
+    <string name="menu_elsewhere">別の端末で再生</string>
+    <string name="elsewhere_on">%1$s号</string>
+    <string name="elsewhere_opening">%1$s号で開業</string>
+    <string name="elsewhere_hide">隠す</string>
+    <string name="remote_idle">何も遊んでない</string>
+    <string name="remote_idle_hint">ライブラリで作品を長押しし、「別の端末で再生」を選択してください。</string>
+    <string name="remote_gone">このデバイスは接続されていません</string>
+    <string name="remote_gone_hint">再び制御できます.</string>
+    <string name="remote_here">ここを続けて</string>
+    <string name="remote_stop">停止</string>
+    <string name="remote_previous">前へ</string>
+    <string name="remote_next">次へ</string>
+    <string name="remote_volume">音量</string>
+    <string name="remote_mute">ミュート</string>
+    <string name="remote_unmute">音響がオン</string>
+    <string name="remote_louder">声高さ</string>
+    <string name="remote_quieter">静か</string>
+    <string name="remote_arrows">矢印</string>
+    <string name="remote_picture">演奏している</string>
+    <string name="remote_type">仕様</string>
+    <string name="remote_type_title">%1$s号を捜索する</string>
+    <string name="remote_send">送信</string>
+    <string name="key_up">上がって</string>
+    <string name="key_down">下へ</string>
+    <string name="key_left">左から</string>
+    <string name="key_right">本当だ</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">メニュー</string>
+    <string name="devices_allow_hint">Chromecast または DLNA の画面を見つける</string>
+    <string name="elsewhere_cannot">この画面はこのタイトルを再生できない.</string>
+    <string name="remote_burn">絵に書いて</string>
+    <string name="remote_burn_hint">動画をサーバーに変換します</string>
+    <string name="cast_channel">画面で遊ぶ</string>
+</resources>

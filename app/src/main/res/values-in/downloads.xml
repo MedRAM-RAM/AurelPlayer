@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">Unduhan</string>
+    <string name="downloads_none">Tidak ada yang disimpan pada perangkat ini</string>
+    <string name="downloads_none_hint">Buka film atau episode dan pilih Download. Kemudian diputar di sini tanpa internet, atau saat server mati.</string>
+    <string name="downloads_coming">Mereka sedang dalam perjalanan</string>
+    <string name="downloads_films">Film</string>
+    <string name="downloads_free">%1$s bebas</string>
+    <string name="downloads_here">Pada perangkat ini</string>
+    <string name="downloads_others">Rekening lain menyimpan %1$s pada perangkat ini</string>
+    <string name="downloads_others_delete">Hapus apa yang disimpan akun lain</string>
+    <string name="downloads_others_text">%1$s judul yang diunduh akun lain dihapus dari perangkat ini. Mereka tetap di server.</string>
+    <string name="away">Server tidak tersedia. Apa yang ada di perangkat ini masih bermain.</string>
+    <string name="downloads_stop_all">Jeda semua</string>
+    <string name="downloads_go_all">Lanjutkan semua</string>
+    <plurals name="downloads_waiting">
+        <item quantity="other">%1$s lagi menunggu</item>
+    </plurals>
+    <string name="download">Unduh</string>
+    <string name="download_here">Pada perangkat</string>
+    <string name="download_waiting">Menunggu</string>
+    <string name="download_wifi">Menunggu Wi-Fi</string>
+    <string name="download_server">Menunggu server</string>
+    <string name="download_paused">Dijeda</string>
+    <string name="download_stuck">Gagal</string>
+    <string name="download_amount">%1$s dari %2$s</string>
+    <string name="download_pause">Jeda</string>
+    <string name="download_resume">Lanjutkan</string>
+    <string name="download_again">Coba lagi</string>
+    <string name="download_cancel">Batalkan unduhan</string>
+    <string name="download_delete">Hapus dari perangkat ini</string>
+    <string name="download_refused">Server tidak menjawab, atau menolak.</string>
+    <string name="download_ready">Siap untuk menonton offline</string>
+    <string name="download_failed">Tidak diunduh: %1$s</string>
+    <string name="offer_next">Selanjutnya: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">Semua: %1$s</string>
+    <string name="offer_too_big">tidak cukup ruang</string>
+    <string name="trouble_space">Tidak cukup ruang di perangkat ini</string>
+    <string name="trouble_refused">Akun ini tidak dapat diunduh</string>
+    <string name="trouble_gone">Tidak lagi di server</string>
+    <string name="trouble_server">Server tidak bisa mengirim file</string>
+    <string name="keep_wifi">Unduh hanya di Wi-Fi</string>
+    <string name="keep_wifi_hint">Data seluler tidak digunakan kecuali server berada di jaringan lokal yang sama</string>
+    <string name="keep_tidy">Hapus setelah menonton</string>
+    <string name="keep_tidy_hint">Judul yang ditonton di sini meninggalkan perangkat ini.</string>
+    <string name="keep_place">Penyimpanan</string>
+    <string name="keep_place_own">Perangkat ini</string>
+</resources>

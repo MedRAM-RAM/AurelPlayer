@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">राय भेजें</string>
+    <string name="feedback_suggestion">सुझाव</string>
+    <string name="feedback_bug">समस्या बताएँ</string>
+    <string name="feedback_details">विवरण</string>
+    <string name="feedback_hint">अपना सुझाव लिखें या समस्या कैसे होती है, बताएँ</string>
+    <string name="feedback_privacy">रिपोर्ट में कंपनी और मॉडल, Android संस्करण, ऐप संस्करण, भाषा और प्रोसेसर का प्रकार जाता है। पासवर्ड या API कुंजी न लिखें।</string>
+    <string name="feedback_length">10 से 4000 अक्षर लिखें।</string>
+    <string name="feedback_sending">भेजा जा रहा है…</string>
+    <string name="feedback_sent">आपकी राय भेज दी गई। धन्यवाद!</string>
+    <string name="feedback_limit">आज बहुत ज़्यादा रिपोर्ट हो गईं। मसौदा सहेजा है; कल फिर कोशिश करें।</string>
+    <string name="feedback_failed">भेजा नहीं जा सका। आपका मसौदा सहेजा है। कनेक्शन देखें, फिर कोशिश करें।</string>
+</resources>

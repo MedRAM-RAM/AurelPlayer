@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">一起看</string>
+    <string name="together_short">几种设备上相同的膜</string>
+    <string name="together_hint">无论谁停下来,还是跳下来都为大家做.</string>
+    <string name="together_name">%1$s组</string>
+    <string name="together_new">新组</string>
+    <string name="together_new_hint">服务器上的每个人都能看到它,可以加入</string>
+    <string name="together_watching">现在看着</string>
+    <string name="together_choose">选择媒体库中的任何标题,就开始为大家.</string>
+    <string name="together_return">回到电影中</string>
+    <string name="together_leave">离开小组</string>
+    <string name="together_leave_hint">其他人继续看着</string>
+    <string name="together_came">%1$s已加入</string>
+    <string name="together_went">%1$s已离开</string>
+    <string name="together_over">集团结束了</string>
+    <string name="together_unseen">你的帐户无法看到这个群体观看的内容</string>
+    <string name="together_refused">标题没有开始, 团队中的某人可能无法访问它.</string>
+    <string name="together_unheard">没有人能接触到这个群体</string>
+    <string name="together_forbidden">服务器不允许这个帐户在一个群体中观看.</string>
+    <string name="together_old_server">此 Aurel Server 将一个链接上的所有设备计数为同一个设备, 因此它们不能组成一个组。先更新 Aurel Server 。</string>
+    <string name="set_intros">电影介绍</string>
+    <string name="set_intros_hint">如果设置为</string>
+</resources>

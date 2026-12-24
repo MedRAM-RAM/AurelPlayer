@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">মতামত জানান</string>
+    <string name="feedback_suggestion">পরামর্শ</string>
+    <string name="feedback_bug">সমস্যা জানান</string>
+    <string name="feedback_details">বিস্তারিত</string>
+    <string name="feedback_hint">আপনার পরামর্শ বা সমস্যাটি কীভাবে হয় তা লিখুন</string>
+    <string name="feedback_privacy">রিপোর্টে ব্র্যান্ড ও মডেল, Android সংস্করণ, অ্যাপ সংস্করণ, ভাষা ও প্রসেসরের ধরন থাকে। পাসওয়ার্ড বা API কী লিখবেন না।</string>
+    <string name="feedback_length">10 থেকে 4000 অক্ষর লিখুন।</string>
+    <string name="feedback_sending">পাঠানো হচ্ছে…</string>
+    <string name="feedback_sent">আপনার মতামত পাঠানো হয়েছে। ধন্যবাদ!</string>
+    <string name="feedback_limit">আজ অনেক বেশি রিপোর্ট হয়েছে। খসড়া সংরক্ষিত আছে; কাল আবার চেষ্টা করুন।</string>
+    <string name="feedback_failed">পাঠানো যায়নি। আপনার খসড়া সংরক্ষিত আছে। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+</resources>

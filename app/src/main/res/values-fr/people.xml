@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server sur ce dispositif</string>
+    <string name="here_starting">Démarrer la bibliothèque sur cet appareil. Cela peut prendre une minute.</string>
+    <string name="here_off">Les liens de lecture sont désactivés dans Aurel Server. Activez-les dans Paramètres › Regarder dans d’autres applications, puis réessayez.</string>
+    <string name="here_gateway">Aurel Server ne peut pas ouvrir la porte pour d\'autres applications. Fermer complètement, l\'ouvrir à nouveau, puis essayer une fois de plus.</string>
+    <string name="here_no_user">Aurel Server sur cet appareil n\'a pas encore de compte. Ouvrez-le et terminez sa configuration.</string>
+    <string name="here_caller">Aurel Server ne reconnaît pas cette copie de Aurel Player. Installez les deux applications à partir de leurs versions officielles.</string>
+    <string name="here_slow">La bibliothèque commence encore. Donnez-lui un moment et essayez à nouveau.</string>
+    <string name="person_title">Qui va regarder ici ?</string>
+    <string name="person_text">Vous êtes venu avec le compte de %1$s. Tout ce qui l\'observait est sauvé dans son histoire.</string>
+    <string name="person_same">C\'est mon compte</string>
+    <string name="person_other">Quelqu\'un d\'autre, avec une histoire à eux</string>
+    <string name="person_name">Votre nom</string>
+    <string name="person_start">Continuer avec ma propre histoire</string>
+    <string name="person_not_allowed">Le propriétaire de ce serveur ajoute les gens eux-mêmes. Demandez-leur un lien de votre propre.</string>
+    <string name="person_too_many">Ce serveur n\'a pas de place pour plus de personnes. Demandez à son propriétaire d\'en supprimer un.</string>
+    <string name="person_bad_name">Ce nom ne peut pas être utilisé. Les lettres et les chiffres fonctionnent.</string>
+    <string name="person_failed">Le serveur ne peut pas vous ajouter. Vérifiez qu\'il est en cours d\'exécution et essayez à nouveau.</string>
+</resources>

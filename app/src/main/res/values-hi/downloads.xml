@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">डाउनलोड</string>
+    <string name="downloads_none">इस डिवाइस पर कुछ भी नहीं रखा गया है</string>
+    <string name="downloads_none_hint">एक फिल्म या एपिसोड खोलें और डाउनलोड चुनें. यह इंटरनेट के बिना यहाँ खेलता है, या जब सर्वर बंद है.</string>
+    <string name="downloads_coming">रास्ते में</string>
+    <string name="downloads_films">फ़िल्में</string>
+    <string name="downloads_free">%1$s मुक्त</string>
+    <string name="downloads_here">इस डिवाइस पर</string>
+    <string name="downloads_others">अन्य खातों इस डिवाइस पर %1$s रख</string>
+    <string name="downloads_others_delete">अन्य खातों में जो है उसे हटा दें</string>
+    <string name="downloads_others_text">अन्य खातों द्वारा डाउनलोड किए गए %1$s शीर्षक इस डिवाइस से हटा दिए जाते हैं। वे सर्वर पर रहते हैं।</string>
+    <string name="away">सर्वर उपलब्ध नहीं है. इस डिवाइस पर जो कुछ भी अभी भी खेलता है.</string>
+    <string name="downloads_stop_all">सब रोकें</string>
+    <string name="downloads_go_all">सब जारी रखें</string>
+    <plurals name="downloads_waiting">
+        <item quantity="one">%1$s और प्रतीक्षा</item>
+        <item quantity="other">%1$s और प्रतीक्षा</item>
+    </plurals>
+    <string name="download">डाउनलोड करें</string>
+    <string name="download_here">उपकरण पर</string>
+    <string name="download_waiting">इंतज़ार में</string>
+    <string name="download_wifi">वाई-फाई का इंतजार</string>
+    <string name="download_server">सर्वर के लिए इंतजार कर रहा है</string>
+    <string name="download_paused">रुका हुआ</string>
+    <string name="download_stuck">नाकाम</string>
+    <string name="download_amount">%1$s में से %2$s</string>
+    <string name="download_pause">रोकें</string>
+    <string name="download_resume">जारी रखें</string>
+    <string name="download_again">फिर कोशिश करें</string>
+    <string name="download_cancel">डाउनलोड रद्द करें</string>
+    <string name="download_delete">इस डिवाइस से हटाएँ</string>
+    <string name="download_refused">सर्वर ने जवाब नहीं दिया, या मना कर दिया।</string>
+    <string name="download_ready">ऑफ़लाइन देखने के लिए तैयार</string>
+    <string name="download_failed">डाउनलोड नहीं किया गयाः %1$s</string>
+    <string name="offer_next">अगला: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">सब कुछ: %1$s</string>
+    <string name="offer_too_big">पर्याप्त स्थान नहीं</string>
+    <string name="trouble_space">इस डिवाइस पर पर्याप्त जगह नहीं है</string>
+    <string name="trouble_refused">यह खाता डाउनलोड नहीं किया जा सकता है</string>
+    <string name="trouble_gone">सर्वर पर नहीं</string>
+    <string name="trouble_server">सर्वर फ़ाइल नहीं भेज सका</string>
+    <string name="keep_wifi">केवल Wi-Fi पर डाउनलोड करें</string>
+    <string name="keep_wifi_hint">मोबाइल डेटा का उपयोग तब तक नहीं किया जाता जब तक कि सर्वर एक ही स्थानीय नेटवर्क पर न हो</string>
+    <string name="keep_tidy">देखने के बाद हटाएँ</string>
+    <string name="keep_tidy_hint">यहाँ एक शीर्षक देखा गया है कि उसके अंत के लिए इस डिवाइस छोड़ देता है. यह सर्वर पर रहता है.</string>
+    <string name="keep_place">स्टोरेज</string>
+    <string name="keep_place_own">यह उपकरण</string>
+</resources>

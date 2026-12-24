@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Share feedback</string>
+    <string name="feedback_suggestion">Suggestion</string>
+    <string name="feedback_bug">Report a problem</string>
+    <string name="feedback_details">Details</string>
+    <string name="feedback_hint">Describe your suggestion or the steps to reproduce the problem</string>
+    <string name="feedback_privacy">Your report includes the device manufacturer and model, Android version, app version, language and CPU architecture. Do not include passwords or API keys.</string>
+    <string name="feedback_length">Write between 10 and 4000 characters.</string>
+    <string name="feedback_sending">Sending…</string>
+    <string name="feedback_sent">Your feedback was sent. Thank you!</string>
+    <string name="feedback_limit">Too many reports today. Your draft is saved; try again tomorrow.</string>
+    <string name="feedback_failed">Could not send. Your draft is saved. Check your connection and try again.</string>
+</resources>
