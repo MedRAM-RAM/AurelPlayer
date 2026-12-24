@@ -19,7 +19,10 @@ sealed interface Route : Parcelable {
     /** One subject of the settings, by the name of its [com.medram.aurelplayer.ui.screens.SettingsPart]. */
     @Parcelize data class SettingsPage(val part: String) : Route
     @Parcelize data object Libraries : Route
+    /** The design of the pages, of the bar below them and of the libraries. */
     @Parcelize data object Looks : Route
+    @Parcelize data object BarLooks : Route
+    @Parcelize data object LibraryLooks : Route
     /** The design of the player alone. */
     @Parcelize data object PlayerLooks : Route
     @Parcelize data object HomeRows : Route
@@ -37,6 +40,8 @@ sealed interface Route : Parcelable {
      * is to [stay]: there may be more of a series to ask for.
      */
     @Parcelize data class Wish(val imdb: String, val series: Boolean, val name: String, val stay: Boolean = false) : Route
+    /** Every copy the search sites have of a title, to pick one by hand. One that was not asked for yet is put on the server's list first: [add]. */
+    @Parcelize data class Releases(val imdb: String, val series: Boolean, val name: String, val season: Int? = null, val add: Boolean = false) : Route
     /** The remote control for the device with this session [id]. */
     @Parcelize data class Remote(val id: String, val name: String) : Route
     @Parcelize data class Library(val id: String, val name: String) : Route
@@ -44,6 +49,13 @@ sealed interface Route : Parcelable {
     @Parcelize data class Detail(val id: String, val season: String? = null) : Route
     @Parcelize data class Playlist(val id: String, val name: String) : Route
     @Parcelize data class Person(val id: String, val name: String) : Route
+    /** What an administrator changes about a title: its subtitles, its details, its pictures, and which title it is. */
+    @Parcelize data class Subtitles(val id: String, val name: String) : Route
+    @Parcelize data class Edit(val id: String, val name: String) : Route
+    @Parcelize data class Pictures(val id: String, val name: String) : Route
+    @Parcelize data class Identify(val id: String, val name: String) : Route
+    /** The Jellyfin server itself: who watches, its tasks and what happened. */
+    @Parcelize data object Jellyfin : Route
     /** Everything of one genre or studio. */
     @Parcelize data class Listing(val name: String, val studio: Boolean) : Route
 }
@@ -64,9 +76,27 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     val top: Route get() = entries.last()
     val tab: Route get() = entries.first()
 
-    fun push(r: Route) { entries.add(r) }
+    /** Puts the remote back on the open page, where it was last. */
+    var toPage: () -> Boolean = { false }
 
-    fun pop(): Boolean = if (entries.size > 1) { entries.removeAt(entries.lastIndex); true } else false
+    /** Called before another page covers the open one. */
+    var onLeave: () -> Unit = {}
+
+    fun push(r: Route) {
+        onLeave()
+        returning = false
+        entries.add(r)
+    }
+
+    /** Whether the open page is one that was covered before. */
+    var returning = false
+        private set
+
+    fun pop(): Boolean {
+        returning = entries.size > 1
+        if (returning) entries.removeAt(entries.lastIndex)
+        return returning
+    }
 
     /** Puts [r] in the place of [old], if that is still the open page. */
     fun swap(old: Route, r: Route) {
@@ -74,6 +104,7 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     }
 
     fun selectTab(r: Route) {
+        returning = false
         entries.clear()
         entries.add(r)
     }

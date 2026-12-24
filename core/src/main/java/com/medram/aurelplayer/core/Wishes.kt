@@ -102,6 +102,8 @@ data class Awaited(
     /** False while a film is not out for homes; [home] is the day it will be, in days since 1970. */
     val ready: Boolean = true,
     val home: Long? = null,
+    /** The day it came or comes to cinemas. Older servers do not tell. */
+    val cinema: Long? = null,
     val have: Int = 0,
     val aired: Int = 0,
     /** When the next episode is shown, in milliseconds since 1970. */
@@ -171,11 +173,20 @@ internal object WishAnswers {
         o.optJSONArray("items").objects().mapNotNull {
             Awaited(
                 it.optString("type") == "series", it.text("imdb") ?: return@mapNotNull null, it.text("title").orEmpty(), it.text("year").orEmpty(), it.web("poster"),
-                it.optBoolean("ready", true), day(it.text("home")), it.optInt("have"), it.optInt("aired"), time(it.text("next")),
+                it.optBoolean("ready", true), day(it.text("home")), day(it.text("cinema")), it.optInt("have"), it.optInt("aired"), time(it.text("next")),
             )
         },
         o.whole(),
     )
+
+    fun releases(o: JSONObject): List<Release> = o.optJSONArray("items").objects().mapNotNull {
+        fun count(key: String) = it.optInt(key, -1).takeIf { n -> n >= 0 }
+        Release(
+            it.text("guid") ?: return@mapNotNull null, it.optInt("indexerId"), it.text("title") ?: return@mapNotNull null, it.text("site").orEmpty(), it.text("quality").orEmpty(), it.optInt("lines"), it.text("source").orEmpty(),
+            it.optLong("size"), it.optLong("hours"), count("seeders"), count("leechers"), it.optString("protocol") != "usenet", it.optInt("score"), it.optJSONArray("languages").texts(),
+            it.optBoolean("whole"), it.optJSONArray("episodes").let { a -> (0 until (a?.length() ?: 0)).map { n -> a!!.optInt(n) } }, it.optBoolean("fits", true), it.optJSONArray("why").texts(),
+        )
+    }.distinctBy { it.indexerId to it.guid }
 
     fun status(o: JSONObject) = ServerStatus(
         o.optString("version"),

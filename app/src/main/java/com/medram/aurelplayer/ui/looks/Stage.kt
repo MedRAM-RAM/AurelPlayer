@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.ui.graphics.ImageBitmap
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedContent
@@ -108,7 +110,10 @@ internal class Scene {
         private set
 
     /** The colour behind the index's pages. Read it while drawing: it changes on every frame between two titles. */
-    val ground = Animatable(Look.INDEX.ground)
+    val ground = Animatable(Color(0xFF101012))
+
+    /** The last blurred picture and its address, so that a page of the same title has it from its first frame. */
+    var soft: Pair<String, ImageBitmap>? = null
 
     /** The episodes meant for tonight, chosen on the evening's page and kept to by the player. */
     val plans = Plans()
@@ -142,7 +147,7 @@ private val titleShade = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0
 internal fun StageScene(scene: Scene, modifier: Modifier = Modifier) {
     val item = rememberSettled(scene.item)
     val raised = animateFloatAsState(if (scene.raised) 1f else 0f, tween(500, easing = Settle), label = "raised")
-    WideFrame(modifier.background(Color.Black)) {
+    WideFrame(modifier.background(Look.STAGE.ground)) {
         Backdrop(
             item?.picture,
             Modifier.fillMaxSize().graphicsLayer { val z = 1f + 0.03f * raised.value; scaleX = z; scaleY = z },
@@ -321,7 +326,7 @@ internal fun Modifier.absent(item: Item?): Modifier = if (item?.missing != true)
 @Composable
 internal fun Watched(progress: Float, modifier: Modifier = Modifier, height: Dp = 4.dp) {
     Box(modifier.fillMaxWidth().height(height).background(Color.Black.copy(alpha = 0.45f))) {
-        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color.White))
+        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(LocalAppParts.current.progress)))
     }
 }
 
@@ -330,11 +335,11 @@ internal fun Watched(progress: Float, modifier: Modifier = Modifier, height: Dp 
 internal fun StageHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val strip = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu()
     WideFrame {
-        TopBar(actions, below = strip, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200))), enter = top)
+        TopBar(actions, below = strip, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200))), menu = top)
         StageRows(
-            rows, places, strip, up = top, onHold = onHold,
+            rows, places, strip, up = top.enter, onHold = onHold,
             onOpen = actions::openSlot, onPlay = actions::start,
         )
     }

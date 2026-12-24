@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Because
@@ -144,7 +145,7 @@ internal fun HomeRowsContent(libraries: List<Library>, order: List<String>, onBa
     fun move(from: Int, to: Int) = save(rows.toMutableList().apply { add(to, removeAt(from)) })
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
         PageHeading(stringResource(R.string.set_home_rows), onBack)
-        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 28.dp)) {
+        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 28.dp + LocalFoot.current)) {
             itemsIndexed(rows, key = { _, row -> row.key }) { i, row ->
                 Row(Modifier.animateItem().fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(

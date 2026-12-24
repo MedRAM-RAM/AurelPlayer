@@ -13,6 +13,9 @@ data class Person(val id: UUID, val name: String, val role: String?, val imageUr
 /** A trailer on another site. */
 data class Trailer(val name: String, val url: String)
 
+/** The title's page on another site. */
+data class Link(val name: String, val url: String)
+
 private val youtubePage = Regex("https?://(?:(?:www|m|music)\\.)?(?:youtube(?:-nocookie)?\\.com/(?:watch\\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-]).*", RegexOption.IGNORE_CASE)
 
 /** The film a YouTube address leads to; null for any other address. */
@@ -51,6 +54,8 @@ data class Item(
     val year: Int? = null,
     val runtimeMs: Long? = null,
     val rating: Float? = null,
+    /** How many of a hundred critics liked it. */
+    val critics: Float? = null,
     val officialRating: String? = null,
     val genres: List<String> = emptyList(),
     val seriesId: UUID? = null,
@@ -77,6 +82,7 @@ data class Item(
     /** Its files, known only on its own page. */
     val versions: List<Version> = emptyList(),
     val trailers: List<Trailer> = emptyList(),
+    val links: List<Link> = emptyList(),
     /** How many trailers and extras the server keeps beside it. */
     val localTrailers: Int = 0,
     val extras: Int = 0,
@@ -179,6 +185,8 @@ data class Rights(
     val collections: Boolean = false,
     val delete: Boolean = false,
     val download: Boolean = false,
+    /** Whether it may look for subtitles, add some and delete them. */
+    val subtitles: Boolean = false,
     /** Whether it may watch with a group, and start one. */
     val joinGroups: Boolean = false,
     val openGroups: Boolean = false,
@@ -206,6 +214,11 @@ data class RemoteSubtitle(
     val rating: Float?,
     val hearingImpaired: Boolean,
     val language: String,
+    /** Made for this very file. */
+    val exact: Boolean = false,
+    val forced: Boolean = false,
+    /** Translated by a machine. */
+    val machine: Boolean = false,
 )
 
 object SubtitleFormats {

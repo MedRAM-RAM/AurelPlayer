@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.medram.aurelplayer.PlayerActivity
 import com.medram.aurelplayer.R
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Party
 import com.medram.aurelplayer.core.PartyState
@@ -135,7 +136,7 @@ fun TogetherScreen(onBack: () -> Unit) {
 internal fun TogetherContent(now: TogetherState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
         PageHeading(now.party?.name?.let { timeWords().name(it) } ?: stringResource(R.string.together), onBack)
-        Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp)) {
+        Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp).padding(bottom = LocalFoot.current)) {
             Text(
                 describe(now), Modifier.padding(horizontal = 14.dp).padding(bottom = 14.dp),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted,

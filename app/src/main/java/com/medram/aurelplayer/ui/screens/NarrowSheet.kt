@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,10 +74,17 @@ private val arabic = "اأإآبتثجحخدذرزسشصضطظعغفقكلمنه
 @Composable
 internal fun NarrowSheet(choices: Loaded<Choices>, start: Narrow, series: Boolean, onDone: (Narrow) -> Unit) {
     var narrow by remember { mutableStateOf(start) }
+    SideSheet(narrow.count > 0, { narrow = Narrow() }, stringResource(R.string.narrow_show), { onDone(narrow) }) { Groups(choices, narrow, series, it) { new -> narrow = new } }
+}
+
+/** The filters of a page: from the bottom on a phone, at the end side of a wide screen. [show] names the button that closes it, which any way out does too. */
+@Composable
+internal fun SideSheet(chosen: Boolean, onClear: () -> Unit, show: String, onDone: () -> Unit, groups: @Composable (Modifier) -> Unit) {
+    val done by rememberUpdatedState(onDone)
     val wide = wideLook()
     val open = remember { MutableTransitionState(false).apply { targetState = true } }
-    Dialog({ onDone(narrow) }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().pointerInput(narrow) { detectTapGestures { onDone(narrow) } }) {
+    Dialog({ done() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { done() } }) {
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             AnimatedVisibility(
                 open, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter),
@@ -94,10 +102,10 @@ internal fun NarrowSheet(choices: Loaded<Choices>, start: Narrow, series: Boolea
                         stringResource(R.string.narrow), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge, color = Aurel.text,
                     )
-                    Groups(choices, narrow, series, Modifier.weight(1f, fill = false)) { narrow = it }
+                    groups(Modifier.weight(1f, fill = false))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextAction(stringResource(R.string.narrow_clear), { narrow = Narrow() }, Modifier.weight(1f), ready = narrow.count > 0)
-                        TextAction(stringResource(R.string.narrow_show), { onDone(narrow) }, Modifier.weight(1.6f), solid = true)
+                        TextAction(stringResource(R.string.narrow_clear), onClear, Modifier.weight(1f), ready = chosen)
+                        TextAction(show, { done() }, Modifier.weight(1.6f), solid = true)
                     }
                 }
             }
@@ -140,13 +148,13 @@ private fun Groups(choices: Loaded<Choices>, narrow: Narrow, series: Boolean, mo
     }
 }
 
-/** One kind of choice: any number of them may be on. */
-private fun <T> LazyListScope.group(name: Int, all: List<T>, chosen: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit) {
+/** One kind of choice: any number of them may be on. The remote starts at the [first] one. */
+internal fun <T> LazyListScope.group(name: Int, all: List<T>, chosen: Set<T>, label: @Composable (T) -> String, first: Modifier = Modifier, onChange: (Set<T>) -> Unit) {
     if (all.isEmpty()) return
     item(key = name, contentType = "group") {
         GroupName(stringResource(name), Modifier.padding(horizontal = 10.dp))
         FlowRow(Modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            all.forEach { choice -> Chip(label(choice), choice in chosen) { onChange(if (choice in chosen) chosen - choice else chosen + choice) } }
+            all.forEachIndexed { i, choice -> Chip(label(choice), choice in chosen, if (i == 0) first else Modifier) { onChange(if (choice in chosen) chosen - choice else chosen + choice) } }
         }
     }
 }

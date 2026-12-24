@@ -56,6 +56,17 @@ class AurelServerTest {
         assertTrue(server.last("/aurel/api/info").auth!!.contains("secret"))
     }
 
+    @Test fun onlyWhoRulesANewServerPicksCopiesByHand() {
+        account()
+        hello("\"Api\":4")
+        info(manage = true)
+        ask { look() }
+        assertTrue((aurel.host.value as Host.Aurel).picks)
+        info(manage = false)
+        ask { look() }
+        assertFalse((aurel.host.value as Host.Aurel).picks)
+    }
+
     @Test fun aPersonOfTheirOwnGetsALinkOnTheSameGateway() {
         account()
         hello()
@@ -249,15 +260,36 @@ class AurelServerTest {
         account()
         server.on(
             "GET /aurel/api/wanted",
-            """{"items":[{"service":"radarr","type":"movie","imdb":"tt1","title":"Tomorrow","year":"2027","poster":"","added":"2026-12-20T10:00:00Z","status":"announced","ready":false,"home":"2027-01-05"},
+            """{"items":[{"service":"radarr","type":"movie","imdb":"tt1","title":"Tomorrow","year":"2027","poster":"","added":"2026-12-20T10:00:00Z","status":"announced","ready":false,"home":"2027-01-05","cinema":"2026-11-20"},
                 {"service":"sonarr","type":"series","imdb":"tt2","title":"Rooftops","year":"2008","poster":"","added":"","status":"continuing","have":3,"aired":10,"next":"2026-12-28T02:00:00Z"}],"unavailable":["radarr"]}""",
         )
         val all = ask { awaited() }
         assertFalse(all.whole)
         assertEquals(LocalDate.of(2027, 1, 5).toEpochDay(), all.items[0].home)
+        assertEquals(LocalDate.of(2026, 11, 20).toEpochDay(), all.items[0].cinema)
         assertFalse(all.items[0].ready)
         assertEquals(3 to 10, all.items[1].have to all.items[1].aired)
         assertTrue(all.items[1].next!! > 0)
+    }
+
+    @Test fun aReleaseIsPickedByHand() {
+        account()
+        server.on(
+            "GET /aurel/api/releases",
+            """{"items":[{"guid":"a","indexerId":3,"site":"Site","title":"Spring.2019.1080p","quality":"WEBDL-1080p","lines":1080,"source":"webdl","size":2000000000,"hours":30,"protocol":"torrent","score":5,
+                "languages":["English"],"whole":false,"episodes":[],"fits":false,"why":["Not wanted"],"seeders":12,"leechers":1},{"guid":"n","indexerId":4,"title":"Spring","protocol":"usenet"},{"title":"no id"}]}""",
+        )
+        server.on("POST /aurel/api/grab", """{"ok":true}""")
+        server.on("POST /aurel/api/request", """{"ok":true}""")
+        val all = ask { releases("tt1", 2, 5) }
+        assertTrue(server.last("/aurel/api/releases").let { it.query.toString() }.let { "tt1" in it && "2" in it && "5" in it })
+        assertEquals(listOf("a", "n"), all.map { it.guid })
+        assertEquals(Release("a", 3, "Spring.2019.1080p", "Site", "WEBDL-1080p", 1080, "webdl", 2_000_000_000, 30, 12, 1, true, 5, listOf("English"), fits = false, why = listOf("Not wanted")), all[0])
+        assertEquals(null to false, all[1].seeders to all[1].torrent)
+        ask { grab("tt1", all[0]) }
+        assertEquals("""{"imdb":"tt1","guid":"a","indexerId":3}""", server.last("/aurel/api/grab").body)
+        ask { ask(Wish("tt1", false, "Spring", "2019"), quiet = true) }
+        assertTrue(JSONObject(server.last("/aurel/api/request").body).getBoolean("quiet"))
     }
 
     @Test fun howTheServerIsDoing() {

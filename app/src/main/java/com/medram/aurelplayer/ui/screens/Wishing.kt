@@ -1,5 +1,8 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.components.said
+import com.medram.aurelplayer.core.AppParts.Caption
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -78,7 +81,7 @@ internal class WishEdits(
 @Composable
 internal fun rememberWishEdits(): WishEdits {
     val app = LocalContext.current.app
-    return remember(app) { WishEdits(app.asks::ask, app.aurel::searchAgain, app.asks::takeBack, app.aurel::another, app.aurel::cancel) }
+    return remember(app) { WishEdits({ wish, had, part, seasons -> app.asks.ask(wish, had, part, seasons) }, app.aurel::searchAgain, app.asks::takeBack, app.aurel::another, app.aurel::cancel) }
 }
 
 /** Why the server did not do what it was asked, in words. */
@@ -132,7 +135,7 @@ internal fun known(imdb: String): Wish? = ScreenCache.get("wished:$imdb")?.value
 internal fun WishCard(wish: Wish, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
     val words = timeWords()
-    Column(modifier.fillMaxWidth().pressable(onClick, touches = touches)) {
+    Column(modifier.fillMaxWidth().pressable(onClick, touches = touches).said(wish.name)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
             Artwork(wish.posterUrl, Modifier.matchParentSize())
             when (wish.standing) {
@@ -141,11 +144,12 @@ internal fun WishCard(wish: Wish, onClick: () -> Unit, modifier: Modifier = Modi
                 Standing.NONE -> Unit
             }
         }
-        Text(
+        val caption = LocalAppParts.current.caption
+        if (caption != Caption.NONE) Text(
             words.name(wish.name), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        MediaMeta(wish.year.ifEmpty { null }, wish.rating)
+        if (caption == Caption.FULL) MediaMeta(wish.year.ifEmpty { null }, wish.rating)
     }
 }
 

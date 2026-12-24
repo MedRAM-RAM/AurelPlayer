@@ -1,7 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.ui.theme.Aurel
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,17 +57,21 @@ import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-internal val detailBackground = Color(0xFF09090B)
-private val coverShade = Brush.verticalGradient(
+internal val detailBackground: Color @Composable get() = Aurel.bg
+private fun coverShade(ground: Color) = Brush.verticalGradient(
     0f to Color(0x99000000), 0.22f to Color.Transparent, 0.52f to Color.Transparent,
-    0.76f to detailBackground.copy(alpha = 0.55f), 1f to detailBackground,
+    0.76f to ground.copy(alpha = 0.55f), 1f to ground,
 )
+
 @Composable
 internal fun DetailBack(onBack: () -> Unit) {
     Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -93,7 +98,7 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
                 model = cover, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(), onError = { index++ },
             )
-            Box(Modifier.matchParentSize().background(coverShade))
+            Box(Modifier.matchParentSize().background(detailBackground.let { remember(it) { coverShade(it) } }))
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -120,7 +125,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var showLogo by remember(logo) { mutableStateOf(false) }
     val seriesLink = item.seriesId?.let { id ->
-        Modifier.tvFocus().clickable { actions.open(item.copy(id = id)) }
+        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.open(item.copy(id = id)) }
     } ?: Modifier
     Box(contentAlignment = Alignment.BottomCenter) {
         if (logo != null) {
@@ -155,9 +160,10 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
 
 @Composable
 private fun TitleFacts(item: Item) {
-    val facts = remember(item) {
+    val critics = item.critics?.takeIf { it > 0 }?.let { stringResource(R.string.facts_critics, it.roundToInt().toString()) }
+    val facts = remember(item, critics) {
         listOfNotNull(
-            item.episodeLabel, item.year?.toString(),
+            critics, item.episodeLabel, item.year?.toString(),
             item.runtimeMs?.takeIf { it > 0 }?.let(PlaybackRules::formatTime),
             item.officialRating?.takeIf { it.isNotBlank() }, item.resolution,
         )

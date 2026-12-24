@@ -1,5 +1,9 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.components.cardScale
+import com.medram.aurelplayer.core.AppParts.Titles
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -136,7 +140,8 @@ internal fun LibraryBrowser(
     var ascending by rememberSaveable { mutableStateOf(base.ascending) }
     var filter by rememberSaveable { mutableStateOf(base.filter) }
     var narrow by rememberSaveable { mutableStateOf(base.narrow) }
-    var list by rememberSaveable { mutableStateOf(false) }
+    val usual = LocalAppParts.current.titles == Titles.LIST
+    var list by rememberSaveable(usual) { mutableStateOf(usual) }
     var narrowing by rememberSaveable { mutableStateOf(false) }
     val query = remember(base, sort, ascending, filter, narrow) { base.copy(sort = sort, ascending = ascending, filter = filter, narrow = narrow) }
     // The loaded pages and the scroll position outlive the screen: back from a title shows the library as it was.
@@ -322,16 +327,18 @@ internal fun LibraryGrid(results: LibraryResults, list: Boolean, actions: Action
     val items = results.items
     val tv = television()
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
-    val minWidth = 104.dp * fontScale
+    val stills = LocalAppParts.current.titles == Titles.STILLS
+    val minWidth = (if (stills) 156.dp else 104.dp) * fontScale * cardScale()
+    val tvWidth = (if (stills) 214.dp else 138.dp) * cardScale()
     val itemFade = remember { tween<Float>(180) }
     val itemMove = remember { spring<IntOffset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
     val landing = rememberLanding(items.isNotEmpty())
     val at = remember(results, items.isEmpty()) { items.find { it.id == results.opened }?.id ?: items.firstOrNull()?.id }
     LazyVerticalGrid(
-        columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(if (tv) 138.dp else minWidth),
+        columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive(if (tv) tvWidth else minWidth),
         state = results.grid,
         // Room for the remote's ring around the first row.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (tv) 14.dp else 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (tv) 14.dp else 8.dp, bottom = 24.dp + LocalFoot.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(if (list) 14.dp else 16.dp),
         modifier = modifier.fillMaxSize(),
@@ -362,7 +369,7 @@ internal fun LibraryGrid(results: LibraryResults, list: Boolean, actions: Action
 @Composable
 private fun PosterSkeleton() {
     Column {
-        Skeleton(Modifier.fillMaxWidth().aspectRatio(2f / 3f))
+        Skeleton(Modifier.fillMaxWidth().aspectRatio(if (LocalAppParts.current.titles == Titles.STILLS) 16f / 9f else 2f / 3f))
         Skeleton(Modifier.padding(top = 8.dp).fillMaxWidth(0.7f).height(12.dp))
     }
 }

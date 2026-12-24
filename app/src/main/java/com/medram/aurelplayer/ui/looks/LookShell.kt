@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.ui.graphics.Color
+import com.medram.aurelplayer.ui.Footed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,9 +34,10 @@ import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.PageOf
+import com.medram.aurelplayer.ui.RemotePage
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.theme.Aurel
-import com.medram.aurelplayer.update.UpdateBar
+import com.medram.aurelplayer.update.UpdateTop
 import com.medram.aurelplayer.update.UpdatePrompts
 
 /**
@@ -56,23 +58,32 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         route is Route.Detail && (look == Look.WALL && tv || look == Look.INDEX && !wide && depth == 2 && stack.tab == Route.Home)
     }
     LaunchedEffect(Unit) { updater.checkIfDue() }
-    Column(Modifier.fillMaxSize().background(look.ground)) {
-        if (look == Look.INDEX) SceneGround(scene)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            CompositionLocalProvider(LocalScene provides scene) {
-                if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
-                Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
-            }
-            UpdateBar(updater, Modifier.align(Alignment.BottomCenter))
-            UpdatePrompts(updater, openUpdate, onUpdateOpened)
-        }
-        AwayBar()
-        MiniPlayer()
-        ElsewhereBar(stack.top, stack::push)
-        GroupBar(stack.top, stack::push)
-        if (!wide) {
+    val blurred = blurred()
+    Box(Modifier.fillMaxSize().background(look.ground)) {
+        // Lies behind the bar as well, so the page goes on below it.
+        if (blurred) BlurGround(scene)
+        Column(Modifier.fillMaxSize()) {
+            if (look == Look.INDEX) SceneGround(scene)
             val own = stack.top.own
-            LookBar(stack) { if (!own) Aurel.bg else if (look == Look.INDEX) scene.ground.value else look.ground }
+            val plain = Aurel.bg
+            val stage = look.ground
+            val clear = blurred && (stack.top == Route.Home || stack.top is Route.Detail)
+            val ground = { if (clear) Color.Transparent else if (!own) plain else if (look == Look.INDEX) scene.ground.value else stage }
+            Footed(stack, ground, bar = !wide, strips = {
+                AwayBar()
+                MiniPlayer()
+                ElsewhereBar(stack.top, stack::push)
+                GroupBar(stack.top, stack::push)
+            }) {
+                // Above the page on an upright screen; a wide one has it among the places at its top. A title keeps its picture whole.
+                UpdateTop(updater, shown = !wide && stack.entries.size == 1, ground = ground, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalScene provides scene) {
+                        if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
+                        Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+                    }
+                    UpdatePrompts(updater, openUpdate, onUpdateOpened)
+                }
+            }
         }
     }
 }
@@ -88,6 +99,7 @@ private val Route.own: Boolean get() = this == Route.Home || this is Route.Detai
 @Composable
 private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean, grown: (depth: Int, Route) -> Boolean) {
     val tv = television()
+    val clear = blurred()
     AnimatedContent(
         targetState = stack.entries.size to stack.top,
         contentKey = { (depth, route) -> "${depth - 1}:$route" },
@@ -109,10 +121,13 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
             CompositionLocalProvider(LocalPageScope provides this@AnimatedContent, LocalPopped provides (stack.entries.size < depth), LocalGrown provides opens) {
                 val own = route.own
                 Box(
-                    if (bare(route) || opens) Modifier.fillMaxSize()
+                    if (bare(route) || opens || clear && route == Route.Home) Modifier.fillMaxSize()
                     else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
                         .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
-                ) { PageOf(route, stack, actions) }
+                ) {
+                    // The look's own pages keep their place in their rows by themselves.
+                    if (own) PageOf(route, stack, actions) else RemotePage(stack, depth, route) { PageOf(route, stack, actions) }
+                }
             }
         }
     }

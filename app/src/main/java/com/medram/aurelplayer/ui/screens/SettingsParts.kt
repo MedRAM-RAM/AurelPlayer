@@ -1,5 +1,21 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.core.Habitat
+import com.medram.aurelplayer.core.changePassword
+import com.medram.aurelplayer.core.habitat
+import com.medram.aurelplayer.core.keep
+import com.medram.aurelplayer.core.makeSeekPictures
+import com.medram.aurelplayer.core.makesSeekPictures
+import com.medram.aurelplayer.core.putFace
+import com.medram.aurelplayer.core.rights
+import com.medram.aurelplayer.player.television
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.background
@@ -63,12 +79,15 @@ import com.medram.aurelplayer.player.family
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.player.latin
 import com.medram.aurelplayer.player.setDisplayMode
+import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.NameField
 import com.medram.aurelplayer.ui.looks.Plate
 import com.medram.aurelplayer.ui.looks.PlateDialog
+import com.medram.aurelplayer.ui.looks.TextAction
+import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.looks.bytes
 import com.medram.aurelplayer.ui.looks.pictures
 import com.medram.aurelplayer.ui.looks.timeWords
@@ -100,7 +119,7 @@ internal fun PartContent(part: SettingsPart, actions: Actions, modifier: Modifie
     Column(modifier) {
         // Stays in sight while the choices below it change it.
         if (part == SettingsPart.SUBTITLES) Sample(desk.p)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp + LocalFoot.current)) {
             when (part) {
                 SettingsPart.ACCOUNT -> desk.Account()
                 SettingsPart.LOOK -> desk.Appearance()
@@ -138,8 +157,59 @@ private fun Desk.Account() {
         SetSwitch(stringResource(R.string.history_save), stringResource(R.string.history_save_hint), p.history) { v -> save { it.copy(history = v) } }
         if (aurel != null && aurel.people && !aurel.guest) SetRow(stringResource(R.string.history_apart), stringResource(R.string.history_apart_hint, name)) { window.open { OwnPerson(name) } }
     }
+    val direct = session?.isAurelLink == false
+    val rights = rememberLoad(session?.userId, cacheKey = "rights", freshMs = 3_600_000) { app.client.rights() }
+    val doing = rememberDoing()
+    SetGroup(stringResource(R.string.account_title)) {
+        // A link cannot change the account it stands for.
+        if (direct) {
+            val password = stringResource(R.string.account_password)
+            val changed = stringResource(R.string.account_password_changed)
+            SetRow(password) { window.open { PasswordWindow(window::close) { old, new -> window.close(); doing.run(changed) { app.client.changePassword(old, new) } } } }
+        }
+        val changed = stringResource(R.string.pictures_changed)
+        val wrong = stringResource(R.string.pictures_wrong_file)
+        val pick = rememberPicker("image/*", most = 10_000_000, onTooLarge = { doing.note = wrong }) { file ->
+            if (!file.type.startsWith("image/")) doing.note = wrong else doing.run(changed) { app.client.putFace(file.bytes, file.type) }
+        }
+        if (pick != null) SetRow(stringResource(R.string.account_picture), stringResource(R.string.account_picture_hint), onClick = pick)
+        if (direct) (rememberLoad(cacheKey = "habitat") { app.client.habitat() }.state as? Load.Ok)?.value?.let { start ->
+            var habitat by remember { mutableStateOf(start) }
+            fun keep(new: Habitat) {
+                val old = habitat
+                habitat = new
+                scope.launch { if (attempt { app.client.keep(new) }) ScreenCache.put("habitat", new) else habitat = old }
+            }
+            SetSwitch(stringResource(R.string.account_missing), stringResource(R.string.account_missing_hint), habitat.showMissing) { keep(habitat.copy(showMissing = it)) }
+            SetSwitch(stringResource(R.string.account_hide_watched), stringResource(R.string.account_hide_watched_hint), habitat.hideWatched) { keep(habitat.copy(hideWatched = it)) }
+        }
+        if ((rights.state as? Load.Ok)?.value?.admin == true) SetRow(stringResource(R.string.jellyfin_title), stringResource(R.string.jellyfin_hint), leads = true) { actions.go(Route.Jellyfin) }
+        DoingNote(doing)
+    }
     SetGroup { SetRow(stringResource(R.string.set_sign_out), danger = true) { scope.launch { app.accounts.signOut() } } }
 }
+
+/** Asks for the password there is and for the new one. */
+@Composable
+private fun PasswordWindow(onDismiss: () -> Unit, onDone: (String, String) -> Unit) = PlateDialog(onDismiss) {
+    var old by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    val fits = new.isNotEmpty() && new == again
+    Plate(stringResource(R.string.account_password), stringResource(R.string.account_password_text), foot = { TextAction(stringResource(R.string.save), { onDone(old, new) }, Modifier.fillMaxWidth(), solid = true, ready = fits) }) {
+        Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Secret(R.string.account_password_old, old, first = true) { old = it }
+            Secret(R.string.account_password_new, new) { new = it }
+            Secret(R.string.account_password_again, again) { again = it }
+        }
+    }
+}
+
+@Composable
+private fun Secret(label: Int, value: String, first: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
+    value, onChange, Modifier.fillMaxWidth().tvFocus(initial = first, ring = false), label = { Text(stringResource(label)) }, singleLine = true, shape = RoundedCornerShape(10.dp),
+    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+)
 
 @Composable
 private fun Desk.OwnPerson(name: String) {
@@ -172,15 +242,13 @@ private fun Desk.Appearance() {
     val ui by app.ui.collectAsState()
     SetGroup {
         SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), leads = true) { actions.go(Route.Looks) }
-        SetRow(stringResource(R.string.set_player_look), ui.playerLook?.let { stringResource(it.title) } ?: stringResource(R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
+        SetRow(stringResource(if (television()) R.string.set_places else R.string.set_bar), stringResource(if (ui.app.plainBar() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.BarLooks) }
+        SetRow(stringResource(R.string.set_libraries), stringResource(if (ui.app.plainLibraries() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.LibraryLooks) }
+        SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
         // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
         if (ui.look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }
     }
     SetGroup {
-        val font = stringResource(R.string.set_font)
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val fonts = listOf(null to stringResource(R.string.font_of_design)) + Face.entries.map { it to if (rtl) "${it.arabic}  ${it.latin}" else "${it.latin}  ${it.arabic}" }
-        SetRow(font, fonts.first { it.first == ui.face }.second) { window.pick(font, fonts, ui.face, { it?.family }) { v -> scope.launch { app.settings.updateUi { it.copy(face = v) } } } }
         val language = stringResource(R.string.set_app_language)
         val languages = listOf(Language.ARABIC to "العربية", Language.ENGLISH to "English", Language.SYSTEM to stringResource(R.string.language_device))
         val tag = Language.of(ctx)
@@ -194,6 +262,7 @@ private fun Desk.Appearance() {
         val modes = listOf("auto" to stringResource(PlayerR.string.tools_system), "tv" to stringResource(PlayerR.string.tools_box), "phone" to stringResource(PlayerR.string.tools_phone))
         SetRow(screen, modes.firstOrNull { it.first == ctx.displayMode() }?.second) { window.pick(screen, modes, ctx.displayMode()) { ctx.setDisplayMode(it) } }
         SetSwitch(stringResource(R.string.set_opening), stringResource(R.string.set_opening_hint), ui.opening) { on -> scope.launch { app.settings.updateUi { it.copy(opening = on) } } }
+        SetSwitch(stringResource(R.string.set_veil), stringResource(R.string.set_veil_hint), ui.veil) { on -> scope.launch { app.settings.updateUi { it.copy(veil = on) } } }
     }
 }
 
@@ -269,6 +338,7 @@ private fun Desk.Playback() {
         val sizes = listOf(0, 64, 128, 256, 512).map { it to if (it == 0) auto else "$it MB" }
         SetRow(cache, if (p.cacheMb == 0) auto else "${p.cacheMb} MB") { window.pick(cache, sizes, p.cacheMb) { v -> save { it.copy(cacheMb = v) } } }
         SetSwitch(stringResource(R.string.set_dovi_fallback), stringResource(R.string.set_dovi_fallback_hint), p.doviFallback) { v -> save { it.copy(doviFallback = v) } }
+        if (ctx.isTelevision()) SetSwitch(stringResource(R.string.set_match_rate), stringResource(R.string.set_match_rate_hint), p.matchRate) { v -> save { it.copy(matchRate = v) } }
     }
 }
 
@@ -284,6 +354,31 @@ private fun Desk.Controls() {
             SetRow(speed, "${p.longPressSpeed}×") { window.pick(speed, listOf(1.5f, 2f, 2.5f, 3f).map { it to "$it×" }, p.longPressSpeed) { v -> save { it.copy(longPressSpeed = v) } } }
         }
     }
+    SetGroup(stringResource(R.string.seek_group)) {
+        // The remote seeks step by step and has no use for a second tap.
+        if (!ctx.isTelevision()) SetSwitch(stringResource(R.string.seek_pictures), stringResource(R.string.seek_pictures_hint), p.seekPictures) { v -> save { it.copy(seekPictures = v) } }
+        SeekPictures()
+    }
+}
+
+/** The pictures come from the server, which makes them only when it is told to. */
+@Composable
+private fun Desk.SeekPictures() {
+    val session by app.settings.session.collectAsState(initial = app.client.session)
+    val rights = rememberLoad(session?.userId, cacheKey = "rights", freshMs = 3_600_000) { app.client.rights() }
+    val host = rememberHost()
+    if ((rights.state as? Load.Ok)?.value?.admin != true || session?.isAurelLink != false) {
+        SetFact(stringResource(R.string.seek_server), stringResource(if (host is Host.Aurel) R.string.seek_server_aurel else R.string.seek_server_other))
+        return
+    }
+    val doing = rememberDoing()
+    val load = rememberLoad(cacheKey = "seek_pictures") { app.client.makesSeekPictures() }
+    val makes = (load.state as? Load.Ok)?.value ?: return
+    val started = stringResource(R.string.seek_server_started)
+    SetSwitch(stringResource(R.string.seek_server), stringResource(R.string.seek_server_hint), makes) { on ->
+        doing.run(if (on) started else null, after = { ScreenCache.put("seek_pictures", on); load.reload() }) { app.client.makeSeekPictures(on) }
+    }
+    DoingNote(doing)
 }
 
 @Composable

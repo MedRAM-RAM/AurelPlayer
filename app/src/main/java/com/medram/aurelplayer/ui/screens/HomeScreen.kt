@@ -1,12 +1,22 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,10 +42,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -44,16 +56,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.AppParts.Places
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
+import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.Look
@@ -67,9 +85,7 @@ import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
-import com.medram.aurelplayer.ui.components.MediaMeta
 import com.medram.aurelplayer.ui.components.Poster
-import com.medram.aurelplayer.ui.components.PrimaryButton
 import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.SkeletonRow
@@ -77,13 +93,20 @@ import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
+import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.LookHome
+import com.medram.aurelplayer.ui.looks.timeWords
+import com.medram.aurelplayer.ui.places
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -165,8 +188,10 @@ fun HomeScreen(actions: Actions) {
 @Composable
 internal fun HomeContent(load: Loaded<Home>, actions: Actions) {
     val list = rememberLazyListState()
+    // The library has a place of its own beside this page; only a bar that was set to do without it leaves them here.
+    val shelves = !television() && LocalAppParts.current.places(Look.CLASSIC) == Places.FAVORITES
     PullToRefreshBox(isRefreshing = false, onRefresh = load.reload, modifier = Modifier.fillMaxSize().background(Aurel.bg)) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 28.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
             when (val s = load.state) {
                 Load.Loading -> item(key = "loading", contentType = "loading") {
                     Column {
@@ -187,7 +212,7 @@ internal fun HomeContent(load: Loaded<Home>, actions: Actions) {
                         if (h.featured.isNotEmpty()) Spotlight(h.featured, actions, list)
                         else Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
                     }
-                    if (h.libraries.isNotEmpty()) item(key = "libraries", contentType = "libraries") {
+                    if (shelves && h.libraries.isNotEmpty()) item(key = "libraries", contentType = "libraries") {
                         SectionTitle(stringResource(R.string.home_libraries))
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(h.libraries, key = { it.id }, contentType = { "library" }) { lib ->
@@ -222,14 +247,16 @@ private fun Brand(modifier: Modifier = Modifier) {
 }
 
 private val heroTop = Brush.verticalGradient(0f to Color(0x99000000), 1f to Color.Transparent)
-private val heroBottom = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color(0x8C09090B), 1f to Aurel.bg)
+private fun heroBottom(ground: Color) = Brush.verticalGradient(0f to ground.copy(alpha = 0f), 0.55f to ground.copy(alpha = 0.55f), 1f to ground)
 
 /** Edge-to-edge featured titles behind the status bar, with a slow parallax while the page scrolls. */
 @Composable
 private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState) {
     val tv = television()
+    val ground = Aurel.bg
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val pager = rememberPagerState { titles.size }
+    val scope = rememberCoroutineScope()
     Box(
         Modifier.fillMaxWidth().graphicsLayer {
             // Read in the draw phase: scrolling never recomposes the hero.
@@ -240,12 +267,15 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
             }
         },
     ) {
-        HorizontalPager(state = pager, key = { titles[it].id }, beyondViewportPageCount = 1) { page ->
+        // The remote would find the buttons of a page that waits out of sight.
+        HorizontalPager(state = pager, key = { titles[it].id }, beyondViewportPageCount = if (tv) 0 else 1) { page ->
             val item = titles[page]
+            val touches = remember { MutableInteractionSource() }
             Box(Modifier.fillMaxWidth().then(
                 if (tv) Modifier.height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.54f).coerceIn(240.dp, 440.dp))
                 else Modifier.aspectRatio(4f / 5f).heightIn(max = 560.dp)
-            ).clipToBounds().pressable({ actions.open(item) }, scaleTo = 0.99f)) {
+            ).then(if (tv) Modifier.clip(artworkShape).onFocusChanged { if (it.hasFocus) scope.launch { list.animateScrollToItem(0) } } else Modifier.clipToBounds())
+                .pressable({ actions.open(item) }, scaleTo = 0.99f, touches = touches).testTag("hero")) {
                 Artwork(
                     item.backdropUrl ?: item.thumbUrl,
                     Modifier.matchParentSize().graphicsLayer {
@@ -254,7 +284,10 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
                     },
                 )
                 Box(Modifier.fillMaxWidth().height(120.dp).background(heroTop))
-                Box(Modifier.matchParentSize().background(heroBottom))
+                Box(Modifier.matchParentSize().background(remember(ground) { heroBottom(ground) }))
+                // The picture reaches the edges of its place, so the remote's frame is drawn within it.
+                val focused by touches.collectIsFocusedAsState()
+                if (tv && focused) Box(Modifier.matchParentSize().border(3.dp, Color.White, artworkShape))
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -271,19 +304,38 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState)
                             color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    MediaMeta(item, extra = item.genres.take(2).joinToString(" · "), color = Color(0xFFD4D4D8))
-                    Spacer(Modifier.height(6.dp))
-                    PrimaryButton(
-                        stringResource(if (item.isPlayable) R.string.play else R.string.details),
-                        onClick = { if (item.isPlayable) actions.play(item, false) else actions.open(item) },
-                        icon = if (item.isPlayable) PlayerIcons.Play else PlayerIcons.Details,
-                    )
+                    HeroFacts(item)
                 }
             }
         }
         if (!tv) Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
         if (titles.size > 1) PageDots(pager, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
     }
+}
+
+/** What helps to choose: how it was liked, when it is from, how long it takes and who it is for, then what it is about. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroFacts(item: Item) {
+    val words = timeWords()
+    val length = item.childCount?.takeIf { item.kind == ItemKind.SERIES && it > 0 }?.let { pluralStringResource(R.plurals.seasons_count, it, it.toString()) }
+        ?: item.runtimeMs?.takeIf { it > 0 && item.kind != ItemKind.SERIES }?.let(words::duration)
+    val style = MaterialTheme.typography.bodyMedium
+    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        item.rating?.takeIf { it > 0 }?.let { rating ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(PlayerIcons.Star, stringResource(R.string.sort_rating), tint = Color.White, modifier = Modifier.size(15.dp))
+                Text("%.1f".format(Locale.ROOT, rating), style = style, fontWeight = FontWeight.SemiBold, color = Color.White)
+            }
+        }
+        item.critics?.takeIf { it > 0 }?.let { Text(stringResource(R.string.facts_critics, it.roundToInt().toString()), style = style, color = Color.White) }
+        listOfNotNull(item.episodeLabel?.let(words::name), item.year?.toString(), length).forEach { Text(it, style = style, color = Color.White) }
+        item.officialRating?.takeIf { it.isNotBlank() }?.let {
+            Text(it, Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelMedium, color = Color.White)
+        }
+    }
+    if (item.genres.isNotEmpty()) Text(item.genres.take(3).joinToString(DOT, transform = words::name), style = style, color = Color(0xFFD4D4D8), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.widthIn(max = 560.dp), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = Color(0xFFD4D4D8), maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable

@@ -7,6 +7,8 @@
     <string name="player_seek_forward">Forward %1$s seconds</string>
     <string name="player_options">Player options</string>
     <string name="player_lock">Lock screen</string>
+    <string name="player_unlock_hold">Keep pressing to unlock</string>
+    <string name="player_jump">Go to %1$s</string>
     <string name="player_unlock">Unlock</string>
     <string name="player_pip">Picture in picture</string>
     <string name="player_next">Next episode</string>

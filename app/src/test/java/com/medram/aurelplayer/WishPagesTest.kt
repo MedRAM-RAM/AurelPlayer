@@ -42,6 +42,7 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Refusal
 import com.medram.aurelplayer.core.Refused
+import com.medram.aurelplayer.core.Release
 import com.medram.aurelplayer.core.Running
 import com.medram.aurelplayer.core.ServerPart
 import com.medram.aurelplayer.core.ServerStatus
@@ -55,11 +56,13 @@ import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.wallClock
+import com.medram.aurelplayer.ui.looks.wholeFacts
 import com.medram.aurelplayer.ui.screens.DiscoverContent
 import com.medram.aurelplayer.ui.screens.LibrariesContent
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
 import com.medram.aurelplayer.ui.screens.PairingPanel
+import com.medram.aurelplayer.ui.screens.ReleasesContent
 import com.medram.aurelplayer.ui.screens.RequestsContent
 import com.medram.aurelplayer.ui.screens.ServerContent
 import com.medram.aurelplayer.ui.screens.Shelved
@@ -72,6 +75,7 @@ import java.time.ZoneId
 import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -87,7 +91,7 @@ class WishPagesTest {
     @get:Rule val rule = createComposeRule()
     private val asked = mutableListOf<String>()
     private var refuse: Refusal? = null
-    private val owner = Host.Aurel("5.3.02", asks = true, rules = true)
+    private val owner = Host.Aurel("5.6.11", asks = true, rules = true, picks = true)
     private val guest = Host.Aurel("5.3.02", asks = true, rules = false)
     private val actions = Actions({ asked += "open ${it.name}" }, { _, _ -> }, { _, _ -> }, { asked += "$it" })
 
@@ -271,7 +275,7 @@ class WishPagesTest {
         coming = listOf(Arrival(4, "radarr", false, film.wish.imdb, film.wish.name, progress = 0.42f, bytes = 4_200_000_000, leftMs = 12 * 60_000L, stage = Stage.MOVING))
         page(film.copy(wish = film.wish.copy(standing = Standing.WANTED)), guest)
         shoot("wish-coming-phone")
-        rule.onNodeWithText("42%${DOT}باقي 12 د$DOT⁨4.2\u00A0GB⁩").assertExists()
+        rule.onNodeWithText("42%${DOT}باقي 12 د$DOT⁨4.2\u00A0GB⁩".wholeFacts()).assertExists()
         // Only the owner takes a request back.
         rule.onNodeWithText("إلغاء الطلب").assertDoesNotExist()
         rule.onNodeWithText("بحث من جديد").performClick()
@@ -282,7 +286,7 @@ class WishPagesTest {
     @Test
     fun aFilmThatIsNotOutSaysWhen() {
         page(film.copy(ready = false, home = LocalDate.of(2027, 3, 3).toEpochDay()))
-        rule.onNodeWithText("يصدر للمنازل في 3 مارس 2027").assertExists()
+        rule.onNodeWithText("يصدر للمنازل في 3 مارس 2027${DOT}بقي 71 يومًا".wholeFacts()).assertExists()
     }
 
     @Test
@@ -311,7 +315,7 @@ class WishPagesTest {
         )
         page(some, stay = true)
         shoot("wish-more-phone")
-        rule.onNodeWithText("في المكتبة 13 من 21${DOT}الحلقة القادمة 27 ديسمبر").assertExists()
+        rule.onNodeWithText("في المكتبة 13 من 21${DOT}الحلقة القادمة 27 ديسمبر${DOT}بقيت 5 أيام".wholeFacts()).assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("الموسم 3"))
         rule.onNodeWithText("الموسم 3").performClick()
         rule.waitForIdle()
@@ -386,7 +390,7 @@ class WishPagesTest {
     @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi") fun theSameInEnglish() {
         page(series.copy(wish = series.wish.copy(standing = Standing.WANTED), seasons = series.seasons.map { it.copy(have = 1) }), stay = true)
         shoot("wish-more-en-phone")
-        rule.onNodeWithText("In the library: 3 of 21").assertExists()
+        rule.onNodeWithText("In the library: 3 of 21".wholeFacts()).assertExists()
     }
 
     @Test
@@ -415,6 +419,8 @@ class WishPagesTest {
         Awaited(true, "tt5", "العميل 327", posterUrl = SampleLibrary.agent.posterUrl, have = 12, aired = 30),
         Awaited(true, "tt2", "كامينانديس", have = 0, aired = 10),
         Awaited(false, "tt6", "مشوار القهوة", posterUrl = SampleLibrary.coffee.posterUrl),
+        Awaited(false, "tt7", "ليلة أخيرة", posterUrl = SampleLibrary.singularity.posterUrl, ready = false, cinema = LocalDate.of(2026, 12, 4).toEpochDay()),
+        Awaited(true, "tt8", "الميناء", posterUrl = SampleLibrary.dweebs.posterUrl, have = 3, aired = 3, next = LocalDate.of(2026, 12, 23).atTime(21, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()),
     )
 
     private fun requests(coming: List<Arrival> = onTheWay, waiting: List<Awaited>? = waitedFor, host: Host = owner, whole: Boolean = true) = show {
@@ -430,7 +436,8 @@ class WishPagesTest {
         rule.onNodeWithText("الموسم 2${DOT}الحلقات 1–8", substring = true).assertExists()
         // On its way already, so it is not named again below.
         rule.onNodeWithText("كامينانديس").assertExists()
-        rule.onNodeWithText("في المكتبة 12 من 30").assertExists()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("في المكتبة 12 من 30"))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("التفرّد"))
         rule.onNodeWithText("كامينانديس").performClick()
         rule.waitForIdle()
         shoot("requests-held-phone", dialog = true)
@@ -480,15 +487,144 @@ class WishPagesTest {
     }
 
     @Test
-    @Config(qualifiers = TV)
-    fun theRemoteWalksTheRequests() {
+    fun filmsStandApartFromSeriesAndTellTheirDay() {
         requests()
-        rule.onNodeWithText("التفرّد").assertIsFocused()
-        shoot("requests-tv")
+        rule.onNodeWithText("يصدر للمنازل في 3 مارس 2027").assertExists()
+        rule.onNodeWithText("بقي 71 يومًا").assertExists()
+        rule.onNodeWithText("في السينما منذ 4 ديسمبر\nلم يُعلن موعد صدوره للمنازل").assertExists()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("غدًا"))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("أفلام  4"))
+        rule.onNodeWithText("أفلام  4").performClick()
+        rule.waitForIdle()
+        shoot("requests-films-phone")
+        rule.onNodeWithText("كامينانديس").assertDoesNotExist()
+        rule.onNodeWithText("التفرّد").assertExists()
+        rule.onNodeWithText("مسلسلات  4").performClick()
+        rule.waitForIdle()
+        shoot("requests-series-phone")
+        rule.onNodeWithText("كامينانديس").assertExists()
+        rule.onNodeWithText("التفرّد").assertDoesNotExist()
+    }
+
+    // ---- Picking a copy by hand ----
+
+    private val copies = listOf(
+        Release("a", 1, "Singularity.2026.1080p.WEB-DL.DDP5.1.H.264-FLUX", "1337x", "WEBDL-1080p", 1080, "webdl", 4_300_000_000, 50, 212, 14, languages = listOf("English")),
+        Release("b", 2, "Singularity.2026.2160p.UHD.BluRay.x265.10bit.HDR10.DV.TrueHD.7.1.Atmos-GROUPNAME", "TorrentGalaxy", "Bluray-2160p", 2160, "bluray", 31_000_000_000, 900, 31, 2, score = 40, languages = listOf("English", "French"), fits = false, why = listOf("Bluray-2160p is not wanted in profile")),
+        Release("c", 1, "Singularity.2026.720p.WEBRip.x264-YTS", "YTS", "WEBRip-720p", 720, "webrip", 900_000_000, 3, 1200, 80, languages = listOf("English")),
+        Release("d", 3, "Singularity 2026 1080p AV1 MULTi", "Nzb", "WEBDL-1080p", 1080, "webdl", 2_100_000_000, 30, torrent = false, languages = listOf("Arabic")),
+    )
+
+    private fun releases(series: Boolean = false, found: List<Release> = copies, seasons: List<WishSeason>? = null, start: Int? = null) = show {
+        ReleasesContent(
+            "التفرّد", series, seasons, null, start, null, search = { hunt -> note("search ${hunt.season} ${hunt.episode}"); found }, grab = { note("grab ${it.guid}") }, onRetry = {}, onFollow = if (television()) null else ({ asked += "follow" }),
+        ) {}
+    }
+
+    private fun chip(text: String) = rule.onAllNodesWithText(text).onLast()
+
+    @Test
+    fun aCopyIsPickedByHand() {
+        releases()
+        rule.waitForIdle()
+        shoot("releases-phone")
+        rule.onNodeWithText("4 من 4 نسخة").assertExists()
+        rule.onNodeWithText("GROUPNAME", substring = true).performClick()
+        rule.waitForIdle()
+        shoot("releases-take-phone", dialog = true)
+        rule.onNodeWithText("Bluray-2160p is not wanted in profile", substring = true).assertExists()
+        refuse = Refusal.OFF
+        inWindow("تنزيل هذه النسخة").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasText("متوقفة", substring = true)).assertExists()
+        refuse = null
+        inWindow("تنزيل هذه النسخة").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("search null null", "grab b"), asked.toList())
+        rule.onNode(isDialog()).assertDoesNotExist()
+        rule.onNodeWithText("متابعة الطلب").performClick()
+        assertEquals("follow", last())
+    }
+
+    @Test
+    fun copiesAreSiftedAndSorted() {
+        releases()
+        rule.onNodeWithText("تصفية").performClick()
+        rule.waitForIdle()
+        shoot("releases-sift-phone", dialog = true)
+        chip("1080p").performClick()
+        chip("تناسب إعدادات التنزيل").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("عرض نسختين").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("2 من 4 نسخة").assertExists()
+        rule.onNodeWithText("تصفية  2").assertExists()
+        rule.onNodeWithText("الترتيب: اختيار الخادم").performClick()
+        rule.waitForIdle()
+        inWindow("الأصغر").performClick()
+        rule.waitForIdle()
+        shoot("releases-sifted-phone")
+        val tops = listOf("AV1", "FLUX").map { rule.onNodeWithText(it, substring = true).fetchSemanticsNode().positionInRoot.y }
+        assertTrue("the smaller one first", tops[0] < tops[1])
+    }
+
+    @Test
+    fun aSeriesIsSearchedBySeasonAndEpisode() {
+        releases(series = true, found = emptyList(), seasons = listOf(WishSeason(1, 10, 10, 10, true), WishSeason(2, 8, 8, 0, true)))
+        rule.waitForIdle()
+        assertEquals("nothing is searched unasked", emptyList<String>(), asked.toList())
+        shoot("releases-series-phone")
+        rule.onNodeWithText("بحث").performClick()
+        rule.waitForIdle()
+        assertEquals("search 2 null", last())
+        rule.onNodeWithText("لا شيء في مواقع البحث لهذا الآن.").assertExists()
+        rule.onNodeWithText("الموسم 1").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("3").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("بحث").performClick()
+        rule.waitForIdle()
+        assertEquals("search 1 3", last())
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun theRemotePicksACopy() {
+        releases()
+        rule.waitForIdle()
+        rule.onNodeWithText("FLUX", substring = true).assertIsFocused()
+        shoot("releases-tv")
         rule.press("O")
         rule.waitForIdle()
-        inWindow("التفاصيل").assertIsFocused()
-        shoot("requests-held-tv", dialog = true)
+        inWindow("تنزيل هذه النسخة").assertIsFocused()
+        shoot("releases-take-tv", dialog = true)
+        rule.press("O", dialog = true)
+        rule.waitForIdle()
+        assertEquals("grab a", last())
+        rule.onNodeWithText("FLUX", substring = true).assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun theRemoteSiftsTheCopies() {
+        releases()
+        rule.waitForIdle()
+        rule.press("U")
+        rule.waitForIdle()
+        rule.press("O")
+        rule.waitForIdle()
+        shoot("releases-sift-tv", dialog = true)
+        inWindow("تناسب إعدادات التنزيل").assertIsFocused()
+    }
+
+    @Test
+    fun onlyWhoRulesIsOfferedTheSearchByHand() {
+        requests()
+        rule.onNodeWithText("كامينانديس").performClick()
+        rule.waitForIdle()
+        inWindow("البحث اليدوي").performClick()
+        rule.waitForIdle()
+        assertEquals("Releases(imdb=tt2, series=true, name=كامينانديس, season=2, add=false)", last())
     }
 
     // ---- The server ----
@@ -543,9 +679,31 @@ class WishPagesTest {
     @Config(qualifiers = TV)
     fun theServerOnATelevision() {
         show { ServerContent(owner, status, actions, null, {}) { note("start $it") } }
-        rule.onNodeWithText("الطلبات").assertIsFocused()
-        // Looking for something new is for the phone.
+        rule.onNodeWithText("الأفلام").assertIsFocused()
+        // Looking for something new and following it is for the phone.
         rule.onNodeWithText("اكتشف").assertDoesNotExist()
+        rule.onNodeWithText("الطلبات").assertDoesNotExist()
         shoot("server-tv")
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun aTelevisionHasNoRequests() {
+        page(film.copy(wish = film.wish.copy(standing = Standing.WANTED)))
+        shoot("wish-wanted-tv")
+        rule.onNodeWithText("متابعة الطلب").assertDoesNotExist()
+        rule.onNodeWithText("بحث من جديد").assertIsFocused()
+        rule.press("O")
+        rule.waitForIdle()
+        assertEquals("search ${film.wish.imdb}", asked.first())
+    }
+
+    @Test
+    @Config(qualifiers = TV)
+    fun theLibrariesOfATelevisionHaveNoRequests() {
+        show { LibrariesContent(Loaded(Load.Ok(SampleLibrary.home.libraries)) {}, actions, owner) }
+        shoot("libraries-tv")
+        rule.onNodeWithText("المفضلة").assertExists()
+        rule.onNodeWithText("الطلبات").assertDoesNotExist()
     }
 }

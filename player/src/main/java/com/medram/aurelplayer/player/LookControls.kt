@@ -1,15 +1,13 @@
 package com.medram.aurelplayer.player
 
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -22,10 +20,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,31 +55,32 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
-import com.medram.aurelplayer.core.Look
-import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.ui.platform.LocalDensity
+import com.medram.aurelplayer.core.PlayerParts
 
 /** What the controls show and do, worked out once in [Controls] and laid out by the design in use. */
 internal class Transport(
@@ -94,7 +95,7 @@ internal class Transport(
     val top: List<Ctl>,
     val actions: List<Ctl>,
     val info: InfoTab?,
-    val frame: Bitmap?,
+    val aim: Aim?,
     val onBack: () -> Unit,
     val onPlayPause: () -> Unit,
     val onSeekBack: () -> Unit,
@@ -103,66 +104,100 @@ internal class Transport(
     val bar: @Composable (BarStyle, Boolean, Modifier) -> Unit,
 )
 
-/** How a design draws the timeline. */
-internal class BarStyle(val height: Dp, val corner: Dp = height / 2, val gap: Dp = 3.dp, val knob: Dp = 12.dp, val quiet: Boolean = true)
+/** How the timeline is drawn. */
+internal class BarStyle(val height: Dp, val round: Boolean, val color: Color, val knob: PlayerParts.Knob, val knobSize: PlayerParts.Size)
 
 /** Darkens the picture where the controls are. It lies below the subtitles, or they would go dim with it. */
 @Composable
 internal fun ControlsShade(open: Boolean) {
-    val classic = LocalLook.current == Look.CLASSIC
-    val brush = remember(open, classic) { Brush.verticalGradient(*(if (classic) (if (open) ClassicDeep else ClassicShade) else if (open) ShadeDeep else Shade).toTypedArray()) }
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(brush) })
+    val shade = playerParts().shade
+    val brush = remember(open) { Brush.verticalGradient(*(if (open) ShadeDeep else Shade).toTypedArray()) }
+    Box(Modifier.fillMaxSize().drawBehind {
+        if (shade == PlayerParts.Shade.DARK) drawRect(Color(0x59000000))
+        drawRect(brush, alpha = if (shade == PlayerParts.Shade.LIGHT) 0.55f else 1f)
+    })
 }
 
-private val ClassicShade = listOf(0f to Color(0xA6000000), 0.28f to Color(0x33000000), 0.5f to Color(0x1A000000), 1f to Color(0xD9000000))
-private val ClassicDeep = listOf(0f to Color(0xA6000000), 0.28f to Color(0x33000000), 0.5f to Color(0xB3000000), 1f to Color(0xF2000000))
 private val Shade = listOf(0f to Color(0x99000000), 0.26f to Color.Transparent, 0.56f to Color.Transparent, 1f to Color(0xE0000000))
 private val ShadeDeep = listOf(0f to Color(0x99000000), 0.18f to Color(0x4D000000), 0.5f to Color(0xB3000000), 1f to Color(0xF2000000))
 private val Soft = Color(0xDBFFFFFF)
 private val Plate = Color(0xFF111113)
 
 /**
- * The controls of the new designs. The picture stays free: the title, the time and one timeline, with the end time beside
- * it. A remote starts on the timeline (left and right seek, OK pauses) and finds everything else one step below.
+ * The controls, laid out as the viewer has chosen them ([PlayerParts]). The picture stays free: the title, the time and one
+ * timeline. A remote starts on the timeline (left and right seek, OK pauses) unless the buttons in the middle are wanted there.
  */
 @Composable
 internal fun LookControls(t: Transport, insets: WindowInsets) {
-    val look = LocalLook.current
+    val parts = playerParts()
     val tv = television()
     // A camera on one side moves both, so the button stays in the middle of the picture and above its subtitles.
     val side = with(LocalDensity.current) { LocalLayoutDirection.current.let { maxOf(insets.getLeft(this, it), insets.getRight(this, it)) }.toDp() }
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets.only(WindowInsetsSides.Vertical)).padding(horizontal = side)) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets.only(WindowInsetsSides.Vertical))) {
         val tall = maxHeight > maxWidth
+        val wideness = maxWidth
+        val height = maxHeight
         val lift = buttonLift(tv, maxWidth, maxHeight, t.state)
-        // Designs that keep the title at the foot take it to the top where subtitles need that room.
-        val foot = (look == Look.WALL || look == Look.INDEX) && lift == 0.dp
+        // What was chosen for above the timeline makes way where subtitles need that room.
+        val room = lift == 0.dp
+        val signs = signs(t, parts, tall, room)
         val edge = if (tv) 48.dp else if (tall) 20.dp else (maxWidth * 0.04f).coerceIn(20.dp, 44.dp)
-        Header(t, if (look == Look.WALL || look == Look.INDEX) Look.TONIGHT.takeIf { !foot } else look, tall, edge, Modifier.align(Alignment.TopCenter))
-        if (!tv) TouchTransport(t, Modifier.align(Alignment.Center).offset(y = -lift))
+        Header(t, parts, signs, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
+        if (!tv || parts.tvButtons) TouchTransport(t, parts.largeButtons, Modifier.align(Alignment.Center).offset(y = -lift))
         else AnimatedVisibility(!t.playing && !t.state.loading && t.info == null, Modifier.align(Alignment.Center), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(76.dp).aboveSubtitles())
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = if (tv) 26.dp else if (tall) 24.dp else 10.dp).belowSubtitles()) {
-            if (foot) Title(t, look, tall, Modifier.padding(bottom = if (look == Look.INDEX) 6.dp else 10.dp))
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = maxOf(edge, side)).padding(bottom = if (tv) 26.dp else if (tall) 24.dp else 10.dp).belowSubtitles()) {
+            // The pictures of a place need the room of what stands above the timeline.
+            val hush = Modifier.hushed(t.aim != null)
+            signs[PlayerParts.Title.FOOT]?.let { sign -> Title(t, parts, sign, tall, foot = true, hush.padding(bottom = if (parts.timeAbove || parts.toolsAbove) 10.dp else 6.dp)) }
             AnimatedVisibility(t.info != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
                 Box(Modifier.fillMaxWidth().height(176.dp).padding(bottom = 8.dp)) {
                     t.state.stream?.item?.let { InfoPane(it, t.info) }
                 }
             }
-            if (look != Look.INDEX) Times(t, look, tall, low = lift > 0.dp)
-            Timeline(t, look, tall)
-            if (look == Look.INDEX) Times(t, look, tall, low = false)
-            Actions(t, tall)
+            val toolsAbove = parts.toolsAbove && room
+            if (toolsAbove) Box(hush) { Actions(t, parts.words, tall) }
+            if (parts.timeAbove) Box(hush) { Times(t, parts, tall, low = !room) }
+            // As large as three of them can be side by side; upright the outer two reach past the edges.
+            val wide = if (tall) minOf(wideness * 0.62f, 360.dp) else minOf(wideness * 0.36f, (height - 170.dp).coerceAtLeast(90.dp) * 1.6f, 380.dp)
+            Timeline(t, parts, tall, wide)
+            if (!parts.timeAbove) Times(t, parts, tall, low = false)
+            if (!toolsAbove) Actions(t, parts.words, tall)
         }
     }
+}
+
+/** Out of sight and out of reach, in the room it has. */
+@Composable
+private fun Modifier.hushed(on: Boolean): Modifier {
+    val seen by animateFloatAsState(if (on) 0f else 1f, tween(160), label = "hushed")
+    val quiet = if (on) Modifier.clearAndSetSemantics {}.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } } else Modifier
+    return graphicsLayer { alpha = seen }.then(quiet)
 }
 
 @Composable
 private fun InfoPane(item: Item, tab: InfoTab?) = if (tab == InfoTab.CAST) CastPane(item) else DetailsPane(item)
 
-/** Back on touch screens, and the title where the design keeps it at the top; a null [look] has it elsewhere. */
+/** What stands at one place: the logo, the name, or both with the logo above. */
+private class Sign(val logo: Boolean, val name: Boolean)
+
+/** Which places have what. Upright there is none in the middle, and without [room] none above the timeline: both go to the side then. */
+private fun signs(t: Transport, parts: PlayerParts, tall: Boolean, room: Boolean): Map<PlayerParts.Title, Sign> {
+    if (parts.title == PlayerParts.Title.NONE) return emptyMap()
+    fun PlayerParts.Title.now() = if (this == PlayerParts.Title.MIDDLE && tall || this == PlayerParts.Title.FOOT && !room) PlayerParts.Title.SIDE else this
+    val both = parts.sign == PlayerParts.Sign.BOTH
+    val named = (parts.name.takeIf { both } ?: parts.title).now()
+    val logo = t.state.logoUrl != null && parts.sign != PlayerParts.Sign.NAME
+    if (!logo) return mapOf(named to Sign(logo = false, name = true))
+    val at = parts.title.now()
+    return if (!both) mapOf(at to Sign(logo = true, name = false)) else if (named == at) mapOf(at to Sign(logo = true, name = true))
+    else mapOf(at to Sign(logo = true, name = false), named to Sign(logo = false, name = true))
+}
+
+/** Back on touch screens, and the title unless it stands at the foot. Upright there is no room for it in the middle. */
 @Composable
-private fun Header(t: Transport, look: Look?, tall: Boolean, edge: Dp, modifier: Modifier) {
+private fun Header(t: Transport, parts: PlayerParts, signs: Map<PlayerParts.Title, Sign>, tall: Boolean, edge: Dp, modifier: Modifier) {
     val tv = television()
     Box(modifier.fillMaxWidth().padding(top = if (tv) 30.dp else if (tall) 16.dp else 8.dp)) {
         if (!tv) IconButton(onClick = t.onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(48.dp)) {
@@ -171,54 +206,58 @@ private fun Header(t: Transport, look: Look?, tall: Boolean, edge: Dp, modifier:
         if (!tv) Row(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)) { t.top.forEach { c -> Tool(c, words = false) {} } }
         val side = if (tv) edge else 60.dp
         val end = if (tv) edge else 12.dp + 48.dp * t.top.size
-        when (look) {
-            null -> Unit
-            Look.TONIGHT -> Title(t, look, tall, Modifier.align(Alignment.CenterStart).padding(start = side, end = end))
-            else -> if (tall) Title(t, look, tall, Modifier.align(Alignment.CenterStart).padding(start = side, end = end)) else {
-                Column(Modifier.align(Alignment.Center).padding(horizontal = 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val logo = t.state.logoUrl
-                    if (logo != null) AsyncImage(logo, t.state.title, Modifier.height(if (tv) 62.dp else 46.dp).widthIn(max = 300.dp), contentScale = ContentScale.Fit)
-                    else Text(t.state.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Episode(t, Modifier.padding(top = 6.dp))
-                }
-            }
-        }
+        val middle = signs[PlayerParts.Title.MIDDLE]
+        val beside = signs[PlayerParts.Title.SIDE]
+        // Two of them share the width.
+        val share = if (middle != null && beside != null) 0.34f else 1f
+        middle?.let { Title(t, parts, it, tall, foot = false, Modifier.align(Alignment.Center).then(if (share < 1f) Modifier.fillMaxWidth(0.3f) else Modifier.padding(horizontal = 112.dp)), Alignment.CenterHorizontally) }
+        beside?.let { Title(t, parts, it, tall, foot = false, Modifier.align(Alignment.CenterStart).fillMaxWidth(share).padding(start = side, end = if (middle != null) 0.dp else end)) }
     }
 }
 
+/** The logo, the name, and the episode below whichever says the name. */
 @Composable
-private fun Title(t: Transport, look: Look, tall: Boolean, modifier: Modifier) {
+private fun Title(t: Transport, parts: PlayerParts, sign: Sign, tall: Boolean, foot: Boolean, modifier: Modifier, side: Alignment.Horizontal = Alignment.Start) {
+    val both = parts.sign == PlayerParts.Sign.BOTH && t.state.logoUrl != null
+    val size = (if (both) parts.nameSize else parts.titleSize).ordinal
     val face = MaterialTheme.typography.headlineMedium
-    val style = when (look) {
-        Look.INDEX -> if (tall) face.copy(fontSize = 34.sp, lineHeight = 42.sp) else face.copy(fontSize = 44.sp, lineHeight = 52.sp)
-        Look.WALL -> face.copy(fontSize = 30.sp, lineHeight = 36.sp)
-        else -> MaterialTheme.typography.titleMedium.copy(fontSize = if (tall) 17.sp else 19.sp, fontWeight = FontWeight.Medium)
+    // At the top it stands between buttons, at the foot it has the whole width.
+    val (letters, line) = when {
+        foot -> if (tall) listOf(20 to 28, 30 to 36, 34 to 42)[size] else listOf(20 to 28, 30 to 36, 44 to 52)[size]
+        else -> if (tall) listOf(17 to 24, 20 to 28, 24 to 32)[size] else listOf(19 to 26, 24 to 32, 32 to 42)[size]
     }
-    Column(modifier) {
-        Text(t.state.title, style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Episode(t, Modifier)
+    val style = (if (size == 0 && parts.titleFace == null) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium) else face)
+        .copy(fontSize = letters.sp, lineHeight = line.sp).let { s -> parts.titleFace?.let { s.copy(fontFamily = it.family, fontWeight = FontWeight.Bold) } ?: s }
+    val large = parts.titleSize.ordinal
+    Column(modifier, horizontalAlignment = side) {
+        if (sign.logo) AsyncImage(
+            t.state.logoUrl, t.state.title.takeIf { !both }, Modifier.testTag("logo").height((if (television() || foot) listOf(44, 62, 88) else if (tall) listOf(28, 36, 46) else listOf(34, 46, 62))[large].dp).widthIn(max = if (large == 2) 380.dp else 300.dp),
+            contentScale = ContentScale.Fit, alignment = if (side == Alignment.Start) Alignment.CenterStart else Alignment.Center,
+        )
+        if (sign.name) Text(t.state.title, Modifier.padding(top = if (sign.logo) 4.dp else 0.dp), style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sign.name || !both) Episode(t, parts.episode, Modifier.padding(top = if (sign.logo && !sign.name) 6.dp else 0.dp))
     }
 }
 
 /** The episode's name and who watches along; a film's year says nothing here. */
 @Composable
-private fun Episode(t: Transport, modifier: Modifier) {
-    val line = listOfNotNull(t.state.subtitle.takeIf { t.state.stream?.item?.seriesId != null }, t.state.company?.line()).joinToString(" · ")
+private fun Episode(t: Transport, named: Boolean, modifier: Modifier) {
+    val line = listOfNotNull(t.state.subtitle.takeIf { named && t.state.stream?.item?.seriesId != null }, t.state.company?.line()).joinToString(" · ")
     if (line.isEmpty()) return
     Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp), color = Soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 
 @Composable
-private fun TouchTransport(t: Transport, modifier: Modifier) {
+private fun TouchTransport(t: Transport, large: Boolean, modifier: Modifier) {
     // Fades with the details, which need the room on a phone held sideways.
-    AnimatedVisibility(t.info == null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
+    AnimatedVisibility(t.info == null && t.aim == null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.widthIn(max = 380.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SeekButton(false, t.state.settings.seekStepSec, t.onSeekBack)
-                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(100.dp)) {
+                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).tvFocus(initial = true)) {
                     if (!t.state.loading) Icon(
                         if (t.playing) PlayerIcons.Pause else PlayerIcons.Play,
-                        stringResource(if (t.playing) R.string.player_pause else R.string.player_play), tint = Color.White, modifier = Modifier.size(68.dp).aboveSubtitles(),
+                        stringResource(if (t.playing) R.string.player_pause else R.string.player_play), tint = Color.White, modifier = Modifier.size(if (large) 68.dp else 50.dp).aboveSubtitles(),
                     )
                 }
                 SeekButton(true, t.state.settings.seekStepSec, t.onSeekForward)
@@ -227,22 +266,27 @@ private fun TouchTransport(t: Transport, modifier: Modifier) {
     }
 }
 
-/** Where we are on the left, when it ends on the right: the same sides as the timeline they belong to. low: subtitles stand right above it. */
+/** Where we are on the left, what is left and when it ends on the right: the same sides as the timeline they belong to. low: subtitles stand right above it. */
 @Composable
-private fun Times(t: Transport, look: Look, tall: Boolean, low: Boolean) {
-    val figures = MaterialTheme.typography.bodyLarge.copy(fontSize = if (tall) 14.sp else 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", textDirection = androidx.compose.ui.text.style.TextDirection.Content)
+private fun Times(t: Transport, parts: PlayerParts, tall: Boolean, low: Boolean) {
+    val letters = (if (tall) listOf(12, 14, 18) else listOf(13, 16, 22))[parts.timeSize.ordinal]
+    val figures = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = letters.sp, lineHeight = maxOf(24, letters + 8).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+    )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.fillMaxWidth().padding(bottom = if (look == Look.INDEX) 0.dp else 2.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(PlaybackRules.formatTime(t.shown) + " / " + PlaybackRules.formatTime(t.duration), style = figures, color = Color.White, maxLines = 1)
-            if (t.duration > t.shown && t.speed > 0) {
+        Row(Modifier.fillMaxWidth().padding(bottom = if (parts.timeAbove) 2.dp else 0.dp), verticalAlignment = Alignment.Bottom) {
+            val now = PlaybackRules.formatTime(t.shown)
+            Text(if (parts.time == PlayerParts.Time.TOTAL) now + " / " + PlaybackRules.formatTime(t.duration) else now, Modifier.weight(1f), style = figures, color = Color.White, maxLines = 1)
+            if (parts.ends != PlayerParts.Ends.NONE && t.duration > t.shown && t.speed > 0) {
                 val at = clock(LocalContext.current, System.currentTimeMillis() + ((t.duration - t.shown) / t.speed).toLong())
-                if (look == Look.TONIGHT) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (parts.ends == PlayerParts.Ends.LARGE) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Arabic reads "ends" first, from the right.
                     val word = @Composable { Text(stringResource(R.string.player_ends), style = figures.copy(fontSize = 16.sp), color = Soft) }
                     val time = @Composable { Text(at, style = figures.copy(fontSize = if (low) 21.sp else if (tall) 28.sp else 34.sp, lineHeight = if (low) 24.sp else if (tall) 32.sp else 38.sp, fontWeight = FontWeight.SemiBold), color = Color.White) }
                     if (rtlWords()) { time(); word() } else { word(); time() }
                 } else Text(stringResource(R.string.player_ends_at, "\u2068$at\u2069"), style = figures, color = Color.White, maxLines = 1)
             }
+            if (parts.time == PlayerParts.Time.LEFT) Text("−" + PlaybackRules.formatTime((t.duration - t.shown).coerceAtLeast(0)), Modifier.padding(start = 18.dp), style = figures, color = Color.White, maxLines = 1)
         }
     }
 }
@@ -251,32 +295,20 @@ private fun Times(t: Transport, look: Look, tall: Boolean, low: Boolean) {
 private fun rtlWords(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
 
 @Composable
-private fun Timeline(t: Transport, look: Look, tall: Boolean) {
+private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) {
     val tv = television()
+    // A sample shows the timeline as the remote finds it.
+    val sample = LocalSample.current
     var on by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
-    val style = remember(look, tall) {
-        when (look) {
-            Look.INDEX -> BarStyle(if (tall) 7.dp else 8.dp, corner = 0.dp, gap = 2.dp)
-            Look.STAGE -> BarStyle(if (tall) 5.dp else 6.dp, gap = 4.dp)
-            else -> BarStyle(if (tall) 5.dp else 6.dp, gap = 2.dp)
-        }
-    }
+    val style = BarStyle((if (tall) (parts.bar - 1).coerceAtLeast(PlayerParts.BAR.first) else parts.bar).dp, parts.round, Color(parts.barColor), parts.knob, parts.knobSize)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
-            t.frame?.let { bitmap ->
-                Image(
-                    bitmap.asImageBitmap(), null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.offset {
-                        val w = 168.dp.toPx()
-                        IntOffset((t.fraction * width - w / 2).coerceIn(0f, (width - w).coerceAtLeast(0f)).roundToInt(), -(94.dp + 34.dp).roundToPx())
-                    }.size(168.dp, 94.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black).border(2.dp, Color.White, RoundedCornerShape(8.dp)),
-                )
-            }
+            AimView(t.aim, wide, t.fraction, width)
             t.bar(
-                style, on,
+                style, on || sample && tv && !parts.tvButtons,
                 Modifier.fillMaxWidth().then(
-                    if (tv) Modifier.onFocusChanged { on = it.isFocused }.tvFocus(initial = true, ring = false).onPreviewKeyEvent {
+                    if (tv) Modifier.onFocusChanged { on = it.isFocused }.tvFocus(initial = !parts.tvButtons, ring = false).onPreviewKeyEvent {
                         val key = it.nativeKeyEvent
                         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
                         when (key.keyCode) {
@@ -296,7 +328,7 @@ private fun Timeline(t: Transport, look: Look, tall: Boolean) {
 
 /** Subtitles and sound say which track is on; the other tools name themselves at the far end while the remote is on them. */
 @Composable
-private fun Actions(t: Transport, tall: Boolean) {
+private fun Actions(t: Transport, words: Boolean, tall: Boolean) {
     val tv = television()
     val tools = if (tv) t.actions + t.top else t.actions
     val first = remember { FocusRequester() }
@@ -312,7 +344,7 @@ private fun Actions(t: Transport, tall: Boolean) {
             horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.spacedBy(if (tv) 2.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             tools.forEachIndexed { i, c ->
-                Tool(c, words = !tall, if (i == 0) Modifier.focusRequester(first) else Modifier) { on ->
+                Tool(c, words = words && !tall, if (i == 0) Modifier.focusRequester(first) else Modifier) { on ->
                     if (on) named = c.label.takeIf { c.value == null } else if (named == c.label) named = null
                 }
             }

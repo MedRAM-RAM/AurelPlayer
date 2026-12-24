@@ -76,6 +76,7 @@ import com.medram.aurelplayer.ui.looks.day
 import com.medram.aurelplayer.ui.looks.ground
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.looks.wallClock
+import com.medram.aurelplayer.ui.looks.wholeFacts
 import com.medram.aurelplayer.ui.looks.wideLook
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.time.Instant
@@ -132,6 +133,8 @@ internal fun WishContent(
     val wish = details.wish
     val asks = (host as? Host.Aurel)?.asks == true
     val rules = (host as? Host.Aurel)?.rules == true
+    val picks = (host as? Host.Aurel)?.picks == true
+    val tv = television()
     var window by remember { mutableStateOf<Open?>(null) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -154,7 +157,7 @@ internal fun WishContent(
             busy = false
         }
     }
-    fun ask(part: Part = Part.ALL, seasons: List<Int> = emptyList()) = run(R.string.wish_asked) { edits.ask(wish, details.seasons.sumOf { it.have }, part, seasons) }
+    fun ask(part: Part = Part.ALL, seasons: List<Int> = emptyList()) = run(if (tv) R.string.wish_asked_tv else R.string.wish_asked) { edits.ask(wish, details.seasons.sumOf { it.have }, part, seasons) }
 
     val wanted = wish.standing == Standing.WANTED
     val left = details.seasons.filter { !it.here && !it.wanted }
@@ -162,11 +165,13 @@ internal fun WishContent(
     val trailer = details.trailer
     val watch = item?.let { Deed(PlayerIcons.Play, stringResource(R.string.wish_watch)) { actions.go(Route.Detail(it.toString())) } }
     val more = if (asks && wish.series && left.isNotEmpty() && (stay || wish.standing != Standing.NONE)) Deed(PlayerIcons.Plus, stringResource(R.string.wish_ask_more)) { window = Open.Seasons() } else null
-    val follow = if (wanted) Deed(LibraryIcons.Inbox, stringResource(R.string.wish_follow)) { actions.go(Route.Requests) } else null
+    val again = if (wanted && asks) Deed(PlayerIcons.Search, stringResource(R.string.wish_search_short)) { run(R.string.request_searching) { edits.searchAgain(wish.imdb) } } else null
+    // What was asked for is followed on the phone.
+    val follow = if (wanted && !tv) Deed(LibraryIcons.Inbox, stringResource(R.string.wish_follow)) { actions.go(Route.Requests) } else null
     val main = when {
         asks && wish.standing == Standing.NONE && !stay -> Deed(PlayerIcons.Plus, stringResource(if (wish.series) R.string.wish_ask_series else R.string.wish_ask_film)) { if (wish.series) window = Open.Parts else ask() }
         stay && more != null -> more
-        else -> watch ?: follow ?: more
+        else -> watch ?: follow ?: more ?: again
     }
     val noApp = stringResource(R.string.menu_no_app)
     val context = LocalContext.current
@@ -176,11 +181,12 @@ internal fun WishContent(
             note = if (TrailerActivity.open(context, "https://www.youtube.com/watch?v=$trailer", wish.name)) null else noApp
         } else null,
         more.takeIf { it != main },
-        if (wanted && asks) Deed(PlayerIcons.Search, stringResource(R.string.wish_search_short)) { run(R.string.request_searching) { edits.searchAgain(wish.imdb) } } else null,
+        again.takeIf { it != main },
+        if (picks && !(stay && wish.series)) Deed(LibraryIcons.List, stringResource(R.string.releases_short)) { actions.go(Route.Releases(wish.imdb, wish.series, wish.name, add = wish.standing == Standing.NONE)) } else null,
         if (wanted && rules) Deed(PlayerIcons.Close, stringResource(R.string.wish_back_short)) { window = Open.TakeBack } else null,
     )
     // The seasons to choose from come with the whole title.
-    val ready = !busy && (whole || failure != null || !wish.series || main == follow)
+    val ready = !busy && (whole || failure != null || !wish.series || main == follow || main == again)
 
     val face = TitleFace(
         remember(details) { details.asItem() }, wishFacts(details), wishRating(details),
@@ -189,7 +195,7 @@ internal fun WishContent(
             Column(modifier.then(if (wideLook()) Modifier.width(330.dp) else Modifier.widthIn(max = 420.dp)), horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
                 val moving = coming.firstOrNull()
                 (moving?.let { arrivalLine(it) } ?: standingLine(details))?.let {
-                    Text(it, Modifier.padding(bottom = if (moving != null) 8.dp else 14.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = side)
+                    Text(it.lines().joinToString("\n") { line -> line.wholeFacts() }, Modifier.padding(bottom = if (moving != null) 8.dp else 14.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = side)
                 }
                 if (moving != null) Way(moving.progress, Modifier.padding(bottom = 16.dp))
                 if (main != null) TextAction(
@@ -226,6 +232,7 @@ internal fun WishContent(
                 val tv = television()
                 if (asks && season in left) Entry(stringResource(R.string.season_ask), PlayerIcons.Plus, initial = tv) { ask(seasons = listOf(season.number)) }
                 if (asks && season.wanted) Entry(stringResource(R.string.request_search), PlayerIcons.Search, initial = tv) { run(R.string.request_searching) { edits.searchAgain(wish.imdb) } }
+                if (picks && season.aired > 0) Entry(stringResource(R.string.releases), LibraryIcons.List) { window = null; actions.go(Route.Releases(wish.imdb, true, wish.name, season.number, add = !season.here && !season.wanted)) }
                 if (watch != null && season.have > 0) Entry(watch.name, watch.icon, initial = tv && !asks) { window = null; watch.run() }
                 if (left.size > 1 && asks && season in left) Entry(stringResource(R.string.part_pick), LibraryIcons.ListAdd) { window = Open.Seasons(listOf(season.number)) }
             }
@@ -313,31 +320,51 @@ private fun seasonLine(s: WishSeason): String {
 private fun standingLine(details: WishDetails): String? {
     val standing = details.wish.standing
     val have = details.seasons.sumOf { it.have }
-    val next = details.next?.let { stringResource(R.string.wish_next, dayAt(it)) }
+    val next = details.next?.let { listOfNotNull(stringResource(R.string.wish_next, dayAt(it)), daysLeftUntil(it)).joinToString(DOT) }
     return when {
         standing == Standing.HERE && details.item == null -> stringResource(R.string.wish_here_soon)
         have > 0 -> listOfNotNull(stringResource(R.string.wish_have, have.toString(), details.seasons.sumOf { it.aired }.toString()), next).joinToString(DOT)
         standing == Standing.HERE -> stringResource(R.string.wish_here)
-        !details.wish.series && !details.ready -> homeLine(details.home)
+        !details.wish.series && !details.ready -> listOfNotNull(homeLine(details.home, details.cinema), daysLeft(details.home ?: details.cinema)).joinToString(DOT)
         standing == Standing.WANTED -> if (details.seasons.isNotEmpty() && details.seasons.all { it.aired == 0 }) next ?: stringResource(R.string.season_not_out) else stringResource(R.string.wish_looking)
         else -> next
     }
 }
 
-/** When a film can be had at home, in days since 1970. */
+private fun dayOf(at: Long): Long = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+
 @Composable
-internal fun homeLine(home: Long?): String {
-    val now = Instant.ofEpochMilli(wallClock()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
-    return if (home != null && home >= now) stringResource(R.string.wish_home_on, day(home, LocalConfiguration.current.locales[0], now)) else stringResource(R.string.wish_not_out)
+private fun dayName(day: Long): String = day(day, LocalConfiguration.current.locales[0], dayOf(wallClock()))
+
+/** When a film that is not out can be had at home, or where it is shown until then. Both in days since 1970. */
+@Composable
+internal fun homeLine(home: Long?, cinema: Long?): String {
+    val today = dayOf(wallClock())
+    return when {
+        home != null && home >= today -> stringResource(R.string.wish_home_on, dayName(home))
+        home != null || cinema == null -> stringResource(R.string.wish_not_out)
+        else -> stringResource(if (cinema > today) R.string.wish_cinema_on else R.string.wish_cinema_since, dayName(cinema)) + "\n" + stringResource(R.string.wish_home_unknown)
+    }
+}
+
+/** "14 days left" until a [day] since 1970. Null when it is over, or not known. */
+@Composable
+internal fun daysLeft(day: Long?): String? {
+    val left = (day ?: return null) - dayOf(wallClock())
+    return when {
+        left < 0 -> null
+        left == 0L -> stringResource(R.string.days_today)
+        left == 1L -> stringResource(R.string.days_tomorrow)
+        else -> pluralStringResource(R.plurals.days_left, left.toInt(), left.toString())
+    }
 }
 
 /** The day of a moment in milliseconds since 1970. */
 @Composable
-internal fun dayAt(at: Long): String {
-    val zone = ZoneId.systemDefault()
-    fun days(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
-    return day(days(at), LocalConfiguration.current.locales[0], days(wallClock()))
-}
+internal fun dayAt(at: Long): String = dayName(dayOf(at))
+
+@Composable
+internal fun daysLeftUntil(at: Long?): String? = daysLeft(at?.let(::dayOf))
 
 @Composable
 private fun wishFacts(details: WishDetails): String {

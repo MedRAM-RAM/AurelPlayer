@@ -22,6 +22,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** Running times in the interface language with Western digits. */
@@ -104,8 +105,9 @@ internal fun fileFacts(item: Item, tech: MediaTech? = item.tech, subtitles: Bool
     val words = timeWords()
     val sound = tech?.sound?.let { if (it[0].isDigit()) stringResource(R.string.facts_sound, words.name(it)) else words.name(it) }
     val score = item.rating?.takeIf { it > 0 }?.let { stringResource(R.string.facts_rating, "%.1f".format(Locale.ROOT, it)) }
+    val critics = item.critics?.takeIf { it > 0 }?.let { stringResource(R.string.facts_critics, it.roundToInt().toString()) }
     return listOfNotNull(
-        item.officialRating?.takeIf { it.isNotBlank() }?.let(words::name), score, tech?.quality?.let(words::name), tech?.range?.let(words::name), sound,
+        item.officialRating?.takeIf { it.isNotBlank() }?.let(words::name), score, critics, tech?.quality?.let(words::name), tech?.range?.let(words::name), sound,
         if (subtitles) subtitleFacts(tech) else null,
     ).joinToString(DOT)
 }

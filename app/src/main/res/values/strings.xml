@@ -114,6 +114,12 @@
     <string name="update_verifying">Verifying update %1$s…</string>
     <string name="update_ready">Update %1$s ready to install</string>
     <string name="update_failed">Update %1$s could not be downloaded</string>
+    <string name="update_short_downloading">Update %1$s%%</string>
+    <string name="update_short_verifying">Checking update</string>
+    <string name="update_short_ready">Install update</string>
+    <string name="update_short_available">Get update</string>
+    <string name="update_go_on">Keep downloading</string>
+    <string name="update_stop_download">Stop download</string>
     <string name="update_download">Download</string>
     <string name="update_install">Install</string>
     <string name="update_allow">Allow</string>

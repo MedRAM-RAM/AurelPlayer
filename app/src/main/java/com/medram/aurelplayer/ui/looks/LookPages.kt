@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,9 @@ import com.medram.aurelplayer.ui.screens.rememberMore
 
 /** The colour a look's pages stand on. */
 internal val Look.ground: Color
+    @Composable @ReadOnlyComposable get() = LocalAppParts.current.ground?.let(::Color) ?: own
+
+private val Look.own: Color
     get() = when (this) {
         Look.STAGE -> Color.Black
         Look.WALL -> Color(0xFF0E0E10)
@@ -147,7 +152,7 @@ internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page
                 look == Look.INDEX -> {
                     val scene = LocalScene.current
                     if (pageShown()) SideEffect { scene.show(title.item, "") }
-                    TouchTitle(title, actions, onBack, TitleStyle(groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }))
+                    TouchTitle(title, actions, onBack, TitleStyle(if (blurred()) BlurInk else groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }, blur = blurred()))
                 }
                 look == Look.TONIGHT && tv -> TonightTitle(title, actions, onHold = { held = it })
                 look == Look.TONIGHT -> TouchTitle(title, actions, onBack, TitleStyle(look.ground, cover = 0.54f, start = true, ends = true))

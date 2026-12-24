@@ -66,6 +66,7 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
         val shared = app.client.session ?: throw Refused(Refusal.SIGNED_OUT)
         val link = app.aurel.person(name)
         PlayerActivity.live?.get()?.finish()
+        app.casting.end()
         app.elsewhere.leave()
         val own = try {
             app.client.linkLogin(link, shared.serverId)
@@ -84,6 +85,7 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
     suspend fun leave() {
         PlayerActivity.live?.get()?.finish()
         if (app.together.party.value != null) attempt { app.together.leave() }
+        app.casting.end()
         app.elsewhere.leave()
         ScreenCache.clear()
         settings.leaveSession()
@@ -92,6 +94,7 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
 
     suspend fun signOut() {
         PlayerActivity.live?.get()?.finish()
+        app.casting.end()
         app.elsewhere.leave()
         app.client.logout()
         ScreenCache.clear()

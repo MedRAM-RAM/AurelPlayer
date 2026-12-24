@@ -35,6 +35,8 @@ import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.RemoteKey
+import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.TrackInfo
 import com.medram.aurelplayer.player.television
@@ -43,6 +45,7 @@ import com.medram.aurelplayer.ui.screens.DevicesContent
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
 import com.medram.aurelplayer.ui.screens.RemoteContent
+import com.medram.aurelplayer.ui.screens.gather
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 import org.junit.After
@@ -121,6 +124,15 @@ class DevicePagesTest {
     }
 
     @Test
+    fun anIntroIsSkippedFromHere() {
+        remote(tv.copy(playing = film.copy(segment = Segment(SegmentType.INTRO, 63 * 60_000L, 65 * 60_000L))))
+        shoot("remote-intro-phone")
+        rule.onNodeWithText("تخطي المقدمة").performScrollTo().performClick()
+        assertEquals(Order.Seek(65 * 60_000L), last())
+        rule.onNodeWithText("تخطي المقدمة").assertDoesNotExist()
+    }
+
+    @Test
     fun theArrowsTakeThePlaceOfThePicture() {
         remote(tv)
         rule.onNodeWithText("الأسهم").performScrollTo().performClick()
@@ -172,8 +184,35 @@ class DevicePagesTest {
         shoot("devices-phone")
         rule.onNodeWithText("يعرض", substring = true).assertIsDisplayed()
         rule.runOnIdle { list = Load.Ok(emptyList()) }
-        rule.onNodeWithText("لا يوجد جهاز آخر مفتوح الآن").assertIsDisplayed()
+        rule.onNodeWithText("لم يُعثر على جهاز آخر").assertIsDisplayed()
         shoot("devices-none-phone")
+    }
+
+    @Test
+    fun screensStandBehindTheAppsAndNeverMoveThem() {
+        val cast = Device("cast:1", "Chromecast الصالة", "Chromecast", DeviceKind.TV)
+        val dlna = Device("dlna:1", "BRAVIA 4K", "DLNA", DeviceKind.TV)
+        val places = mutableListOf<String>()
+        fun all(server: Load<List<Device>>, near: List<Device>, searched: Boolean = false) = gather(server, near, searched, places)
+        assertEquals("nothing yet says nothing", Load.Loading, all(Load.Ok(emptyList()), emptyList()))
+        assertEquals(emptyList<Device>(), (all(Load.Ok(emptyList()), emptyList(), searched = true) as Load.Ok).value)
+        assertEquals(listOf(cast), (all(Load.Fail("away"), listOf(cast)) as Load.Ok).value)
+        list = all(Load.Ok(listOf(tv, browser)), listOf(dlna, cast))
+        assertEquals("what was there first stays where it was", listOf(cast, tv, browser, dlna), (list as Load.Ok).value)
+        show { DevicesContent(Loaded(list) {}, {}, {}) }
+        rule.waitForIdle()
+        shoot("devices-screens-phone")
+        rule.onNodeWithText("BRAVIA 4K").assertIsDisplayed()
+    }
+
+    @Test
+    fun aDlnaScreenCanHaveItsSubtitleDrawn() {
+        remote(tv.copy(app = "DLNA", can = setOf(Ability.VOLUME, Ability.AUDIO, Ability.SUBTITLES, Ability.BURN)))
+        rule.onNodeWithText("الترجمة").performScrollTo().performClick()
+        rule.waitForIdle()
+        shoot("remote-burn-phone", dialog = true)
+        rule.onNodeWithText("كتابتها داخل الصورة").performClick()
+        assertEquals(Order.Burn(true), last())
     }
 
     @Test

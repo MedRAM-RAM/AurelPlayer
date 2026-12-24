@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,14 +21,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Arrival
@@ -39,15 +43,14 @@ import com.medram.aurelplayer.core.Stage
 import com.medram.aurelplayer.core.Standing
 import com.medram.aurelplayer.core.Wish
 import com.medram.aurelplayer.player.PlayerIcons
-import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Artwork
+import com.medram.aurelplayer.ui.components.Chip
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.artworkShape
-import com.medram.aurelplayer.ui.components.rememberLanding
 import com.medram.aurelplayer.ui.looks.Confirm
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.Entry
@@ -61,7 +64,7 @@ import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** What was asked for: the downloads on their way, and the titles nothing has come of yet. */
+/** What was asked for: the downloads on their way, and the titles nothing has come of yet. On phones only. */
 @Composable
 fun RequestsScreen(actions: Actions, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -87,12 +90,14 @@ internal fun RequestsContent(coming: Loaded<Arrivals>, waiting: Loaded<AwaitedLi
     val awaited = (waiting?.state as? Load.Ok)?.value
     val moving = arrivals?.items.orEmpty()
     // What is on its way already need not be named twice.
-    val rest = awaited?.items.orEmpty().filter { a -> moving.none { it.imdb == a.imdb } }
+    val rest = awaited?.items.orEmpty().filter { a -> moving.none { it.imdb == a.imdb } }.sortedBy { a -> if (a.series) a.next ?: Long.MAX_VALUE else if (a.ready) 0 else a.home ?: a.cinema ?: Long.MAX_VALUE }
+    // Films first, then series; one kind alone when it was chosen above.
+    val count = listOf(false, true).associateWith { series -> moving.count { it.series == series } + rest.count { it.series == series } }
+    var only by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val both = count.values.all { it > 0 }
+    val kinds = listOf(false, true).filter { count.getValue(it) > 0 && (!both || only == null || only == it) }
     val rules = (host as? Host.Aurel)?.rules == true
     var held by remember { mutableStateOf<Any?>(null) }
-    val landing = rememberLanding(moving.isNotEmpty() || rest.isNotEmpty())
-    val first: Any? = moving.firstOrNull() ?: rest.firstOrNull()
-    fun focus(row: Any) = if (row === first) Modifier.focusRequester(landing) else Modifier
     fun page(imdb: String, series: Boolean, name: String, poster: String?, year: String) {
         if (imdb.isEmpty()) return
         if (known(imdb) == null) know(Wish(imdb, series, name, year, posterUrl = poster, standing = Standing.WANTED))
@@ -103,7 +108,7 @@ internal fun RequestsContent(coming: Loaded<Arrivals>, waiting: Loaded<AwaitedLi
 
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
         PageHeading(stringResource(R.string.requests), onBack)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
             val failure = coming.state as? Load.Fail
             when {
                 failure != null -> item(key = "lost") { ErrorBox(failure.message, coming.reload) }
@@ -112,29 +117,43 @@ internal fun RequestsContent(coming: Loaded<Arrivals>, waiting: Loaded<AwaitedLi
                 moving.isEmpty() -> item(key = "still") { Quiet(R.string.requests_none_coming) }
             }
             if (arrivals?.whole == false || awaited?.whole == false) item(key = "part") { Quiet(R.string.requests_part) }
-            if (moving.isNotEmpty()) item(key = "coming") { SectionTitle(stringResource(R.string.requests_coming)) }
-            items(moving, key = { "${it.service}:${it.id}" }, contentType = { "coming" }) { a ->
-                val menu = { if (rules) held = a else open(a) }
-                PictureRow(
-                    { Thumb(a.posterUrl) }, a.name, listOfNotNull(partLine(a), arrivalLine(a)).joinToString("\n"), onClick = menu, onMenu = menu, Modifier.animateItem(), focus(a),
-                    end = { if (rules) RowButton(LibraryIcons.More, stringResource(R.string.more), menu) },
-                    below = { Way(a.progress, Modifier.padding(top = 5.dp), lit = a.stage == Stage.MOVING) },
-                )
+            if (both) item(key = "kinds") {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(null to R.string.requests_all, false to R.string.wish_films, true to R.string.wish_series).forEach { (kind, name) ->
+                        Chip(listOfNotNull(stringResource(name), kind?.let { count[it] }?.toString()).joinToString("  "), only == kind, role = Role.Tab) { only = kind }
+                    }
+                }
             }
-            if (rest.isNotEmpty()) item(key = "waiting") { SectionTitle(stringResource(R.string.requests_waiting)) }
+            for (series in kinds) {
+                item(key = "kind$series") { SectionTitle(stringResource(if (series) R.string.wish_series else R.string.wish_films)) }
+                items(moving.filter { it.series == series }, key = { "${it.service}:${it.id}" }, contentType = { "coming" }) { a ->
+                    val menu = { if (rules) held = a else open(a) }
+                    PictureRow(
+                        { Thumb(a.posterUrl) }, a.name, listOfNotNull(partLine(a), arrivalLine(a)).joinToString("\n"), onClick = menu, onMenu = menu, Modifier.animateItem(),
+                        end = { if (rules) RowButton(LibraryIcons.More, stringResource(R.string.more), menu) },
+                        below = { Way(a.progress, Modifier.padding(top = 5.dp), lit = a.stage == Stage.MOVING) },
+                    )
+                }
+                items(rest.filter { it.series == series }, key = { it.imdb }, contentType = { "waiting" }) { a ->
+                    val left = if (a.series) daysLeftUntil(a.next) else if (a.ready) null else daysLeft(a.home ?: a.cinema)
+                    PictureRow(
+                        { Thumb(a.posterUrl) }, a.name, awaitedLine(a), onClick = { open(a) }, onMenu = { held = a }, Modifier.animateItem(),
+                        below = left?.let { { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Aurel.text) } },
+                    )
+                }
+            }
             (waiting?.state as? Load.Fail)?.let { item(key = "unknown") { ErrorBox(it.message, waiting.reload) } }
-            items(rest, key = { it.imdb }, contentType = { "waiting" }) { a ->
-                PictureRow({ Thumb(a.posterUrl) }, a.name, awaitedLine(a), onClick = { open(a) }, onMenu = { held = a }, Modifier.animateItem(), focus(a))
-            }
         }
     }
     val done: () -> Unit = {
         coming.reload()
         waiting?.reload?.invoke()
     }
+    val picks = (host as? Host.Aurel)?.picks == true
+    fun pick(imdb: String, series: Boolean, name: String, season: Int? = null): (() -> Unit)? = if (picks && imdb.isNotEmpty()) ({ actions.go(Route.Releases(imdb, series, name, season)) }) else null
     when (val it = held) {
-        is Arrival -> Held(it.name, listOfNotNull(partLine(it), arrivalLine(it)).joinToString("\n"), { open(it) }, done, onDismiss = { held = null }, arrival = it, edits = edits)
-        is Awaited -> Held(it.name, awaitedLine(it), { open(it) }, done, onDismiss = { held = null }, awaited = it, mayTakeBack = rules, edits = edits)
+        is Arrival -> Held(it.name, listOfNotNull(partLine(it), arrivalLine(it)).joinToString("\n"), { open(it) }, done, onDismiss = { held = null }, arrival = it, edits = edits, onPick = pick(it.imdb, it.series, it.name, it.season.takeIf { n -> n > 0 }))
+        is Awaited -> Held(it.name, awaitedLine(it), { open(it) }, done, onDismiss = { held = null }, awaited = it, mayTakeBack = rules, edits = edits, onPick = pick(it.imdb, it.series, it.name))
     }
 }
 
@@ -148,8 +167,8 @@ private fun Quiet(text: Int) = Text(stringResource(text), Modifier.padding(horiz
 private fun Nothing(asks: Boolean, onDiscover: () -> Unit) = Column(Modifier.padding(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(stringResource(if (asks) R.string.requests_none else R.string.requests_none_coming), style = MaterialTheme.typography.titleMedium, color = Aurel.text)
     if (asks) {
-        Text(stringResource(if (television()) R.string.requests_none_hint_tv else R.string.requests_none_hint), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted)
-        if (!television()) TextAction(stringResource(R.string.discover), onDiscover, Modifier.padding(top = 12.dp), icon = LibraryIcons.Compass, solid = true)
+        Text(stringResource(R.string.requests_none_hint), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = Aurel.muted)
+        TextAction(stringResource(R.string.discover), onDiscover, Modifier.padding(top = 12.dp), icon = LibraryIcons.Compass, solid = true)
     }
 }
 
@@ -158,7 +177,7 @@ private fun Nothing(asks: Boolean, onDiscover: () -> Unit) = Column(Modifier.pad
 private fun awaitedLine(a: Awaited): String {
     val next = a.next?.let { stringResource(R.string.wish_next, dayAt(it)) }
     return when {
-        !a.series -> if (a.ready) stringResource(R.string.wish_looking) else homeLine(a.home)
+        !a.series -> if (a.ready) stringResource(R.string.wish_looking) else homeLine(a.home, a.cinema)
         a.have > 0 -> listOfNotNull(stringResource(R.string.wish_have, a.have.toString(), a.aired.toString()), next).joinToString(DOT)
         a.aired == 0 -> next ?: stringResource(R.string.season_not_out)
         else -> stringResource(R.string.wish_looking)
@@ -169,6 +188,7 @@ private fun awaitedLine(a: Awaited): String {
 @Composable
 private fun Held(
     name: String, line: String, onOpen: () -> Unit, onDone: () -> Unit, onDismiss: () -> Unit, edits: WishEdits, arrival: Arrival? = null, awaited: Awaited? = null, mayTakeBack: Boolean = false,
+    onPick: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -198,8 +218,9 @@ private fun Held(
             stringResource(R.string.request_take_back), stringResource(R.string.request_take_back_text, timeWords().name(name)), note, stringResource(R.string.request_take_back), !busy, out = stringResource(R.string.back), onCancel = { sure = false },
         ) { run { edits.takeBack(awaited.imdb) } }
         else Plate(name, listOfNotNull(line, note).joinToString("\n")) {
-            if (awaited != null || arrival?.imdb?.isNotEmpty() == true) Entry(stringResource(R.string.details), PlayerIcons.Details, initial = television()) { onDismiss(); onOpen() }
+            if (awaited != null || arrival?.imdb?.isNotEmpty() == true) Entry(stringResource(R.string.details), PlayerIcons.Details) { onDismiss(); onOpen() }
             if (awaited != null) Entry(stringResource(R.string.request_search), PlayerIcons.Search, ready = !busy) { run(R.string.request_searching) { edits.searchAgain(awaited.imdb) } }
+            if (onPick != null) LongEntry(stringResource(R.string.releases), stringResource(R.string.releases_hint), LibraryIcons.List) { onDismiss(); onPick() }
             if (awaited != null && mayTakeBack) Entry(stringResource(R.string.request_take_back), PlayerIcons.Close, ready = !busy) { note = null; sure = true }
             if (arrival != null) {
                 if (arrival.stage != Stage.SORTING) LongEntry(stringResource(R.string.request_another), stringResource(R.string.request_another_hint), LibraryIcons.Refresh, ready = !busy) { run { edits.another(arrival) } }

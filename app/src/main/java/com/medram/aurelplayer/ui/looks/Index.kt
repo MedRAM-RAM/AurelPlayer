@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -105,11 +106,12 @@ import com.medram.aurelplayer.ui.screens.TitlePage
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The colour a title's pages stand on: the one its picture is about, or the look's own while that is not known. */
+/** The colour a title's pages stand on: the viewer's own, the one its picture is about, or the look's own while that is not known. */
 @Composable
 internal fun groundOf(item: Item?): Color {
-    val look = LocalLook.current
-    return remember(item?.hash, look) { Ground.of(item?.hash)?.let(::Color) ?: look.ground }
+    val own = LocalLook.current.ground
+    val chosen = LocalAppParts.current.ground != null
+    return remember(item?.hash, own, chosen) { if (chosen) own else Ground.of(item?.hash)?.let(::Color) ?: own }
 }
 
 /** Turns the pages' ground to the colour of the title they stand on, once the focus rests on it. */
@@ -159,7 +161,8 @@ internal fun IndexScene(scene: Scene) {
     val picture = rememberSettled(scene.picture)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val open = animateFloatAsState(if (scene.raised) 1f else 0f, tween(500, easing = Settle), label = "window")
-    WideFrame(Modifier.drawBehind { drawRect(scene.ground.value) }) { height ->
+    val blurred = blurred()
+    WideFrame(Modifier.drawBehind { if (!blurred) drawRect(scene.ground.value) }) { height ->
         val window = remember(height) { Window(height.value) }
         Box(
             Modifier.fillMaxSize().graphicsLayer { clip = true; shape = window.shape(open.value); alpha = if (picture == null) 0f else 1f }
@@ -199,6 +202,7 @@ internal fun Roll(
     names: List<String>, at: Int, onAt: (Int) -> Unit, style: RollStyle, height: Dp, top: Dp, head: Pair<Dp, Dp>, foot: Pair<Dp, Dp>, onOpen: (Int) -> Unit,
     modifier: Modifier = Modifier, lit: () -> Float = { 1f }, onHold: ((Int) -> Unit)? = null, onRest: ((Boolean) -> Unit)? = null,
 ) {
+    val blurred = blurred()
     val tv = television()
     val scene = LocalScene.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -247,7 +251,7 @@ internal fun Roll(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 // Mixed with the ground instead of made transparent: the joined letters of this face overlap, and that would show.
-                FitTitle(names[n], style.size, style.width) { Color.White.copy(alpha = light(n)).compositeOver(scene.ground.value) }
+                FitTitle(names[n], style.size, style.width) { Color.White.copy(alpha = light(n)).compositeOver(if (blurred) BlurInk else scene.ground.value) }
             }
         }
     }
@@ -355,8 +359,6 @@ private fun BoxScope.IndexLists(
         rows.getOrNull(index + by)?.let { places.row = it.key }
         return true
     }
-    // From deep in a list the first Back returns to its top.
-    BackHandler(enabled = tv && shown && onUp == null && at > 0) { places.put(shelf.key, ids, 0) }
     val window = remember(height) { Window(height.value) }
     val lit = animateFloatAsState(if (focused || !tv) 1f else 0f, tween(200), label = "lit")
     val name = slot?.let { name(it, words, shelf.key == "episodes") }.orEmpty()
@@ -418,10 +420,10 @@ private fun BoxScope.IndexLists(
 internal fun IndexHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val names = remember { FocusRequester() }
-    val top = remember { FocusRequester() }
+    val top = rememberTopMenu()
     WideFrame { height ->
-        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, up = top)
-        TopBar(actions, below = names, enter = top, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200)))) {
+        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, up = top.enter)
+        TopBar(actions, below = names, menu = top, modifier = Modifier.align(Alignment.TopCenter).part(fadeIn(tween(300)), fadeOut(tween(200)))) {
             Sections(rows, rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0), Modifier.offset(x = (-14).dp)) { places.row = it }
         }
     }
@@ -502,15 +504,17 @@ internal fun IndexPhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
     val slot = slots.getOrNull(at)
     val title = (slot as? Slot.Title)?.item
     val item = rememberSettled(title ?: scene.item)
-    if (pageShown()) SideEffect { scene.show(title ?: scene.item, "") }
+    val door = (slot as? Slot.All)?.library?.imageUrl
+    if (pageShown()) SideEffect { (title ?: scene.item).let { scene.show(it, "", picture = door ?: it?.picture) } }
     var resting by remember { mutableStateOf(true) }
     val beside by animateFloatAsState(if (resting) 1f else 0f, tween(if (resting) 200 else 90), label = "beside")
     Prefetch(listOf(at + 1, at - 1).mapNotNull { (slots.getOrNull(it) as? Slot.Title)?.item }, width = 1280)
-    TallFrame(Modifier.drawBehind { drawRect(scene.ground.value) }) { height ->
+    val blurred = blurred()
+    TallFrame(Modifier.drawBehind { if (!blurred) drawRect(scene.ground.value) }) { height ->
         val cover = height * INDEX_COVER
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                val picture = (slot as? Slot.All)?.library?.imageUrl ?: item?.picture
+                val picture = door ?: item?.picture
                 Box(Modifier.fillMaxWidth().height(cover).combined({ slot?.let(actions::openSlot) }) { title?.let(onHold) }) {
                     Backdrop(picture, Modifier.fillMaxSize(), still = true, fadeMs = 340)
                     Box(Modifier.fillMaxSize().background(coverShade))

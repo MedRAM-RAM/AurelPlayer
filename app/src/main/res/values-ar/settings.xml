@@ -12,6 +12,8 @@
     <string name="part_app">التحديثات وحول التطبيق</string>
     <string name="set_player_look">المشغّل</string>
     <string name="player_look_same">مثل الواجهة</string>
+    <string name="player_look_own">شكل خاص بك</string>
+    <string name="player_look_reset">إعادة الشكل الأصلي</string>
     <string name="set_app_language">لغة التطبيق</string>
     <string name="language_device">لغة الجهاز</string>
     <string name="set_subtitle_style">شكل الترجمة</string>
@@ -35,6 +37,10 @@
     </plurals>
     <string name="set_opening">الحركة الافتتاحية</string>
     <string name="set_opening_hint">ينفتح الشعار عند تشغيل التطبيق</string>
+    <string name="set_veil">إخفاء ما يحرق الأحداث</string>
+    <string name="set_veil_hint">الحلقات التي لم تشاهدها تظهر بصورة مموهة وبلا قصة</string>
+    <string name="set_match_rate">مطابقة معدل إطارات الفيلم</string>
+    <string name="set_match_rate_hint">حركة أسلس، وقد تظلم الشاشة لحظة عند بدء الفيلم</string>
     <string name="set_font">الخط</string>
     <string name="font_of_design">خط التصميم نفسه</string>
     <string name="set_sync">ضبط توقيت الترجمة تلقائيًا</string>

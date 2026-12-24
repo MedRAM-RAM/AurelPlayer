@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.medram.aurelplayer.ui.AurelRoot
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.Opening
 import com.medram.aurelplayer.ui.OpeningState
 import com.medram.aurelplayer.ui.Titled
@@ -39,6 +40,8 @@ class MainActivity : AurelActivity() {
 
     /** A title to open: one that has come, or one that Aurel Server on this device sends here. */
     private var openTitle by mutableStateOf<Titled?>(null)
+    /** The remote control of the screen a notification speaks of. */
+    private var openRemote by mutableStateOf<Route.Remote?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -55,18 +58,19 @@ class MainActivity : AurelActivity() {
         openUpdate = intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)
         openDownloads = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)
         if (savedInstanceState == null) {
+            openRemote = intent.remote()
             openTitle = intent.title()
             if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere()
         }
         askNotificationsOnce()
         setContent {
             val ui by app.ui.collectAsState()
-            AurelTheme(ui.look, ui.face) {
+            AurelTheme(ui.look, ui.face, ui.app) {
                 Opening(opening) {
                     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                         AurelRoot(
                             openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openDownloads = openDownloads, onDownloadsOpened = { openDownloads = false },
-                            openTitle = openTitle, onTitleOpened = { openTitle = null },
+                            openTitle = openTitle, onTitleOpened = { openTitle = null }, openRemote = openRemote, onRemoteOpened = { openRemote = null },
                         )
                     }
                 }
@@ -106,6 +110,7 @@ class MainActivity : AurelActivity() {
         if (intent.getBooleanExtra(UpdateJob.EXTRA_OPEN_UPDATE, false)) openUpdate = true
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloads = true
         intent.title()?.let { openTitle = it }
+        intent.remote()?.let { openRemote = it }
         if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere()
     }
 
@@ -134,6 +139,8 @@ class MainActivity : AurelActivity() {
         return Titled(item, getStringExtra(EXTRA_SERVER)?.takeIf { it.isNotEmpty() })
     }
 
+    private fun Intent.remote(): Route.Remote? = getStringExtra(EXTRA_REMOTE)?.takeIf { getStringExtra(EXTRA_REMOTE_NAME) != null }?.let { Route.Remote(it, getStringExtra(EXTRA_REMOTE_NAME)!!) }
+
     companion object {
         /** Aurel Server on this device opens a title of its library here: the title's id as `item`, its own as `server`. */
         const val EXTRA_ITEM = "item"
@@ -141,5 +148,7 @@ class MainActivity : AurelActivity() {
         /** Aurel Server on this device sends its owner here to be signed in. */
         const val EXTRA_LINK_HERE = "link_here"
         const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
+        const val EXTRA_REMOTE = "remote"
+        const val EXTRA_REMOTE_NAME = "remote_name"
     }
 }

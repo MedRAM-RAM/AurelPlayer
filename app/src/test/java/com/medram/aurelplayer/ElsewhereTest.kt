@@ -15,7 +15,18 @@ import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Session
+import com.medram.aurelplayer.core.cast.Beam
+import com.medram.aurelplayer.core.cast.CannotShow
+import com.medram.aurelplayer.core.cast.Casting
+import com.medram.aurelplayer.core.cast.Reel
+import com.medram.aurelplayer.core.cast.Screen
+import com.medram.aurelplayer.core.cast.Screens
+import com.medram.aurelplayer.core.cast.Stage
+import com.medram.aurelplayer.core.cast.Told
+import com.medram.aurelplayer.core.cast.Tongue
 import com.medram.aurelplayer.ui.Route
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -166,6 +177,82 @@ class ElsewhereTest {
         // Once it has long stopped, the strip goes.
         server.on("GET /Sessions", session())
         until("the strip is gone", limitMs = 60_000) { far.seen.value == null }
+    }
+
+    /** A screen without the app that does whatever it is told. */
+    private inner class Obedient : Beam {
+        var told = Told(Stage.WAITING)
+        val sent = mutableListOf<Reel>()
+        var closed = false
+        var refuses = false
+        override suspend fun load(reel: Reel) { sent += reel; told = Told(if (refuses) Stage.FAILED else Stage.PLAYING, reel.startMs, 50) }
+        override suspend fun told() = told
+        override suspend fun play() { told = told.copy(stage = Stage.PLAYING) }
+        override suspend fun pause() { told = told.copy(stage = Stage.PAUSED) }
+        override suspend fun stop() { told = told.copy(stage = Stage.GONE) }
+        override suspend fun seek(positionMs: Long) { told = told.copy(positionMs = positionMs) }
+        override suspend fun volume(percent: Int) { told = told.copy(volume = percent) }
+        override suspend fun mute(on: Boolean) { told = told.copy(muted = on) }
+        override suspend fun lines(index: Int?) = true
+        override fun close() { closed = true }
+    }
+
+    private val beam = Obedient()
+    private val salon = Screen("cast:1", "Salon", Tongue.CAST, "127.0.0.1", 8009, "Chromecast")
+    private val screens = Screens(app, client.networks).apply { learn(salon) }
+    private val casting = Casting(client, client.networks, scope, { PlayerSettings() }, { Picks() }) { beam }
+
+    private fun library() {
+        server.on("GET /Sessions", "[]").on("GET /Items/${film.id}", FakeServer.item(film.id, "Spring", more = "\"RunTimeTicks\":60000000000"))
+        listOf("", "/Progress", "/Stopped").forEach { server.on("POST /Sessions/Playing$it") }
+        server.on(
+            "POST /Items/${film.id}/PlaybackInfo",
+            """{"MediaSources":[{"Id":"a","Protocol":"File","Type":"Default","Container":"mp4","IsRemote":false,"ReadAtNativeFramerate":false,"IgnoreDts":false,"IgnoreIndex":false,"GenPtsInput":false,"SupportsTranscoding":true,
+            "SupportsDirectStream":true,"SupportsDirectPlay":true,"IsInfiniteStream":false,"RequiresOpening":false,"RequiresClosing":false,"RequiresLooping":false,"SupportsProbing":true,"HasSegments":false,
+            "UseMostCompatibleTranscodingProfile":false,"TranscodingSubProtocol":"hls","TranscodingUrl":"/videos/x/master.m3u8?a=b","MediaStreams":[]}],"PlaySessionId":"s"}""",
+        )
+    }
+
+    @Test fun aChromecastIsSteeredLikeAnyOtherDevice() {
+        library()
+        val far = Elsewhere(client, shown, scope, false, screens, casting).also { it.start() }
+        val opened = scope.async(start = CoroutineStart.UNDISPATCHED) { far.play(salon.device, film, Order.Play(listOf(film.id), positionMs = 5_000)) }
+        until("it is on its way") { far.seen.value != null }
+        assertEquals(Contact.WAITING, far.seen.value!!.contact)
+        until("it opened") { opened.isCompleted }
+        until("it plays") { far.seen.value!!.contact == Contact.HERE && !far.seen.value!!.device.playing!!.paused }
+        assertTrue(beam.sent.single().url, beam.sent.single().url.startsWith("${server.url}/Videos/${film.id}/stream.mp4?"))
+        far.send(Order.Pause)
+        until("it rests") { beam.told.stage == Stage.PAUSED }
+        far.step(up = true)
+        until("it is louder") { beam.told.volume == 55 }
+        // Only the strip goes when it is hidden, and does not come back for the same film.
+        far.leave()
+        shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.SECONDS)
+        assertNull(far.seen.value)
+        assertFalse(beam.closed)
+        far.follow(salon.id, salon.name)
+        until("its page knows it") { far.seen.value?.device?.playing?.item?.name == "Spring" }
+        far.send(Order.Stop)
+        until("it was let go") { beam.closed && casting.now.value == null }
+        assertTrue(server.asked.any { it.path == "/Sessions/Playing/Stopped" })
+    }
+
+    @Test fun aScreenThatCannotSaysSo() {
+        library()
+        beam.refuses = true
+        val far = Elsewhere(client, shown, scope, true, screens, casting).also { it.start() }
+        val opened = scope.async(start = CoroutineStart.UNDISPATCHED) { runCatching { far.play(salon.device, film, Order.Play(listOf(film.id))) } }
+        until("it gave up") { opened.isCompleted }
+        assertTrue(opened.getCompleted().exceptionOrNull() is CannotShow)
+        assertEquals("sent as it is, then made for it", 2, beam.sent.size)
+        assertNull(far.seen.value)
+    }
+
+    @Test fun theNoteLivesAsLongAsTheFilm() {
+        val service = Robolectric.buildService(CastService::class.java).create().startCommand(0, 1)
+        assertTrue("nothing plays", shadowOf(service.get()).isStoppedBySelf)
+        service.destroy()
     }
 
     private fun follow(order: Order) {

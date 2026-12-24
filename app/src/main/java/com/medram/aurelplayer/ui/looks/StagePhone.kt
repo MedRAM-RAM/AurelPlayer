@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.core.Look
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -83,9 +85,9 @@ import com.medram.aurelplayer.ui.screens.TitleToggleState
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
 import kotlin.math.abs
 
-private val pageShade = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.6f), 0.16f to Color.Transparent, 0.32f to Color.Transparent,
-    0.52f to Color.Black.copy(alpha = 0.34f), 0.72f to Color.Black.copy(alpha = 0.88f), 0.86f to Color.Black, 1f to Color.Black,
+private fun pageShade(ground: Color) = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.6f), 0.16f to Color.Transparent, 0.32f to ground.copy(alpha = 0f),
+    0.52f to ground.copy(alpha = 0.34f), 0.72f to ground.copy(alpha = 0.88f), 0.86f to ground, 1f to ground,
 )
 
 /** Home on a phone: one title to a page, the next one a swipe up. The rows are the words on top; a sideways swipe changes them. */
@@ -98,7 +100,7 @@ internal fun StagePhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
     var pulled by remember { mutableFloatStateOf(0f) }
     val far = with(LocalDensity.current) { 56.dp.toPx() }
     val swipe = rememberDraggableState { pulled += it }
-    TallFrame(Modifier.background(Color.Black)) { height ->
+    TallFrame(Modifier.background(Look.STAGE.ground)) { height ->
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = index, contentKey = { rows.getOrNull(it)?.key }, label = "shelf",
@@ -138,9 +140,10 @@ private fun PhonePage(slot: Slot, height: Dp, pager: PagerState, page: Int, acti
                 translationY = pager.getOffsetDistanceInPages(page).coerceIn(-1f, 1f) * size.height * 0.22f
             }.combined(open) { item?.let(onHold) },
         )
-        Box(Modifier.fillMaxSize().background(pageShade))
+        val ground = Look.STAGE.ground
+        Box(Modifier.fillMaxSize().background(remember(ground) { pageShade(ground) }))
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 22.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 22.dp + LocalFoot.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (item != null) PhoneTitleBlock(item, actions, open)
