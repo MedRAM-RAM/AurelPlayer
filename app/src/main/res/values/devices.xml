@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">Devices</string>
-    <string name="devices_hint">Play on a TV or another phone</string>
-    <string name="devices_none">No other device is open right now</string>
-    <string name="devices_none_hint">Open Aurel Player or a Jellyfin app on the TV or another phone, with the same account. It appears here by itself.</string>
+    <string name="devices_hint">Play on Chromecast, DLNA or another phone</string>
+    <string name="devices_none">No other device found</string>
+    <string name="devices_none_hint">Turn on a screen with Chromecast or DLNA on the same network, or open Aurel Player or a Jellyfin app on the TV or another phone with the same account. It appears here by itself.</string>
     <string name="devices_old_server">This Aurel Server counts all devices on one link as the same device. Update Aurel Server, and they appear here.</string>
     <string name="device_plays">Playing %1$s</string>
     <string name="device_idle">Nothing is playing</string>
@@ -35,4 +35,9 @@
     <string name="key_right">Right</string>
     <string name="key_ok">OK</string>
     <string name="key_menu">Menu</string>
+    <string name="devices_allow_hint">To find screens with Chromecast or DLNA</string>
+    <string name="elsewhere_cannot">This screen cannot play this title.</string>
+    <string name="remote_burn">Write it into the picture</string>
+    <string name="remote_burn_hint">When the screen shows no subtitles. The server converts the video for it.</string>
+    <string name="cast_channel">Playing on a screen</string>
 </resources>

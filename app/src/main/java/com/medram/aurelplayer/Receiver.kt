@@ -108,7 +108,8 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
             Order.Home -> show(Route.Home)
             Order.Settings -> show(Route.Settings)
             Order.Search -> show(Route.Search)
-            else -> player?.order(order)
+            // What this device has another screen play counts as played by it, so that is what is meant.
+            else -> if (player != null) player.order(order) else app.casting.send(order)
         }
     }
 

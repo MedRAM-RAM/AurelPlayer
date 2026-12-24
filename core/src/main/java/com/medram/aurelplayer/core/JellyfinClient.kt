@@ -444,22 +444,27 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         return serverStream(itemId, settings, forceTranscode, picks)
     }
 
-    private suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks): StreamInfo = io { coroutineScope {
+    /** [far] is for a screen that fetches the title itself: what it can show, and from where on. */
+    internal suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks, far: Far? = null): StreamInfo = io { coroutineScope {
         val habits = async { habits() }
         val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
         val maxBitrate = if (settings.maxBitrateMbps > 0) settings.maxBitrateMbps * 1_000_000 else 200_000_000
+        val taste = far?.profile ?: deviceProfile(maxBitrate)
         val info = api.mediaInfoApi.getPostedPlaybackInfo(
             itemId,
             PlaybackInfoDto(
                 userId = userId,
-                maxStreamingBitrate = maxBitrate,
+                maxStreamingBitrate = taste.maxStreamingBitrate,
+                startTimeTicks = far?.startMs?.let(Segments::msToTicks),
                 mediaSourceId = picks.version,
                 audioStreamIndex = picks.audio,
                 subtitleStreamIndex = picks.subtitle,
-                deviceProfile = deviceProfile(maxBitrate),
+                deviceProfile = taste,
                 enableDirectPlay = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
                 enableDirectStream = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
                 enableTranscoding = true,
+                allowVideoStreamCopy = far?.careful?.not(),
+                allowAudioStreamCopy = far?.careful?.not(),
                 autoOpenLiveStream = true,
             ),
         ).content
@@ -483,6 +488,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
         ).copy(playSessionId = info.playSessionId, subtitleDefault = source.defaultSubtitleStreamIndex, habits = habits.await())
     } }
+
+    /** A screen's side of a request. A [careful] one gets nothing that was not made for it. */
+    internal class Far(val profile: DeviceProfile, val startMs: Long, val careful: Boolean)
 
     internal fun describe(
         item: Item, url: String, method: PlayMethod, source: MediaSourceInfo, picks: Picks, support: SourceSupport,

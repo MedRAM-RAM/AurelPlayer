@@ -333,8 +333,12 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                 val order = vm.handOver() ?: return@DevicePlate
                 busy = true
                 scope.launch {
-                    if (attempt { app.elsewhere.play(device, item, order) }) finish() else note = refused
-                    busy = false
+                    note = null
+                    try {
+                        if (attempt { app.elsewhere.play(device, item, order) }) finish() else note = refused
+                    } finally {
+                        busy = false
+                    }
                 }
             }
         }

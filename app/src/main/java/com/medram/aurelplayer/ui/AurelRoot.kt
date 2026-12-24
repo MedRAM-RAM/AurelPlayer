@@ -166,6 +166,7 @@ fun AurelRoot(
     openUpdate: Boolean = false, onUpdateOpened: () -> Unit = {}, openDownloads: Boolean = false, onDownloadsOpened: () -> Unit = {},
     /** A title another app or a note asks for. */
     openTitle: Titled? = null, onTitleOpened: () -> Unit = {},
+    openRemote: Route.Remote? = null, onRemoteOpened: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val session by ctx.app.settings.session.collectAsState(initial = ctx.app.client.session)
@@ -194,6 +195,11 @@ fun AurelRoot(
         if (!openDownloads) return@LaunchedEffect
         if (stack.top != Route.Downloads) stack.push(Route.Downloads)
         onDownloadsOpened()
+    }
+    LaunchedEffect(openRemote) {
+        val remote = openRemote ?: return@LaunchedEffect
+        if (stack.top != remote) stack.push(remote)
+        onRemoteOpened()
     }
     LaunchedEffect(openTitle) {
         val title = openTitle ?: return@LaunchedEffect

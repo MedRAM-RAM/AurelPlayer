@@ -43,6 +43,7 @@ import com.medram.aurelplayer.core.createCollection
 import com.medram.aurelplayer.core.createPlaylist
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.forget
+import com.medram.aurelplayer.core.cast.CannotShow
 import com.medram.aurelplayer.core.isKnownElsewhere
 import com.medram.aurelplayer.core.join
 import com.medram.aurelplayer.core.playlists
@@ -112,6 +113,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
     val refused = stringResource(R.string.menu_failed)
     val nothing = stringResource(R.string.menu_nothing)
     val noApp = stringResource(R.string.menu_no_app)
+    val cannot = stringResource(R.string.elsewhere_cannot)
     val asked = stringResource(R.string.menu_refreshing)
     val added = stringResource(R.string.menu_added)
     fun back() {
@@ -153,8 +155,12 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                     val titles = client.unfold(item)
                     val first = titles.firstOrNull()
                     if (first == null) note = nothing else {
-                        elsewhere.play(device, first, Order.Play(titles.map { it.id }, positionMs = if (first.played) 0 else first.positionMs))
-                        onDismiss()
+                        try {
+                            elsewhere.play(device, first, Order.Play(titles.map { it.id }, positionMs = if (first.played) 0 else first.positionMs))
+                            onDismiss()
+                        } catch (_: CannotShow) {
+                            note = cannot
+                        }
                     }
                 }
             }

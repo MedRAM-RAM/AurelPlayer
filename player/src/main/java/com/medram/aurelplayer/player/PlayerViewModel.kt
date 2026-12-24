@@ -602,29 +602,9 @@ class PlayerViewModel(
 
     // ---- Subtitles ----
 
-    private fun options(tracks: List<TrackInfo>): List<SubtitleOption> {
-        var image = 0
-        return tracks.mapNotNull { t ->
-            val text = SubtitleFormats.isText(t.codec)
-            if (text && t.deliveryUrl == null) return@mapNotNull null
-            SubtitleOption(
-                key = "s:${t.index}",
-                label = t.title,
-                language = t.language,
-                codec = t.codec,
-                forced = t.forced,
-                hearingImpaired = t.hearingImpaired,
-                external = t.external,
-                isDefault = t.default,
-                url = t.deliveryUrl.takeIf { text },
-                imageOrdinal = if (text) null else image++,
-            )
-        }
-    }
-
     private suspend fun setupSubtitles(s: StreamInfo) {
         fileCount = 0
-        val list = options(s.subtitles)
+        val list = SubtitleOption.of(s.subtitles)
         times.clear()
         val item = s.item
         val app = Locale.getDefault().language
@@ -643,12 +623,7 @@ class PlayerViewModel(
             showSubtitle("s:$pick".takeIf { pick != Picks.NO_SUBTITLE })
             return remember(series = false)
         }
-        // What the server says of a title that was never played is a guess of its own, and one that is told nothing knows nothing.
-        val there = s.subtitleDefault?.takeIf { settings.history && (last != null || item.positionMs > 0 || item.played) }
-        val series = item.seriesId?.let { remembered(it) }
-        val heard = (s.audioPick?.let(s.audio::getOrNull) ?: s.audio.firstOrNull { Languages.same(it.language, settings.audioLanguage) }
-            ?: s.audio.firstOrNull { it.default } ?: s.audio.firstOrNull())?.language
-        val option = SubtitleChoice.begin(all, last, there, series, settings.subtitleLanguage, s.habits, app, heard)
+        val option = SubtitleChoice.begin(s, all, last, item.seriesId?.let { remembered(it) }, settings, app)
         if (option != null && last?.timed == true && option == SubtitleChoice.again(all, last)) times[option.key] = last.offsetMs to last.stretch
         showSubtitle(option?.key)
         if (last?.untold == true && !s.local) remember(series = false)
@@ -896,7 +871,7 @@ class PlayerViewModel(
                 // The server refreshes the item after saving the file; give it a moment.
                 var fresh: List<SubtitleOption> = emptyList()
                 for (attempt in 0 until 6) {
-                    fresh = options(client.subtitles(s.item.id, s.mediaSourceId)).filter { it.key !in known }
+                    fresh = SubtitleOption.of(client.subtitles(s.item.id, s.mediaSourceId)).filter { it.key !in known }
                     if (fresh.isNotEmpty()) break
                     delay(1_500)
                 }
