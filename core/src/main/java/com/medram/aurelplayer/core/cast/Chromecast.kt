@@ -217,6 +217,8 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
         val s = (0 until all.length()).map(all::getJSONObject).firstOrNull { it.optInt("mediaSessionId") == mine }
         // Once a title is over the screen has nothing more to say of it, and what it said last stands.
         if (s == null) {
+            // During startup some receivers briefly have no media status while the first bytes arrive.
+            if (all.length() == 0 && last.stage == Stage.WAITING) return
             if (last.stage != Stage.ENDED && last.stage != Stage.FAILED) last = last.copy(stage = Stage.GONE)
             return
         }

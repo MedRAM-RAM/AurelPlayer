@@ -202,12 +202,16 @@
   yet is put on the server's list first, without a search of its own.
 
 - **Chromecast and DLNA** (2.14.05, `core/cast`, `CastService`): both are spoken directly, without Google's library, so they work on devices without Google
-  services too. A screen fetches the title from the server by itself; this device sends it there, follows it (`Casting`), reports the progress and sends the
-  next episode, so the app has to stay alive, which `CastService` sees to. What a screen turns down is sent once more in the plainest form
-  (H.264, 1080p, stereo). A screen cannot send a header, so it gets the session's token as `ApiKey` in the address: the one exception to "no token
-  in a URL", for screens on the home network only; with an Aurel link no token is added. Chromecasts sign their own certificates, so theirs is not
-  checked. DLNA has no common way for subtitles: they are offered beside the film, and drawn into the picture on request.
-  Tested against made-up screens (`FakeScreens`), not yet on real ones.
+  services too. The app follows playback (`Casting`), reports progress and sends the next episode. `CastService` keeps it alive.
+  An external library serves the screen directly. For Jellyfin accounts the receiver needs the session token as `ApiKey`
+  in the address, since it cannot send the player's header. A remote Aurel link needs no extra token.
+  When Aurel Server is on this phone, `LocalMedia` binds to the address used to reach the screen and serves only that
+  receiver for one title. It sends the player's authorization to the loopback gateway and rewrites HLS references to temporary
+  paths so that neither the watch key nor a loopback URL goes to the screen. Stopping or replacing the title closes the listener.
+  A screen that refuses the format gets a second attempt in H.264, 1080p, stereo. DLNA offers subtitles beside the film or
+  draws them into the picture on request. A renderer that refuses the metadata gets the video URL alone.
+  Chromecast uses a self-signed certificate which the app accepts. Tests use simulated receivers and HTTP media requests.
+  Playback on physical screens still needs verification.
 
 - **Hidden spoilers** (2.14.1, `UiSettings.veil`, `JellyfinClient.map`): done where the server's answer becomes an `Item`, so every design has it. The
   still of an episode nobody has begun is asked for 14 points wide, which drawn large is a blur on every Android. Its story is left out of

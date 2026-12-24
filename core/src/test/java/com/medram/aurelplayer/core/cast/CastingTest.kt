@@ -2,7 +2,9 @@ package com.medram.aurelplayer.core.cast
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AurelLink
 import com.medram.aurelplayer.core.FakeServer
+import com.medram.aurelplayer.core.screenAddress
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
@@ -18,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,9 +66,9 @@ class CastingTest {
     }
 
     /** What the server says of a title. Asked for a sound, a subtitle in the picture or the plainest form, it makes one. */
-    private fun title(id: UUID, name: String, direct: Boolean) {
-        server.on("GET /Items/$id", FakeServer.item(id, name, more = "\"RunTimeTicks\":60000000000,\"ProductionYear\":2019"))
-        server.reply("POST /Items/$id/PlaybackInfo") { ask ->
+    private fun title(id: UUID, name: String, direct: Boolean, prefix: String = "") {
+        server.on("GET $prefix/Items/$id", FakeServer.item(id, name, more = "\"RunTimeTicks\":60000000000,\"ProductionYear\":2019"))
+        server.reply("POST $prefix/Items/$id/PlaybackInfo") { ask ->
             val plain = "\"EnableDirectPlay\":true" in ask.body && direct && "\"AudioStreamIndex\":2" !in ask.body && "\"Method\":\"Encode\"" !in ask.body
             val http = "\"Protocol\":\"http\"" in ask.body
             val made = if (http) "/videos/$id/stream.ts?MediaSourceId=a&api_key=$TOKEN" else "/videos/$id/master.m3u8?MediaSourceId=a&api_key=$TOKEN&SegmentContainer=ts"
@@ -98,6 +102,112 @@ class CastingTest {
 
     private val playing get() = casting.now.value?.device?.playing
     private fun told(path: String) = server.asked.filter { it.path == "/Sessions/Playing$path" }
+
+    private val link = "/k/abcdef1234567890"
+
+    private fun local(direct: Boolean = true) {
+        client.use(client.session!!.copy(serverUrl = server.url + link, token = AurelLink.PLACEHOLDER_TOKEN))
+        listOf("", "/Progress", "/Stopped").forEach { server.on("POST $link/Sessions/Playing$it") }
+        title(film, "Spring", direct, link)
+    }
+
+    private val http = OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build()
+    private fun fetch(url: String, method: String = "GET", range: String? = null) =
+        http.newCall(Request.Builder().url(url).method(method, null).apply { range?.let { header("Range", it) } }.build()).execute()
+
+    @Test fun aPhoneWithSeveralNetworksUsesTheRouteToTheScreen() {
+        val wifi = "192.168.10.2"
+        val hotspot = "192.168.43.1"
+        val lan = listOf(wifi, hotspot)
+        // Wi-Fi has a /16 prefix. A /24 guess would pick the hotspot.
+        assertEquals(wifi, screenAddress("192.168.43.24", wifi, lan, bound = true))
+        assertEquals(hotspot, screenAddress("192.168.43.24", "10.5.1.3", lan, bound = false))
+        assertThrows(IOException::class.java) { screenAddress("192.168.1.9", "127.0.0.1", lan, bound = false) }
+    }
+
+    @Test fun bothScreensCanReadLocalAurelVideoAndSubtitles() {
+        local()
+        usual = Picks(subtitle = 3)
+        val path = "$link/Videos/$film/stream.mkv"
+        server.reply("GET $path") { ask ->
+            val probe = ask.headers["range"] == "bytes=0-0"
+            val content = if (probe) "0" else "234"
+            FakeServer.Reply(206, content.toByteArray(), mapOf("Content-Range" to if (probe) "bytes 0-0/10" else "bytes 2-4/10", "Accept-Ranges" to "bytes"))
+        }
+        for (screen in listOf(chromecast, television)) {
+            play(screen, film)
+            val media = if (screen == chromecast) cast.last("LOAD").getJSONObject("media") else null
+            val url = media?.getString("contentId") ?: tv.address
+            assertFalse(url.contains(link))
+            assertFalse(url.contains(AurelLink.PLACEHOLDER_TOKEN))
+            assertTrue(url.endsWith(".mkv"))
+            fetch(url, "OPTIONS").use { assertEquals(204, it.code) }
+            fetch(url, "HEAD").use {
+                assertEquals(200, it.code)
+                assertEquals("10", it.header("Content-Length"))
+                assertNull(it.header("Content-Range"))
+            }
+            fetch(url, range = "bytes=2-4").use {
+                assertEquals(206, it.code)
+                assertEquals("bytes 2-4/10", it.header("Content-Range"))
+                assertEquals("*", it.header("Access-Control-Allow-Origin"))
+                if (screen == television) {
+                    assertEquals("video/x-mkv", it.header("Content-Type"))
+                    assertEquals(Dlna.features(true), it.header("contentFeatures.dlna.org"))
+                }
+                assertEquals("234", it.body.string())
+            }
+            val asked = server.last(path)
+            assertEquals("bytes=2-4", asked.headers["range"])
+            assertEquals(client.authHeader(), asked.auth)
+            assertEquals("true", asked.one("static"))
+            val ext = if (media == null) "srt" else "vtt"
+            server.on("GET $link/Videos/$film/a/Subtitles/3/0/Stream.$ext", "subtitle")
+            val line = media?.getJSONArray("tracks")?.getJSONObject(0)?.getString("trackContentId")
+                ?: tv.last("SetAVTransportURI").getValue("CurrentURIMetaData").substringAfter("pv:subtitleFileUri=\"").substringBefore('"')
+            fetch(line).use { assertEquals("subtitle", it.body.string()) }
+            fetch(url.substringBeforeLast('/') + "/Users/Me").use { assertEquals(404, it.code) }
+            send(Order.Stop)
+            assertThrows(IOException::class.java) { fetch(url).close() }
+        }
+    }
+
+    @Test fun aChromecastFetchesTheLocalPlaylistAndItsPartsUnderTheSameLink() {
+        local(direct = false)
+        val folder = "/videos/$film"
+        server.on("GET $link$folder/master.m3u8", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n$folder/main.m3u8?api_key=$TOKEN&PlaySessionId=s")
+        server.on("GET $link$folder/main.m3u8", "#EXTM3U\n#EXT-X-MAP:URI=\"hls/init.mp4\"\n#EXTINF:5,\nhttp://127.0.0.1:8096$folder/hls/1.ts?ApiKey=$TOKEN\n#EXT-X-ENDLIST")
+        server.on("GET $link$folder/hls/init.mp4", "init")
+        server.on("GET $link$folder/hls/1.ts", "chunk")
+        play(chromecast, film)
+        val url = cast.last("LOAD").getJSONObject("media").getString("contentId")
+        val master = fetch(url).use { it.body.string() }
+        assertFalse(master.contains(link) || master.contains(TOKEN))
+        assertEquals(master, fetch(url).use { it.body.string() })
+        val playlist = fetch(master.lines().last()).use { it.body.string() }
+        assertFalse(playlist.contains(link) || playlist.contains(TOKEN))
+        assertEquals("s", server.last("$link$folder/main.m3u8").one("playsessionid"))
+        val init = playlist.substringAfter("URI=\"").substringBefore('"')
+        assertEquals("init", fetch(init).use { it.body.string() })
+        assertEquals("chunk", fetch(playlist.lines()[3]).use { it.body.string() })
+        assertEquals(client.authHeader(), server.last("$link$folder/hls/1.ts").auth)
+    }
+
+    @Test fun aBrieflyEmptyChromecastStatusDuringBufferingDoesNotStopTheFilm() {
+        cast.buffering = true
+        play(chromecast, film)
+        assertFalse(playing!!.paused)
+        assertEquals(1, cast.title)
+    }
+
+    @Test fun aMinimalRendererCanStartWithoutMetadataVolumeOrPosition() {
+        tv.minimal = true
+        play(television, film)
+        assertEquals(2, tv.count("SetAVTransportURI"))
+        assertEquals("", tv.last("SetAVTransportURI")["CurrentURIMetaData"].orEmpty())
+        assertNull(playing!!.volume)
+        assertFalse(playing!!.paused)
+    }
 
     @Test fun aMessageComesOutAsItWentIn() {
         val long = CastMessage("sender-0", "receiver-0", "urn:x-cast:com.google.cast.media", "ربيع".repeat(400))

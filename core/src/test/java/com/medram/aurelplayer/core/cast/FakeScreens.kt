@@ -24,6 +24,7 @@ internal class FakeChromecast : AutoCloseable {
     @Volatile private var runs = false
     /** Turns down the first so many titles. */
     @Volatile var refuses = 0
+    @Volatile var buffering = false
     val lines = CopyOnWriteArrayList<Socket>()
 
     init {
@@ -49,10 +50,14 @@ internal class FakeChromecast : AutoCloseable {
                 "LAUNCH" -> { runs = true; receiver(s, number) }
                 "STOP" -> { runs = false; receiver(s, number) }
                 "SET_VOLUME" -> receiver(s, number)
-                "GET_STATUS" -> if (m.to == "receiver-0") receiver(s, number) else media(s, number)
+                "GET_STATUS" -> if (m.to == "receiver-0") receiver(s, number) else if (buffering) {
+                    buffering = false
+                    state = "PLAYING"
+                    say(s, MEDIA, JSONObject().put("type", "MEDIA_STATUS").put("requestId", number).put("status", JSONArray()))
+                } else media(s, number)
                 "LOAD" -> if (refuses-- > 0) say(s, MEDIA, JSONObject().put("type", "LOAD_FAILED").put("requestId", number)) else {
                     title++
-                    state = "PLAYING"
+                    state = if (buffering) "BUFFERING" else "PLAYING"
                     at = o.getDouble("currentTime")
                     media(s, number)
                 }
@@ -115,6 +120,7 @@ internal class FakeTelevision : AutoCloseable {
     @Volatile var address = ""
     /** Plays the first so many titles not at all. */
     @Volatile var refuses = 0
+    @Volatile var minimal = false
     val place = "${server.url}/description.xml"
 
     init {
@@ -131,6 +137,9 @@ internal class FakeTelevision : AutoCloseable {
                 val call = ask.headers["soapaction"]!!.trim('"').substringAfter('#')
                 val with = Soap.read(ask.body)
                 calls += call to with
+                if (minimal && (call == "GetPositionInfo" || call == "GetVolume" || call == "SetAVTransportURI" && !with["CurrentURIMetaData"].isNullOrBlank())) {
+                    return@reply reply("<Fault><errorCode>402</errorCode></Fault>", 500)
+                }
                 val answer = when (call) {
                     "GetProtocolInfo" -> "<Sink>http-get:*:video/mp4:*,http-get:*:video/x-mkv:*,http-get:*:audio/mpeg:*</Sink>"
                     "SetAVTransportURI" -> { address = with["CurrentURI"].orEmpty(); state = "STOPPED"; at = "0:00:00"; "" }
