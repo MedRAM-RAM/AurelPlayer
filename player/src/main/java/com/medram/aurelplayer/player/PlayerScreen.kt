@@ -864,7 +864,6 @@ internal fun Controls(
     info: InfoTab?,
     onInfo: (InfoTab) -> Unit,
     onBack: () -> Unit,
-    onCast: (() -> Unit)? = null,
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
@@ -886,6 +885,7 @@ internal fun Controls(
     audio: String? = null,
     /** False where [ControlsShade] is drawn apart, below the subtitles. */
     shade: Boolean = true,
+    onCast: (() -> Unit)? = null,
 ) {
     if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
