@@ -40,4 +40,9 @@
     <string name="remote_burn">كتابتها داخل الصورة</string>
     <string name="remote_burn_hint">إن لم تُظهر الشاشة الترجمة. يحوّل الخادم الفيديو لأجلها.</string>
     <string name="cast_channel">العرض على شاشة أخرى</string>
+    <string name="cast_connected">متصل بـ %1$s</string>
+    <string name="cast_failed">فشل الاتصال</string>
+    <string name="cast_disconnect">قطع الاتصال</string>
+    <string name="cast_timeout">لم يستجب الجهاز في الوقت المحدد.</string>
+    <string name="cast_network">تعذر الوصول إلى الجهاز أو الشبكة.</string>
 </resources>

@@ -58,6 +58,12 @@ class Casting(
     val now: StateFlow<Show?> = _now.asStateFlow()
     private var work: Work? = null
 
+    /** Checks that the receiver responds, without stopping or starting its media. */
+    suspend fun connect(screen: Screen) {
+        val connection = beam(screen)
+        try { connection.probe() } finally { connection.close() }
+    }
+
     /** Plays on [screen] and comes back once the film runs there. What goes wrong until then is thrown. */
     suspend fun play(screen: Screen, first: Item, order: Order.Play) {
         val before = work

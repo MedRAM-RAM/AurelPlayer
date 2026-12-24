@@ -1,5 +1,5 @@
-What's new in 2.14.12
+What's new in 2.14.13
 
-- Fixes playback startup on Chromecast and DLNA when Aurel Server runs on the same phone. The selected screen gets temporary links for the video, subtitles and HLS segments.
-- Improves network selection when Wi-Fi and a hotspot are active.
-- Keeps Chromecast connected during initial buffering and retries without metadata on DLNA televisions that reject it.
+- Connect to Chromecast, DLNA or an Aurel Player television before starting a title. Choose the screen from the home page and play titles on it directly.
+- See connection progress, success or an error in the device picker, and disconnect when finished. Aurel Player televisions appear first.
+- Open the device picker from the top row of the player to move the current title to another screen.

@@ -520,6 +520,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     info = info,
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
+                    onCast = if (host.canHandOver && state.company == null && !state.before) host::handOver else null,
                     onPlayPause = {
                         if (tv && seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
                         bump()
@@ -863,6 +864,7 @@ internal fun Controls(
     info: InfoTab?,
     onInfo: (InfoTab) -> Unit,
     onBack: () -> Unit,
+    onCast: (() -> Unit)? = null,
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
@@ -894,6 +896,7 @@ internal fun Controls(
     val chapter = item?.let { SeekMarks.chapterAt(it.chapters, duration, shown) }
     val tv = television()
     val top = buildList {
+        if (onCast != null) add(Ctl(PlayerIcons.Cast, stringResource(R.string.player_elsewhere), onClick = onCast))
         add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onClick = onFit))
         if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onClick = onPip))
     }

@@ -75,6 +75,25 @@ class Elsewhere(
     private val screens: Screens? = null, private val casting: Casting? = null,
 ) {
     private val chosen = MutableStateFlow<String?>(null)
+    private val _target = MutableStateFlow<Device?>(null)
+    val target: StateFlow<Device?> = _target.asStateFlow()
+
+    suspend fun connect(device: Device) {
+        check(device)
+        _target.value = device
+    }
+
+    suspend fun check(device: Device) {
+        val screen = screens?.find(device.id)
+        if (screen != null) {
+            (casting ?: throw java.io.IOException("Casting unavailable")).connect(screen)
+        } else {
+            if (client.device(device.id) == null) throw java.io.IOException("Device is no longer available")
+        }
+    }
+
+    fun disconnect() { _target.value = null }
+
     private val _seen = MutableStateFlow<Seen?>(null)
     val seen: StateFlow<Seen?> = _seen.asStateFlow()
 
