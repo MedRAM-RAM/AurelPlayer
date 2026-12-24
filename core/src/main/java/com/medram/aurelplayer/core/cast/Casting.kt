@@ -9,6 +9,8 @@ import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.Segments
 import com.medram.aurelplayer.core.StreamInfo
 import java.io.IOException
 import java.net.Socket
@@ -102,6 +104,8 @@ class Casting(
         /** The screen turned down what it said it knows, so it gets the plainest there is. */
         private var careful = false
         private var toldAt = 0L
+        /** The part the film was in at the last look, so that it is passed over once. */
+        private var skipped: Segment? = null
         /** How many titles followed by themselves since somebody last touched the remote. */
         private var alone = 0
 
@@ -141,6 +145,7 @@ class Casting(
             val playing = NowPlaying(
                 item, if (feed == null) start else position(), paused = told.stage != Stage.PLAYING, volume = told.volume, muted = told.muted, audio = feed?.audio, subtitle = feed?.subtitle,
                 sounds = s?.audio.orEmpty(), subtitles = s?.subtitles.orEmpty(), version = s?.mediaSourceId, burned = feed?.burned == true,
+                segment = s?.let { Segments.active(it.segments, position()) },
             )
             val can = if (told.volume == null && feed != null) screen.device.can - Ability.VOLUME else screen.device.can
             _now.value = Show(screen.device.copy(playing = playing, can = can), opening)
@@ -219,7 +224,12 @@ class Casting(
                         careful = true
                         open(position())
                     }
-                    else -> report()
+                    else -> {
+                        val part = Segments.active(feed!!.stream.segments, position())
+                        if (part != null && part != skipped && told.stage == Stage.PLAYING && settings().autoSkipSegments) go(part.endMs)
+                        skipped = part
+                        report()
+                    }
                 }
                 show()
             }

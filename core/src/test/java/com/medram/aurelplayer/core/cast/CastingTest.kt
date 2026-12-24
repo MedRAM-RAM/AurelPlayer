@@ -9,6 +9,7 @@ import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.Session
 import java.io.IOException
 import java.util.UUID
@@ -170,6 +171,17 @@ class CastingTest {
         cast.end("FINISHED")
         until("it is over") { casting.now.value == null }
         assertEquals(3, cast.title)
+    }
+
+    @Test fun anIntroIsPassedOver() {
+        server.on("GET /MediaSegments/$film", """{"Items":[{"Id":"${UUID(7, 7)}","ItemId":"$film","Type":"Intro","StartTicks":600000000,"EndTicks":1200000000}],"TotalRecordCount":1,"StartIndex":0}""")
+        play(chromecast, film, at = 70_000)
+        until("the remote knows") { playing?.segment?.type == SegmentType.INTRO }
+        send(Order.Seek(playing!!.segment!!.endMs))
+        until("it is over") { playing!!.positionMs == 120_000L && playing!!.segment == null }
+        settings = settings.copy(autoSkipSegments = true)
+        send(Order.Seek(80_000))
+        until("by itself") { cast.last("SEEK").getDouble("currentTime") == 120.0 && playing!!.positionMs == 120_000L }
     }
 
     @Test fun whatTheScreenTurnsDownIsMadeForIt() {

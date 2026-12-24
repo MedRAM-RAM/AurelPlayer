@@ -49,7 +49,7 @@ class Seen(val device: Device, val contact: Contact = Contact.HERE, private val 
             Order.Resume -> playing.copy(paused = false)
             Order.Toggle -> playing.copy(paused = !playing.paused)
             Order.Stop -> null
-            is Order.Seek -> playing.copy(positionMs = order.positionMs)
+            is Order.Seek -> playing.copy(positionMs = order.positionMs, segment = null)
             is Order.Volume -> playing.copy(volume = order.percent, muted = order.percent == 0)
             is Order.Mute -> playing.copy(muted = order.on ?: !playing.muted)
             is Order.Audio -> playing.copy(audio = order.index)

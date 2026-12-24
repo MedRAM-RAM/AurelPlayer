@@ -35,15 +35,17 @@ import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.RemoteKey
+import com.medram.aurelplayer.core.Segment
+import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.TrackInfo
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.DevicesContent
-import com.medram.aurelplayer.ui.screens.gather
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
 import com.medram.aurelplayer.ui.screens.RemoteContent
+import com.medram.aurelplayer.ui.screens.gather
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 import org.junit.After
@@ -119,6 +121,15 @@ class DevicePagesTest {
         assertEquals(Order.Stop, last())
         // Nothing plays any more, so the arrows of the television take the picture's place.
         rule.onNodeWithContentDescription("أعلى").assertIsDisplayed()
+    }
+
+    @Test
+    fun anIntroIsSkippedFromHere() {
+        remote(tv.copy(playing = film.copy(segment = Segment(SegmentType.INTRO, 63 * 60_000L, 65 * 60_000L))))
+        shoot("remote-intro-phone")
+        rule.onNodeWithText("تخطي المقدمة").performScrollTo().performClick()
+        assertEquals(Order.Seek(65 * 60_000L), last())
+        rule.onNodeWithText("تخطي المقدمة").assertDoesNotExist()
     }
 
     @Test

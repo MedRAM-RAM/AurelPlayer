@@ -62,6 +62,8 @@ data class NowPlaying(
     val version: String? = null,
     /** The subtitle is part of the picture. */
     val burned: Boolean = false,
+    /** The intro, the recap or the credits it is in, where this device knows of them. */
+    val segment: Segment? = null,
 )
 
 /** The keys of a remote control. */

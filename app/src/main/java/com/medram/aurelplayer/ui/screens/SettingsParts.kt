@@ -262,6 +262,7 @@ private fun Desk.Appearance() {
         val modes = listOf("auto" to stringResource(PlayerR.string.tools_system), "tv" to stringResource(PlayerR.string.tools_box), "phone" to stringResource(PlayerR.string.tools_phone))
         SetRow(screen, modes.firstOrNull { it.first == ctx.displayMode() }?.second) { window.pick(screen, modes, ctx.displayMode()) { ctx.setDisplayMode(it) } }
         SetSwitch(stringResource(R.string.set_opening), stringResource(R.string.set_opening_hint), ui.opening) { on -> scope.launch { app.settings.updateUi { it.copy(opening = on) } } }
+        SetSwitch(stringResource(R.string.set_veil), stringResource(R.string.set_veil_hint), ui.veil) { on -> scope.launch { app.settings.updateUi { it.copy(veil = on) } } }
     }
 }
 
@@ -337,6 +338,7 @@ private fun Desk.Playback() {
         val sizes = listOf(0, 64, 128, 256, 512).map { it to if (it == 0) auto else "$it MB" }
         SetRow(cache, if (p.cacheMb == 0) auto else "${p.cacheMb} MB") { window.pick(cache, sizes, p.cacheMb) { v -> save { it.copy(cacheMb = v) } } }
         SetSwitch(stringResource(R.string.set_dovi_fallback), stringResource(R.string.set_dovi_fallback_hint), p.doviFallback) { v -> save { it.copy(doviFallback = v) } }
+        if (ctx.isTelevision()) SetSwitch(stringResource(R.string.set_match_rate), stringResource(R.string.set_match_rate_hint), p.matchRate) { v -> save { it.copy(matchRate = v) } }
     }
 }
 

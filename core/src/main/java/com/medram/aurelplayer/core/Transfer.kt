@@ -191,7 +191,7 @@ class Transfer(
     /** Brings what is still missing around the film: pictures, subtitles, seek previews and the parts that can be skipped. */
     private suspend fun around(id: UUID) {
         val r = kept.record(id) ?: return
-        val item = client.map(r.dto)
+        val item = client.map(r.dto, clear = true)
         val streams = r.dto.mediaSources.orEmpty().let { all -> all.firstOrNull { it.id == r.source } ?: all.firstOrNull() }?.mediaStreams.orEmpty()
         var missing = 0
         suspend fun want(url: String?, file: File, by: OkHttpClient = http) {

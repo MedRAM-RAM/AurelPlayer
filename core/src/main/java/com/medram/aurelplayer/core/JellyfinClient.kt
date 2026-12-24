@@ -105,13 +105,16 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     val locator = ServerLocator(context, networks)
 
     /** The titles kept on this device for when the server is away. */
-    val downloads = Downloads({ Places.roots(context) }, ::map)
+    val downloads = Downloads({ Places.roots(context) }, { map(it, clear = true) })
 
     /** Called when the server moved to another address (new Wi-Fi, server on this phone, ...): save the session. */
     var onSessionChanged: ((Session) -> Unit)? = null
 
     /** Whether the server is told what is watched here. See [PlayerSettings.history]. */
     @Volatile var history = true
+
+    /** Whether episodes nobody has seen yet keep their picture and their story to themselves. See [UiSettings.veil]. */
+    @Volatile var veil = false
 
     var session: Session? = null
         private set
@@ -355,7 +358,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     ): Page = page(Query(parentId, sort, ascending, filter), start, limit, search, kinds)
 
     suspend fun item(id: UUID): Item {
-        suspend fun ask() = map(api.libraryApi.getItem(itemId = id, userId = userId).content)
+        // Whoever opens an episode wants to read of it.
+        suspend fun ask() = map(api.libraryApi.getItem(itemId = id, userId = userId).content, story = true)
         val here = kept { item(id) } ?: return io { ask() }
         // The device knows enough of a title it keeps: nobody waits long for the server then.
         val fresh = withTimeoutOrNull(PATIENCE_MS) { orKept({ here }) { ask() } } ?: return here
@@ -589,7 +593,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 forced = it.forced == true,
                 machine = it.machineTranslated == true || it.aiTranslated == true,
             )
-        }.filter { it.id.isNotEmpty() }.sortedWith(compareBy({ !it.exact }, { -(it.downloads ?: 0) }))
+        }.filter { it.id.isNotEmpty() }.distinctBy { it.id }.sortedWith(compareBy({ !it.exact }, { -(it.downloads ?: 0) }))
     }
 
     /** Saves a found subtitle beside the video on the server. */
@@ -725,16 +729,20 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     // ---- Mapping ----
 
-    internal fun image(id: UUID, type: ImageType, tag: String?, maxWidth: Int): String? = tag?.let {
+    internal fun image(id: UUID, type: ImageType, tag: String?, maxWidth: Int, veiled: Boolean = false): String? = tag?.let {
         api.createUrl(
             "/Items/{itemId}/Images/{imageType}",
             pathParameters = mapOf("itemId" to id, "imageType" to type.serialName),
-            queryParameters = mapOf("maxWidth" to maxWidth, "tag" to it, "quality" to 90),
+            // So few points, drawn large, show no more than the colours.
+            queryParameters = mapOf((if (veiled) "width" to 14 else "maxWidth" to maxWidth), "tag" to it, "quality" to 90),
             ignorePathParameters = false,
         )
     }
 
-    fun map(d: BaseItemDto): Item {
+    fun map(d: BaseItemDto): Item = map(d, clear = false)
+
+    /** A [clear] title shows its picture and its [story] whatever is hidden elsewhere. */
+    internal fun map(d: BaseItemDto, clear: Boolean = false, story: Boolean = clear): Item {
         val kind = when (d.type) {
             BaseItemKind.MOVIE -> ItemKind.MOVIE
             BaseItemKind.SERIES -> ItemKind.SERIES
@@ -748,6 +756,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             else -> ItemKind.OTHER
         }
         val tags = d.imageTags.orEmpty()
+        val veiled = veil && !clear && kind == ItemKind.EPISODE && d.userData?.let { it.played || it.playbackPositionTicks > 0 } != true
         val poster = when {
             tags[ImageType.PRIMARY] != null && kind != ItemKind.EPISODE -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 480)
             d.seriesId != null && d.seriesPrimaryImageTag != null -> image(d.seriesId!!, ImageType.PRIMARY, d.seriesPrimaryImageTag, 480)
@@ -756,7 +765,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         val backdrop = d.backdropImageTags?.firstOrNull()?.let { image(d.id, ImageType.BACKDROP, it, 1280) }
             ?: d.parentBackdropImageTags?.firstOrNull()?.let { image(d.parentBackdropItemId ?: d.id, ImageType.BACKDROP, it, 1280) }
         val thumb = when (kind) {
-            ItemKind.EPISODE -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 640)
+            ItemKind.EPISODE -> image(d.id, ImageType.PRIMARY, tags[ImageType.PRIMARY], 640, veiled)
             else -> image(d.id, ImageType.THUMB, tags[ImageType.THUMB], 640)
                 ?: d.parentThumbImageTag?.let { image(d.parentThumbItemId ?: d.id, ImageType.THUMB, it, 640) }
         } ?: backdrop
@@ -771,7 +780,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             id = d.id,
             name = d.name.orEmpty(),
             kind = kind,
-            overview = d.overview,
+            overview = d.overview.takeIf { story || !veiled },
             year = d.productionYear,
             runtimeMs = d.runTimeTicks?.let(Segments::ticksToMs),
             rating = d.communityRating,

@@ -186,7 +186,7 @@ internal object WishAnswers {
             it.optLong("size"), it.optLong("hours"), count("seeders"), count("leechers"), it.optString("protocol") != "usenet", it.optInt("score"), it.optJSONArray("languages").texts(),
             it.optBoolean("whole"), it.optJSONArray("episodes").let { a -> (0 until (a?.length() ?: 0)).map { n -> a!!.optInt(n) } }, it.optBoolean("fits", true), it.optJSONArray("why").texts(),
         )
-    }
+    }.distinctBy { it.indexerId to it.guid }
 
     fun status(o: JSONObject) = ServerStatus(
         o.optString("version"),

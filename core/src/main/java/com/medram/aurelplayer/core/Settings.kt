@@ -47,6 +47,8 @@ data class UiSettings(
     val searches: List<String> = emptyList(),
     /** The logo unfolds when the app is started. */
     val opening: Boolean = true,
+    /** Episodes nobody has seen yet show a blurred picture and no story. */
+    val veil: Boolean = false,
     /** The font of the app's own words; null leaves it to the design. */
     val face: Face? = null,
     /** The pieces chosen for the player; null as long as it goes along with the design. */
@@ -113,6 +115,8 @@ data class PlayerSettings(
     val autoNextEpisode: Boolean = true,
     val stillWatchingAfter: Int = 3, // 0 = never ask
     val doviFallback: Boolean = false,
+    /** Whether a television changes to the film's own number of pictures in a second. */
+    val matchRate: Boolean = false,
     val engine: EngineChoice = EngineChoice.EXO,
     /** Keep playing the sound when the screen is left (with a notification). */
     val backgroundPlayback: Boolean = false,
@@ -175,6 +179,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
         val opening = booleanPreferencesKey("opening")
+        val veil = booleanPreferencesKey("veil")
+        val matchRate = booleanPreferencesKey("match_rate")
         val face = stringPreferencesKey("face")
         val asked = stringPreferencesKey("asked")
         val subtitled = stringPreferencesKey("subtitled")
@@ -226,6 +232,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             autoNextEpisode = p[K.autoNext] ?: d.autoNextEpisode,
             stillWatchingAfter = p[K.stillWatching] ?: d.stillWatchingAfter,
             doviFallback = p[K.dovi] ?: d.doviFallback,
+            matchRate = p[K.matchRate] ?: d.matchRate,
             engine = p[K.engine]?.let { runCatching { EngineChoice.valueOf(it) }.getOrNull() } ?: d.engine,
             buttons = p[K.buttons] ?: d.buttons,
             equalizer = p[K.equalizer] ?: d.equalizer,
@@ -246,6 +253,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
             opening = p[K.opening] ?: d.opening,
+            veil = p[K.veil] ?: d.veil,
             face = face(p[K.face]),
             player = p[K.playerParts]?.let(PlayerParts::decode),
             app = p[K.appParts]?.let(AppParts::decode) ?: d.app,
@@ -314,6 +322,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.rows] = next.rows.joinToString("\n")
             p[K.searches] = next.searches.joinToString("\n")
             p[K.opening] = next.opening
+            p[K.veil] = next.veil
             next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
             next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
             p[K.appParts] = next.app.encode()
@@ -460,6 +469,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.autoNext] = next.autoNextEpisode
             p[K.stillWatching] = next.stillWatchingAfter
             p[K.dovi] = next.doviFallback
+            p[K.matchRate] = next.matchRate
             p[K.engine] = next.engine.name
             p[K.buttons] = next.buttons
             p[K.equalizer] = next.equalizer

@@ -36,7 +36,7 @@ suspend fun JellyfinClient.offers(id: UUID, kind: PictureKind, everyLanguage: Bo
     api.remoteImageApi.getRemoteImages(itemId = id, type = kind.api, startIndex = 0, limit = limit, includeAllLanguages = everyLanguage).content.images.orEmpty().mapNotNull {
         val url = it.url ?: return@mapNotNull null
         OtherPicture(url, it.thumbnailUrl ?: preview(url)!!, it.providerName, it.width, it.height, it.language)
-    }
+    }.distinctBy { it.url }
 }
 
 /** TMDB names its largest version. For a look at it a small one is enough. */

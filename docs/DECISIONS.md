@@ -209,8 +209,15 @@
   checked. DLNA has no common way for subtitles: they are offered beside the film, and drawn into the picture on request.
   Tested against made-up screens (`FakeScreens`), not yet on real ones.
 
+- **Hidden spoilers** (2.14.1, `UiSettings.veil`, `JellyfinClient.map`): done where the server's answer becomes an `Item`, so every design has it. The
+  still of an episode nobody has begun is asked for 14 points wide, which drawn large is a blur on every Android. Its story is left out of
+  lists and shown on its own page. A title kept on the device keeps its real picture.
+- **Frame rate** (2.14.1, `FrameRates`, `PlayerActivity.match`): on a television, when switched on. Only the display mode changes, never its size,
+  and the film rests for two seconds meanwhile, unless others watch along. Off at first, because many televisions go dark for a moment.
+- **The end of a film** closes the player when nothing follows. Repeating, a sleep timer and a group keep it open.
+
 ## Not done yet
 - Passthrough "always".
 
-- Card preview, blur of unwatched episodes.
-- Report a problem, anime upscaling shaders, frame-rate matching.
+- Card preview.
+- Report a problem, anime upscaling shaders.

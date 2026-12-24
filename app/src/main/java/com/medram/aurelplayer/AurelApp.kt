@@ -17,15 +17,15 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medram.aurelplayer.core.AurelServer
 import com.medram.aurelplayer.core.JellyfinClient
+import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayerSettings
-import com.medram.aurelplayer.core.StreamInfo
-import com.medram.aurelplayer.core.cast.Casting
-import com.medram.aurelplayer.core.cast.Screens
-import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.SettingsStore
+import com.medram.aurelplayer.core.StreamInfo
 import com.medram.aurelplayer.core.Together
 import com.medram.aurelplayer.core.UiSettings
+import com.medram.aurelplayer.core.cast.Casting
+import com.medram.aurelplayer.core.cast.Screens
 import com.medram.aurelplayer.core.settle
 import com.medram.aurelplayer.downloads.Keeper
 import com.medram.aurelplayer.player.Languages
@@ -33,6 +33,7 @@ import com.medram.aurelplayer.player.SubtitleChoice
 import com.medram.aurelplayer.player.SubtitleOption
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.stats.Usage
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.update.UpdateJob
 import com.medram.aurelplayer.update.Updater
 import com.medram.aurelplayer.wishes.Asks
@@ -48,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -118,6 +120,13 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         player = settings.player.stateIn(scope, SharingStarted.Eagerly, runBlocking { settings.player.first() })
         client.history = player.value.history
         scope.launch { player.collect { client.history = it.history } }
+        client.veil = ui.value.veil
+        scope.launch {
+            ui.map { it.veil }.distinctUntilChanged().drop(1).collect {
+                client.veil = it
+                ScreenCache.clear()
+            }
+        }
         // The server's address follows the network: a move found by the client is saved for the next start.
         client.onSessionChanged = { s -> scope.launch { settings.moveSession(s) } }
         http = OkHttpClient.Builder()

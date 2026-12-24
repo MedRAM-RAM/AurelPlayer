@@ -299,6 +299,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     // What waits for a tap goes with the controls it is shown in, and with the title it belongs to.
     LaunchedEffect(controls) { if (!tv && !controls) seekPreview = null }
     LaunchedEffect(state.stream?.item?.id) { seekPreview = null }
+    LaunchedEffect(state.over) { if (state.over) host.close() }
     BackHandler(enabled = tv && controls && !state.stillWatching && state.error == null) { controls = false }
     BackHandler(enabled = tv && !controls && state.countdown != null && panel == null) { vm.cancelNext() }
     BackHandler(enabled = panel != null || info != null) {
@@ -1062,7 +1063,7 @@ internal fun CastPane(item: Item) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(item.people, key = { it.id.toString() + it.role }) { p ->
+        items(item.people) { p ->
             Column(Modifier.width(84.dp).then(if (television()) Modifier.tvFocus().focusable() else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
                     Text(p.name.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), color = SoftWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)

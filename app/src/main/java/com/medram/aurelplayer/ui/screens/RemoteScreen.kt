@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.Contact
 import com.medram.aurelplayer.MainActivity
 import com.medram.aurelplayer.R
@@ -88,6 +87,7 @@ import com.medram.aurelplayer.core.NowPlaying
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.RemoteKey
+import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.R as PlayerR
@@ -95,6 +95,8 @@ import com.medram.aurelplayer.player.SeekButton
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.components.Chip
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.looks.ChoiceRow
 import com.medram.aurelplayer.ui.looks.Ink
@@ -176,13 +178,24 @@ internal fun RemoteContent(
                 Name(playing)
                 Timeline(seen, playing) { send(Order.Seek(it)) }
                 Transport(playing, step, seen, send)
+                playing.segment?.let { part ->
+                    val name = when (part.type) {
+                        SegmentType.INTRO -> PlayerR.string.player_skip_intro
+                        SegmentType.OUTRO -> PlayerR.string.player_skip_credits
+                        SegmentType.RECAP -> PlayerR.string.player_skip_recap
+                        else -> PlayerR.string.player_skip
+                    }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Chip(stringResource(name), !television(), role = Role.Button) { send(Order.Seek(part.endMs)) } }
+                }
                 if (Ability.VOLUME in device.can) Volume(playing, send, onVolumeStep)
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    if (keys) Choice(if (arrows) LibraryIcons.Film else LibraryIcons.Pad, if (arrows) R.string.remote_picture else R.string.remote_arrows) { arrows = !arrows }
-                    if (Ability.AUDIO in device.can && playing.sounds.size > 1) Choice(PlayerIcons.Audio, R.string.file_audio) { window = Window.SOUND }
-                    if (Ability.SUBTITLES in device.can && playing.subtitles.isNotEmpty()) Choice(PlayerIcons.Captions, R.string.file_subtitles) { window = Window.SUBTITLES }
-                    if (playing.item.isPlayable) Choice(LibraryIcons.Phone, R.string.remote_here) { onHere(playing, seen.positionMs()) }
-                    Choice(PlayerIcons.Close, R.string.remote_stop) { send(Order.Stop) }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    // Five of them are wider than a phone, and then the last one had no room.
+                    val share = Modifier.weight(1f)
+                    if (keys) Choice(if (arrows) LibraryIcons.Film else LibraryIcons.Pad, if (arrows) R.string.remote_picture else R.string.remote_arrows, share) { arrows = !arrows }
+                    if (Ability.AUDIO in device.can && playing.sounds.size > 1) Choice(PlayerIcons.Audio, R.string.file_audio, share) { window = Window.SOUND }
+                    if (Ability.SUBTITLES in device.can && playing.subtitles.isNotEmpty()) Choice(PlayerIcons.Captions, R.string.file_subtitles, share) { window = Window.SUBTITLES }
+                    if (playing.item.isPlayable) Choice(LibraryIcons.Phone, R.string.remote_here, share) { onHere(playing, seen.positionMs()) }
+                    Choice(PlayerIcons.Close, R.string.remote_stop, share) { send(Order.Stop) }
                 }
             }
         }
@@ -344,7 +357,8 @@ private fun Volume(playing: NowPlaying, send: (Order) -> Unit, onStep: (Boolean)
 }
 
 @Composable
-private fun Choice(icon: ImageVector, name: Int, onClick: () -> Unit) = Box(Modifier.tvFocus()) { PhoneChoice(icon, stringResource(name), Modifier.widthIn(min = 76.dp), onClick = onClick) }
+private fun Choice(icon: ImageVector, name: Int, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Box(modifier, contentAlignment = Alignment.Center) { Box(Modifier.tvFocus()) { PhoneChoice(icon, stringResource(name), Modifier.widthIn(min = 64.dp), onClick = onClick) } }
 
 /** The keys of a television's remote: arrows that repeat while held, OK between them. */
 @Composable
@@ -364,7 +378,7 @@ private fun Pad(send: (Order) -> Unit, onType: (() -> Unit)?) {
             Choice(PlayerIcons.Back, R.string.back) { send(Order.Key(RemoteKey.BACK)) }
             Choice(PlayerIcons.Home, R.string.tab_home) { send(Order.Home) }
             Choice(LibraryIcons.More, R.string.key_menu) { send(Order.Key(RemoteKey.MENU)) }
-            if (onType != null) Choice(LibraryIcons.Keyboard, R.string.remote_type, onType)
+            if (onType != null) Choice(LibraryIcons.Keyboard, R.string.remote_type, onClick = onType)
         }
     }
 }
