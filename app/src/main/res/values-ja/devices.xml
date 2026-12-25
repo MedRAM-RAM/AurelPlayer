@@ -40,4 +40,9 @@
     <string name="remote_burn">絵に書いて</string>
     <string name="remote_burn_hint">動画をサーバーに変換します</string>
     <string name="cast_channel">画面で遊ぶ</string>
+    <string name="cast_connected">%1$s に接続済み</string>
+    <string name="cast_failed">接続に失敗しました</string>
+    <string name="cast_disconnect">切断</string>
+    <string name="cast_timeout">デバイスが時間内に応答しませんでした。</string>
+    <string name="cast_network">デバイスまたはネットワークに接続できませんでした。</string>
 </resources>

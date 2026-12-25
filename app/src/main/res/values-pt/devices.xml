@@ -40,4 +40,9 @@
     <string name="remote_burn">Escreva-o na imagem</string>
     <string name="remote_burn_hint">Quando a tela não mostra legendas. O servidor converte o vídeo para ele.</string>
     <string name="cast_channel">Reproduzindo em uma tela</string>
+    <string name="cast_connected">Conectado a %1$s</string>
+    <string name="cast_failed">Falha na conexão</string>
+    <string name="cast_disconnect">Desconectar</string>
+    <string name="cast_timeout">O dispositivo não respondeu a tempo.</string>
+    <string name="cast_network">Não foi possível acessar o dispositivo ou a rede.</string>
 </resources>

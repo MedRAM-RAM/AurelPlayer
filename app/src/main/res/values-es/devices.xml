@@ -40,4 +40,9 @@
     <string name="remote_burn">Escríbelo en la imagen</string>
     <string name="remote_burn_hint">Cuando la pantalla no muestra subtítulos. El servidor convierte el vídeo para él.</string>
     <string name="cast_channel">Jugar en una pantalla</string>
+    <string name="cast_connected">Conectado a %1$s</string>
+    <string name="cast_failed">Error de conexión</string>
+    <string name="cast_disconnect">Desconectar</string>
+    <string name="cast_timeout">El dispositivo no respondió a tiempo.</string>
+    <string name="cast_network">No se pudo acceder al dispositivo o a la red.</string>
 </resources>

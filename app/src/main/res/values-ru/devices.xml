@@ -40,4 +40,9 @@
     <string name="remote_burn">Запишите это в картинку</string>
     <string name="remote_burn_hint">Когда на экране нет субтитров, сервер преобразует видео для него.</string>
     <string name="cast_channel">Играть на экране</string>
+    <string name="cast_connected">Подключено к %1$s</string>
+    <string name="cast_failed">Ошибка подключения</string>
+    <string name="cast_disconnect">Отключить</string>
+    <string name="cast_timeout">Устройство не ответило вовремя.</string>
+    <string name="cast_network">Не удалось подключиться к устройству или сети.</string>
 </resources>
