@@ -45,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -406,7 +405,7 @@ fun LoginScreen() {
                             Icon(AurelIcons.Tune, null, Modifier.size(18.dp))
                             Text(stringResource(R.string.login_advanced), Modifier.padding(horizontal = 8.dp))
                         }
-                        LanguageSwitch()
+                        LoginOptions()
                     }
                     Mode.PERSON -> joining?.let { s ->
                         val words = timeWords()
@@ -499,7 +498,6 @@ internal val Refusal.personText: Int
         else -> R.string.person_failed
     }
 
-/** Whoever cannot read the page finds the language here, each written in itself. */
 /** The house of the launcher icon, [size] wide. A launcher asks for a lot of empty space around it, which is not wanted here. */
 @Composable
 private fun House(size: Dp) = Box(Modifier.size(size), contentAlignment = Alignment.Center) {
@@ -507,16 +505,27 @@ private fun House(size: Dp) = Box(Modifier.size(size), contentAlignment = Alignm
 }
 
 @Composable
-private fun LanguageSwitch() {
+private fun LoginOptions() {
     val ctx = LocalContext.current
-    val now = LocalConfiguration.current.locales[0].language
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf(Language.ARABIC to "العربية", Language.ENGLISH to "English").forEach { (tag, name) ->
-            TextButton({ if (tag != now) { Language.choose(ctx, tag); (ctx as? Activity)?.recreate() } }, Modifier.heightIn(min = 48.dp).tvFocus()) {
-                Text(name, color = if (tag == now) Aurel.text else Aurel.muted, fontWeight = if (tag == now) FontWeight.SemiBold else FontWeight.Normal)
+    val window = remember { SettingsWindow() }
+    val title = stringResource(R.string.set_app_language)
+    val choices = Language.choices(stringResource(R.string.language_device))
+    val current = Language.of(ctx)
+    TextButton(modifier = Modifier.tvFocus(), onClick = {
+        window.pick(title, choices, current) { tag ->
+            if (tag != current) {
+                Language.choose(ctx, tag)
+                (ctx as? Activity)?.recreate()
             }
         }
+    }) {
+        Icon(LibraryIcons.Globe, null, Modifier.size(18.dp))
+        Text(title, Modifier.padding(horizontal = 8.dp))
     }
+    TextButton(modifier = Modifier.tvFocus(), onClick = { window.open { FeedbackDialog(window::close) } }) {
+        Text(stringResource(R.string.feedback_title))
+    }
+    window.Show()
 }
 
 @Composable

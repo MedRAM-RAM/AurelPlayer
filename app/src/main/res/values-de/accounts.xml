@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">Wer schaut zu?</string>
+    <string name="who_which">Welches Konto möchtest du entfernen?</string>
+    <string name="who_add">Konto hinzufügen</string>
+    <string name="who_remove">Löschen eines Kontos</string>
+    <string name="who_remove_title">Entfernen Sie %1$s von diesem Gerät?</string>
+    <string name="who_remove_text">Das Konto bleibt auf dem Server, und so tut alles, was es gesehen hat.</string>
+    <string name="who_remove_do">Entfernen</string>
+    <string name="who_expired">Bitte melde dich erneut mit dem Passwort für dieses Konto an.</string>
+    <string name="who_switch">Wechselkonto</string>
+    <string name="who_ask">Fragen Sie, wer zuschaut, wenn die App geöffnet wird</string>
+    <string name="admit">Sign in einem anderen Gerät</string>
+    <string name="admit_hint">Mit dem Code, den es zeigt</string>
+    <string name="admit_text">Auf dem anderen Gerät können Sie sich mit einem Code (Quick Connect) anmelden und dann den Code hier eingeben.</string>
+    <string name="admit_code">Code</string>
+    <string name="admit_do">Lassen Sie es in</string>
+    <string name="admit_unknown">Kein Gerät zeigt diesen Code an. Er ist möglicherweise abgelaufen; fragen Sie dort nach einem neuen.</string>
+    <string name="admit_done">Das Gerät ist angemeldet</string>
+</resources>

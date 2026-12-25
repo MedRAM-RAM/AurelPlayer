@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">Siapa yang menonton?</string>
+    <string name="who_which">Akun mana yang ingin dihapus?</string>
+    <string name="who_add">Tambahkan akun</string>
+    <string name="who_remove">Hapus akun</string>
+    <string name="who_remove_title">Menghapus %1$s dari perangkat ini?</string>
+    <string name="who_remove_text">Akun tetap di server, dan begitu juga dengan semua yang telah dilihat.</string>
+    <string name="who_remove_do">Hapus</string>
+    <string name="who_expired">Masuk lagi dengan sandi akun ini.</string>
+    <string name="who_switch">Pergantian akun</string>
+    <string name="who_ask">Tanyakan siapa yang menonton ketika aplikasi dibuka</string>
+    <string name="admit">Tuliskan perangkat lain</string>
+    <string name="admit_hint">Dengan kode yang ditampilkan</string>
+    <string name="admit_text">Pada perangkat lain pilih masuk dengan kode (Quick Connect), lalu ketik kode di sini.</string>
+    <string name="admit_code">Kode</string>
+    <string name="admit_do">Biarkan masuk</string>
+    <string name="admit_unknown">Tidak ada perangkat yang menunjukkan kode ini. Mungkin sudah kadaluarsa; mintalah yang baru di sana.</string>
+    <string name="admit_done">Perangkat ini ditandatangani di</string>
+</resources>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">手动搜索</string>
+    <string name="releases_hint">查看搜索网站的每份复印件,然后选择一个</string>
+    <string name="releases_short">手动</string>
+    <string name="releases_asking">现在我们要问每一个搜索网站.</string>
+    <string name="releases_none">现在搜索站点没有任何东西.</string>
+    <string name="releases_filtered">没有副本符合这些过滤器。</string>
+    <string name="releases_of">已显示%1$s个版本，共%2$s个</string>
+    <string name="releases_again">再一次搜索</string>
+    <string name="releases_words">字词</string>
+    <string name="releases_words_title">字名中的字</string>
+    <string name="releases_words_hint">字母前面写一个减值,然后放下: 1080p - HDR</string>
+    <string name="releases_take">下载本副本</string>
+    <string name="releases_taken">接下来,我们可以在请求中下载.</string>
+    <string name="releases_taken_tv">下载开始了</string>
+    <string name="releases_taking">交给下载客户端...</string>
+    <string name="releases_unfit">服务器外的下载设置</string>
+    <string name="releases_why">为什么服务器不想自行接收</string>
+    <string name="releases_season">全季节</string>
+    <string name="releases_search">搜索</string>
+    <string name="releases_seeders">种植者: %1$s</string>
+    <string name="releases_score">评分: %1$s</string>
+    <string name="releases_today">今天</string>
+    <string name="sift_lines">分辨率</string>
+    <string name="sift_source">来源</string>
+    <string name="sift_codec">视频格式</string>
+    <string name="sift_marks">图片和声音</string>
+    <string name="sift_language">语言</string>
+    <string name="sift_site">搜索网站</string>
+    <string name="sift_least">至少这么大</string>
+    <string name="sift_most">总的来说,</string>
+    <string name="sift_seeders">至少这么多种植者</string>
+    <string name="sift_age">发表在</string>
+    <string name="sift_day">一天</string>
+    <string name="sift_week">一个星期</string>
+    <string name="sift_month">一个月</string>
+    <string name="sift_year">一年</string>
+    <string name="sift_kind">善良的人</string>
+    <string name="sift_parts">内容</string>
+    <string name="sift_whole">整个季节</string>
+    <string name="sift_single">单一事件</string>
+    <string name="sift_more">服务器</string>
+    <string name="sift_fitting">适合下载设置</string>
+    <string name="sift_unknown">未知</string>
+    <string name="order_by">类型: %1$s</string>
+    <string name="order_title">排序方式</string>
+    <string name="order_server">服务器的选择</string>
+    <string name="order_seeders">多数种子</string>
+    <string name="order_small">最小的一点</string>
+    <string name="order_large">最大</string>
+    <string name="order_new">最新</string>
+    <string name="order_quality">最好的照片</string>
+    <string name="requests_all">全部</string>
+    <string name="days_today">今天</string>
+    <string name="days_tomorrow">明天</string>
+    <string name="wish_cinema_on">在电影院%1$s号</string>
+    <string name="wish_cinema_since">在电影院自%1$s年以来</string>
+    <string name="wish_home_unknown">没有家的日期</string>
+    <plurals name="days_left">
+        <item quantity="other">剩下%1$s天</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="other">%1$s 岁数</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="other">显示%1$s份</item>
+    </plurals>
+</resources>

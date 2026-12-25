@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Kirim masukan</string>
+    <string name="feedback_suggestion">Saran</string>
+    <string name="feedback_bug">Laporkan masalah</string>
+    <string name="feedback_details">Rincian</string>
+    <string name="feedback_hint">Jelaskan saran Anda atau cara masalahnya terjadi</string>
+    <string name="feedback_privacy">Laporan memuat merek dan model, versi Android, versi aplikasi, bahasa, dan jenis prosesor. Jangan sertakan sandi atau kunci API.</string>
+    <string name="feedback_length">Tulis antara 10 dan 4000 karakter.</string>
+    <string name="feedback_sending">Mengirim…</string>
+    <string name="feedback_sent">Masukan Anda terkirim. Terima kasih!</string>
+    <string name="feedback_limit">Terlalu banyak laporan hari ini. Draf Anda tersimpan; coba lagi besok.</string>
+    <string name="feedback_failed">Tidak bisa dikirim. Draf Anda tersimpan. Periksa koneksi, lalu coba lagi.</string>
+</resources>

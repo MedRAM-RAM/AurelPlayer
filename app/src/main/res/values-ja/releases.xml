@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">手動検索</string>
+    <string name="releases_hint">検索サイトに載っている全てのコピーを見て 1つ選んで</string>
+    <string name="releases_short">手動</string>
+    <string name="releases_asking">検索サイトがすべて検索されています 1分2分かかります</string>
+    <string name="releases_none">検索サイトには何もない</string>
+    <string name="releases_filtered">フィルターには合わない</string>
+    <string name="releases_of">%1$s本のうち%2$s本</string>
+    <string name="releases_again">また探す</string>
+    <string name="releases_words">単語</string>
+    <string name="releases_words_title">名前の中の言葉</string>
+    <string name="releases_words_hint">字の前にマイナスを書き, 1080p -HDR</string>
+    <string name="releases_take">このコピーをダウンロードする</string>
+    <string name="releases_taken">ダウンロード開始しました要求でフォローしてください</string>
+    <string name="releases_taken_tv">ダウンロード開始されました</string>
+    <string name="releases_taking">ダウンロードクライアントに渡された...</string>
+    <string name="releases_unfit">サーバーの外でのダウンロード設定</string>
+    <string name="releases_why">なぜサーバーが自分で取らないのか</string>
+    <string name="releases_season">季節全般</string>
+    <string name="releases_search">検索</string>
+    <string name="releases_seeders">種植者: %1$s</string>
+    <string name="releases_score">スコア: %1$s</string>
+    <string name="releases_today">今日</string>
+    <string name="sift_lines">解像度</string>
+    <string name="sift_source">ソース</string>
+    <string name="sift_codec">ビデオ形式</string>
+    <string name="sift_marks">画像と音</string>
+    <string name="sift_language">言語</string>
+    <string name="sift_site">検索サイト</string>
+    <string name="sift_least">少なくともこの大きさの</string>
+    <string name="sift_most">大きくなるほど</string>
+    <string name="sift_seeders">少なくとも,これほど多くの種植者</string>
+    <string name="sift_age">公開された</string>
+    <string name="sift_day">一日</string>
+    <string name="sift_week">1週間</string>
+    <string name="sift_month">1ヶ月</string>
+    <string name="sift_year">1年</string>
+    <string name="sift_kind">優しく</string>
+    <string name="sift_parts">内容</string>
+    <string name="sift_whole">季節の全年</string>
+    <string name="sift_single">単一のエピソード</string>
+    <string name="sift_more">サーバー</string>
+    <string name="sift_fitting">ダウンロード設定に適合する</string>
+    <string name="sift_unknown">不明</string>
+    <string name="order_by">種類: %1$s</string>
+    <string name="order_title">並べ替え</string>
+    <string name="order_server">サーバーの選択</string>
+    <string name="order_seeders">ほとんどのシーダー</string>
+    <string name="order_small">最小限</string>
+    <string name="order_large">最大</string>
+    <string name="order_new">最新</string>
+    <string name="order_quality">最高の写真</string>
+    <string name="requests_all">すべて</string>
+    <string name="days_today">今日</string>
+    <string name="days_tomorrow">明日</string>
+    <string name="wish_cinema_on">%1$s号の映画館で</string>
+    <string name="wish_cinema_since">%1$s年以降の映画館</string>
+    <string name="wish_home_unknown">まだ日程がない</string>
+    <plurals name="days_left">
+        <item quantity="other">%1$s日残った</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="other">%1$s日</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="other">%1$s枚を表示する</item>
+    </plurals>
+</resources>

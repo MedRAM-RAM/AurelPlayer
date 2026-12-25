@@ -130,7 +130,7 @@ internal fun languageName(code: String, locale: Locale): String {
 /** Jellyfin stores the bibliographic codes; Android names the terminological ones. */
 private val threeLetter = mapOf(
     "ara" to "ar", "eng" to "en", "fre" to "fr", "fra" to "fr", "ger" to "de", "deu" to "de", "spa" to "es", "ita" to "it", "por" to "pt", "tur" to "tr",
-    "rus" to "ru", "jpn" to "ja", "kor" to "ko", "chi" to "zh", "zho" to "zh", "hin" to "hi", "per" to "fa", "fas" to "fa", "urd" to "ur", "dut" to "nl",
+    "rus" to "ru", "jpn" to "ja", "kor" to "ko", "chi" to "zh", "zho" to "zh", "hin" to "hi", "ben" to "bn", "per" to "fa", "fas" to "fa", "urd" to "ur", "dut" to "nl",
     "nld" to "nl", "gre" to "el", "ell" to "el", "rum" to "ro", "ron" to "ro", "cze" to "cs", "ces" to "cs", "heb" to "he", "ind" to "id", "may" to "ms", "msa" to "ms",
 )
 

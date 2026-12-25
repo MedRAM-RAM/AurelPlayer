@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">Enviar comentarios</string>
+    <string name="feedback_suggestion">Sugerencia</string>
+    <string name="feedback_bug">Informar de un problema</string>
+    <string name="feedback_details">Detalles</string>
+    <string name="feedback_hint">Describa su sugerencia o cómo se produce el problema</string>
+    <string name="feedback_privacy">El informe incluye marca y modelo, versión de Android, versión de la aplicación, idioma y tipo de procesador. No incluya contraseñas ni claves API.</string>
+    <string name="feedback_length">Escriba entre 10 y 4000 caracteres.</string>
+    <string name="feedback_sending">Enviando…</string>
+    <string name="feedback_sent">Se enviaron sus comentarios. ¡Gracias!</string>
+    <string name="feedback_limit">Demasiados informes hoy. Su borrador está guardado; inténtelo mañana.</string>
+    <string name="feedback_failed">No se pudo enviar. Su borrador está guardado. Compruebe la conexión e inténtelo de nuevo.</string>
+</resources>

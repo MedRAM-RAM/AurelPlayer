@@ -213,6 +213,17 @@ class ElsewhereTest {
         )
     }
 
+    @Test fun aScreenCanBeSelectedBeforeAnythingPlays() {
+        val far = Elsewhere(client, shown, scope, false, screens, casting).also { it.start() }
+        val selected = scope.async(start = CoroutineStart.UNDISPATCHED) { far.connect(salon.device) }
+        until("screen checked") { selected.isCompleted }
+        selected.getCompleted()
+        assertEquals(salon.id, far.target.value?.id)
+        assertTrue(beam.sent.isEmpty())
+        far.disconnect()
+        assertNull(far.target.value)
+    }
+
     @Test fun aChromecastIsSteeredLikeAnyOtherDevice() {
         library()
         val far = Elsewhere(client, shown, scope, false, screens, casting).also { it.start() }

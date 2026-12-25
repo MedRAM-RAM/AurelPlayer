@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">इस उपकरण पर Aurel Server</string>
+    <string name="here_starting">इस डिवाइस पर पुस्तकालय शुरू करने में एक मिनट लग सकता है।</string>
+    <string name="here_off">Aurel Server में देखने के लिंक बंद हैं। सेटिंग › दूसरे ऐप में देखें में इन्हें चालू करके दोबारा कोशिश करें।</string>
+    <string name="here_gateway">Aurel Server अन्य ऐप्स के लिए दरवाजा नहीं खोल सकता है इसे पूरी तरह से बंद करो, फिर से खोलो, फिर एक बार और कोशिश करो।</string>
+    <string name="here_no_user">इस डिवाइस पर Aurel Server अभी तक कोई खाता नहीं है. इसे खोलें और इसकी स्थापना समाप्त.</string>
+    <string name="here_caller">Aurel Server इस Aurel Player की प्रति को नहीं पहचानता है। दोनों ऐप को उनके आधिकारिक रिलीज से इंस्टॉल करें।</string>
+    <string name="here_slow">पुस्तकालय अभी भी शुरू हो रहा है. इसे एक पल दें और फिर से कोशिश करें.</string>
+    <string name="person_title">यहाँ कौन देख रहा होगा?</string>
+    <string name="person_text">आप %1$s के खाते से जुड़े हैं। आप जो भी देखेंगे वह इसी खाते के इतिहास में सेव होगा।</string>
+    <string name="person_same">यह मेरा खाता है</string>
+    <string name="person_other">किसी और के साथ, अपने स्वयं के इतिहास के साथ</string>
+    <string name="person_name">आपका नाम</string>
+    <string name="person_start">अपने इतिहास के साथ जारी रखें</string>
+    <string name="person_not_allowed">इस सर्वर के मालिक ने स्वयं लोगों को जोड़ दिया है. उनसे अपना लिंक मांगें.</string>
+    <string name="person_too_many">इस सर्वर में अधिक लोगों के लिए कोई जगह नहीं है. इसके मालिक से एक को हटाने के लिए कहें.</string>
+    <string name="person_bad_name">उस नाम का उपयोग नहीं किया जा सकता है. अक्षर और अंक काम करते हैं.</string>
+    <string name="person_failed">सर्वर आपको जोड़ नहीं सका. जांचें कि यह चल रहा है और फिर से प्रयास करें.</string>
+</resources>

@@ -17,6 +17,15 @@ object Language {
     const val ARABIC = "ar"
     const val ENGLISH = "en"
 
+    // Use native names so the picker remains readable in an unfamiliar language.
+    val supported = listOf(
+        ENGLISH to "English", ARABIC to "العربية", "de" to "Deutsch", "es" to "Español",
+        "fr" to "Français", "hi" to "हिन्दी", "bn" to "বাংলা", "id" to "Bahasa Indonesia",
+        "ja" to "日本語", "pt" to "Português", "ru" to "Русский", "zh" to "简体中文",
+    )
+
+    fun choices(device: String) = listOf(SYSTEM to device) + supported
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("language", Context.MODE_PRIVATE)
 
     /** The language in use, [SYSTEM] for the device's own. */

@@ -160,7 +160,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         asks = Asks(aurel, settings) { asked, item -> tellAsked(this, asked, item) }
         asks.start(this, scope, receiver.changes)
         // Whoever signs in next may have another server, or other rights on this one.
-        scope.launch { settings.session.map { it?.serverId to it?.userId }.distinctUntilChanged().collect { lookAround() } }
+        scope.launch { settings.session.map { it?.serverId to it?.userId }.distinctUntilChanged().collect { elsewhere.disconnect(); lookAround() } }
         watchNetwork()
         updater = Updater(this, http, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
         updater.restore()

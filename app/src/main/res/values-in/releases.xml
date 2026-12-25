@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">Pencarian manual</string>
+    <string name="releases_hint">Lihat setiap salinan situs pencarian, dan pilih satu</string>
+    <string name="releases_short">Manual</string>
+    <string name="releases_asking">Setiap situs pencarian diminta. Ini bisa memakan waktu satu atau dua menit.</string>
+    <string name="releases_none">Situs pencarian tidak punya apa-apa untuk ini sekarang.</string>
+    <string name="releases_filtered">Tidak ada salinan yang cocok dengan filter ini.</string>
+    <string name="releases_of">%1$s dari %2$s salinan</string>
+    <string name="releases_again">Cari lagi</string>
+    <string name="releases_words">Kata-kata</string>
+    <string name="releases_words_title">Kata dalam nama</string>
+    <string name="releases_words_hint">Semua kata harus ada dalam nama. Awali kata dengan tanda minus untuk mengecualikannya, misalnya 1080p -HDR</string>
+    <string name="releases_take">Unduh salinan ini</string>
+    <string name="releases_taken">Download dimulai. Ikuti dalam Permintaan.</string>
+    <string name="releases_taken_tv">Download dimulai</string>
+    <string name="releases_taking">Diterima ke klien download...</string>
+    <string name="releases_unfit">Di luar pengaturan download server</string>
+    <string name="releases_why">Mengapa server tidak akan mengambilnya sendiri</string>
+    <string name="releases_season">Seluruh musim</string>
+    <string name="releases_search">Cari</string>
+    <string name="releases_seeders">Penanam: %1$s</string>
+    <string name="releases_score">Skor: %1$s</string>
+    <string name="releases_today">Hari ini</string>
+    <string name="sift_lines">Resolusi</string>
+    <string name="sift_source">Sumber</string>
+    <string name="sift_codec">Format video</string>
+    <string name="sift_marks">Gambar dan suara</string>
+    <string name="sift_language">Bahasa</string>
+    <string name="sift_site">Situs pencarian</string>
+    <string name="sift_least">Setidaknya besar ini</string>
+    <string name="sift_most">Paling besar ini</string>
+    <string name="sift_seeders">Setidaknya begitu banyak pembibitan</string>
+    <string name="sift_age">Dipublikasikan dalam</string>
+    <string name="sift_day">Satu hari</string>
+    <string name="sift_week">Satu minggu</string>
+    <string name="sift_month">Satu bulan</string>
+    <string name="sift_year">Satu tahun</string>
+    <string name="sift_kind">Berkebaikan</string>
+    <string name="sift_parts">Isi</string>
+    <string name="sift_whole">Musim penuh</string>
+    <string name="sift_single">Episode tunggal</string>
+    <string name="sift_more">Server</string>
+    <string name="sift_fitting">Cocok dengan pengaturan download</string>
+    <string name="sift_unknown">Tidak diketahui</string>
+    <string name="order_by">Jenis: %1$s</string>
+    <string name="order_title">Urutkan menurut</string>
+    <string name="order_server">Pilihan server</string>
+    <string name="order_seeders">Kebanyakan pencari</string>
+    <string name="order_small">Paling Kecil</string>
+    <string name="order_large">Terbesar</string>
+    <string name="order_new">Terbaru</string>
+    <string name="order_quality">Gambar terbaik</string>
+    <string name="requests_all">Semua</string>
+    <string name="days_today">Hari ini</string>
+    <string name="days_tomorrow">Besok</string>
+    <string name="wish_cinema_on">Di bioskop di %1$s</string>
+    <string name="wish_cinema_since">Di bioskop sejak tahun %1$s</string>
+    <string name="wish_home_unknown">Belum ada tanggal untuk rumah</string>
+    <plurals name="days_left">
+        <item quantity="other">%1$s hari tersisa</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="other">%1$s hari</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="other">Tunjukkan %1$s salinan</item>
+    </plurals>
+</resources>

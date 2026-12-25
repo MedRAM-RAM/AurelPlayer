@@ -198,7 +198,7 @@ class DevicePagesTest {
         assertEquals(emptyList<Device>(), (all(Load.Ok(emptyList()), emptyList(), searched = true) as Load.Ok).value)
         assertEquals(listOf(cast), (all(Load.Fail("away"), listOf(cast)) as Load.Ok).value)
         list = all(Load.Ok(listOf(tv, browser)), listOf(dlna, cast))
-        assertEquals("what was there first stays where it was", listOf(cast, tv, browser, dlna), (list as Load.Ok).value)
+        assertEquals("Aurel Player on a TV comes first, others keep their order", listOf(tv, cast, browser, dlna), (list as Load.Ok).value)
         show { DevicesContent(Loaded(list) {}, {}, {}) }
         rule.waitForIdle()
         shoot("devices-screens-phone")

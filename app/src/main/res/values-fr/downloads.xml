@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">Téléchargements</string>
+    <string name="downloads_none">Rien n\'est gardé sur cet appareil</string>
+    <string name="downloads_none_hint">Ouvrez un film ou un épisode et choisissez Télécharger. Il joue alors ici sans Internet, ou pendant que le serveur est désactivé.</string>
+    <string name="downloads_coming">En route</string>
+    <string name="downloads_films">Films</string>
+    <string name="downloads_free">%1$s gratuit</string>
+    <string name="downloads_here">Sur ce dispositif</string>
+    <string name="downloads_others">D\'autres comptes gardent %1$s sur cet appareil</string>
+    <string name="downloads_others_delete">Supprimer ce que les autres comptes gardent</string>
+    <string name="downloads_others_text">%1$s titres que d\'autres comptes téléchargés sont supprimés de cet appareil. Ils restent sur le serveur.</string>
+    <string name="away">Le serveur n\'est pas disponible. Ce qui est sur cet appareil est toujours joué.</string>
+    <string name="downloads_stop_all">Tout mettre en pause</string>
+    <string name="downloads_go_all">Tout reprendre</string>
+    <plurals name="downloads_waiting">
+        <item quantity="one">%1$s encore attendre</item>
+        <item quantity="other">%1$s encore attendre</item>
+    </plurals>
+    <string name="download">Télécharger</string>
+    <string name="download_here">Sur le dispositif</string>
+    <string name="download_waiting">En attente</string>
+    <string name="download_wifi">Attendre le Wi-Fi</string>
+    <string name="download_server">Attend le serveur</string>
+    <string name="download_paused">En pause</string>
+    <string name="download_stuck">Échec</string>
+    <string name="download_amount">%1$s sur %2$s</string>
+    <string name="download_pause">Pause</string>
+    <string name="download_resume">Reprendre</string>
+    <string name="download_again">Réessayer</string>
+    <string name="download_cancel">Annuler le téléchargement</string>
+    <string name="download_delete">Supprimer de ce périphérique</string>
+    <string name="download_refused">Le serveur n\'a pas répondu, ni refusé.</string>
+    <string name="download_ready">Prêt à regarder hors ligne</string>
+    <string name="download_failed">Non téléchargé : %1$s</string>
+    <string name="offer_next">Suivant: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">Tout: %1$s</string>
+    <string name="offer_too_big">pas assez d\'espace</string>
+    <string name="trouble_space">Pas assez d\'espace sur ce dispositif</string>
+    <string name="trouble_refused">Ce compte peut ne pas être téléchargé</string>
+    <string name="trouble_gone">Plus sur le serveur</string>
+    <string name="trouble_server">Le serveur ne pouvait pas envoyer le fichier</string>
+    <string name="keep_wifi">Télécharger en Wi-Fi seulement</string>
+    <string name="keep_wifi_hint">Les données mobiles ne sont pas utilisées sauf si le serveur est sur le même réseau local</string>
+    <string name="keep_tidy">Supprimer après avoir regardé</string>
+    <string name="keep_tidy_hint">Un titre regardé ici à sa fin laisse ce périphérique. Il reste sur le serveur.</string>
+    <string name="keep_place">Stockage</string>
+    <string name="keep_place_own">Ce dispositif</string>
+</resources>

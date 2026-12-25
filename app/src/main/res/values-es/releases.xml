@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">Búsqueda manual</string>
+    <string name="releases_hint">Vea cada copia que los sitios de búsqueda tienen, y elegir uno</string>
+    <string name="releases_short">Manual</string>
+    <string name="releases_asking">Cada sitio de búsqueda está siendo preguntado. Esto puede tomar un minuto o dos.</string>
+    <string name="releases_none">Los sitios de búsqueda no tienen nada para esto ahora.</string>
+    <string name="releases_filtered">Ninguna copia encaja en estos filtros.</string>
+    <string name="releases_of">%1$s de %2$s copias</string>
+    <string name="releases_again">Buscar de nuevo</string>
+    <string name="releases_words">Palabras</string>
+    <string name="releases_words_title">Palabras en el nombre</string>
+    <string name="releases_words_hint">Todos ellos deben estar en el nombre. Ponga un menos antes de una palabra para dejarlo fuera: 1080p -HDR</string>
+    <string name="releases_take">Descargar esta copia</string>
+    <string name="releases_taken">La descarga se inició. Siga en Solicitudes.</string>
+    <string name="releases_taken_tv">La descarga se inició</string>
+    <string name="releases_taking">Ser entregado al cliente de descarga...</string>
+    <string name="releases_unfit">Fuera de la configuración de descarga del servidor</string>
+    <string name="releases_why">¿Por qué el servidor no lo toma por sí mismo?</string>
+    <string name="releases_season">Temporada completa</string>
+    <string name="releases_search">Buscar</string>
+    <string name="releases_seeders">Semillas: %1$s</string>
+    <string name="releases_score">Puntuación: %1$s</string>
+    <string name="releases_today">Hoy</string>
+    <string name="sift_lines">Resolución</string>
+    <string name="sift_source">Origen</string>
+    <string name="sift_codec">Formato de vídeo</string>
+    <string name="sift_marks">Imagen y sonido</string>
+    <string name="sift_language">Idioma</string>
+    <string name="sift_site">Sitio de búsqueda</string>
+    <string name="sift_least">Al menos esta gran</string>
+    <string name="sift_most">En la mayoría de este gran</string>
+    <string name="sift_seeders">Al menos estas muchas semillas</string>
+    <string name="sift_age">Publicado dentro</string>
+    <string name="sift_day">Un día</string>
+    <string name="sift_week">Una semana</string>
+    <string name="sift_month">Un mes</string>
+    <string name="sift_year">Un año</string>
+    <string name="sift_kind">Tipo</string>
+    <string name="sift_parts">Índice</string>
+    <string name="sift_whole">Temporadas enteras</string>
+    <string name="sift_single">episodios individuales</string>
+    <string name="sift_more">Servidor</string>
+    <string name="sift_fitting">Ajustes de la configuración de descarga</string>
+    <string name="sift_unknown">Desconocido</string>
+    <string name="order_by">Ordenar: %1$s</string>
+    <string name="order_title">Ordenar por</string>
+    <string name="order_server">Elección del servidor</string>
+    <string name="order_seeders">La mayoría de las semillas</string>
+    <string name="order_small">Más pequeña</string>
+    <string name="order_large">Más grande</string>
+    <string name="order_new">Más reciente</string>
+    <string name="order_quality">La mejor imagen</string>
+    <string name="requests_all">Todo</string>
+    <string name="days_today">Hoy</string>
+    <string name="days_tomorrow">Mañana</string>
+    <string name="wish_cinema_on">En cines el %1$s</string>
+    <string name="wish_cinema_since">En cines desde %1$s</string>
+    <string name="wish_home_unknown">No hay fecha para las casas todavía</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$s días izquierdos</item>
+        <item quantity="other">Quedan %1$s días</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">%1$s días de edad</item>
+        <item quantity="other">%1$s días de edad</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="one">Mostrar %1$s copia</item>
+        <item quantity="other">Mostrar %1$s copias</item>
+    </plurals>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">उपकरण</string>
+    <string name="devices_hint">Chromecast, DLNA या दूसरे फ़ोन पर चलाएँ</string>
+    <string name="devices_none">कोई अन्य उपकरण नहीं मिला</string>
+    <string name="devices_none_hint">उसी नेटवर्क पर Chromecast या DLNA पर स्क्रीन चालू करें, या टीवी या उसी खाते के साथ किसी अन्य फोन पर Aurel Player या Jellyfin ऐप खोलें। यह यहां अपने आप दिखाई देता है।</string>
+    <string name="devices_old_server">यह Aurel Server एक ही डिवाइस के रूप में एक लिंक पर सभी उपकरणों की गिनती करता है. अद्यतन Aurel Server, और वे यहाँ दिखाई देते हैं.</string>
+    <string name="device_plays">खेल %1$s</string>
+    <string name="device_idle">कुछ भी नहीं खेल रहा है</string>
+    <string name="menu_elsewhere">दूसरे डिवाइस पर चलाएँ</string>
+    <string name="elsewhere_on">%1$s पर</string>
+    <string name="elsewhere_opening">%1$s पर उद्घाटन</string>
+    <string name="elsewhere_hide">छिपाएँ</string>
+    <string name="remote_idle">यहाँ कुछ भी नहीं खेल रहा है</string>
+    <string name="remote_idle_hint">लाइब्रेरी में किसी शीर्षक को दबाकर रखें, फिर “दूसरे डिवाइस पर चलाएँ” चुनें।</string>
+    <string name="remote_gone">यह डिवाइस अब कनेक्ट नहीं है</string>
+    <string name="remote_gone_hint">उस पर ऐप खोलें और आप इसे फिर से नियंत्रित कर सकते हैं।</string>
+    <string name="remote_here">यहाँ जारी रखें</string>
+    <string name="remote_stop">बंद करें</string>
+    <string name="remote_previous">पिछला</string>
+    <string name="remote_next">आगे</string>
+    <string name="remote_volume">वॉल्यूम</string>
+    <string name="remote_mute">म्यूट करें</string>
+    <string name="remote_unmute">ध्वनि चालू</string>
+    <string name="remote_louder">अधिक जोर से</string>
+    <string name="remote_quieter">शांत</string>
+    <string name="remote_arrows">तीर</string>
+    <string name="remote_picture">क्या खेल रहा है</string>
+    <string name="remote_type">प्रकार</string>
+    <string name="remote_type_title">%1$s पर खोज</string>
+    <string name="remote_send">भेजें</string>
+    <string name="key_up">ऊपर</string>
+    <string name="key_down">नीचे</string>
+    <string name="key_left">बाँधना</string>
+    <string name="key_right">सही</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">मेन्यू</string>
+    <string name="devices_allow_hint">Chromecast या DLNA के साथ स्क्रीन खोजने के लिए</string>
+    <string name="elsewhere_cannot">यह स्क्रीन इस शीर्षक को नहीं खेल सकती है।</string>
+    <string name="remote_burn">चित्र में लिखो</string>
+    <string name="remote_burn_hint">जब स्क्रीन कोई उपशीर्षक नहीं दिखाता है, सर्वर वीडियो को इसके लिए परिवर्तित करता है।</string>
+    <string name="cast_channel">स्क्रीन पर खेल रहा है</string>
+</resources>

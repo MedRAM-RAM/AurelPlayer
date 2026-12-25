@@ -43,6 +43,7 @@ data class Told(val stage: Stage, val positionMs: Long = 0, val volume: Int? = n
 
 /** The way to one screen, in its own language. An [java.io.IOException] means that it did not answer. */
 interface Beam : AutoCloseable {
+    suspend fun probe() {}
     suspend fun load(reel: Reel)
     suspend fun told(): Told
     suspend fun play()

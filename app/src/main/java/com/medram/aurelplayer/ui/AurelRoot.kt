@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +62,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +72,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -98,6 +101,10 @@ import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.Order
+import com.medram.aurelplayer.ui.screens.CastChoice
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
@@ -209,10 +216,29 @@ fun AurelRoot(
         onTitleOpened()
     }
     val look = LocalLook.current
+    val castScope = rememberCoroutineScope()
     val actions = remember(stack, look) {
         fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks(), startMs: Long? = null) {
             val from = startMs ?: if (fromStart) 0 else item.positionMs
             if (ctx.app.gathering.play(item, from, queue.map { it.id })) return
+            val destination = ctx.app.elsewhere.target.value
+            if (destination != null) {
+                castScope.launch {
+                    try {
+                        val series = item.seriesId
+                        val ids = if (queue.isNotEmpty()) queue.map { it.id } else if (episodes > 0 && series != null) {
+                            val all = ctx.app.client.episodes(series, null).map { it.id }
+                            val index = all.indexOf(item.id)
+                            if (index < 0) listOf(item.id) else all.drop(index).take(episodes)
+                        } else listOf(item.id)
+                        val first = ids.indexOf(item.id).coerceAtLeast(0)
+                        ctx.app.elsewhere.play(destination, item, Order.Play(ids, first, from, picks))
+                    }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { ctx.app.elsewhere.disconnect(); Toast.makeText(ctx, e.message ?: ctx.getString(R.string.menu_failed), Toast.LENGTH_LONG).show() }
+                }
+                return
+            }
             // The player opens on the picture already behind the title, so a fade joins the two pages.
             val fade = if (look == Look.CLASSIC) null else ActivityOptions.makeCustomAnimation(ctx, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
             ctx.startActivity(PlayerActivity.intent(ctx, item, fromStart, episodes, queue.map { it.id }, picks, startMs), fade)
@@ -231,11 +257,18 @@ fun AurelRoot(
             playFrom = { item, startMs, picks -> play(item, picks = picks, startMs = startMs) },
         )
     }
-    if (look != Look.CLASSIC) {
-        LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
-        return
+    var castChoice by remember { mutableStateOf(false) }
+    val castTarget by ctx.app.elsewhere.target.collectAsState()
+    Box(Modifier.fillMaxSize()) {
+        if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
+        else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+        if (stack.top == Route.Home && !tv) {
+            IconButton(onClick = { castChoice = true }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)) {
+                Icon(PlayerIcons.Cast, stringResource(R.string.devices), tint = if (castTarget != null) MaterialTheme.colorScheme.primary else Color.White)
+            }
+        }
     }
-    ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+    if (castChoice) CastChoice { castChoice = false }
 }
 
 /** The frame around every page of the classic look: its places below on a phone, beside the page on a television. */

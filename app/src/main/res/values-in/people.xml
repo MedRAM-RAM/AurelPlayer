@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server pada perangkat ini</string>
+    <string name="here_starting">Memulai perpustakaan pada perangkat ini. Ini bisa memakan waktu satu menit.</string>
+    <string name="here_off">Tautan tontonan di Aurel Server dinonaktifkan. Aktifkan di Pengaturan › Tonton di aplikasi lain, lalu coba lagi.</string>
+    <string name="here_gateway">Aurel Server tidak bisa membuka pintu untuk aplikasi lain. Tutup sepenuhnya, buka lagi, lalu coba lagi.</string>
+    <string name="here_no_user">Aurel Server pada perangkat ini belum memiliki akun.</string>
+    <string name="here_caller">Aurel Server tidak mengenali salinan Aurel Player. Instal kedua aplikasi dari rilis resmi mereka.</string>
+    <string name="here_slow">Perpustakaan masih mulai. Berilah sebentar dan coba lagi.</string>
+    <string name="person_title">Siapa yang akan menonton di sini?</string>
+    <string name="person_text">Kau datang dengan catatan %1$s, semua yang ditonton dengan itu disimpan dalam sejarahnya.</string>
+    <string name="person_same">Ini akunku</string>
+    <string name="person_other">Seseorang lain, dengan sejarah sendiri</string>
+    <string name="person_name">Namamu</string>
+    <string name="person_start">Teruslah dengan sejarahku sendiri</string>
+    <string name="person_not_allowed">Pemilik server ini menambahkan orang sendiri.</string>
+    <string name="person_too_many">Server ini tidak punya ruang untuk lebih banyak orang.</string>
+    <string name="person_bad_name">Nama itu tidak bisa digunakan.</string>
+    <string name="person_failed">Server tidak bisa menambahkan Anda. Periksa apakah itu berjalan dan coba lagi.</string>
+</resources>
