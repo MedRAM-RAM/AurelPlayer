@@ -33,8 +33,8 @@
   letters, made by `tools/fonts/build_faces.py`. The two halves of a file are brought to the same size and all files share one line height, so a font can be
   changed without anything moving. Subtitles start with Noto Naskh on every device: a television's own Arabic font is often
   a poor one. "Plex" is a reserved name, so the files made from it are called Aurel.
-- **Language** (2.13.0, `core/Language`): a phone's app follows the device. A television's starts in Arabic, because few of them were ever set
-  to it, and looks as on the phone. The sign-in page and Settings > Appearance change it. Every activity extends `AurelActivity`.
+- **Language** (2.13.0, updated 2.14.21, `core/Language`): both phones and televisions follow the device language by default,
+  falling back to English when the device language is not supported. The sign-in page and Settings > Appearance change it. Every activity extends `AurelActivity`.
 - **Interface and player** each have a design (`UiSettings.look`, `playerLook`; null goes along with the interface).
 - **Settings** (2.13.0, `SettingsParts.kt`): six subjects, a page each on a phone, list and page side by side on a television. The lines are in
   `SettingsLines.kt`. A subject is drawn by one function on `Desk`; a new setting goes into the subject it belongs to.

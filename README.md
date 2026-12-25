@@ -11,7 +11,7 @@ Companion app: [Aurel Server](https://github.com/MedRAM-RAM/Aurel).
 
 The globe on the sign-in page and Settings → Appearance → App language offer the same choices as Aurel Server.
 Choose the device language, English, العربية, Deutsch, Español, Français, हिन्दी, বাংলা, Bahasa Indonesia, 日本語, Português, Русский or 简体中文.
-A TV still starts in Arabic. The new translations use the Server vocabulary and machine-assisted translations of Player-specific text.
+On both phones and televisions, the app follows the device language by default and falls back to English when that language is not supported. The new translations use the Server vocabulary and machine-assisted translations of Player-specific text.
 
 Use **Share feedback** on the sign-in page or in Settings → Updates and about to suggest a change or report a problem.
 The draft stays on this device until sent. The form shows the device and app information included with the message.
@@ -29,7 +29,7 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - Press Back to close a panel, hide the controls, or leave playback.
 
 - Press Menu for playback tools, Captions for subtitles or Audio Track for languages. Channel up/down jump to the next/previous chapter.
-- The app starts in Arabic on a TV. The sign-in page and Settings → Appearance have the other languages.
+- The app follows the TV's language by default (or English if unsupported). The sign-in page and Settings → Appearance have the other languages.
 - On a box that displays the phone layout, choose Settings → Appearance → TV and remote mode → TV or TV Box. Automatic detection remains the default.
 - On a television, Back leads from anywhere on a page to the menu with Home, Search, Favorites and Settings, and from there out of the app.
 

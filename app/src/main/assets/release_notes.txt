@@ -1,7 +1,3 @@
-What's new in 2.14.2
+What's new in 2.14.21
 
-- Aurel Player supports the same 12 interface languages as Aurel Server. Choose a language on the sign-in page or in Settings.
-- Send suggestions and problem reports from the sign-in page or Settings.
-- Fix playback on Chromecast and DLNA when Aurel Server runs on the same phone.
-- Connect to Chromecast, DLNA or an Aurel Player television before choosing a title. The device picker shows the connection status and lets you disconnect.
-- Open the device picker from the home page or the top row of the player. Aurel Player televisions appear first.
+- Follow the device language by default on both phones and televisions, falling back to English when the device language is not supported.
