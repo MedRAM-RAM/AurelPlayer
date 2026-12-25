@@ -40,4 +40,9 @@
     <string name="remote_burn">Schreibe es ins Bild</string>
     <string name="remote_burn_hint">Wenn der Bildschirm keine Untertitel zeigt, konvertiert der Server das Video dafür.</string>
     <string name="cast_channel">Spielen auf einem Bildschirm</string>
+    <string name="cast_connected">Verbunden mit %1$s</string>
+    <string name="cast_failed">Verbindung fehlgeschlagen</string>
+    <string name="cast_disconnect">Trennen</string>
+    <string name="cast_timeout">Das Gerät hat nicht rechtzeitig geantwortet.</string>
+    <string name="cast_network">Das Gerät oder Netzwerk ist nicht erreichbar.</string>
 </resources>

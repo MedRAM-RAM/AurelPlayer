@@ -40,4 +40,9 @@
     <string name="remote_burn">写在图片上</string>
     <string name="remote_burn_hint">当屏幕没有字幕时,服务器将视频转换为它.</string>
     <string name="cast_channel">在屏幕上玩</string>
+    <string name="cast_connected">已连接到 %1$s</string>
+    <string name="cast_failed">连接失败</string>
+    <string name="cast_disconnect">断开连接</string>
+    <string name="cast_timeout">设备未及时响应。</string>
+    <string name="cast_network">无法连接到设备或网络。</string>
 </resources>

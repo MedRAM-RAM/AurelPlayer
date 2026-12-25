@@ -40,4 +40,9 @@
     <string name="remote_burn">Tuliskan ke dalam gambar</string>
     <string name="remote_burn_hint">Ketika layar tidak menunjukkan subtitle, server mengkonversi video untuk itu.</string>
     <string name="cast_channel">Bermain di layar</string>
+    <string name="cast_connected">Terhubung ke %1$s</string>
+    <string name="cast_failed">Koneksi gagal</string>
+    <string name="cast_disconnect">Putuskan koneksi</string>
+    <string name="cast_timeout">Perangkat tidak merespons tepat waktu.</string>
+    <string name="cast_network">Perangkat atau jaringan tidak dapat dijangkau.</string>
 </resources>

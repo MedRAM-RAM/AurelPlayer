@@ -40,4 +40,9 @@
     <string name="remote_burn">ছবিতে লিখুন</string>
     <string name="remote_burn_hint">যখন স্ক্রিনটি সাবটাইটেল দেখায় না, তখন সার্ভার ভিডিওটি এর জন্য রূপান্তর করে।</string>
     <string name="cast_channel">অন্য স্ক্রিনে চলছে</string>
+    <string name="cast_connected">%1$s-এর সাথে সংযুক্ত</string>
+    <string name="cast_failed">সংযোগ ব্যর্থ হয়েছে</string>
+    <string name="cast_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="cast_timeout">ডিভাইসটি সময়মতো সাড়া দেয়নি।</string>
+    <string name="cast_network">ডিভাইস বা নেটওয়ার্কে পৌঁছানো যায়নি।</string>
 </resources>
