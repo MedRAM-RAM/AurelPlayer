@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">একসঙ্গে দেখুন</string>
+    <string name="together_short">একাধিক ডিভাইসে একই ফিল্ম</string>
+    <string name="together_hint">একই সিনেমা একই সময়ে একাধিক ডিভাইসে। যে কেউ বিরতি দেয় বা সেখান থেকে চলে যায়, সে এটা সবার জন্য করে।</string>
+    <string name="together_name">%1$s\'র গ্রুপ</string>
+    <string name="together_new">নতুন গ্রুপ</string>
+    <string name="together_new_hint">সার্ভারে সবাই এটা দেখে এবং যোগ দিতে পারে</string>
+    <string name="together_watching">এখন দেখছি</string>
+    <string name="together_choose">লাইব্রেরিতে যে কোন শিরোনাম বেছে নিন এবং এটা সবার জন্য শুরু হয়।</string>
+    <string name="together_return">চলচ্চিত্রের দিকে ফিরে</string>
+    <string name="together_leave">গ্রুপ ছেড়ে</string>
+    <string name="together_leave_hint">অন্যরা দেখছে</string>
+    <string name="together_came">%1$s যোগ দিয়েছেন</string>
+    <string name="together_went">%1$s চলে গেছেন</string>
+    <string name="together_over">গ্রুপ শেষ হয়েছে</string>
+    <string name="together_unseen">আপনার অ্যাকাউন্ট এই গ্রুপ কি দেখছে তা দেখতে পারে না</string>
+    <string name="together_refused">শিরোনাম শুরু হয়নি, গ্রুপের কেউ হয়তো এর অ্যাক্সেস পায়নি।</string>
+    <string name="together_unheard">গ্রুপের কাছে পৌঁছতে পারেনি</string>
+    <string name="together_forbidden">সার্ভার এই অ্যাকাউন্টটি একটি গ্রুপের সাথে দেখার অনুমতি দেয় না।</string>
+    <string name="together_old_server">এই Aurel Server সকল যন্ত্র একই ডিভাইসের অনুরূপ রূপে নির্ধারণ করুন, কাজেই একটি দল আপডেট করার চেষ্টা করুন Aurel Server প্রথমে.</string>
+    <string name="set_intros">সিনেমা ইনট্রো</string>
+    <string name="set_intros_hint">সার্ভারটি একটি চলচ্চিত্রের আগে কী দেখায়, যদি এটি সেট করা হয়</string>
+</resources>

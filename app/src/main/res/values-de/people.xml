@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server auf diesem Gerät</string>
+    <string name="here_starting">Das Starten der Bibliothek auf diesem Gerät kann eine Minute dauern.</string>
+    <string name="here_off">Die Wiedergabelinks sind in Aurel Server deaktiviert. Aktiviere sie unter Einstellungen › In anderen Apps ansehen und versuche es erneut.</string>
+    <string name="here_gateway">Aurel Server kann die Tür für andere Apps nicht öffnen. Schließen Sie sie vollständig, öffnen Sie sie erneut und versuchen Sie es dann noch einmal.</string>
+    <string name="here_no_user">Aurel Server auf diesem Gerät hat noch kein Konto. Öffnen Sie es und beenden Sie seine Einrichtung.</string>
+    <string name="here_caller">Aurel Server erkennt diese Kopie von Aurel Player nicht. Installieren Sie beide Apps von ihren offiziellen Veröffentlichungen.</string>
+    <string name="here_slow">Die Bibliothek fängt noch an. Geben Sie ihr einen Moment und versuchen Sie es noch einmal.</string>
+    <string name="person_title">Wer wird hier zuschauen?</string>
+    <string name="person_text">Ihr kamt mit dem Bericht von %1$s. Alles, was damit beobachtet wurde, ist in seiner Geschichte gerettet.</string>
+    <string name="person_same">Dies ist mein Konto</string>
+    <string name="person_other">Jemand anderes, mit einer eigenen Geschichte</string>
+    <string name="person_name">Dein Name</string>
+    <string name="person_start">Weiter mit meiner eigenen Geschichte</string>
+    <string name="person_not_allowed">Der Besitzer dieses Servers fügt Leute selbst hinzu und fragt sie nach einem eigenen Link.</string>
+    <string name="person_too_many">Dieser Server hat keinen Platz für mehr Leute. Bitten Sie seinen Besitzer, einen zu entfernen.</string>
+    <string name="person_bad_name">Dieser Name kann nicht verwendet werden. Buchstaben und Ziffern funktionieren.</string>
+    <string name="person_failed">Der Server konnte Sie nicht hinzufügen. Überprüfen Sie, ob er läuft und versuchen Sie es erneut.</string>
+</resources>

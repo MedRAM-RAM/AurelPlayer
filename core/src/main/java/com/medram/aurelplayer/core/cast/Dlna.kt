@@ -41,7 +41,10 @@ internal class Soap(private val nets: LocalNetworks?) {
         val request = Request.Builder().url(url).header("SOAPAction", "\"$service#$call\"").post(body.toByteArray().toRequestBody(XML)).build()
         client(url).newCall(request).await().use {
             val answer = read(it.peekBody(MOST).string())
-            if (!it.isSuccessful) throw answer["errorCode"]?.toIntOrNull()?.let(::Unwilling) ?: IOException("HTTP ${it.code}")
+            answer["errorCode"]?.trim()?.toIntOrNull()?.takeIf { code -> code != 0 }?.let { code -> throw Unwilling(code) }
+            // Several renderers send an empty SOAP fault when an action or its arguments are unsupported.
+            if (it.code == 500) throw Unwilling(500)
+            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             answer
         }
     }
@@ -106,6 +109,8 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     private suspend fun transport(call: String, vararg with: Pair<String, Any>) = soap.ask(to.transport, Screens.TRANSPORT, call, "InstanceID" to 0, *with)
     private suspend fun sound(call: String, vararg with: Pair<String, Any>) = to.sound?.let { soap.ask(it, Screens.SOUND, call, "InstanceID" to 0, "Channel" to "Master", *with) }.orEmpty()
 
+    override suspend fun probe() { transport("GetTransportInfo") }
+
     override suspend fun load(reel: Reel) {
         began = false
         last = 0
@@ -117,7 +122,12 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
         // Many take a new title only when they rest.
         try { transport("Stop") } catch (_: Unwilling) { }
         try {
-            transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to describe(reel, to.sinks))
+            try {
+                transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to describe(reel, to.sinks))
+            } catch (_: Unwilling) {
+                // Some televisions accept the video URL but reject DIDL or its subtitle extensions.
+                transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to "")
+            }
             transport("Play", "Speed" to 1)
             sentAt = now()
         } catch (_: Unwilling) {
@@ -143,7 +153,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
                 },
             )
         }
-        val place = transport("GetPositionInfo")
+        val place = try { transport("GetPositionInfo") } catch (_: Unwilling) { emptyMap() }
         val track = place["TrackURI"]?.trim().orEmpty()
         // Somebody else sent a title of theirs.
         if (file(track) == address) names = true else if (names && track.startsWith("http")) return say(Stage.GONE)
@@ -197,12 +207,16 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
             return ((part[0].toLongOrNull() ?: return null) * 3600 + (part[1].toLongOrNull() ?: return null) * 60) * 1000 + (seconds * 1000).toLong()
         }
 
+        /** The HTTP response and DIDL must advertise the same seek and conversion capabilities. */
+        internal fun features(direct: Boolean): String {
+            val how = if (direct) "DLNA.ORG_OP=01;DLNA.ORG_CI=0" else "DLNA.ORG_OP=00;DLNA.ORG_CI=1"
+            return "$how;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        }
+
         /** The title as DLNA describes it, with its subtitle said in each way that screens listen to. */
         internal fun describe(reel: Reel, sinks: List<String>): String {
             val e = Soap::escape
             val mime = mime(reel.mime, sinks)
-            // Whether it can be read from any place, and whether it is being made meanwhile.
-            val how = if (reel.direct) "DLNA.ORG_OP=01;DLNA.ORG_CI=0" else "DLNA.ORG_OP=00;DLNA.ORG_CI=1"
             val lines = reel.lines.firstOrNull { it.index == reel.shown }
             val length = if (reel.durationMs > 0) """ duration="${clock(reel.durationMs)}.000"""" else ""
             val kind = if (reel.item.kind == ItemKind.MOVIE) "object.item.videoItem.movie" else "object.item.videoItem"
@@ -211,7 +225,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
                 append("""xmlns:sec="http://www.sec.co.kr/" xmlns:pv="http://www.pv.com/pvns/"><item id="1" parentID="0" restricted="1">""")
                 append("<dc:title>${e(listOfNotNull(reel.title, reel.detail).joinToString(" · "))}</dc:title><upnp:class>$kind</upnp:class>")
                 reel.picture?.let { append("<upnp:albumArtURI>${e(it)}</upnp:albumArtURI>") }
-                append("<res protocolInfo=\"http-get:*:$mime:$how;DLNA.ORG_FLAGS=01700000000000000000000000000000\"$length")
+                append("<res protocolInfo=\"http-get:*:$mime:${features(reel.direct)}\"$length")
                 lines?.let { append(""" pv:subtitleFileUri="${e(it.url)}" pv:subtitleFileType="SRT"""") }
                 append(">${e(reel.url)}</res>")
                 lines?.let {
@@ -225,7 +239,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
         private val twins = listOf(setOf("video/x-matroska", "video/x-mkv", "video/mkv"), setOf("video/mpeg", "video/vnd.dlna.mpeg-tts", "video/mp2t"), setOf("video/x-msvideo", "video/avi", "video/x-avi", "video/x-divx"))
 
         /** The screen's own name for a kind of file. */
-        private fun mime(ours: String, sinks: List<String>): String = if (ours in sinks) ours else twins.firstOrNull { ours in it }?.firstOrNull { it in sinks } ?: ours
+        internal fun mime(ours: String, sinks: List<String>): String = if (ours in sinks) ours else twins.firstOrNull { ours in it }?.firstOrNull { it in sinks } ?: ours
 
         /** The containers the server may send as they are. A screen that says nothing gets those that nearly all know. */
         internal fun containers(sinks: List<String>): String {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="together">साथ देखें</string>
+    <string name="together_short">कई उपकरणों पर एक ही फिल्म</string>
+    <string name="together_hint">एक ही फिल्म एक ही समय में कई उपकरणों पर जो भी रोकता है या छोड़ता है वह सभी के लिए करता है।</string>
+    <string name="together_name">%1$s का समूह</string>
+    <string name="together_new">नया समूह</string>
+    <string name="together_new_hint">सर्वर पर हर कोई इसे देखता है और शामिल हो सकते हैं</string>
+    <string name="together_watching">देख रहा है</string>
+    <string name="together_choose">पुस्तकालय में किसी भी शीर्षक को चुनें और यह सभी के लिए शुरू होता है।</string>
+    <string name="together_return">फिल्म पर वापस</string>
+    <string name="together_leave">समूह छोड़ें</string>
+    <string name="together_leave_hint">बाकी लोग देखते रहते हैं</string>
+    <string name="together_came">%1$s शामिल हुए</string>
+    <string name="together_went">%1$s चले गए</string>
+    <string name="together_over">समूह समाप्त हो गया है</string>
+    <string name="together_unseen">आपका खाता यह नहीं देख सकता कि यह समूह क्या देखता है</string>
+    <string name="together_refused">शीर्षक शुरू नहीं हुआ है. समूह में किसी को भी इसे प्राप्त नहीं कर सकता है.</string>
+    <string name="together_unheard">समूह तक नहीं पहुंच सका</string>
+    <string name="together_forbidden">सर्वर इस खाते को किसी समूह के साथ देखने नहीं देता है।</string>
+    <string name="together_old_server">इस Aurel Server एक ही लिंक पर सभी उपकरणों को एक ही डिवाइस के रूप में गिनता है, इसलिए वे एक समूह नहीं बना सकते. पहले Aurel Server अद्यतन.</string>
+    <string name="set_intros">सिनेमा के परिचय</string>
+    <string name="set_intros_hint">यदि यह सेट किया गया है तो सर्वर फिल्म से पहले क्या दिखाता है</string>
+</resources>

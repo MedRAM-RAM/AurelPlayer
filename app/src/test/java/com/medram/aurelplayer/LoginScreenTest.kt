@@ -30,6 +30,14 @@ class LoginScreenTest {
         rule.onNodeWithText("Local network").assertIsDisplayed()
     }
 
+    @Test fun languagePickerShowsNativeNamesAndScrollsToTheLastChoice() {
+        rule.onNodeWithText("App language").performScrollTo().performClick()
+        rule.onNodeWithText("English").assertExists()
+        rule.onNodeWithText("العربية").assertExists()
+        rule.onNodeWithText("বাংলা").assertExists()
+        rule.onNodeWithText("简体中文").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun rejectsAddressThatIsNotALink() {
         rule.onNodeWithText("Advanced options").performScrollTo().performClick()
         rule.onNodeWithText("Aurel link").performScrollTo().performClick()

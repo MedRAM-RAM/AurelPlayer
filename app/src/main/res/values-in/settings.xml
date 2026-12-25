@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="part_account">Akun dan histori tontonan</string>
+    <string name="part_look">Tampilan</string>
+    <string name="part_subtitles">Takarir dan suara</string>
+    <string name="part_subtitles_hint">Gaya, bahasa, suara sekitar</string>
+    <string name="part_playback">Pemutaran</string>
+    <string name="part_playback_hint">Episode berikutnya, intros, kualitas</string>
+    <string name="part_controls">Kontrol</string>
+    <string name="part_controls_hint">Mencari dan gerakan</string>
+    <string name="part_downloads">Unduhan</string>
+    <string name="part_app">Pembaruan dan info</string>
+    <string name="set_player_look">Pemutar</string>
+    <string name="player_look_same">Sama seperti antarmuka</string>
+    <string name="player_look_own">Desain Anda sendiri</string>
+    <string name="player_look_reset">Kembali ke desain biasa</string>
+    <string name="set_app_language">Bahasa aplikasi</string>
+    <string name="language_device">Bahasa perangkat</string>
+    <string name="set_subtitle_style">Gaya takarir</string>
+    <string name="set_picture">Gambar dan kualitas</string>
+    <string name="history">Histori tontonan</string>
+    <string name="history_note">Setiap akun memiliki histori sendiri. Jika akun digunakan bersama, historinya juga dibagikan.</string>
+    <string name="history_own">Kau menonton di sini sebagai %1$s. Tidak ada orang lain di server ini berbagi sejarahmu.</string>
+    <string name="history_save">Simpan apa yang saya lihat di sini</string>
+    <string name="history_save_hint">Jika dinonaktifkan, tontonan di perangkat ini tidak muncul dalam histori atau Lanjutkan menonton.</string>
+    <string name="history_apart">Histori tontonan pribadi</string>
+    <string name="history_apart_hint">Jika %1$s bukan Anda, lanjutkan dengan akun Anda sendiri</string>
+    <string name="history_apart_text">Server membuat akun untuk Anda dengan perpustakaan yang sama. Akun %1$s dihapus dari perangkat ini.</string>
+    <string name="person_busy">Satu saat...</string>
+    <plurals name="seconds">
+        <item quantity="other">%1$s detik</item>
+    </plurals>
+    <string name="set_opening">Animasi pembukaan</string>
+    <string name="set_opening_hint">Logo akan terbuka saat Anda membuka aplikasi</string>
+    <string name="set_veil">Sembunyikan bocoran</string>
+    <string name="set_veil_hint">Gambar episode yang belum ditonton diburamkan dan sinopsisnya disembunyikan.</string>
+    <string name="set_match_rate">Sesuaikan laju penyegaran dengan video</string>
+    <string name="set_match_rate_hint">Gerakan yang lebih halus. Layar mungkin menjadi gelap untuk saat film dimulai</string>
+    <string name="set_font">Fonta</string>
+    <string name="font_of_design">Desain sendiri</string>
+    <string name="set_sync">Sinkronkan takarir</string>
+    <string name="set_sync_hint">Mendengarkan suara dan menggerakkan subtitle yang datang terlalu awal atau terlalu lambat</string>
+    <string name="set_find_intros">Mengenali intros dan kredit</string>
+    <string name="set_find_intros_hint">Membandingkan suara episode ketika server tidak menandai mereka, di jaringan rumah Anda</string>
+</resources>

@@ -250,7 +250,7 @@ private fun Desk.Appearance() {
     }
     SetGroup {
         val language = stringResource(R.string.set_app_language)
-        val languages = listOf(Language.ARABIC to "العربية", Language.ENGLISH to "English", Language.SYSTEM to stringResource(R.string.language_device))
+        val languages = Language.choices(stringResource(R.string.language_device))
         val tag = Language.of(ctx)
         SetRow(language, languages.firstOrNull { it.first == tag }?.second) {
             window.pick(language, languages, tag) {
@@ -279,12 +279,12 @@ private fun Sample(p: PlayerSettings) {
 }
 
 /** ISO 639-2/B codes, as Jellyfin stores them. */
-private val languages = listOf("", "ara", "eng", "fre", "spa", "ger", "ita", "por", "tur", "rus", "jpn", "kor", "chi", "hin", "per", "urd")
+private val languages = listOf("", "ara", "eng", "fre", "spa", "ger", "ita", "por", "tur", "rus", "jpn", "kor", "chi", "hin", "ben", "ind", "per", "urd")
 
 /** ISO 639-2/B to a tag Locale understands, for the display name. */
 private fun iso1(code: String) = when (code) {
     "ara" -> "ar"; "eng" -> "en"; "fre" -> "fr"; "spa" -> "es"; "ger" -> "de"; "ita" -> "it"; "por" -> "pt"; "tur" -> "tr"
-    "rus" -> "ru"; "jpn" -> "ja"; "kor" -> "ko"; "chi" -> "zh"; "hin" -> "hi"; "per" -> "fa"; "urd" -> "ur"; else -> code
+    "rus" -> "ru"; "jpn" -> "ja"; "kor" -> "ko"; "chi" -> "zh"; "hin" -> "hi"; "ben" -> "bn"; "ind" -> "id"; "per" -> "fa"; "urd" -> "ur"; else -> code
 }
 
 @Composable
@@ -441,6 +441,9 @@ private fun Desk.About() {
         SetSwitch(stringResource(R.string.update_stop), stringResource(R.string.update_stop_hint), updater.stopped) { updater.stopped = it }
     }
     SetGroup(stringResource(R.string.set_about)) {
+        SetRow(stringResource(R.string.feedback_title), stringResource(R.string.feedback_bug) + " · " + stringResource(R.string.feedback_suggestion)) {
+            window.open { FeedbackDialog(window::close) }
+        }
         SetRow(stringResource(R.string.update_whats_new_this)) { window.open { WhatsNewDialog(updater, window::close) } }
         SetFact(stringResource(R.string.set_version), BuildConfig.VERSION_NAME)
         SetSwitch(stringResource(R.string.set_usage), stringResource(R.string.set_usage_hint), app.usage.on) { app.usage.on = it }

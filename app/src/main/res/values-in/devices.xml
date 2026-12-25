@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices">Alat-alat</string>
+    <string name="devices_hint">Putar di Chromecast, DLNA, atau ponsel lain</string>
+    <string name="devices_none">Tidak ada perangkat lain yang ditemukan</string>
+    <string name="devices_none_hint">Buka layar dengan Chromecast atau DLNA di jaringan yang sama, atau buka aplikasi Aurel Player atau Jellyfin di TV atau telepon lain dengan akun yang sama.</string>
+    <string name="devices_old_server">Aurel Server ini menghitung semua perangkat pada satu link sebagai perangkat yang sama. perbarui Aurel Server, dan mereka muncul di sini.</string>
+    <string name="device_plays">Bermain %1$s</string>
+    <string name="device_idle">Tidak ada yang bermain</string>
+    <string name="menu_elsewhere">Putar di perangkat lain</string>
+    <string name="elsewhere_on">Di %1$s</string>
+    <string name="elsewhere_opening">Buka di %1$s</string>
+    <string name="elsewhere_hide">Sembunyikan</string>
+    <string name="remote_idle">Tidak ada yang bermain di sini</string>
+    <string name="remote_idle_hint">Pegang judul apapun di perpustakaan, lalu pilih NUROPlay pada perangkat lain.</string>
+    <string name="remote_gone">Perangkat ini tidak lagi terhubung</string>
+    <string name="remote_gone_hint">Buka aplikasi di atasnya dan Anda dapat mengontrolnya lagi.</string>
+    <string name="remote_here">Lanjutkan di sini</string>
+    <string name="remote_stop">Hentikan</string>
+    <string name="remote_previous">Sebelumnya</string>
+    <string name="remote_next">Berikutnya</string>
+    <string name="remote_volume">Volume</string>
+    <string name="remote_mute">Bisukan</string>
+    <string name="remote_unmute">Suara di</string>
+    <string name="remote_louder">Lebih keras</string>
+    <string name="remote_quieter">Lebih tenang</string>
+    <string name="remote_arrows">Panah</string>
+    <string name="remote_picture">Apa yang dimainkan</string>
+    <string name="remote_type">Tipe</string>
+    <string name="remote_type_title">Periksa di %1$s</string>
+    <string name="remote_send">Kirim</string>
+    <string name="key_up">Menang</string>
+    <string name="key_down">Di bawah</string>
+    <string name="key_left">kiri</string>
+    <string name="key_right">Ya, benar</string>
+    <string name="key_ok">OK</string>
+    <string name="key_menu">Menu</string>
+    <string name="devices_allow_hint">Untuk menemukan layar dengan Chromecast atau DLNA</string>
+    <string name="elsewhere_cannot">Layar ini tidak bisa memainkan judul ini.</string>
+    <string name="remote_burn">Tuliskan ke dalam gambar</string>
+    <string name="remote_burn_hint">Ketika layar tidak menunjukkan subtitle, server mengkonversi video untuk itu.</string>
+    <string name="cast_channel">Bermain di layar</string>
+</resources>

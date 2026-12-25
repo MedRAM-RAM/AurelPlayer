@@ -361,6 +361,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                 scope.launch {
                     note = null
                     try {
+                        app.elsewhere.connect(device)
                         app.elsewhere.play(device, item, order)
                         finish()
                     } catch (e: CancellationException) {

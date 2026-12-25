@@ -4,7 +4,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import java.io.IOException
+import java.net.DatagramSocket
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
@@ -32,6 +35,20 @@ class LocalNetworks(context: Context) {
             }
         }
         return null
+    }
+
+    /** Ask the routing table which source address reaches the screen. UDP connect sends no packet. */
+    internal fun addressTo(host: String): String {
+        if (Addresses.isLoopback(host)) return "127.0.0.1"
+        val network = networkFor(host)
+        val routed = runCatching {
+            DatagramSocket().use { socket ->
+                network?.bindSocket(socket)
+                socket.connect(InetAddress.getByName(host), 9)
+                socket.localAddress.hostAddress
+            }
+        }.getOrNull()
+        return screenAddress(host, routed, ownAddresses(), network != null)
     }
 
     /** Routes the app through the network that reaches [host] when it is not the default one; otherwise undoes it. */
@@ -75,4 +92,12 @@ class LocalNetworks(context: Context) {
     private companion object {
         val LAN_NAMES = listOf("wlan", "swlan", "ap", "softap", "eth", "rndis", "usb", "bt-pan")
     }
+}
+
+/** A hotspot can be absent from ConnectivityManager. Never advertise a mobile or loopback address in its place. */
+internal fun screenAddress(host: String, routed: String?, lan: List<String>, bound: Boolean): String {
+    if (routed != null && Addresses.v4(routed) != null && !Addresses.isLoopback(routed) && routed != "0.0.0.0" &&
+        (bound || routed in lan || Addresses.sameSubnet(routed, host, 24))) return routed
+    return lan.singleOrNull { Addresses.sameSubnet(it, host, 24) }
+        ?: throw IOException("No local route to the screen")
 }

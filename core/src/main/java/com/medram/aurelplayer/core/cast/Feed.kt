@@ -114,7 +114,9 @@ internal suspend fun JellyfinClient.feed(
     val subtitle = (picks.subtitle ?: habit.subtitle)?.takeIf { it != Picks.NO_SUBTITLE }?.let { wanted -> s.subtitles.firstOrNull { it.index == wanted } }
     val burned = subtitle != null && (burn || !SubtitleFormats.isText(subtitle.codec))
     if (burned || audio != heard()?.index) s = ask(audio, if (burned) subtitle.index else Picks.NO_SUBTITLE, burned)
-    val base = reach(screen.host)
+    val local = session?.isAurelLink == true && Addresses.isLoopback(Addresses.host(api.baseUrl!!))
+    // Local Aurel URLs stay on this phone. Casting publishes only the resources of this reel.
+    val base = if (local) api.baseUrl!!.trimEnd('/') else reach(screen.host)
     val key = session?.takeIf { !it.isAurelLink }?.token
     fun signed(url: String) = base + url.removePrefix(api.baseUrl!!.trimEnd('/')) + if (key == null) "" else (if ('?' in url) "&" else "?") + "ApiKey=" + URLEncoder.encode(key, "UTF-8")
     val direct = s.method == PlayMethod.DIRECT_PLAY
@@ -123,7 +125,9 @@ internal suspend fun JellyfinClient.feed(
     var url = if (direct && kind.isNotEmpty()) s.url.replaceFirst("/stream?", "/stream.$kind?") else s.url
     val hls = url.substringBefore('?').endsWith(".m3u8")
     val skipped = if (direct || hls) 0 else startMs
-    if (skipped > 0 && !url.contains("StartTimeTicks=", ignoreCase = true)) url += "&StartTimeTicks=${Segments.msToTicks(skipped)}"
+    if (skipped > 0 && !url.contains("StartTimeTicks=", ignoreCase = true)) {
+        url += (if ('?' in url) "&" else "?") + "StartTimeTicks=${Segments.msToTicks(skipped)}"
+    }
     val mime = if (hls) "application/x-mpegURL" else if (direct) Dlna.mimeOf(s.container) else "video/mpeg"
     val ending = if (screen.tongue == Tongue.CAST) "vtt" else "srt"
     val lines = if (burned) emptyList() else s.subtitles.filter { SubtitleFormats.isText(it.codec) }.map {
@@ -148,9 +152,9 @@ internal suspend fun JellyfinClient.reach(host: String): String {
     val at = Addresses.host(base)
     if (Addresses.isLoopback(host)) return base
     val other = when {
-        Addresses.isLoopback(at) -> networks.ownAddresses().let { own -> own.firstOrNull { Addresses.sameSubnet(it, host, 24) } ?: own.firstOrNull() }
+        Addresses.isLoopback(at) -> withContext(Dispatchers.IO) { networks.addressTo(host) }
         Addresses.v4(at) != null || !base.startsWith("http://") -> null
         else -> withContext(Dispatchers.IO) { runCatching { InetAddress.getAllByName(at).firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress } }.getOrNull() }?.takeIf(Addresses::isLocal)
     } ?: return base
-    return base.replaceFirst(at, other)
+    return base.replaceFirst(if (at == "::1") "[$at]" else at, other)
 }

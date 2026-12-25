@@ -165,3 +165,9 @@ Run on a real phone with an Aurel server. Mark each line pass / fail with the ph
 - [ ] Settings → Appearance: one design for the app and another for the player.
 - [ ] The opening on a phone, on a TV box, with a tap in the middle of it, with animations switched off in Android, and when a title is opened from Aurel Server.
 - [ ] The launcher icon round, square and themed; the banner on the TV.
+
+## Languages and feedback
+
+- [ ] On a phone and TV, open the globe on sign-in. Choose a language, relaunch, check the settings and playback controls, then switch back to the device language. Check Arabic direction, Bengali and Hindi glyphs, Indonesian and Simplified Chinese.
+- [ ] On sign-in and in Settings → Updates and about, try both feedback types. Verify the text limit and device preview. Dismiss, reopen and check the draft.
+- [ ] With a test dashboard, disconnect during submission, then retry. Check for one Player report, no credentials, a cleared draft on success and a retained draft on HTTP 429. Check app filters and the older Server rows.

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">ダウンロード</string>
+    <string name="downloads_none">この装置には何も保存されていない</string>
+    <string name="downloads_none_hint">ダウンロードを選択して,インターネットなしで,またはサーバーがオフであるときに再生します.</string>
+    <string name="downloads_coming">途中</string>
+    <string name="downloads_films">映画</string>
+    <string name="downloads_free">%1$s 無料</string>
+    <string name="downloads_here">この装置に</string>
+    <string name="downloads_others">他の口座では %1$s をこの装置に保存する</string>
+    <string name="downloads_others_delete">他のアカウントを削除する</string>
+    <string name="downloads_others_text">%1$s件が削除されサーバーに残っています</string>
+    <string name="away">サーバーは利用できない. このデバイスにあるものはまだ再生している.</string>
+    <string name="downloads_stop_all">すべて一時停止</string>
+    <string name="downloads_go_all">すべて再開</string>
+    <plurals name="downloads_waiting">
+        <item quantity="other">%1$s 件も待っています</item>
+    </plurals>
+    <string name="download">ダウンロード</string>
+    <string name="download_here">装置に</string>
+    <string name="download_waiting">待機中</string>
+    <string name="download_wifi">Wi-Fi を待っている</string>
+    <string name="download_server">サーバーを待っています</string>
+    <string name="download_paused">一時停止中</string>
+    <string name="download_stuck">失敗</string>
+    <string name="download_amount">%2$s のうち %1$s</string>
+    <string name="download_pause">一時停止</string>
+    <string name="download_resume">再開</string>
+    <string name="download_again">もう一度試す</string>
+    <string name="download_cancel">ダウンロードをキャンセル</string>
+    <string name="download_delete">このデバイスから削除する</string>
+    <string name="download_refused">サーバーは答えなかったし,拒否した</string>
+    <string name="download_ready">オフラインで視聴する準備ができ</string>
+    <string name="download_failed">ダウンロードされていない: %1$s</string>
+    <string name="offer_next">次は: %1$s</string>
+    <string name="offer_season">%1$s: %2$s</string>
+    <string name="offer_all">すべて: %1$s</string>
+    <string name="offer_too_big">空間が足りない</string>
+    <string name="trouble_space">この装置に十分なスペースがない</string>
+    <string name="trouble_refused">このアカウントはダウンロードできない</string>
+    <string name="trouble_gone">サーバーにはもうない</string>
+    <string name="trouble_server">サーバーはファイルを送信できませんでした</string>
+    <string name="keep_wifi">Wi-Fi のときだけダウンロード</string>
+    <string name="keep_wifi_hint">サーバが同じローカルネットワークにある場合を除いて,モバイルデータは使用されません</string>
+    <string name="keep_tidy">視聴後削除</string>
+    <string name="keep_tidy_hint">端末まで見られたタイトルがこのデバイスから離れサーバーに残ります</string>
+    <string name="keep_place">ストレージ</string>
+    <string name="keep_place_own">この装置</string>
+</resources>

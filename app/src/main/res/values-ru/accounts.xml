@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">Кто смотрит?</string>
+    <string name="who_which">Какой аккаунт убрать?</string>
+    <string name="who_add">Добавить аккаунт</string>
+    <string name="who_remove">Удалить аккаунт</string>
+    <string name="who_remove_title">Удалить %1$s из этого устройства?</string>
+    <string name="who_remove_text">Аккаунт остается на сервере, как и все, что он смотрел.</string>
+    <string name="who_remove_do">Убрать</string>
+    <string name="who_expired">Введите пароль, чтобы снова войти в этот аккаунт.</string>
+    <string name="who_switch">Коммутационный счет</string>
+    <string name="who_ask">Спроси, кто смотрит, когда открывается приложение</string>
+    <string name="admit">Знак в другом устройстве</string>
+    <string name="admit_hint">Код, который он показывает</string>
+    <string name="admit_text">На другом устройстве выберите вход с кодом (Quick Connect), затем введите код здесь.</string>
+    <string name="admit_code">Код</string>
+    <string name="admit_do">Впусти его</string>
+    <string name="admit_unknown">Ни одно устройство не показывает этот код. Возможно, он истек; попросите там новый.</string>
+    <string name="admit_done">Устройство регистрируется в</string>
+</resources>

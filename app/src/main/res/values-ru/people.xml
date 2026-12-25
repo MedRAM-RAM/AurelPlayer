@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="here_detail">Aurel Server на этом устройстве</string>
+    <string name="here_starting">Запуск библиотеки на этом устройстве может занять минуту.</string>
+    <string name="here_off">Ссылки для просмотра отключены в Aurel Server. Включите их в меню «Настройки › Просмотр в других приложениях» и повторите попытку.</string>
+    <string name="here_gateway">Aurel Server не может открыть дверь для других приложений. Закройте ее полностью, откройте снова, а затем попробуйте еще раз.</string>
+    <string name="here_no_user">Aurel Server на этом устройстве еще нет учетной записи. Откройте его и закончите настройку.</string>
+    <string name="here_caller">Aurel Server не распознает эту копию Aurel Player.Установите оба приложения из их официальных выпусков.</string>
+    <string name="here_slow">Библиотека все еще начинается, дайте ей минутку и попробуйте еще раз.</string>
+    <string name="person_title">Кто будет смотреть здесь?</string>
+    <string name="person_text">Ты пришел со счетом %1$s, все, что с ним наблюдалось, сохранилось в его истории.</string>
+    <string name="person_same">Это мой счет</string>
+    <string name="person_other">Кто-то другой, с собственной историей</string>
+    <string name="person_name">Твое имя</string>
+    <string name="person_start">Продолжайте мою собственную историю</string>
+    <string name="person_not_allowed">Владелец этого сервера сам добавляет людей. Спросите у них свою ссылку.</string>
+    <string name="person_too_many">У этого сервера нет места для большего количества людей. Попросите его владельца удалить его.</string>
+    <string name="person_bad_name">Это имя нельзя использовать. Письма и цифры работают.</string>
+    <string name="person_failed">Сервер не смог вас добавить. Проверьте, что он работает, и попробуйте еще раз.</string>
+</resources>

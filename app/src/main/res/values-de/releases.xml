@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases">Manuelle Suche</string>
+    <string name="releases_hint">Sehen Sie sich jede Kopie der Suchseiten an und wählen Sie eine aus</string>
+    <string name="releases_short">Manuell</string>
+    <string name="releases_asking">Jede Suchseite wird gefragt. Das kann ein oder zwei Minuten dauern.</string>
+    <string name="releases_none">Die suchseiten haben jetzt nichts dafür.</string>
+    <string name="releases_filtered">Keine Kopie passt zu diesen Filtern.</string>
+    <string name="releases_of">%1$s von %2$s Exemplaren</string>
+    <string name="releases_again">Wieder suchen</string>
+    <string name="releases_words">Wörter</string>
+    <string name="releases_words_title">Wörter im Namen</string>
+    <string name="releases_words_hint">Alle müssen im Namen sein. Setzen Sie ein Minus vor ein Wort, um es wegzulassen: 1080p -HDR</string>
+    <string name="releases_take">Laden Sie diese Kopie herunter</string>
+    <string name="releases_taken">Der Download wurde gestartet. Folgen Sie ihm in Anfragen.</string>
+    <string name="releases_taken_tv">Der Download wurde gestartet</string>
+    <string name="releases_taking">An den Download-Client übergeben...</string>
+    <string name="releases_unfit">Außerhalb der Download-Einstellungen des Servers</string>
+    <string name="releases_why">Warum der Server es nicht selbst übernehmen würde</string>
+    <string name="releases_season">Ganze Saison</string>
+    <string name="releases_search">Suchen</string>
+    <string name="releases_seeders">Samen: %1$s</string>
+    <string name="releases_score">Punktzahl: %1$s</string>
+    <string name="releases_today">Heute</string>
+    <string name="sift_lines">Auflösung</string>
+    <string name="sift_source">Quelle</string>
+    <string name="sift_codec">Videoformat</string>
+    <string name="sift_marks">Bild und Ton</string>
+    <string name="sift_language">Sprache</string>
+    <string name="sift_site">Suchseite</string>
+    <string name="sift_least">Zumindest diese große</string>
+    <string name="sift_most">Höchstens diese große</string>
+    <string name="sift_seeders">Wenigstens so viele Seeds</string>
+    <string name="sift_age">Veröffentlicht innerhalb</string>
+    <string name="sift_day">Ein Tag</string>
+    <string name="sift_week">Eine Woche</string>
+    <string name="sift_month">Ein Monat</string>
+    <string name="sift_year">Ein Jahr</string>
+    <string name="sift_kind">Art der</string>
+    <string name="sift_parts">Inhalt</string>
+    <string name="sift_whole">Ganze Jahreszeiten</string>
+    <string name="sift_single">Einzelne Episoden</string>
+    <string name="sift_more">Server</string>
+    <string name="sift_fitting">Passt zu den Download-Einstellungen</string>
+    <string name="sift_unknown">Unbekannt</string>
+    <string name="order_by">Sortierung: %1$s</string>
+    <string name="order_title">Sortieren nach</string>
+    <string name="order_server">Wahl des Servers</string>
+    <string name="order_seeders">Die meisten Sämaschinen</string>
+    <string name="order_small">Kleinste</string>
+    <string name="order_large">Größte</string>
+    <string name="order_new">Neueste</string>
+    <string name="order_quality">Bestes Bild</string>
+    <string name="requests_all">Alle</string>
+    <string name="days_today">Heute</string>
+    <string name="days_tomorrow">Morgen</string>
+    <string name="wish_cinema_on">Im Kino auf %1$s</string>
+    <string name="wish_cinema_since">In Kinos seit %1$s</string>
+    <string name="wish_home_unknown">Noch kein Datum für Häuser</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$s Tage nach links</item>
+        <item quantity="other">%1$s Tage verbleiben</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">%1$s Tage alt</item>
+        <item quantity="other">%1$s Tage alt</item>
+    </plurals>
+    <plurals name="releases_show">
+        <item quantity="one">Show %1$s Kopie</item>
+        <item quantity="other">%1$s Exemplare anzeigen</item>
+    </plurals>
+</resources>

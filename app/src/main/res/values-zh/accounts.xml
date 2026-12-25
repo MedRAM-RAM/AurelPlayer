@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="who_title">谁在观看？</string>
+    <string name="who_which">要移除哪个账号？</string>
+    <string name="who_add">添加账户</string>
+    <string name="who_remove">删除一个帐户</string>
+    <string name="who_remove_title">取出%1$s的设备?</string>
+    <string name="who_remove_text">账号和观看记录仍会保留在服务器上。</string>
+    <string name="who_remove_do">移除</string>
+    <string name="who_expired">请使用此账号的密码重新登录。</string>
+    <string name="who_switch">转换账户</string>
+    <string name="who_ask">问问谁在观看应用程序开放时</string>
+    <string name="admit">登录其他设备</string>
+    <string name="admit_hint">使用另一台设备上显示的代码</string>
+    <string name="admit_text">在另一台设备上选择快速连接 (Quick Connect)，然后在此输入显示的代码，即可以你的账号登录。</string>
+    <string name="admit_code">代码</string>
+    <string name="admit_do">允许登录</string>
+    <string name="admit_unknown">找不到使用此代码的设备。代码可能已过期，请在那台设备上获取新代码。</string>
+    <string name="admit_done">设备已登录</string>
+</resources>

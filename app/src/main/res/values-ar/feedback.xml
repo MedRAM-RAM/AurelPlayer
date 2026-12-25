@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">شاركنا رأيك</string>
+    <string name="feedback_suggestion">اقتراح</string>
+    <string name="feedback_bug">الإبلاغ عن مشكلة</string>
+    <string name="feedback_details">التفاصيل</string>
+    <string name="feedback_hint">اكتب اقتراحك أو خطوات حدوث المشكلة</string>
+    <string name="feedback_privacy">يُرفق مع رسالتك اسم الشركة وطراز الجهاز وإصدار Android وإصدار التطبيق واللغة ومعمارية المعالج. لا تكتب كلمات المرور أو مفاتيح API.</string>
+    <string name="feedback_length">اكتب ما بين 10 و4000 حرف.</string>
+    <string name="feedback_sending">جارٍ الإرسال…</string>
+    <string name="feedback_sent">تم إرسال ملاحظتك. شكرًا لك!</string>
+    <string name="feedback_limit">وصلت إلى حد الإرسال اليومي. حُفظت المسودة؛ حاول مجددًا غدًا.</string>
+    <string name="feedback_failed">تعذر الإرسال. حُفظت المسودة. تحقق من الاتصال وحاول مجددًا.</string>
+</resources>
