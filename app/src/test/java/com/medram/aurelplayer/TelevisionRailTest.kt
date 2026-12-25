@@ -10,7 +10,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Language
-import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.ui.TelevisionRail
 import com.medram.aurelplayer.ui.rememberBackStack
 import com.medram.aurelplayer.ui.theme.AurelTheme
@@ -26,25 +25,25 @@ import org.robolectric.annotation.Config
 class TelevisionRailTest {
     @get:Rule val rule = createComposeRule()
 
-    @After fun forget() = Language.choose(app, if (app.isTelevision()) Language.ARABIC else Language.SYSTEM)
+    @After fun forget() = Language.choose(app, Language.SYSTEM)
 
     private val app get() = ApplicationProvider.getApplicationContext<AurelApp>()
 
     @Test fun arrowMovesFocusAndSelectChangesTab() {
         rule.setContent { AurelTheme { TelevisionRail(rememberBackStack()) } }
-        // A television starts in Arabic, whatever language it was set up in.
-        rule.onNodeWithText("الرئيسية").assertIsSelected().assertIsFocused()
+        // A television follows the device's language by default (English in this test environment).
+        rule.onNodeWithText("Home").assertIsSelected().assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        rule.onNodeWithText("البحث").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
-        rule.onNodeWithText("البحث").assertIsSelected()
+        rule.onNodeWithText("Search").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.onNodeWithText("Search").assertIsSelected()
     }
 
     @Test fun anotherLanguageCanBeChosen() {
-        assertEquals(Language.ARABIC, Language.of(app))
-        Language.choose(app, Language.ENGLISH)
-        assertEquals("Home", app.getString(R.string.tab_home))
+        assertEquals(Language.SYSTEM, Language.of(app))
         Language.choose(app, Language.ARABIC)
         assertEquals("الرئيسية", app.getString(R.string.tab_home))
+        Language.choose(app, Language.ENGLISH)
+        assertEquals("Home", app.getString(R.string.tab_home))
     }
 
     @Test
