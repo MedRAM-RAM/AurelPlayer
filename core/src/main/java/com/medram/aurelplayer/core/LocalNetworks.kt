@@ -27,6 +27,7 @@ class LocalNetworks(context: Context) {
         val all = try { cm?.allNetworks ?: return null } catch (_: Exception) { return null }
         for (n in all) {
             val caps = cm.getNetworkCapabilities(n) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
             val lp = cm.getLinkProperties(n) ?: continue
             for (la in lp.linkAddresses) {
@@ -68,6 +69,7 @@ class LocalNetworks(context: Context) {
             val manager = cm ?: return@runCatching emptyList<String>()
             manager.allNetworks.flatMap { n ->
                 val caps = manager.getNetworkCapabilities(n)
+                if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return@flatMap emptyList()
                 if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
                     caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true) {
                     manager.getLinkProperties(n)?.linkAddresses.orEmpty().mapNotNull { (it.address as? Inet4Address)?.hostAddress }

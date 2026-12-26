@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 class CastService : Service() {
     private val scope = MainScope()
     private var awake: PowerManager.WakeLock? = null
+    private var wifi: android.net.wifi.WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -46,19 +47,27 @@ class CastService : Service() {
             STOP -> scope.launch { app.casting.end() }
         }
         if (awake == null) {
-            awake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aurel:cast")?.apply { setReferenceCounted(false); acquire(HOURS_6) }
+            @Suppress("DEPRECATION")
+            wifi = try {
+                applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+                    ?.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "aurel:cast")?.apply { acquire() }
+            } catch (e: SecurityException) {
+                android.util.Log.w("AurelCast", "Wi-Fi lock unavailable")
+                null
+            }
+            awake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aurel:cast")?.apply { setReferenceCounted(false); acquire() }
             scope.launch {
                 app.casting.now.distinctUntilChangedBy { it?.let { s -> listOf(s.device.playing?.item?.id, s.device.playing?.paused, s.opening) } }.collect {
                     if (it == null) stopSelf() else DownloadNotes.post(this@CastService, NOTE, note(it))
                 }
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun stand(now: Show?): Boolean = runCatching {
         ServiceCompat.startForeground(this, NOTE, note(now), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
-    }.isSuccess
+    }.onFailure { android.util.Log.w("AurelCast", "Foreground notification: ${it.javaClass.simpleName}") }.isSuccess
 
     private fun note(now: Show?): Notification {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -82,7 +91,8 @@ class CastService : Service() {
         PendingIntent.getService(this, 0, Intent(this, CastService::class.java).setAction(what), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     override fun onDestroy() {
-        awake?.release()
+        awake?.takeIf { it.isHeld }?.release()
+        wifi?.takeIf { it.isHeld }?.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -92,9 +102,11 @@ class CastService : Service() {
         private const val STOP = "stop"
         private const val CHANNEL = "cast"
         private const val NOTE = 7410
-        private const val HOURS_6 = 6 * 3_600_000L
 
         /** A film is only ever sent while the app is on screen, where the system allows such a start. */
-        fun start(ctx: Context) { runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, CastService::class.java)) } }
+        fun start(ctx: Context) {
+            runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, CastService::class.java)) }
+                .onFailure { android.util.Log.w("AurelCast", "Start service: ${it.javaClass.simpleName}") }
+        }
     }
 }

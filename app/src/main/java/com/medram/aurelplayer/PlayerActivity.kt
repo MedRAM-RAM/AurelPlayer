@@ -35,7 +35,6 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
-import com.medram.aurelplayer.core.cast.CannotShow
 import com.medram.aurelplayer.player.FrameRates
 import com.medram.aurelplayer.player.LocalPlayerParts
 import com.medram.aurelplayer.player.Opening
@@ -180,8 +179,9 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         }
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
+            val target by app.elsewhere.target.collectAsStateWithLifecycle()
             AurelTheme(ui.inPlayer, ui.face) {
-                CompositionLocalProvider(LocalPlayerParts provides ui.player) { PlayerScreen(vm, this, inPip) }
+                CompositionLocalProvider(LocalPlayerParts provides ui.player) { PlayerScreen(vm, this, inPip, castConnected = target != null) }
                 if (handingOver) HandOver()
                 if (gathering) Gather()
             }
@@ -351,10 +351,8 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         val scope = rememberCoroutineScope()
         var busy by remember { mutableStateOf(false) }
         var note by remember { mutableStateOf<String?>(null) }
-        val refused = stringResource(R.string.menu_failed)
-        val cannot = stringResource(R.string.elsewhere_cannot)
         PlateDialog({ handingOver = false }, casting = true) {
-            DevicePlate(note, busy) { device ->
+            DevicePlate(note, busy) { device, compatible ->
                 val item = vm.state.value.stream?.item ?: return@DevicePlate
                 val order = vm.handOver() ?: return@DevicePlate
                 busy = true
@@ -362,12 +360,12 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                     note = null
                     try {
                         app.elsewhere.connect(device)
-                        app.elsewhere.play(device, item, order)
+                        app.elsewhere.play(device, item, order, compatible)
                         finish()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        note = if (e is CannotShow) cannot else refused
+                        note = getString(e.castReason())
                     } finally {
                         busy = false
                     }

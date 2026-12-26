@@ -1,7 +1,6 @@
-What's new in 2.14.22
+What's new in 2.14.23
 
-- Cast from the top of the player and return to the controls with the remote. Focus highlights now fit at both ends of the row.
-- Keep dialogue just above the progress bar and top subtitles below the title logo.
-- Show playback times at their normal size and manage the Jellyfin server from Settings.
-- Start with Wall, which also replaces Stage and Tonight. Adjust the background blur in Index with a live preview.
-- Browse cast photos, roles and short biographies on TV.
+- Find more TVs and keep casting through brief playback interruptions. Aurel Player can retry in compatible mode and offers recovery options when playback fails.
+- Recognize casting by the screen and wireless waves. The people icon is reserved for group viewing and actors.
+- Preview design changes before saving with Apply. You can discard changes when leaving.
+- Navigate with Home, Search, Library and Settings. Find Favorites in Library.

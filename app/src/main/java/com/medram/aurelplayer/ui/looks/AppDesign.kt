@@ -1,7 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
 import com.medram.aurelplayer.core.AppParts.Side
-import com.medram.aurelplayer.core.AppParts.Align
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -59,9 +58,7 @@ import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.AppParts.Bar
 import com.medram.aurelplayer.core.AppParts.BarGround
 import com.medram.aurelplayer.core.AppParts.Caption
-import com.medram.aurelplayer.core.AppParts.Mark
 import com.medram.aurelplayer.core.AppParts.Names
-import com.medram.aurelplayer.core.AppParts.Places
 import com.medram.aurelplayer.core.AppParts.TileName
 import com.medram.aurelplayer.core.AppParts.Tiles
 import com.medram.aurelplayer.core.AppParts.Titles
@@ -91,7 +88,6 @@ import com.medram.aurelplayer.ui.BesidePlaces
 import com.medram.aurelplayer.ui.Footed
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.names
-import com.medram.aurelplayer.ui.places
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.HomeContent
 import com.medram.aurelplayer.ui.screens.LibrariesContent
@@ -135,7 +131,7 @@ private val sizes = listOf(Size.SMALL to R.string.size_small, Size.MEDIUM to R.s
 
 /** The pages of the app: how the home page is arranged, the colours, the corners of pictures and the font. */
 @Composable
-internal fun PagesDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_look, onBack, { it.plainPages() }, { modifier ->
+internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) = AppDesign(R.string.set_look, onBack, stack, { it.plainPages() }, { modifier ->
     Screens(modifier, stringResource(R.string.sample_pages), { HomeSample() }, { InsideSample() })
 }) { ui, change ->
     val parts = ui.app
@@ -178,9 +174,9 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_l
 
 /** The bar with the app's places: at the foot of a phone, and at the chosen side of a television. */
 @Composable
-internal fun BarDesignScreen(onBack: (() -> Unit)?) {
+internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) {
     val tv = television()
-    AppDesign(if (tv) R.string.set_places else R.string.set_bar, onBack, { it.plainBar() }, { modifier ->
+    AppDesign(if (tv) R.string.set_places else R.string.set_bar, onBack, stack, { it.plainBar() }, { modifier ->
         val words = stringResource(R.string.sample_bar)
         if (tv) Column(modifier.clearAndSetSemantics { contentDescription = words }) { Screen(Modifier.fillMaxWidth()) { HomeSample() } }
         // As large as it is on the phone, with a piece of the page above it.
@@ -213,14 +209,9 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?) {
             }
             scale()
             if (parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM)) lift()
-            if (!tv && parts.bar == Bar.ISLAND) {
-                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                Pick(R.string.bar_side, parts.barAlign, listOf(Align.START to if (rtl) R.string.side_right else R.string.side_left, Align.CENTER to R.string.side_middle, Align.END to if (rtl) R.string.side_left else R.string.side_right)) { v -> set { it.copy(barAlign = v) } }
-            }
         }
         SetGroup(stringResource(R.string.bar_form)) {
-            Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float, Bar.ISLAND to R.string.bar_island), first = !tv) { v -> set { it.copy(bar = v) } }
-            if (parts.bar != Bar.EDGE) Pick(R.string.bar_ends, parts.barRound, listOf(true to R.string.bar_round, false to R.string.bar_soft)) { v -> set { it.copy(barRound = v) } }
+            Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float), first = !tv) { v -> set { it.copy(bar = v) } }
             // Beside the page of a television the places have no ground of their own.
             if (!tv || parts.bar != Bar.EDGE) Pick(
                 R.string.bar_ground, parts.under(),
@@ -228,16 +219,14 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?) {
             ) { v -> set { it.copy(barGround = v) } }
         }
         SetGroup(stringResource(R.string.bar_places)) {
-            Pick(R.string.bar_shows, parts.places(ui.look), listOf(Places.LIBRARY to R.string.tab_library, Places.FAVORITES to R.string.tab_favorites, Places.BOTH to R.string.bar_both)) { v -> set { it.copy(places = v) } }
             Pick(R.string.bar_names, parts.names(ui.look), listOf(Names.NONE to R.string.bar_names_none, Names.OPEN to R.string.bar_names_open, Names.ALL to R.string.bar_names_all)) { v -> set { it.copy(barNames = v) } }
-            if (!tv) Pick(R.string.bar_mark, parts.barMark, listOf(Mark.NONE to R.string.bar_mark_none, Mark.DOT to R.string.bar_mark_dot, Mark.LINE to R.string.bar_mark_line, Mark.FILL to R.string.bar_mark_fill)) { v -> set { it.copy(barMark = v) } }
         }
     }
 }
 
 /** The page of the libraries, and the titles inside one. */
 @Composable
-internal fun LibraryDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_libraries, onBack, { it.plainLibraries() }, { modifier ->
+internal fun LibraryDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) = AppDesign(R.string.set_libraries, onBack, stack, { it.plainLibraries() }, { modifier ->
     Screens(modifier, stringResource(R.string.sample_libraries), { LibrariesSample() }, { InsideSample() })
 }) { ui, change ->
     val parts = ui.app
@@ -265,14 +254,9 @@ internal fun LibraryDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set
 /** A page of choices about the app itself. [plain] takes the choices of this page back. */
 @Composable
 private fun AppDesign(
-    title: Int, onBack: (() -> Unit)?, plain: (AppParts) -> AppParts, sample: @Composable (Modifier) -> Unit, pieces: @Composable (UiSettings, change: ((UiSettings) -> UiSettings) -> Unit) -> Unit,
+    title: Int, onBack: (() -> Unit)?, stack: BackStack?, plain: (AppParts) -> AppParts, sample: @Composable (Modifier) -> Unit, pieces: @Composable (UiSettings, change: ((UiSettings) -> UiSettings) -> Unit) -> Unit,
 ) {
-    val app = LocalContext.current.app
-    val ui by app.ui.collectAsState()
-    val scope = rememberCoroutineScope()
-    val change = { next: (UiSettings) -> UiSettings -> scope.launch { app.settings.updateUi(next) }; Unit }
-    Column(Modifier.fillMaxSize()) {
-        PageHeading(stringResource(title), onBack)
+    DesignDraft(title, onBack, stack) { ui, change ->
         Designing({ change { it.copy(app = plain(it.app)) } }.takeIf { plain(ui.app) != ui.app }, { modifier -> AurelTheme(ui.look, ui.face, ui.app) { sample(modifier) } }) { pieces(ui, change) }
     }
 }
@@ -281,7 +265,7 @@ private fun AppDesign(
 @Composable
 internal fun Designing(onReset: (() -> Unit)?, sample: @Composable (Modifier) -> Unit, pieces: @Composable () -> Unit) {
     val choices = @Composable { modifier: Modifier ->
-        Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp + LocalFoot.current)) {
+        Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             CompositionLocalProvider(LocalLineSize provides 16.sp) { pieces() }
             if (onReset != null) SetGroup { SetRow(stringResource(R.string.player_look_reset), onClick = onReset) }
         }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -106,12 +107,31 @@ class AppDesignTest {
 
     private fun pick(text: String, n: Int = 0, what: (UiSettings) -> Boolean) {
         rule.onAllNodesWithText(text)[n].performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { what(app.ui.value) }
         rule.waitForIdle()
     }
 
     private fun sample(words: String) = rule.onNodeWithContentDescription(words)
     private fun picture(words: String) = sample(words).captureToImage().asAndroidBitmap()
+
+    @Test fun applyCommitsAndDiscardLeavesTheStoredLookAlone() {
+        val stack = BackStack(mutableStateListOf(Route.Settings, Route.Looks))
+        show { PagesDesignScreen(null, stack) }
+        val apply = rule.onNodeWithText("تطبيق")
+        apply.assertIsNotEnabled()
+        rule.onNodeWithText("الفهرس").performClick()
+        rule.waitForIdle()
+        assertEquals(Look.WALL, runBlocking { app.settings.currentUi().look })
+        apply.performClick()
+        rule.waitUntil(5000) { app.ui.value.look == Look.INDEX }
+        apply.assertIsNotEnabled()
+        rule.onNodeWithText("الجدار").performClick()
+        rule.runOnIdle { stack.selectTab(Route.Home) }
+        rule.onNodeWithText("تجاهل").performClick()
+        rule.runOnIdle { assertEquals(Route.Home, stack.top) }
+        assertEquals(Look.INDEX, runBlocking { app.settings.currentUi().look })
+    }
 
     @Test fun everySubjectHasItsPage() {
         show { SettingsPartScreen("LOOK", actions) {} }
@@ -138,19 +158,21 @@ class AppDesignTest {
             seen(name)
         }
         pick("أسفل") { it.app.barSide == AppParts.Side.BOTTOM }
-        pick("مدمج") { it.app.bar == AppParts.Bar.ISLAND }
-        seen("the compact bar")
+        pick("عائم") { it.app.bar == AppParts.Bar.FLOAT }
+        seen("the floating bar")
         rule.onNodeWithContentDescription("الحجم: أكثر").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.barScale == 110 }
         rule.waitForIdle()
         seen("the size")
-        shoot("app-bar-island-tv")
+        shoot("app-bar-floating-tv")
     }
 
     @Test @Config(qualifiers = TV) fun theOtherArrangementsKeepTheirBarAtTheTop() {
         show { BarDesignScreen(null) }
         rule.onNodeWithText("الموضع").assertDoesNotExist()
         rule.onNodeWithContentDescription("الحجم: أكثر").performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.barScale == 110 }
         shoot("app-bar-stage-tv")
     }
@@ -166,8 +188,10 @@ class AppDesignTest {
         assertFalse("the arrangement is not seen", before.sameAs(picture(words)))
         val wall = picture(words)
         rule.onNodeWithContentDescription("أزرق ليلي").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.ground == 0xFF0B1424 }
         rule.onNodeWithContentDescription("استدارة الزوايا: أكثر").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.corner == 2 }
         rule.waitForIdle()
         assertFalse("the colour is not seen", wall.sameAs(picture(words)))
@@ -199,6 +223,7 @@ class AppDesignTest {
             repeat(count) {
                 val next = app.ui.value.app.blurAmount + step
                 rule.onNodeWithContentDescription(label).performScrollTo().performClick()
+                rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
                 rule.waitUntil(5000) { app.ui.value.app.blurAmount == next }
             }
             rule.waitForIdle()
@@ -218,6 +243,7 @@ class AppDesignTest {
         SampleLibrary.shoot(rule, "app-pages-blur-phone", false)
         // A colour takes its place.
         rule.onNodeWithContentDescription("أسود").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.run { ground == 0xFF000000 } }
         pick("تتبع الترتيب") { it.app == AppParts() }
         assertTrue(sample(words).getUnclippedBoundsInRoot().let { it.bottom > it.top })
@@ -234,26 +260,21 @@ class AppDesignTest {
         seen("the floating bar")
         pick("للكل") { it.app.barNames == AppParts.Names.ALL }
         seen("the names")
-        pick("كلاهما") { it.app.places == AppParts.Places.BOTH }
-        seen("the fifth place")
-        pick("خلفية") { it.app.barMark == AppParts.Mark.FILL }
-        seen("the mark")
         shoot("app-bar-float-phone")
         pick("أبيض") { it.app.barGround == AppParts.BarGround.WHITE }
-        pick("مدمج") { it.app.bar == AppParts.Bar.ISLAND }
         pick("للصفحة المفتوحة") { it.app.barNames == AppParts.Names.OPEN }
-        seen("the compact bar")
-        pick("يسار") { it.app.barAlign == AppParts.Align.END }
-        seen("the side")
+        seen("the floating bar")
         rule.onNodeWithContentDescription("البعد عن الحافة: أكثر").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.barLift == 15 }
         rule.waitForIdle()
         seen("the distance")
         rule.onNodeWithContentDescription("الحجم: أقل").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.barScale == 90 }
         rule.waitForIdle()
         seen("the size")
-        shoot("app-bar-island-phone")
+        shoot("app-bar-floating-phone")
         pick("إعادة الشكل الأصلي") { it.app == AppParts() }
     }
 
@@ -281,6 +302,7 @@ class AppDesignTest {
         rule.onNodeWithText("الجدار").assertIsFocused()
         shoot("app-pages-tv")
         rule.press("LO")
+        rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.look == Look.INDEX }
         rule.waitForIdle()
         // Index intentionally scrolls names beyond the sample viewport.
@@ -314,11 +336,11 @@ class AppDesignTest {
         return stack
     }
 
-    /** The whole app in one arrangement, with a compact bar lying over it. */
+    /** The whole app in one arrangement, with a floating bar lying over it. */
     private fun shell(look: Look) {
         val stack = BackStack(mutableStateListOf(Route.Home))
         rule.setContent {
-            AurelTheme(look, null, AppParts(bar = AppParts.Bar.ISLAND, barLift = 20)) {
+            AurelTheme(look, null, AppParts(bar = AppParts.Bar.FLOAT, barLift = 20)) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     val saved = rememberSaveableStateHolder()
                     if (look == Look.CLASSIC) ClassicShell(stack, actions, saved, false) {} else LookShell(stack, actions, saved, false) {}
@@ -343,10 +365,9 @@ class AppDesignTest {
     @Test fun theWallIsClearOfAFloatingBar() { shell(Look.WALL); SampleLibrary.shoot(rule, "foot-wall", false) }
     @Test fun theIndexIsClearOfAFloatingBar() { shell(Look.INDEX); SampleLibrary.shoot(rule, "foot-index", false) }
 
-    @Test fun bothPlacesOfTheBarLeadToTheirPages() {
-        val stack = bar(AppParts(places = AppParts.Places.BOTH, barNames = AppParts.Names.ALL, bar = AppParts.Bar.ISLAND))
-        rule.onNodeWithText("المفضلة").performClick()
-        rule.runOnIdle { assertEquals(Route.Favorites, stack.top) }
+    @Test fun libraryReplacesFavoritesInTheBar() {
+        val stack = bar(AppParts(barNames = AppParts.Names.ALL, bar = AppParts.Bar.FLOAT))
+        rule.onNodeWithText("المفضلة").assertDoesNotExist()
         rule.onNodeWithText("المكتبة").performClick()
         rule.runOnIdle { assertEquals(Route.Libraries, stack.top) }
         rule.onNodeWithText("المكتبة").assertIsSelected()
@@ -354,7 +375,7 @@ class AppDesignTest {
 
     @Test fun withoutChoicesTheBarGoesWithTheDesign() {
         bar(AppParts(), Look.CLASSIC)
-        rule.onNodeWithText("المفضلة").assertIsDisplayed()
+        rule.onNodeWithText("المفضلة").assertDoesNotExist()
         // Home leads to the libraries from the bar only.
         rule.onNodeWithText("المكتبة").assertIsDisplayed()
     }
@@ -365,9 +386,9 @@ class AppDesignTest {
         rule.onNodeWithContentDescription("المكتبة").assertIsDisplayed()
     }
 
-    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi", fontScale = 1.3f) fun fivePlacesWithNamesFitASmallPhone() {
-        bar(AppParts(places = AppParts.Places.BOTH, barNames = AppParts.Names.ALL, bar = AppParts.Bar.ISLAND, barMark = AppParts.Mark.FILL))
-        SampleLibrary.shoot(rule, "bar-five-small", false)
+    @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi", fontScale = 1.3f) fun fourPlacesWithNamesFitASmallPhone() {
+        bar(AppParts(barNames = AppParts.Names.ALL, bar = AppParts.Bar.FLOAT))
+        SampleLibrary.shoot(rule, "bar-four-small", false)
         val wide = rule.onNodeWithTag("bar").getUnclippedBoundsInRoot()
         assertTrue("the bar leaves the screen", wide.left >= 0.dp && wide.right <= 320.dp)
         assertEquals(emptyList<String>(), rule.cutTexts())
@@ -389,5 +410,33 @@ class AppDesignTest {
         rule.setContent { AurelTheme(Look.WALL, null, AppParts(caption = AppParts.Caption.NONE)) { LibraryGrid(results, false, actions, "", onRetry = {}) } }
         rule.onNodeWithText(SampleLibrary.sintel.name).assertDoesNotExist()
         rule.onNodeWithContentDescription(SampleLibrary.sintel.name).assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "ar-w390dp-h844dp-xhdpi") fun editorsarPhone() = editors("arPhone")
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi") fun editorsenPhone() = editors("enPhone")
+
+    @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi") fun editorsarTV() = editors("arTV")
+
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi") fun editorsenTV() = editors("enTV")
+
+    private fun editors(size: String) {
+        val current = androidx.compose.runtime.mutableStateOf(0)
+        show {
+            androidx.compose.runtime.key(current.value) {
+                when (current.value) {
+                    0 -> PagesDesignScreen(null)
+                    1 -> BarDesignScreen(null)
+                    2 -> LibraryDesignScreen(null)
+                    else -> com.medram.aurelplayer.ui.looks.PlayerDesignScreen(null)
+                }
+            }
+        }
+        listOf("pages", "bar", "libraries", "player").forEachIndexed { i, name ->
+            rule.runOnIdle { current.value = i }
+            rule.waitForIdle()
+            rule.onNodeWithText(app.getString(R.string.design_apply)).assertIsDisplayed()
+            SampleLibrary.shoot(rule, "apply-$size-$name", false)
+        }
     }
 }

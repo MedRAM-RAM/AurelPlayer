@@ -95,7 +95,7 @@ internal fun ElsewhereBar(top: Route, open: (Route) -> Unit) {
     Strip(
         item.seriesName ?: item.name, stringResource(if (opening) R.string.elsewhere_opening else R.string.elsewhere_on, words.name(s.device.name)), playing = !playing.paused || opening,
         item.runtimeMs?.takeIf { it > 0 }?.let { (now.toFloat() / it).coerceIn(0f, 1f) } ?: 0f, stringResource(R.string.elsewhere_hide),
-        onOpen = { open(Route.Remote(s.device.id, s.device.name)) }, onToggle = { far.send(if (playing.paused) Order.Resume else Order.Pause) }, onClose = far::leave,
+        casting = true, onOpen = { open(Route.Remote(s.device.id, s.device.name)) }, onToggle = { far.send(if (playing.paused) Order.Resume else Order.Pause) }, onClose = far::leave,
     )
 }
 
@@ -137,9 +137,10 @@ internal fun AwayBar() {
 }
 
 @Composable
-private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
+private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, casting: Boolean = false, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable(onClick = onOpen)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (casting) Icon(com.medram.aurelplayer.player.PlayerIcons.CastConnected, null, Modifier.padding(end = 10.dp).size(24.dp), tint = Aurel.text)
             Column(Modifier.weight(1f).padding(vertical = if (detail != null) 6.dp else 0.dp)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = Aurel.text)
                 if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Aurel.muted)

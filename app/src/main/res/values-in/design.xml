@@ -28,10 +28,6 @@
     <string name="bar_kind">Tipe</string>
     <string name="bar_edge">Panjang penuh</string>
     <string name="bar_float">Mengambang</string>
-    <string name="bar_island">Kompak</string>
-    <string name="bar_ends">Akhir</string>
-    <string name="bar_round">Bulat</string>
-    <string name="bar_soft">Lembut</string>
     <string name="bar_ground">Warna</string>
     <string name="bar_page">Sama seperti halaman</string>
     <string name="bar_outline">Hanya gambar</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">Putih</string>
     <string name="bar_size">Ukuran</string>
     <string name="bar_places">Tombol</string>
-    <string name="bar_shows">Antara Pencarian dan Pengaturan</string>
-    <string name="bar_both">Keduanya</string>
     <string name="bar_names">Nama</string>
     <string name="bar_names_none">Tersembunyi</string>
     <string name="bar_names_open">Hanya halaman terbuka</string>
     <string name="bar_names_all">Semua</string>
-    <string name="bar_mark">Tanda halaman terbuka</string>
-    <string name="bar_mark_none">Ikon yang lebih cerah</string>
-    <string name="bar_mark_dot">Titik</string>
-    <string name="bar_mark_line">Garis</string>
-    <string name="bar_mark_fill">Terisi</string>
     <string name="lib_places">Halaman perpustakaan</string>
     <string name="lib_titles">Di dalam sebuah perpustakaan</string>
     <string name="lib_form">Bentuk</string>
@@ -76,7 +65,6 @@
     <string name="side_left">kiri</string>
     <string name="side_top">Di atas</string>
     <string name="side_bottom">Di bawah</string>
-    <string name="side_middle">Tengah</string>
     <string name="bar_lift">Jarak dari tepi</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Di samping halaman</string>

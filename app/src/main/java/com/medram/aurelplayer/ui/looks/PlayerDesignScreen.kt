@@ -27,21 +27,18 @@ import com.medram.aurelplayer.ui.screens.SetGroup
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import kotlinx.coroutines.launch
 
-/** The player's own look: the player itself in small, and every piece of it to choose. A choice applies at once. */
+/** The player's own look: the player itself in small, and every piece of it to choose. */
 @Composable
-internal fun PlayerDesignScreen(onBack: (() -> Unit)?) {
+internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) {
     val app = LocalContext.current.app
-    val ui by app.ui.collectAsState()
     val settings by app.player.collectAsState()
-    val scope = rememberCoroutineScope()
     val home = remember { ScreenCache.get("home")?.value as? Home }
     val film = remember(home) { home?.run { pictures().ifEmpty { resume + featured } }?.let { all -> all.firstOrNull { it.logoUrl != null } ?: all.firstOrNull() } }
-    Column(Modifier.fillMaxSize()) {
-        PageHeading(stringResource(R.string.set_player_look), onBack)
+    DesignDraft(R.string.set_player_look, onBack, stack) { ui, edit ->
         PlayerDesign(
             ui, settings, film,
-            onChange = { change -> scope.launch { app.settings.updateUi { it.copy(player = change(it.parts)) } } },
-            onReset = { scope.launch { app.settings.updateUi { it.copy(player = null, playerLook = null) } } },
+            onChange = { change -> edit { it.copy(player = change(it.parts)) } },
+            onReset = { edit { it.copy(player = null, playerLook = null) } },
         )
     }
 }

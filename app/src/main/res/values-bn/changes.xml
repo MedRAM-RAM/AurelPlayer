@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">প্রয়োগ করুন</string>
+    <string name="design_applied">প্রয়োগ করা হয়েছে</string>
+    <string name="design_ask">পরিবর্তন প্রয়োগ করবেন?</string>
+    <string name="design_discard">বাতিল করুন</string>
+    <string name="design_keep">সম্পাদনা চালিয়ে যান</string>
+    <string name="cast_unreachable">ডিভাইসে পৌঁছানো যাচ্ছে না। নেটওয়ার্ক সংযোগ দেখুন।</string>
+    <string name="cast_refused">ডিভাইসটি এই ফাইল প্রত্যাখ্যান করেছে।</string>
+    <string name="cast_server">টিভি মিডিয়া সার্ভারে পৌঁছাতে পারেনি।</string>
+    <string name="cast_compatible">সামঞ্জস্যপূর্ণ প্লেব্যাক চেষ্টা করা হচ্ছে</string>
+    <string name="cast_try">সামঞ্জস্য মোড চেষ্টা করুন</string>
+    <string name="cast_pick">অন্য ডিভাইস বেছে নিন</string>
+</resources>

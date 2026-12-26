@@ -97,9 +97,10 @@ object PlayerIcons {
     val Search = stroke("pSearch", "M11 19a8 8 0 1 0 0 -16a8 8 0 0 0 0 16zM21 21l-4.35 -4.35")
     val AddFile = stroke("pAddFile", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM14 3v5h5M12 18v-6M9 15h6")
     val Details = stroke("pDetails", "M12 22a10 10 0 1 0 0 -20a10 10 0 0 0 0 20zM12 16.5v-5M12 7.5v0.01", width = 2f)
-    val ScreenCast = stroke("screenCast", "M2 7V6Q2 4 4 4H20Q22 4 22 6V18Q22 20 20 20H15M2 10A10 10 0 0 1 12 20M2 14A6 6 0 0 1 8 20M2 18A2 2 0 0 1 4 20")
-    val Cast = stroke(
-        "pCast",
+    val CastConnected = fill("castConnected", "M2 7V6Q2 4 4 4H20Q22 4 22 6V18Q22 20 20 20H15A13 13 0 0 0 2 7ZM2 9A11 11 0 0 1 13 20H11A9 9 0 0 0 2 11ZM2 13A7 7 0 0 1 9 20H7A5 5 0 0 0 2 15ZM2 17A3 3 0 0 1 5 20H2Z")
+    val Cast = stroke("cast", "M2 7V6Q2 4 4 4H20Q22 4 22 6V18Q22 20 20 20H15M2 10A10 10 0 0 1 12 20M2 14A6 6 0 0 1 8 20M2 18A2 2 0 0 1 4 20")
+    val People = stroke(
+        "people",
         "M16 21v-2a4 4 0 0 0 -4 -4H6a4 4 0 0 0 -4 4v2M9 11a4 4 0 1 0 0 -8a4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0 -3 -3.87M16 3.13a4 4 0 0 1 0 7.75",
     )
     val Close = stroke("pClose", "M18 6L6 18M6 6l12 12", width = 2f)

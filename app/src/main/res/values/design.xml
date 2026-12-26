@@ -28,10 +28,6 @@
     <string name="bar_kind">Type</string>
     <string name="bar_edge">Full width</string>
     <string name="bar_float">Floating</string>
-    <string name="bar_island">Compact</string>
-    <string name="bar_ends">Ends</string>
-    <string name="bar_round">Round</string>
-    <string name="bar_soft">Soft</string>
     <string name="bar_ground">Color</string>
     <string name="bar_page">Same as the page</string>
     <string name="bar_outline">Outline only</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">White</string>
     <string name="bar_size">Size</string>
     <string name="bar_places">Buttons</string>
-    <string name="bar_shows">Between Search and Settings</string>
-    <string name="bar_both">Both</string>
     <string name="bar_names">Names</string>
     <string name="bar_names_none">Hidden</string>
     <string name="bar_names_open">Open page only</string>
     <string name="bar_names_all">All</string>
-    <string name="bar_mark">Open page mark</string>
-    <string name="bar_mark_none">Brighter icon</string>
-    <string name="bar_mark_dot">Dot</string>
-    <string name="bar_mark_line">Line</string>
-    <string name="bar_mark_fill">Filled</string>
     <string name="lib_places">Libraries page</string>
     <string name="lib_titles">Inside a library</string>
     <string name="lib_form">Shape</string>
@@ -76,7 +65,6 @@
     <string name="side_left">Left</string>
     <string name="side_top">Top</string>
     <string name="side_bottom">Bottom</string>
-    <string name="side_middle">Middle</string>
     <string name="bar_lift">Distance from the edge</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Beside the page</string>

@@ -8,7 +8,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.material3.Surface
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import com.medram.aurelplayer.core.AppParts.Side
-import com.medram.aurelplayer.core.AppParts.Places
 import com.medram.aurelplayer.core.AppParts.Names
 import com.medram.aurelplayer.core.AppParts.BarGround
 import com.medram.aurelplayer.core.AppParts.Bar
@@ -103,6 +102,10 @@ import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.ui.screens.CastChoice
+import com.medram.aurelplayer.ui.screens.DevicePlate
+import com.medram.aurelplayer.ui.looks.PlateDialog
+import com.medram.aurelplayer.core.Device
+import com.medram.aurelplayer.castReason
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.medram.aurelplayer.player.AurelIcons
@@ -217,26 +220,43 @@ fun AurelRoot(
     }
     val look = LocalLook.current
     val castScope = rememberCoroutineScope()
+    var retry by remember { mutableStateOf<((Device, Boolean) -> Unit)?>(null) }
+    var failedDevice by remember { mutableStateOf<Device?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    retry?.let { again ->
+        PlateDialog({ retry = null }) { DevicePlate(failure, sending, initial = failedDevice, onPick = again) }
+    }
     val actions = remember(stack, look) {
         fun play(item: Item, fromStart: Boolean = false, episodes: Int = 0, queue: List<Item> = emptyList(), picks: Picks = Picks(), startMs: Long? = null) {
             val from = startMs ?: if (fromStart) 0 else item.positionMs
             if (ctx.app.gathering.play(item, from, queue.map { it.id })) return
             val destination = ctx.app.elsewhere.target.value
             if (destination != null) {
-                castScope.launch {
-                    try {
-                        val series = item.seriesId
-                        val ids = if (queue.isNotEmpty()) queue.map { it.id } else if (episodes > 0 && series != null) {
-                            val all = ctx.app.client.episodes(series, null).map { it.id }
-                            val index = all.indexOf(item.id)
-                            if (index < 0) listOf(item.id) else all.drop(index).take(episodes)
-                        } else listOf(item.id)
-                        val first = ids.indexOf(item.id).coerceAtLeast(0)
-                        ctx.app.elsewhere.play(destination, item, Order.Play(ids, first, from, picks))
+                fun sendTo(device: Device, compatible: Boolean) {
+                    sending = true
+                    castScope.launch {
+                        try {
+                            val series = item.seriesId
+                            val ids = if (queue.isNotEmpty()) queue.map { it.id } else if (episodes > 0 && series != null) {
+                                val all = ctx.app.client.episodes(series, null).map { it.id }
+                                val index = all.indexOf(item.id)
+                                if (index < 0) listOf(item.id) else all.drop(index).take(episodes)
+                            } else listOf(item.id)
+                            val first = ids.indexOf(item.id).coerceAtLeast(0)
+                            ctx.app.elsewhere.play(device, item, Order.Play(ids, first, from, picks), compatible)
+                            retry = null
+                        }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: Exception) {
+                            ctx.app.elsewhere.disconnect()
+                            failedDevice = device
+                            failure = ctx.getString(e.castReason())
+                            retry = ::sendTo
+                        } finally { sending = false }
                     }
-                    catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { ctx.app.elsewhere.disconnect(); Toast.makeText(ctx, e.message ?: ctx.getString(R.string.menu_failed), Toast.LENGTH_LONG).show() }
                 }
+                sendTo(destination, false)
                 return
             }
             // The player opens on the picture already behind the title, so a fade joins the two pages.
@@ -259,12 +279,14 @@ fun AurelRoot(
     }
     var castChoice by remember { mutableStateOf(false) }
     val castTarget by ctx.app.elsewhere.target.collectAsState()
+    val showing by ctx.app.casting.now.collectAsState()
+    val connected = castTarget != null || showing != null
     Box(Modifier.fillMaxSize()) {
         if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
         else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
         if (stack.top == Route.Home && !tv) {
             IconButton(onClick = { castChoice = true }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)) {
-                Icon(PlayerIcons.Cast, stringResource(R.string.devices), tint = if (castTarget != null) MaterialTheme.colorScheme.primary else Color.White)
+                Icon(if (connected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.devices), tint = if (connected) MaterialTheme.colorScheme.primary else Color.White)
             }
         }
     }
@@ -324,10 +346,10 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Settings -> SettingsScreen(actions, backIfPushed)
         Route.Libraries -> LibrariesScreen(actions, backIfPushed)
         is Route.SettingsPage -> SettingsPartScreen(route.part, actions, back)
-        Route.Looks -> PagesDesignScreen(back)
-        Route.BarLooks -> BarDesignScreen(back)
-        Route.LibraryLooks -> LibraryDesignScreen(back)
-        Route.PlayerLooks -> PlayerDesignScreen(back)
+        Route.Looks -> PagesDesignScreen(back, stack)
+        Route.BarLooks -> BarDesignScreen(back, stack)
+        Route.LibraryLooks -> LibraryDesignScreen(back, stack)
+        Route.PlayerLooks -> PlayerDesignScreen(back, stack)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)
         Route.Together -> TogetherScreen(onBack = back)
@@ -411,9 +433,8 @@ internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember {
     DisposableEffect(Unit) { onDispose { onOpen(false) } }
     val parts = LocalAppParts.current
     val across = parts.barSide == Side.TOP || parts.barSide == Side.BOTTOM
-    val between = parts.places(Look.CLASSIC)
     val floats = parts.bar != Bar.EDGE
-    val shape = if (parts.barRound) (if (across) RoundedCornerShape(50) else RoundedCornerShape(28.dp)) else RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(14.dp)
     fun along(way: FocusDirection) = if (across) way == FocusDirection.Left || way == FocusDirection.Right else way == FocusDirection.Up || way == FocusDirection.Down
     val whole = (if (floats) Modifier.floating(parts.under(), shape, Aurel.bg).padding(if (across) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(8.dp)) else Modifier)
         .testTag("rail").onFocusChanged { onOpen(it.hasFocus) }.focusProperties {
@@ -426,13 +447,12 @@ internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember {
         UpdateEntry(LocalContext.current.app.updater) { notice, open -> RailUpdate(notice.short, notice.progress?.let { notice.moving() }, each, open) }
         item(Route.Home, AurelIcons.Home, R.string.tab_home)
         item(Route.Search, AurelIcons.Search, R.string.tab_search)
-        if (between != Places.FAVORITES) item(Route.Libraries, AurelIcons.Library, R.string.tab_library)
-        if (between != Places.LIBRARY) item(Route.Favorites, AurelIcons.Favorite, R.string.tab_favorites)
+        item(Route.Libraries, AurelIcons.Library, R.string.tab_library)
         item(Route.Settings, AurelIcons.Settings, R.string.tab_settings)
     }
     val scale = parts.barScale / 100f
     if (across) Row(
-        whole.fillMaxHeight().then(if (parts.bar == Bar.ISLAND) Modifier else Modifier.fillMaxWidth()), verticalAlignment = Alignment.CenterVertically,
+        whole.fillMaxHeight().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) { places(Modifier.width(112.dp * scale).fillMaxHeight()) }
     else Column(

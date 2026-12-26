@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">適用</string>
+    <string name="design_applied">適用しました</string>
+    <string name="design_ask">変更を適用しますか？</string>
+    <string name="design_discard">破棄</string>
+    <string name="design_keep">編集を続ける</string>
+    <string name="cast_unreachable">デバイスに接続できません。ネットワーク接続を確認してください。</string>
+    <string name="cast_refused">デバイスがこのファイルを拒否しました。</string>
+    <string name="cast_server">テレビからメディアサーバーに接続できませんでした。</string>
+    <string name="cast_compatible">互換再生を試しています</string>
+    <string name="cast_try">互換モードを試す</string>
+    <string name="cast_pick">別のデバイスを選択</string>
+</resources>

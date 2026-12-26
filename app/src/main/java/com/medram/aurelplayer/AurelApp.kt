@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -149,6 +150,25 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         screens = Screens(this, client.networks)
         casting = Casting(client, client.networks, main, { player.value }, ::beginning)
         elsewhere = Elsewhere(client, receiver.shown, main, isTelevision(), screens, casting)
+        main.launch {
+            casting.now.map { it != null }.distinctUntilChanged().collectLatest { active ->
+                if (active) screens.look().collect {}
+            }
+        }
+        main.launch {
+            screens.departed.collect { id ->
+                casting.departed(id)
+                if (elsewhere.target.value?.id == id) elsewhere.disconnect()
+            }
+        }
+        main.launch {
+            casting.now.map { it?.compatible == true }.distinctUntilChanged().collect {
+                if (it) android.widget.Toast.makeText(this@AurelApp, R.string.cast_compatible, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        main.launch {
+            casting.failures.collect { android.widget.Toast.makeText(this@AurelApp, it.castReason(), android.widget.Toast.LENGTH_LONG).show() }
+        }
         main.launch { casting.now.map { it != null }.distinctUntilChanged().collect { if (it) CastService.start(this@AurelApp) } }
         gathering = Gathering(this, together, main)
         receiver.start()

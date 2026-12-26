@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">应用</string>
+    <string name="design_applied">已应用</string>
+    <string name="design_ask">应用更改？</string>
+    <string name="design_discard">放弃</string>
+    <string name="design_keep">继续编辑</string>
+    <string name="cast_unreachable">无法连接设备。请检查网络连接。</string>
+    <string name="cast_refused">设备拒绝了此文件。</string>
+    <string name="cast_server">电视无法连接媒体服务器。</string>
+    <string name="cast_compatible">正在尝试兼容播放</string>
+    <string name="cast_try">尝试兼容模式</string>
+    <string name="cast_pick">选择其他设备</string>
+</resources>

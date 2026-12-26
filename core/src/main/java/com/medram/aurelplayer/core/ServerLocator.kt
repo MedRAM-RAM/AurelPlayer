@@ -258,19 +258,23 @@ suspend fun Call.await(): Response = suspendCancellableCoroutine { c ->
 }
 
 /** Everything that announces itself as [type] on the network, with its address, for as long as someone listens. */
-internal fun NsdManager.announced(type: String): Flow<NsdServiceInfo> = flow {
+internal fun NsdManager.announced(type: String, lost: (NsdServiceInfo) -> Unit = {}): Flow<NsdServiceInfo> = flow {
     val seen = Channel<NsdServiceInfo>(Channel.UNLIMITED)
     val listener = object : NsdManager.DiscoveryListener {
         override fun onServiceFound(info: NsdServiceInfo) { seen.trySend(info) }
-        override fun onStartDiscoveryFailed(type: String, error: Int) { seen.close() }
+        override fun onStartDiscoveryFailed(type: String, error: Int) {
+            android.util.Log.w("AurelDiscovery", "NSD discovery failed ($error)")
+            seen.close()
+        }
         override fun onStopDiscoveryFailed(type: String, error: Int) {}
         override fun onDiscoveryStarted(type: String) {}
         override fun onDiscoveryStopped(type: String) {}
-        override fun onServiceLost(info: NsdServiceInfo) {}
+        override fun onServiceLost(info: NsdServiceInfo) { lost(info) }
     }
     try {
         discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        android.util.Log.w("AurelDiscovery", "NSD unavailable: ${e.javaClass.simpleName}")
         return@flow
     }
     try {

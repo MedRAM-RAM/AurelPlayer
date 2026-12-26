@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.14.22 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) brings a top cast button, subtitle and focus fixes, Wall by default, adjustable Index blur and cast biographies on TV.
+**Latest release** [2.14.23 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves casting and recovery, simplifies the navigation bar and lets you preview designs before applying them.
 
 An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
 browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.

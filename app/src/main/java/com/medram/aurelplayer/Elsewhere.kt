@@ -84,6 +84,7 @@ class Elsewhere(
     }
 
     suspend fun check(device: Device) {
+        if (casting?.now?.value?.device?.id == device.id) return
         val screen = screens?.find(device.id)
         if (screen != null) {
             (casting ?: throw java.io.IOException("Casting unavailable")).connect(screen)
@@ -186,9 +187,9 @@ class Elsewhere(
     fun close() { pages-- }
 
     /** Plays [item], or what [order] names for it, on [device] and stays with it. */
-    suspend fun play(device: Device, item: Item, order: Order.Play) {
+    suspend fun play(device: Device, item: Item, order: Order.Play, compatible: Boolean = false) {
         val screen = screens?.find(device.id)
-        if (screen != null && casting != null) return show(casting, screen, item, order)
+        if (screen != null && casting != null) return show(casting, screen, item, order, compatible)
         client.send(device.id, order)
         opening = item.id
         holdUntil = SystemClock.elapsedRealtime() + OPENING_MS
@@ -197,14 +198,14 @@ class Elsewhere(
     }
 
     /** Comes back once the film runs. Whoever does not wait for that may go: the screen opens all the same. */
-    private suspend fun show(casting: Casting, screen: Screen, item: Item, order: Order.Play) = scope.async {
+    private suspend fun show(casting: Casting, screen: Screen, item: Item, order: Order.Play, compatible: Boolean) = scope.async {
         runCatching {
             opening = null
             holdUntil = 0
             _refused.value = false
             _seen.value = Seen(screen.device.copy(playing = NowPlaying(item, order.positionMs ?: 0, paused = true)), Contact.WAITING)
             chosen.value = screen.id
-            casting.play(screen, item, order)
+            casting.play(screen, item, order, compatible)
             hurry.trySend(Unit)
             Unit
         }.onFailure { if (it !is CancellationException && chosen.value == screen.id) leave() }
@@ -221,7 +222,11 @@ class Elsewhere(
     }
 
     private suspend fun deliver(asked: Asked) {
-        val done = attempt { if (casting?.now?.value?.device?.id == asked.device) casting.send(asked.order) else client.send(asked.device, asked.order) }
+        val done = try {
+            if (casting?.now?.value?.device?.id == asked.device) casting.send(asked.order) else client.send(asked.device, asked.order)
+            true
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { e.castReason(); false }
         _refused.value = !done
         if (!done) {
             holdUntil = 0
@@ -234,5 +239,14 @@ class Elsewhere(
     fun step(up: Boolean) {
         val volume = _seen.value?.device?.playing?.volume
         send(if (volume == null) Order.VolumeStep(up) else Order.Volume((volume + if (up) 5 else -5).coerceIn(0, 100)))
+    }
+}
+
+internal fun Throwable.castReason(): Int {
+    android.util.Log.w("AurelCast", "Playback failed: ${javaClass.simpleName}")
+    return when (this) {
+        is com.medram.aurelplayer.core.cast.CannotShow -> R.string.cast_refused
+        is com.medram.aurelplayer.core.cast.ServerUnreachable -> R.string.cast_server
+        else -> R.string.cast_unreachable
     }
 }

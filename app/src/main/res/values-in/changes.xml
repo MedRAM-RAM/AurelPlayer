@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">Terapkan</string>
+    <string name="design_applied">Diterapkan</string>
+    <string name="design_ask">Terapkan perubahan?</string>
+    <string name="design_discard">Buang</string>
+    <string name="design_keep">Lanjutkan mengedit</string>
+    <string name="cast_unreachable">Perangkat tidak terjangkau. Periksa koneksi jaringan.</string>
+    <string name="cast_refused">Perangkat menolak berkas ini.</string>
+    <string name="cast_server">TV tidak dapat menjangkau server media.</string>
+    <string name="cast_compatible">Mencoba pemutaran yang kompatibel</string>
+    <string name="cast_try">Coba mode kompatibel</string>
+    <string name="cast_pick">Pilih perangkat lain</string>
+</resources>

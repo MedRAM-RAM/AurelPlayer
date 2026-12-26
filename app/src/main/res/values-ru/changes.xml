@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">Применить</string>
+    <string name="design_applied">Применено</string>
+    <string name="design_ask">Применить изменения?</string>
+    <string name="design_discard">Отменить</string>
+    <string name="design_keep">Продолжить редактирование</string>
+    <string name="cast_unreachable">Устройство недоступно. Проверьте подключение к сети.</string>
+    <string name="cast_refused">Устройство отклонило этот файл.</string>
+    <string name="cast_server">Телевизор не смог подключиться к медиасерверу.</string>
+    <string name="cast_compatible">Пробуем совместимый режим воспроизведения</string>
+    <string name="cast_try">Попробовать режим совместимости</string>
+    <string name="cast_pick">Выбрать другое устройство</string>
+</resources>

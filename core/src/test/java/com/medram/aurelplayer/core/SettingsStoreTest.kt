@@ -267,9 +267,10 @@ class SettingsStoreTest {
     @Test
     fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
         val own = AppParts(
-            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.ISLAND, AppParts.BarGround.WHITE, AppParts.Names.OPEN, AppParts.Mark.LINE, 130, false, AppParts.Places.BOTH, 24, AppParts.Align.END, AppParts.Side.BOTTOM,
+            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.FLOAT, AppParts.BarGround.WHITE, AppParts.Names.OPEN, 130, 24, AppParts.Side.BOTTOM,
             AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,
         )
+        assertEquals(AppParts(bar = AppParts.Bar.FLOAT), AppParts.decode("bar=ISLAND,places=BOTH,barRound=true,barAlign=END,barMark=LINE"))
         assertEquals(own, AppParts.decode(own.encode()))
         assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
         assertEquals("unknown pieces are the usual ones", AppParts(corner = 24), AppParts.decode("corner=99,bar=WAVE,ground=red,new=1"))

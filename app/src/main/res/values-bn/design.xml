@@ -28,10 +28,6 @@
     <string name="bar_kind">ধরন</string>
     <string name="bar_edge">পূর্ণ প্রস্থ</string>
     <string name="bar_float">ভাসমান</string>
-    <string name="bar_island">সংক্ষিপ্ত</string>
-    <string name="bar_ends">শেষ</string>
-    <string name="bar_round">গোল</string>
-    <string name="bar_soft">নরম</string>
     <string name="bar_ground">রঙ</string>
     <string name="bar_page">ঠিক সেই পৃষ্ঠার মত</string>
     <string name="bar_outline">শুধুমাত্র রূপরেখা</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">সাদা</string>
     <string name="bar_size">আকার</string>
     <string name="bar_places">বোতাম</string>
-    <string name="bar_shows">অনুসন্ধান এবং সেটিংস</string>
-    <string name="bar_both">উভয়</string>
     <string name="bar_names">নাম</string>
     <string name="bar_names_none">লুকানো</string>
     <string name="bar_names_open">শুধুমাত্র খোলা পৃষ্ঠা</string>
     <string name="bar_names_all">সব</string>
-    <string name="bar_mark">খোলা পৃষ্ঠা চিহ্ন</string>
-    <string name="bar_mark_none">উজ্জ্বল আইকন</string>
-    <string name="bar_mark_dot">ডট</string>
-    <string name="bar_mark_line">রেখা</string>
-    <string name="bar_mark_fill">ভরাট</string>
     <string name="lib_places">গ্রন্থাগার পাতা</string>
     <string name="lib_titles">একটি গ্রন্থাগারের ভিতরে</string>
     <string name="lib_form">আকৃতি</string>
@@ -76,7 +65,6 @@
     <string name="side_left">বাঁদিকে</string>
     <string name="side_top">শীর্ষ</string>
     <string name="side_bottom">নীচে</string>
-    <string name="side_middle">মধ্যম</string>
     <string name="bar_lift">প্রান্ত থেকে দূরত্ব</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">পাতার পাশে</string>

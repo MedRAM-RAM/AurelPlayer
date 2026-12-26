@@ -133,7 +133,7 @@ private class CastLine(private val socket: Socket, scope: CoroutineScope, privat
         try {
             withContext(Dispatchers.IO) { say(to, about, what.put("requestId", number)) }
             if (!open) throw IOException("The line was cut")
-            return withTimeoutOrNull(patienceMs) { answer.await() } ?: throw IOException("No answer")
+            return withTimeoutOrNull(patienceMs) { answer.await() } ?: throw java.net.SocketTimeoutException("No answer")
         } finally {
             waiting.remove(number)
         }
@@ -188,11 +188,13 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
 
     private fun hello() = JSONObject().put("type", "CONNECT").put("origin", JSONObject())
 
+    @Volatile private var recheck = false
+
     private fun hear(about: String, o: JSONObject) {
         when {
             about == CONTROL && o.optString("type") == "RECEIVER_STATUS" -> receiver(o)
             about == MEDIA && o.optString("type") == "MEDIA_STATUS" -> media(o)
-            about == CONNECTION && o.optString("type") == "CLOSE" && o.optString("from") == player?.at -> player = null
+            about == CONNECTION && o.optString("type") == "CLOSE" && o.optString("from") == player?.at -> recheck = true
         }
     }
 
@@ -203,13 +205,15 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
             muted = it.optBoolean("muted")
         }
         val mine = player ?: return
-        if (running(o)?.session != mine.session) player = null
+        if (running(o)?.session != mine.session) recheck = true
     }
 
     private fun running(o: JSONObject): Player? {
         val apps = o.optJSONObject("status")?.optJSONArray("applications") ?: return null
         return (0 until apps.length()).map(apps::getJSONObject).firstOrNull { it.optString("appId") == DEFAULT_RECEIVER }?.let { Player(it.getString("transportId"), it.getString("sessionId")) }
     }
+
+    @Volatile private var replacedAt: Long? = null
 
     private fun media(o: JSONObject) {
         val all = o.optJSONArray("status") ?: return
@@ -218,10 +222,15 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
         // Once a title is over the screen has nothing more to say of it, and what it said last stands.
         if (s == null) {
             // During startup some receivers briefly have no media status while the first bytes arrive.
-            if (all.length() == 0 && last.stage == Stage.WAITING) return
-            if (last.stage != Stage.ENDED && last.stage != Stage.FAILED) last = last.copy(stage = Stage.GONE)
+            if (all.length() == 0) return
+            val now = System.nanoTime()
+            val since = replacedAt ?: now.also { replacedAt = it }
+            if (last.stage != Stage.ENDED && last.stage != Stage.FAILED) {
+                last = last.copy(stage = if (now - since >= 10_000_000_000L) Stage.GONE else Stage.WAITING)
+            }
             return
         }
+        replacedAt = null
         val stage = when (s.optString("playerState")) {
             "PLAYING" -> Stage.PLAYING
             "PAUSED" -> Stage.PAUSED
@@ -242,7 +251,7 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
         val now = player?.let { mine -> running(line.ask(RECEIVER, CONTROL, JSONObject().put("type", "GET_STATUS")))?.takeIf { it.session == mine.session } }
         if (now != null) return now
         val answer = line.ask(RECEIVER, CONTROL, JSONObject().put("type", "LAUNCH").put("appId", DEFAULT_RECEIVER), patienceMs = 20_000)
-        if (answer.optString("type") == "LAUNCH_ERROR") throw IOException("The screen refused")
+        if (answer.optString("type") == "LAUNCH_ERROR") throw CannotShow()
         // The first answer may come before the player does.
         val found = running(answer) ?: withTimeoutOrNull(15_000) {
             var it: Player? = null
@@ -253,6 +262,7 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
             it
         } ?: throw IOException("The screen did not open")
         withContext(Dispatchers.IO) { line.say(found.at, CONNECTION, hello()) }
+        recheck = false
         player = found
         return found
     }
@@ -261,6 +271,7 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
 
     override suspend fun load(reel: Reel) {
         title = null
+        replacedAt = null
         last = Told(Stage.WAITING, reel.startMs)
         val to = open()
         val answer = line().ask(to.at, MEDIA, order(reel).put("sessionId", to.session), patienceMs = 40_000)
@@ -276,10 +287,17 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
     override suspend fun told(): Told {
         if (last.stage != Stage.ENDED && last.stage != Stage.FAILED) {
             val was = player ?: return last.copy(stage = Stage.GONE)
-            if (line?.open != true) {
+            if (recheck || line?.open != true) {
                 // The line was cut. The film goes on without it, so it is picked up where it is.
                 val now = running(line().ask(RECEIVER, CONTROL, JSONObject().put("type", "GET_STATUS")))
-                if (now?.session != was.session) return last.copy(stage = Stage.GONE)
+                if (now?.session != was.session) {
+                    recheck = true
+                    val at = System.nanoTime()
+                    val since = replacedAt ?: at.also { replacedAt = it }
+                    return last.copy(stage = if (at - since >= 10_000_000_000L) Stage.GONE else Stage.WAITING)
+                }
+                recheck = false
+                replacedAt = null
                 withContext(Dispatchers.IO) { line().say(was.at, CONNECTION, hello()) }
             }
             line().ask(was.at, MEDIA, JSONObject().put("type", "GET_STATUS"))

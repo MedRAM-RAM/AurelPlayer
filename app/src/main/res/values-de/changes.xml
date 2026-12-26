@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">Anwenden</string>
+    <string name="design_applied">Angewendet</string>
+    <string name="design_ask">Änderungen anwenden?</string>
+    <string name="design_discard">Verwerfen</string>
+    <string name="design_keep">Weiter bearbeiten</string>
+    <string name="cast_unreachable">Gerät nicht erreichbar. Netzwerkverbindung prüfen.</string>
+    <string name="cast_refused">Das Gerät hat diese Datei abgelehnt.</string>
+    <string name="cast_server">Der Fernseher konnte den Medienserver nicht erreichen.</string>
+    <string name="cast_compatible">Kompatible Wiedergabe wird versucht</string>
+    <string name="cast_try">Kompatibilitätsmodus versuchen</string>
+    <string name="cast_pick">Anderes Gerät wählen</string>
+</resources>

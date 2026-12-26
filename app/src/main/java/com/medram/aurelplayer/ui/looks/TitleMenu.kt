@@ -43,7 +43,7 @@ import com.medram.aurelplayer.core.createCollection
 import com.medram.aurelplayer.core.createPlaylist
 import com.medram.aurelplayer.core.delete
 import com.medram.aurelplayer.core.forget
-import com.medram.aurelplayer.core.cast.CannotShow
+import com.medram.aurelplayer.castReason
 import com.medram.aurelplayer.core.isKnownElsewhere
 import com.medram.aurelplayer.core.join
 import com.medram.aurelplayer.core.playlists
@@ -113,7 +113,6 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
     val refused = stringResource(R.string.menu_failed)
     val nothing = stringResource(R.string.menu_nothing)
     val noApp = stringResource(R.string.menu_no_app)
-    val cannot = stringResource(R.string.elsewhere_cannot)
     val asked = stringResource(R.string.menu_refreshing)
     val added = stringResource(R.string.menu_added)
     fun back() {
@@ -150,16 +149,17 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
                 )
             }
             Sheet.KEEP -> KeepPlate(item, page?.season, rememberKept(item), onDone = onDismiss)
-            Sheet.DEVICES -> DevicePlate(note, busy) { device ->
+            Sheet.DEVICES -> DevicePlate(note, busy) { device, compatible ->
                 run {
                     val titles = client.unfold(item)
                     val first = titles.firstOrNull()
                     if (first == null) note = nothing else {
                         try {
-                            elsewhere.play(device, first, Order.Play(titles.map { it.id }, positionMs = if (first.played) 0 else first.positionMs))
+                            elsewhere.play(device, first, Order.Play(titles.map { it.id }, positionMs = if (first.played) 0 else first.positionMs), compatible)
                             onDismiss()
-                        } catch (_: CannotShow) {
-                            note = cannot
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            note = context.getString(e.castReason())
                         }
                     }
                 }
@@ -245,13 +245,13 @@ private fun Main(
     }
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
     if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
-        Do(R.string.menu_elsewhere, LibraryIcons.Elsewhere, Sheet.DEVICES) { open(Sheet.DEVICES) }
+        Do(R.string.menu_elsewhere, PlayerIcons.Cast, Sheet.DEVICES) { open(Sheet.DEVICES) }
     }
     val group by LocalContext.current.app.together.party.collectAsState()
     if (rights.openGroups && item.isPlayable && group == null) {
         val app = LocalContext.current.app
         val name = stringResource(R.string.together_name, client.session?.userName.orEmpty())
-        Do(R.string.together, PlayerIcons.Cast, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
+        Do(R.string.together, PlayerIcons.People, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
     }
     val kept = rememberKept(item)
     val beside = page != null && (touchTitle() || LocalLook.current == Look.CLASSIC)

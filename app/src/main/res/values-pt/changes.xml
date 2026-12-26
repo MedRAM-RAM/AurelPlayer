@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">Aplicar</string>
+    <string name="design_applied">Alterações aplicadas</string>
+    <string name="design_ask">Aplicar alterações?</string>
+    <string name="design_discard">Descartar</string>
+    <string name="design_keep">Continuar editando</string>
+    <string name="cast_unreachable">Dispositivo inacessível. Verifique a conexão de rede.</string>
+    <string name="cast_refused">O dispositivo recusou este arquivo.</string>
+    <string name="cast_server">A TV não conseguiu acessar o servidor de mídia.</string>
+    <string name="cast_compatible">Tentando reprodução compatível</string>
+    <string name="cast_try">Tentar modo compatível</string>
+    <string name="cast_pick">Escolher outro dispositivo</string>
+</resources>

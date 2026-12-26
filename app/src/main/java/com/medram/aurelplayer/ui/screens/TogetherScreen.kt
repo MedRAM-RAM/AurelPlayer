@@ -190,7 +190,7 @@ private fun Groups(now: TogetherState) {
             val words = timeWords()
             groups.forEachIndexed { i, it ->
                 val watching = stringResource(R.string.together_watching).takeIf { _ -> it.state == PartyState.PLAYING }
-                LongEntry(words.name(it.name), listOfNotNull(names(it), watching).joinToString(" · "), PlayerIcons.Cast, initial = tv && i == 0, ready = ready) { now.onJoin(it) }
+                LongEntry(words.name(it.name), listOfNotNull(names(it), watching).joinToString(" · "), PlayerIcons.People, initial = tv && i == 0, ready = ready) { now.onJoin(it) }
             }
             if (may.openGroups) LongEntry(stringResource(R.string.together_new), stringResource(R.string.together_new_hint), PlayerIcons.Plus, initial = tv && groups.isEmpty(), ready = ready, onClick = now.onOpen)
         }

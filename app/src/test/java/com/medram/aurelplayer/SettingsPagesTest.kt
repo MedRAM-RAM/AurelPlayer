@@ -175,6 +175,7 @@ class SettingsPagesTest {
     private fun design() = show { PlayerDesignScreen(null) }
 
     private fun parts(what: (PlayerParts) -> Boolean) {
+        rule.onNodeWithText("تطبيق").performClick()
         rule.waitUntil(5_000) { what(app.ui.value.parts) }
         rule.waitForIdle()
     }
@@ -202,6 +203,7 @@ class SettingsPagesTest {
         shoot("player-design-own-phone")
         assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
         rule.onNodeWithText("إعادة الشكل الأصلي").performScrollTo().performClick()
+        rule.onNodeWithText("تطبيق").performClick()
         rule.waitUntil(5_000) { app.ui.value.player == null }
         rule.waitForIdle()
         rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()

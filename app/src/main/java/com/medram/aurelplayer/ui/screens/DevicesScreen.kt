@@ -94,7 +94,7 @@ internal fun rememberDevices(): Loaded<List<Device>> {
                     throw e
                 } catch (e: Exception) {
                     // One answer that got lost is no reason to take the list away.
-                    if (value !is Load.Ok) value = Load.Fail(e.message ?: e.javaClass.simpleName)
+                    if (value !is Load.Ok) value = Load.Fail(app.getString(R.string.cast_server))
                 }
                 delay(4_000)
             }
@@ -193,7 +193,10 @@ private fun DeviceRow(device: Device, initial: Boolean = false, ready: Boolean =
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(device.kind.icon, null, tint = ink, modifier = Modifier.size(24.dp))
+        val app = LocalContext.current.app
+        val selected by app.elsewhere.target.collectAsState()
+        val showing by app.casting.now.collectAsState()
+        Icon(if (selected?.id == device.id || showing?.device?.id == device.id) PlayerIcons.CastConnected else PlayerIcons.Cast, null, tint = ink, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(device.name, style = MaterialTheme.typography.bodyLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val plays = device.playing?.item?.let { stringResource(R.string.device_plays, words.name(it.seriesName ?: it.name)) }
@@ -207,15 +210,20 @@ private fun DeviceRow(device: Device, initial: Boolean = false, ready: Boolean =
 
 /** The devices as a choice in a small window. While it is [busy] the one that was picked opens. */
 @Composable
-internal fun DevicePlate(note: String?, busy: Boolean, devices: Loaded<List<Device>> = rememberDevices(), onPick: (Device) -> Unit) {
-    var picked by remember { mutableStateOf<String?>(null) }
+internal fun DevicePlate(note: String?, busy: Boolean, devices: Loaded<List<Device>> = rememberDevices(), initial: Device? = null, recovery: Boolean = note != null, onPick: (Device, Boolean) -> Unit) {
+    var picked by remember { mutableStateOf(initial) }
     val words = timeWords()
-    Plate(stringResource(R.string.menu_elsewhere), if (busy) picked?.let { stringResource(R.string.elsewhere_opening, words.name(it)) } else note) {
+    Plate(stringResource(R.string.menu_elsewhere), if (busy) picked?.let { stringResource(R.string.elsewhere_opening, words.name(it.name)) } else note) {
+        if (!busy && recovery) picked?.let { last ->
+            val compatible = note == stringResource(R.string.cast_refused)
+            LongEntry(stringResource(if (compatible) R.string.cast_try else R.string.retry), null, PlayerIcons.Cast) { onPick(last, compatible) }
+            Text(stringResource(R.string.cast_pick), Modifier.padding(horizontal = 14.dp))
+        }
         when (val state = devices.state) {
             Load.Loading -> Waiting()
             is Load.Fail -> ErrorBox(state.message, devices.reload)
             is Load.Ok -> if (state.value.isEmpty()) NoDevices(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) else {
-                state.value.forEachIndexed { i, it -> key(it.id) { DeviceRow(it, initial = i == 0, ready = !busy) { picked = it.name; onPick(it) } } }
+                state.value.forEachIndexed { i, it -> key(it.id) { DeviceRow(it, initial = i == 0, ready = !busy) { picked = it; onPick(it, false) } } }
             }
         }
         AllowNetwork()
@@ -234,14 +242,19 @@ internal fun CastChoice(onDismiss: () -> Unit) {
     val failed = stringResource(R.string.cast_failed)
     val timeout = stringResource(R.string.cast_timeout)
     val network = stringResource(R.string.cast_network)
-    fun reason(e: Exception) = if (e is java.net.SocketTimeoutException) timeout else network
+    fun reason(e: Exception): String {
+        android.util.Log.w("AurelCast", "Device probe failed: ${e.javaClass.simpleName}")
+        return if (e is java.net.SocketTimeoutException) timeout else network
+    }
     LaunchedEffect(target?.id) {
         val device = target ?: return@LaunchedEffect
+        var misses = 0
         while (true) {
             delay(10_000)
-            try { app.elsewhere.check(device) }
+            try { app.elsewhere.check(device); misses = 0 }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) {
+                if (++misses < 3) continue
                 if (app.elsewhere.target.value?.id == device.id) {
                     app.elsewhere.disconnect()
                     error = "$failed: ${reason(e)}"
@@ -252,7 +265,7 @@ internal fun CastChoice(onDismiss: () -> Unit) {
     }
     PlateDialog(onDismiss) {
         Column {
-            DevicePlate(error ?: connected.takeIf { target != null }, busy) { device ->
+            DevicePlate(error ?: connected.takeIf { target != null }, busy, recovery = error != null) { device, _ ->
                 busy = true
                 error = null
                 scope.launch {

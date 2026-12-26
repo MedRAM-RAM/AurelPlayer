@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">Apply</string>
+    <string name="design_applied">Applied</string>
+    <string name="design_ask">Apply changes?</string>
+    <string name="design_discard">Discard</string>
+    <string name="design_keep">Keep editing</string>
+    <string name="cast_unreachable">Device unreachable. Check its network connection.</string>
+    <string name="cast_refused">The device refused this file.</string>
+    <string name="cast_server">The TV could not reach the media server.</string>
+    <string name="cast_compatible">Trying compatible playback</string>
+    <string name="cast_try">Try compatible mode</string>
+    <string name="cast_pick">Pick another device</string>
+</resources>

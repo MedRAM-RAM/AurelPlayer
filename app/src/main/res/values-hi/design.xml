@@ -28,10 +28,6 @@
     <string name="bar_kind">प्रकार</string>
     <string name="bar_edge">पूर्ण चौड़ाई</string>
     <string name="bar_float">तैरती</string>
-    <string name="bar_island">कॉम्पैक्ट</string>
-    <string name="bar_ends">अंत</string>
-    <string name="bar_round">गोल</string>
-    <string name="bar_soft">मुलायम</string>
     <string name="bar_ground">रंग</string>
     <string name="bar_page">पृष्ठ के समान ही</string>
     <string name="bar_outline">केवल रूपरेखा</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">सफेद</string>
     <string name="bar_size">आकार</string>
     <string name="bar_places">बटन</string>
-    <string name="bar_shows">खोज और सेटिंग्स के बीच</string>
-    <string name="bar_both">दोनों</string>
     <string name="bar_names">नाम</string>
     <string name="bar_names_none">छिपा हुआ</string>
     <string name="bar_names_open">केवल खुला पृष्ठ</string>
     <string name="bar_names_all">सभी</string>
-    <string name="bar_mark">खुला पृष्ठ चिह्न</string>
-    <string name="bar_mark_none">उज्ज्वल आइकन</string>
-    <string name="bar_mark_dot">डॉट</string>
-    <string name="bar_mark_line">रेखा</string>
-    <string name="bar_mark_fill">भरा हुआ</string>
     <string name="lib_places">पुस्तकालय पृष्ठ</string>
     <string name="lib_titles">एक पुस्तकालय के अंदर</string>
     <string name="lib_form">आकार</string>
@@ -76,7 +65,6 @@
     <string name="side_left">बाँधना</string>
     <string name="side_top">शीर्ष</string>
     <string name="side_bottom">नीचे</string>
-    <string name="side_middle">मध्य</string>
     <string name="bar_lift">किनारे से दूरी</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">पृष्ठ के पास</string>

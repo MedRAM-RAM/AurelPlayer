@@ -22,6 +22,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,6 +102,100 @@ class CastingTest {
     }
 
     private val playing get() = casting.now.value?.device?.playing
+    @Test fun discoverySurvivesLostPacketsAndExpiresOnlyTheLastRoute() = runBlocking {
+        var clock = 0L
+        val leases = Leases { clock }
+        val host = "192.168.1.5"
+        val answer = "HTTP/1.1 200 OK\r\nUSN: uuid:7::upnp:rootdevice\r\nLOCATION: http://$host/tv\r\nCACHE-CONTROL: max-age=20\r\n"
+        var packets = 0
+        Ssdp.burst { target ->
+            if (++packets > 4 && target == "ssdp:all") {
+                val notice = Ssdp.parse(answer, host)!!
+                assertEquals(television.id, notice.id)
+                leases.add(television.copy(host = host), notice.seconds)
+            }
+        }
+        assertEquals(12, packets)
+        assertEquals(1, leases.all().size)
+        leases.add(television, 10)
+        assertEquals(1, leases.all().size)
+        val bye = Ssdp.parse("NOTIFY * HTTP/1.1\r\nNTS: ssdp:byebye\r\nUSN: uuid:7", host)!!
+        assertTrue(bye.departed)
+        leases.remove(bye.id!!, host)
+        clock = 9999
+        assertEquals(1, leases.all().size)
+        clock++
+        assertTrue(leases.all().isEmpty())
+    }
+
+    private fun movie() = Reel(item(film), "http://127.0.0.1/movie", "video/mp4", null, true, "Spring")
+
+    @Test fun lastChangeReplacesTransportPollingAndRenews() = runBlocking {
+        var clock = 0L
+        val callback = java.util.concurrent.atomic.AtomicReference<String>()
+        tv.server.reply("SUBSCRIBE /events") {
+            it.headers["callback"]?.let { url -> callback.set(url.trim('<', '>')) }
+            FakeServer.Reply(200, headers = mapOf("SID" to "uuid:s", "TIMEOUT" to "Second-20"))
+        }
+        tv.server.reply("UNSUBSCRIBE /events") { FakeServer.Reply(200) }
+        val beam = Dlna(television.renderer!!.copy(events = tv.server.url + "/events"), Soap(null)) { clock }
+        try {
+            beam.load(movie())
+            assertEquals(Stage.PLAYING, beam.told().stage)
+            val count = tv.count("GetTransportInfo")
+            val event = """<Event><InstanceID val="0"><TransportState val="PAUSED_PLAYBACK"/></InstanceID></Event>"""
+            val body = "<propertyset><property><LastChange>${Soap.escape(event)}</LastChange></property></propertyset>"
+            val notify = Request.Builder().url(callback.get()).header("SID", "uuid:s").method("NOTIFY", body.toRequestBody()).build()
+            OkHttpClient().newCall(notify).execute().use { assertEquals(200, it.code) }
+            clock = 16000
+            assertEquals(Stage.PAUSED, beam.told().stage)
+            assertEquals(count, tv.count("GetTransportInfo"))
+            assertEquals(2, tv.server.asked.count { it.method == "SUBSCRIBE" })
+        } finally { beam.close() }
+    }
+
+    @Test fun pollingSurvivesTransitionsAndWaitsForSustainedTakeover() = runBlocking {
+        var clock = 0L
+        tv.server.reply("SUBSCRIBE /unsupported") { FakeServer.Reply(405) }
+        val beam = Dlna(television.renderer!!.copy(events = tv.server.url + "/unsupported"), Soap(null)) { clock }
+        try {
+            beam.load(movie())
+            assertEquals(Stage.PLAYING, beam.told().stage)
+            for (state in listOf("TRANSITIONING", "STOPPED", "STOPPED")) {
+                clock += 2000
+                tv.state = state
+                assertEquals(Stage.WAITING, beam.told().stage)
+            }
+            tv.state = "PLAYING"
+            assertEquals(Stage.PLAYING, beam.told().stage)
+            tv.address = "http://127.0.0.1/other"
+            assertEquals(Stage.WAITING, beam.told().stage)
+            clock += 11000
+            assertEquals(Stage.GONE, beam.told().stage)
+            assertEquals(7, tv.count("GetTransportInfo"))
+        } finally { beam.close() }
+    }
+
+    @Test fun aTimedOutCastConnectionIsRetriedOnce() = runBlocking {
+        var tries = 0
+        val controller = Casting(client, client.networks, scope, { settings }, { usual }) { screen ->
+            Chromecast {
+                if (++tries == 1) throw java.net.SocketTimeoutException()
+                Chromecast.socket(screen.host, screen.port)
+            }
+        }
+        controller.connect(chromecast)
+        assertEquals(2, tries)
+        assertTrue("GET_STATUS" in cast.types())
+        val lost = Failures()
+        assertFalse(lost.failed(0))
+        assertFalse(lost.failed(2000))
+        assertFalse(lost.failed(4000))
+        assertTrue(lost.failed(10000))
+        lost.reset()
+        assertFalse(lost.failed(20000))
+    }
+
     private fun told(path: String) = server.asked.filter { it.path == "/Sessions/Playing$path" }
 
     private val link = "/k/abcdef1234567890"
@@ -218,6 +313,17 @@ class CastingTest {
         assertTrue(tv.count("GetTransportInfo") > 0)
         assertEquals(0, tv.count("SetAVTransportURI"))
         assertNull(casting.now.value)
+    }
+
+    @Test fun aRefusalRetriesInCompatibleModeAndByebyeReleasesTheSession() {
+        tv.refuseNextFile = true
+        play(television, film)
+        assertEquals(2, tv.count("Play"))
+        assertTrue(casting.now.value!!.compatible)
+        val stops = tv.count("Stop")
+        casting.departed(television.id)
+        until("the television has left") { casting.now.value == null }
+        assertEquals(stops, tv.count("Stop"))
     }
 
     @Test fun aMessageComesOutAsItWentIn() {

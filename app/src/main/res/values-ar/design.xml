@@ -28,10 +28,6 @@
     <string name="bar_kind">النوع</string>
     <string name="bar_edge">بعرض الشاشة</string>
     <string name="bar_float">عائم</string>
-    <string name="bar_island">مدمج</string>
-    <string name="bar_ends">الأطراف</string>
-    <string name="bar_round">دائرية</string>
-    <string name="bar_soft">ناعمة</string>
     <string name="bar_ground">اللون</string>
     <string name="bar_page">لون الصفحة</string>
     <string name="bar_outline">إطار فقط</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">أبيض</string>
     <string name="bar_size">الحجم</string>
     <string name="bar_places">الأزرار</string>
-    <string name="bar_shows">بين البحث والإعدادات</string>
-    <string name="bar_both">كلاهما</string>
     <string name="bar_names">الأسماء</string>
     <string name="bar_names_none">مخفية</string>
     <string name="bar_names_open">للصفحة المفتوحة</string>
     <string name="bar_names_all">للكل</string>
-    <string name="bar_mark">علامة الصفحة المفتوحة</string>
-    <string name="bar_mark_none">أيقونة أوضح</string>
-    <string name="bar_mark_dot">نقطة</string>
-    <string name="bar_mark_line">خط</string>
-    <string name="bar_mark_fill">خلفية</string>
     <string name="lib_places">صفحة المكتبات</string>
     <string name="lib_titles">داخل المكتبة</string>
     <string name="lib_form">الشكل</string>
@@ -76,7 +65,6 @@
     <string name="side_left">يسار</string>
     <string name="side_top">أعلى</string>
     <string name="side_bottom">أسفل</string>
-    <string name="side_middle">وسط</string>
     <string name="bar_lift">البعد عن الحافة</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">بجانب الصفحة</string>

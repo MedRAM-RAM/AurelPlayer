@@ -145,7 +145,7 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
         val edge = maxOf(48.dp, maxWidth * 0.05f)
         val cast = remember { FocusRequester() }
         val back = remember { FocusRequester() }
-        val hasCast = t.top.any { it.icon == PlayerIcons.ScreenCast }
+        val hasCast = t.top.any { it.casting }
         Header(t, parts, cast, back, signs, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
         if (!tv || parts.tvButtons) TouchTransport(t, parts.largeButtons, Modifier.align(Alignment.Center).offset(y = -lift))
         else AnimatedVisibility(!t.playing && !t.state.loading && t.info == null, Modifier.align(Alignment.Center), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
@@ -199,6 +199,8 @@ private fun signs(t: Transport, parts: PlayerParts, tall: Boolean, room: Boolean
     else mapOf(at to Sign(logo = true, name = false), named to Sign(logo = false, name = true))
 }
 
+private val Ctl.casting get() = icon == PlayerIcons.Cast || icon == PlayerIcons.CastConnected
+
 /** Back on touch screens, and the title unless it stands at the foot. Upright there is no room for it in the middle. */
 @Composable
 private fun Header(t: Transport, parts: PlayerParts, cast: FocusRequester, back: FocusRequester, signs: Map<PlayerParts.Title, Sign>, tall: Boolean, edge: Dp, modifier: Modifier) {
@@ -207,7 +209,7 @@ private fun Header(t: Transport, parts: PlayerParts, cast: FocusRequester, back:
         if (!tv) IconButton(onClick = t.onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(48.dp)) {
             Icon(PlayerIcons.Back, stringResource(R.string.player_back), tint = Color.White, modifier = Modifier.size(25.dp))
         }
-        val buttons = t.top.filter { !tv || it.icon == PlayerIcons.ScreenCast }.sortedBy { it.icon == PlayerIcons.ScreenCast }
+        val buttons = t.top.filter { !tv || it.casting }.sortedBy { it.casting }
         Row(Modifier.align(Alignment.CenterEnd).padding(end = if (tv) edge else 6.dp)) {
             buttons.forEach { c ->
                 Tool(c, false, if (tv) Modifier.focusRequester(cast).focusProperties { down = back } else Modifier) {}
@@ -332,7 +334,7 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) 
 @Composable
 private fun Actions(t: Transport, words: Boolean, tall: Boolean, cast: FocusRequester?, back: FocusRequester) {
     val tv = television()
-    val tools = if (tv) t.actions + t.top.filterNot { it.icon == PlayerIcons.ScreenCast } else t.actions
+    val tools = if (tv) t.actions + t.top.filterNot { it.casting } else t.actions
     val first = remember { FocusRequester() }
     var named by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().padding(top = if (tv) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {

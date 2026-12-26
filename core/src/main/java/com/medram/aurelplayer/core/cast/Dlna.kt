@@ -20,7 +20,18 @@ import org.xmlpull.v1.XmlPullParser
 internal class Unwilling(val code: Int) : Exception("The screen refused ($code)")
 
 /** Questions to DLNA screens: calls in XML over plain http. */
+internal suspend fun <T> retryTimeout(block: suspend () -> T): T = try {
+    block()
+} catch (e: java.io.InterruptedIOException) {
+    castLog("Timeout, retrying once", e)
+    kotlinx.coroutines.delay(600)
+    block()
+}
+
 internal class Soap(private val nets: LocalNetworks?) {
+    fun local(host: String) = nets?.addressTo(host) ?: "127.0.0.1"
+    fun event(request: Request) = client(request.url.toString()).newCall(request).also { it.timeout().timeout(3, TimeUnit.SECONDS) }
+
     private val http = OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).followRedirects(false).build()
 
     /** A screen is on the home network, which need not be the way to the internet. */
@@ -39,14 +50,14 @@ internal class Soap(private val nets: LocalNetworks?) {
             """<u:$call xmlns:u="$service">${with.joinToString("") { (name, value) -> "<$name>${escape(value.toString())}</$name>" }}</u:$call></s:Body></s:Envelope>"""
         // Some screens take the type to the letter only.
         val request = Request.Builder().url(url).header("SOAPAction", "\"$service#$call\"").post(body.toByteArray().toRequestBody(XML)).build()
-        client(url).newCall(request).await().use {
+        retryTimeout { client(url).newCall(request).await().use {
             val answer = read(it.peekBody(MOST).string())
             answer["errorCode"]?.trim()?.toIntOrNull()?.takeIf { code -> code != 0 }?.let { code -> throw Unwilling(code) }
             // Several renderers send an empty SOAP fault when an action or its arguments are unsupported.
             if (it.code == 500) throw Unwilling(500)
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             answer
-        }
+        } }
     }
 
     companion object {
@@ -101,10 +112,10 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     private var volume: Int? = null
     private var muted = false
     private var asked = 0
-    /** The screen names the title's address as it was given. */
-    private var names = false
-    /** How often in a row it said that it rests: between two places of a film some do for a moment. */
-    private var rests = 0
+    private var stoppedAt: Long? = null
+    private var foreignAt: Long? = null
+    private val events = to.events?.let { Events(it, soap, now) }
+    private var refused = false
 
     private suspend fun transport(call: String, vararg with: Pair<String, Any>) = soap.ask(to.transport, Screens.TRANSPORT, call, "InstanceID" to 0, *with)
     private suspend fun sound(call: String, vararg with: Pair<String, Any>) = to.sound?.let { soap.ask(it, Screens.SOUND, call, "InstanceID" to 0, "Channel" to "Master", *with) }.orEmpty()
@@ -115,48 +126,62 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
         began = false
         last = 0
         asked = 0
-        names = false
-        rests = 0
+        events?.close()
+        stoppedAt = null
+        foreignAt = null
+        refused = false
         address = file(reel.url)
         first = reel.startMs.takeIf { it > 0 }
         // Many take a new title only when they rest.
-        try { transport("Stop") } catch (_: Unwilling) { }
+        try { transport("Stop") } catch (e: Unwilling) { castLog("Optional renderer command", e) }
         try {
             try {
                 transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to describe(reel, to.sinks))
-            } catch (_: Unwilling) {
+            } catch (e: Unwilling) {
+                castLog("Retry without DIDL", e)
                 // Some televisions accept the video URL but reject DIDL or its subtitle extensions.
                 transport("SetAVTransportURI", "CurrentURI" to reel.url, "CurrentURIMetaData" to "")
             }
             transport("Play", "Speed" to 1)
             sentAt = now()
-        } catch (_: Unwilling) {
-            sentAt = Long.MIN_VALUE / 2
+        } catch (e: Unwilling) {
+            castLog("Renderer refused media", e)
+            refused = true
         }
     }
 
     override suspend fun told(): Told {
-        val state = transport("GetTransportInfo")
+        if (refused) return Told(Stage.FAILED)
+        val state = events?.state()?.let { mapOf("CurrentTransportState" to it) } ?: transport("GetTransportInfo")
         if (asked++ % 4 == 0) runCatchingAnswers {
             volume = sound("GetVolume")["CurrentVolume"]?.trim()?.toIntOrNull()
             muted = sound("GetMute")["CurrentMute"]?.trim() in listOf("1", "true")
         }
         fun say(stage: Stage) = Told(stage, last, volume, muted)
         when (state["CurrentTransportState"]?.trim()) {
-            "PLAYING", "PAUSED_PLAYBACK" -> rests = 0
-            "TRANSITIONING" -> return say(Stage.WAITING)
-            else -> return say(
-                when {
-                    began -> if (++rests > 1) Stage.GONE else Stage.WAITING
-                    state["CurrentTransportStatus"]?.trim() == "ERROR_OCCURRED" || now() - sentAt > PATIENCE_MS -> Stage.FAILED
-                    else -> Stage.WAITING
-                },
-            )
+            "PLAYING", "PAUSED_PLAYBACK" -> stoppedAt = null
+            "ERROR_OCCURRED" -> return say(Stage.FAILED)
+            "TRANSITIONING" -> {
+                stoppedAt = null
+                return say(Stage.WAITING)
+            }
+            else -> {
+                if (state["CurrentTransportStatus"]?.trim() == "ERROR_OCCURRED") return say(Stage.FAILED)
+                if (!began) return say(if (now() - sentAt > PATIENCE_MS) Stage.FAILED else Stage.WAITING)
+                if (state["CurrentTransportState"]?.trim() !in setOf("STOPPED", "NO_MEDIA_PRESENT")) return say(Stage.WAITING)
+                if (stoppedAt == null) stoppedAt = now()
+                return say(if (now() - stoppedAt!! >= GRACE_MS) Stage.STOPPED else Stage.WAITING)
+            }
         }
-        val place = try { transport("GetPositionInfo") } catch (_: Unwilling) { emptyMap() }
+        val place = try { transport("GetPositionInfo") } catch (e: Unwilling) { castLog("Position unavailable", e); emptyMap() }
         val track = place["TrackURI"]?.trim().orEmpty()
         // Somebody else sent a title of theirs.
-        if (file(track) == address) names = true else if (names && track.startsWith("http")) return say(Stage.GONE)
+        if (track.startsWith("http") && file(track) != address) {
+            if (foreignAt == null) foreignAt = now()
+            if (now() - foreignAt!! >= GRACE_MS) return say(Stage.GONE)
+            return say(Stage.WAITING)
+        }
+        foreignAt = null
         began = true
         first?.let {
             first = null
@@ -169,10 +194,10 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     }
 
     /** What a screen will not do is not worth the film. */
-    private suspend fun runCatchingAnswers(block: suspend () -> Unit) = try { block() } catch (_: Unwilling) { }
+    private suspend fun runCatchingAnswers(block: suspend () -> Unit) = try { block() } catch (e: Unwilling) { castLog("Optional renderer command", e) }
 
-    override suspend fun play() { transport("Play", "Speed" to 1) }
-    override suspend fun pause() { transport("Pause") }
+    override suspend fun play() { events?.invalidate(); transport("Play", "Speed" to 1) }
+    override suspend fun pause() { events?.invalidate(); transport("Pause") }
     override suspend fun stop() { transport("Stop") }
     override suspend fun seek(positionMs: Long) { transport("Seek", "Unit" to "REL_TIME", "Target" to clock(positionMs)) }
 
@@ -190,10 +215,11 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     /** The subtitle goes along with the title, so another one means sending it again. */
     override suspend fun lines(index: Int?): Boolean = false
 
-    override fun close() = Unit
+    override fun close() { events?.close() }
 
     companion object {
         /** A screen that has not begun by then never will. */
+        private const val GRACE_MS = 10_000L
         private const val PATIENCE_MS = 15_000L
 
         private fun file(url: String) = url.substringBefore('?').lowercase()

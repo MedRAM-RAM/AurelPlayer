@@ -121,6 +121,7 @@ internal class FakeTelevision : AutoCloseable {
     /** Plays the first so many titles not at all. */
     @Volatile var refuses = 0
     @Volatile var minimal = false
+    @Volatile var refuseNextFile = false
     val place = "${server.url}/description.xml"
 
     init {
@@ -137,6 +138,10 @@ internal class FakeTelevision : AutoCloseable {
                 val call = ask.headers["soapaction"]!!.trim('"').substringAfter('#')
                 val with = Soap.read(ask.body)
                 calls += call to with
+                if (call == "Play" && refuseNextFile) {
+                    refuseNextFile = false
+                    return@reply reply("<Fault><errorCode>714</errorCode></Fault>", 500)
+                }
                 if (minimal && (call == "GetPositionInfo" || call == "GetVolume" || call == "SetAVTransportURI" && !with["CurrentURIMetaData"].isNullOrBlank())) {
                     return@reply reply("<Fault><errorCode>402</errorCode></Fault>", 500)
                 }
