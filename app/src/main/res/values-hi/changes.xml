@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">लागू करें</string>
+    <string name="design_applied">लागू हुआ</string>
+    <string name="design_ask">बदलाव लागू करें?</string>
+    <string name="design_discard">छोड़ें</string>
+    <string name="design_keep">संपादन जारी रखें</string>
+    <string name="cast_unreachable">डिवाइस से संपर्क नहीं हुआ। नेटवर्क कनेक्शन जाँचें।</string>
+    <string name="cast_refused">डिवाइस ने यह फ़ाइल अस्वीकार कर दी।</string>
+    <string name="cast_server">टीवी मीडिया सर्वर से नहीं जुड़ सका।</string>
+    <string name="cast_compatible">संगत प्लेबैक आज़मा रहे हैं</string>
+    <string name="cast_try">संगत मोड आज़माएँ</string>
+    <string name="cast_pick">दूसरा डिवाइस चुनें</string>
+</resources>

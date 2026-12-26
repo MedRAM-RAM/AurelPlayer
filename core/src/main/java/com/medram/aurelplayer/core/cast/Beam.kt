@@ -37,6 +37,8 @@ enum class Stage {
     FAILED,
     /** Somebody stopped it on the screen, or another app took the screen. */
     GONE,
+    /** The remote stopped the film and it did not resume during the transition grace period. */
+    STOPPED,
 }
 
 data class Told(val stage: Stage, val positionMs: Long = 0, val volume: Int? = null, val muted: Boolean = false)

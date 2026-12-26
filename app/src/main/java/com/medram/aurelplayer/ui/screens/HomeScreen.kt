@@ -68,7 +68,6 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
-import com.medram.aurelplayer.core.AppParts.Places
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemFilter
 import com.medram.aurelplayer.core.ItemKind
@@ -96,7 +95,6 @@ import com.medram.aurelplayer.ui.components.pressable
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.LookHome
 import com.medram.aurelplayer.ui.looks.timeWords
-import com.medram.aurelplayer.ui.places
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import java.util.Locale
@@ -189,7 +187,6 @@ fun HomeScreen(actions: Actions) {
 internal fun HomeContent(load: Loaded<Home>, actions: Actions) {
     val list = rememberLazyListState()
     // The library has a place of its own beside this page; only a bar that was set to do without it leaves them here.
-    val shelves = !television() && LocalAppParts.current.places(Look.CLASSIC) == Places.FAVORITES
     PullToRefreshBox(isRefreshing = false, onRefresh = load.reload, modifier = Modifier.fillMaxSize().background(Aurel.bg)) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
             when (val s = load.state) {
@@ -211,14 +208,6 @@ internal fun HomeContent(load: Loaded<Home>, actions: Actions) {
                     item(key = "hero", contentType = "hero") {
                         if (h.featured.isNotEmpty()) Spotlight(h.featured, actions, list)
                         else Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
-                    }
-                    if (shelves && h.libraries.isNotEmpty()) item(key = "libraries", contentType = "libraries") {
-                        SectionTitle(stringResource(R.string.home_libraries))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(h.libraries, key = { it.id }, contentType = { "library" }) { lib ->
-                                LibraryTile(lib) { actions.library(lib.id.toString(), lib.name) }
-                            }
-                        }
                     }
                     if (h.resume.isNotEmpty()) item(key = "resume", contentType = "wide") {
                         CardRow(stringResource(R.string.home_continue), h.resume, key = { it.id }) { WideCard(it, { actions.open(it) }) }
@@ -348,19 +337,5 @@ private fun PageDots(pager: PagerState, modifier: Modifier) {
         fun point(index: Float) = Offset(start + direction * index * step, center.y)
         repeat(pager.pageCount) { drawCircle(Color(0x52FFFFFF), 2.5.dp.toPx(), point(it.toFloat())) }
         drawLine(Color.White, point(position - 0.3f), point(position + 0.3f), 5.dp.toPx(), StrokeCap.Round)
-    }
-}
-
-@Composable
-private fun LibraryTile(lib: Library, onClick: () -> Unit) {
-    Box(Modifier.width(if (television()) 194.dp else 168.dp).aspectRatio(16f / 9f).clip(artworkShape).pressable(onClick)) {
-        Box(Modifier.matchParentSize().background(Aurel.card))
-        AsyncImage(lib.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(photoShade))
-        Text(
-            lib.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-        )
     }
 }

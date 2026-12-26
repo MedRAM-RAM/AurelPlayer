@@ -11,20 +11,22 @@ import com.medram.aurelplayer.core.DeviceKind
 import com.medram.aurelplayer.core.LocalNetworks
 import com.medram.aurelplayer.core.announced
 import java.io.IOException
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.Inet4Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.SocketTimeoutException
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.xmlpull.v1.XmlPullParser
@@ -33,7 +35,7 @@ import org.xmlpull.v1.XmlPullParser
 enum class Tongue(val title: String) { CAST("Chromecast"), DLNA("DLNA") }
 
 /** Where a DLNA screen takes its orders, and what it says it can show. [sinks] is empty when it does not say. */
-data class Renderer(val transport: String, val sound: String?, val sinks: List<String> = emptyList())
+data class Renderer(val transport: String, val sound: String?, val sinks: List<String> = emptyList(), val events: String? = null)
 
 /** A screen on the home network that fetches a title from the server by itself once this device tells it to. */
 data class Screen(val id: String, val name: String, val tongue: Tongue, val host: String, val port: Int, val model: String = "", val renderer: Renderer? = null) {
@@ -45,6 +47,7 @@ data class Screen(val id: String, val name: String, val tongue: Tongue, val host
 class Screens(context: Context, private val nets: LocalNetworks) {
     private val app = context.applicationContext
     private val http = Soap(nets)
+    private val leases = Leases()
     private val known = ConcurrentHashMap<String, Screen>()
 
     /** A screen that was found since the app started. */
@@ -52,75 +55,122 @@ class Screens(context: Context, private val nets: LocalNetworks) {
 
     fun learn(screen: Screen) { known[screen.id] = screen }
 
-    /** The screens found so far, for as long as someone listens. */
-    fun look(): Flow<List<Screen>> = channelFlow {
-        val own = nets.ownAddresses()
-        val seen = ConcurrentHashMap<String, Screen>()
-        fun add(screen: Screen) {
-            // This device itself may be one, when it stands on a television.
-            if (screen.host in own) return
-            learn(screen)
-            if (seen.put(screen.id, screen) != screen) trySend(seen.values.sortedBy { it.name.lowercase() })
+    private val departures = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 32)
+    val departed = departures.asSharedFlow()
+    private val nearby = discover().shareIn(CoroutineScope(SupervisorJob() + Dispatchers.IO), SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
+    fun look(): Flow<List<Screen>> = nearby
+
+    private fun discover(): Flow<List<Screen>> = channelFlow {
+        val lock = try {
+            app.getSystemService(android.net.wifi.WifiManager::class.java)?.createMulticastLock("aurel:discovery")?.apply { acquire() }
+        } catch (e: Exception) { castLog("Multicast lock", e); null }
+        val cache = mutableMapOf<String, Screen>()
+        val pending = mutableMapOf<String, Notice>()
+        val slots = kotlinx.coroutines.sync.Semaphore(4)
+        var previous = known.values.filter { it.tongue == Tongue.DLNA }
+        trySend(leases.all())
+        fun publish() {
+            val list = leases.all()
+            if (list == previous) return
+            previous.filter { old -> list.none { it.id == old.id } }.forEach { known.remove(it.id, it) }
+            list.forEach(::learn)
+            previous = list
+            trySend(list)
         }
-        launch {
-            val nsd = app.getSystemService(NsdManager::class.java) ?: return@launch
-            nsd.announced(CAST_TYPE).collect { chromecast(it)?.let(::add) }
-        }
-        launch {
-            val read = HashSet<String>()
-            while (isActive) {
-                own.forEach { from ->
-                    launch {
-                        search(from) { place -> if (synchronized(read) { read.add(place) }) launch { renderer(place)?.let(::add) ?: synchronized(read) { read.remove(place) } } }
+        fun accept(n: Notice) = synchronized(leases) {
+            if (n.departed) {
+                val id = n.id ?: return@synchronized
+                pending.entries.removeAll { it.value.id == id && it.value.host == n.host }
+                cache.entries.removeAll { it.value.id == id && it.value.host == n.host }
+                val matched = leases.remove(id, n.host) || known[id]?.host == n.host
+                publish()
+                if (matched && previous.none { it.id == id }) departures.tryEmit(id)
+                return@synchronized
+            }
+            val place = n.location ?: return@synchronized
+            val old = cache[place]
+            if (old != null) {
+                leases.add(old, n.seconds)
+                publish()
+            } else if (pending.size < 128 && pending.put(place, n) == null) {
+                launch {
+                    val found = slots.withPermit { renderer(place) }
+                    synchronized(leases) {
+                        val latest = pending.remove(place)
+                        if (found != null && latest != null) {
+                            cache[place] = found
+                            leases.add(found, latest.seconds)
+                            publish()
+                        }
                     }
                 }
-                delay(AGAIN_MS)
             }
+            Unit
         }
-    }.flowOn(Dispatchers.IO)
-
-    /** Asks everyone on the network who can show a film. Only an address of the one that answers itself is followed. */
-    private fun search(from: String, answer: (String) -> Unit) {
         try {
-            DatagramSocket(null).use { socket ->
-                nets.networkFor(from)?.bindSocket(socket)
-                socket.bind(InetSocketAddress(from, 0))
-                socket.soTimeout = 500
-                val ask = "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: $RENDERER\r\n\r\n".toByteArray()
-                val all = InetAddress.getByName("239.255.255.250")
-                // Such a packet gets lost easily.
-                repeat(2) { socket.send(DatagramPacket(ask, ask.size, all, 1900)) }
-                val end = System.nanoTime() + 3_500_000_000L
-                val bytes = ByteArray(4096)
-                while (System.nanoTime() < end) {
-                    val reply = DatagramPacket(bytes, bytes.size)
-                    try { socket.receive(reply) } catch (_: SocketTimeoutException) { continue }
-                    val place = location(String(bytes, 0, reply.length, Charsets.ISO_8859_1)) ?: continue
-                    val host = reply.address.hostAddress ?: continue
-                    if (Addresses.isLocal(host) && Addresses.host(place) == host) answer(place)
+            coroutineScope {
+                launch {
+                    val nsd = app.getSystemService(NsdManager::class.java) ?: return@launch
+                    val services = mutableMapOf<String, Screen>()
+                    while (isActive) {
+                        nsd.announced(CAST_TYPE) { info ->
+                            synchronized(leases) {
+                                services.remove(info.serviceName)?.let { leases.remove(it.id, it.host); publish() }
+                            }
+                        }.collect { info ->
+                            val screen = chromecast(info) ?: return@collect
+                            if (screen.host !in nets.ownAddresses()) synchronized(leases) {
+                                services[info.serviceName] = screen
+                                leases.add(screen, Int.MAX_VALUE.toLong())
+                                publish()
+                            }
+                        }
+                        delay(5000)
+                    }
+                }
+                val jobs = mutableMapOf<Pair<String, Boolean>, Job>()
+                while (isActive) {
+                    val own = nets.ownAddresses()
+                    jobs.keys.toList().filter { it.first !in own }.forEach { jobs.remove(it)?.cancel() }
+                    for (from in own) for (notify in listOf(false, true)) {
+                        val key = from to notify
+                        if (jobs[key]?.isActive != true) jobs[key] = launch {
+                            try { Ssdp.listen(nets, from, notify) { if (it.host !in own) accept(it) } }
+                            catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { castLog("SSDP", e); delay(5000) }
+                        }
+                    }
+                    synchronized(leases) {
+                        publish()
+                        cache.entries.removeAll { (_, screen) -> previous.none { it.id == screen.id } }
+                    }
+                    delay(1000)
                 }
             }
-        } catch (_: IOException) {
-            // Another network, or none any more.
-        } catch (_: SecurityException) {
-            // The system may keep the app away from the home network.
+        } finally {
+            leases.clearCast()
+            if (lock?.isHeld == true) lock.release()
         }
     }
 
     internal suspend fun renderer(place: String): Screen? = try {
         val found = describe(http.get(place), place)
         // A loudspeaker says that it knows no film.
-        val sinks = found?.second?.let { runCatching { sinks(http.ask(it, MANAGER, "GetProtocolInfo")["Sink"].orEmpty()) }.getOrNull() }.orEmpty()
+        val sinks = found?.second?.let {
+            try { sinks(http.ask(it, MANAGER, "GetProtocolInfo")["Sink"].orEmpty()) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { castLog("Renderer capabilities", e); null }
+        }.orEmpty()
         found?.first?.takeIf { sinks.isEmpty() || sinks.any { it.startsWith("video/") || it == "*" } }?.let { it.copy(renderer = it.renderer?.copy(sinks = sinks)) }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        castLog("Renderer description", e)
         null
     }
 
     companion object {
         private const val CAST_TYPE = "_googlecast._tcp."
-        private const val AGAIN_MS = 8_000L
         internal const val RENDERER = "urn:schemas-upnp-org:device:MediaRenderer:1"
         internal const val TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
         internal const val SOUND = "urn:schemas-upnp-org:service:RenderingControl:1"
@@ -164,13 +214,14 @@ class Screens(context: Context, private val nets: LocalNetworks) {
                         "UDN" -> if (id == null) id = text
                         "serviceType" -> type = text.substringBeforeLast(':')
                         "controlURL" -> services.putIfAbsent(type, text)
+                        "eventSubURL" -> services.putIfAbsent("event$type", text)
                     }
                 }
             }
             val host = Addresses.host(place)
             // Orders go to the one that was found and to no other.
             fun at(service: String): String? = services[service.substringBeforeLast(':')]?.let { runCatching { URI(base).resolve(it.replace(" ", "%20")).toString() }.getOrNull() }?.takeIf { Addresses.host(it) == host }
-            val screen = Screen("dlna:" + (id ?: return null), name ?: model.ifEmpty { host }, Tongue.DLNA, host, Addresses.port(place, 80), model, Renderer(at(TRANSPORT) ?: return null, at(SOUND)))
+            val screen = Screen("dlna:" + (id ?: return null), name ?: model.ifEmpty { host }, Tongue.DLNA, host, Addresses.port(place, 80), model, Renderer(at(TRANSPORT) ?: return null, at(SOUND), events = at("event$TRANSPORT")))
             return screen to at(MANAGER)
         }
     }

@@ -167,7 +167,7 @@ private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
+fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConnected: Boolean = false) {
     val tv = television()
     val state by vm.state.collectAsStateWithLifecycle()
     val cues by vm.cues.collectAsStateWithLifecycle()
@@ -526,6 +526,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
                     info = info,
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
+                    castConnected = castConnected,
                     onCast = if (host.canHandOver && state.company == null && !state.before) host::handOver else null,
                     onPlayPause = {
                         if (tv && seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
@@ -892,6 +893,7 @@ internal fun Controls(
     /** False where [ControlsShade] is drawn apart, below the subtitles. */
     shade: Boolean = true,
     onCast: (() -> Unit)? = null,
+    castConnected: Boolean = false,
 ) {
     if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -902,7 +904,7 @@ internal fun Controls(
     val chapter = item?.let { SeekMarks.chapterAt(it.chapters, duration, shown) }
     val tv = television()
     val top = buildList {
-        if (onCast != null) add(Ctl(PlayerIcons.ScreenCast, stringResource(R.string.player_elsewhere), onClick = onCast))
+        if (onCast != null) add(Ctl(if (castConnected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.player_elsewhere), onClick = onCast))
         add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onClick = onFit))
         if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onClick = onPip))
     }
@@ -943,7 +945,7 @@ internal fun Controls(
     }
     val details = if (item == null) emptyList() else listOfNotNull(
         Ctl(PlayerIcons.Details, stringResource(R.string.player_details), open = info == InfoTab.DETAILS) { onInfo(InfoTab.DETAILS) },
-        if (item.people.isEmpty()) null else Ctl(PlayerIcons.Cast, stringResource(R.string.player_cast), open = info == InfoTab.CAST) { onInfo(InfoTab.CAST) },
+        if (item.people.isEmpty()) null else Ctl(PlayerIcons.People, stringResource(R.string.player_cast), open = info == InfoTab.CAST) { onInfo(InfoTab.CAST) },
     )
     LookControls(
         Transport(

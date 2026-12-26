@@ -103,7 +103,10 @@ class BackStack(val entries: SnapshotStateList<Route>) {
         if (top == old) entries[entries.lastIndex] = r
     }
 
+    internal var beforeTab: ((() -> Unit) -> Unit)? = null
+
     fun selectTab(r: Route) {
+        beforeTab?.let { guard -> guard { selectTab(r) }; return }
         returning = false
         entries.clear()
         entries.add(r)

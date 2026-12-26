@@ -30,6 +30,8 @@ internal class LocalMedia(
     private val gateway = base.trimEnd('/').toHttpUrl().also {
         require(Addresses.isLoopback(it.host) && AurelLink.isAurelLink(base))
     }
+    @Volatile var unavailable = false
+        private set
     private val peer = InetAddress.getByName(host)
     private val http = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).followRedirects(false)
         .readTimeout(120, TimeUnit.SECONDS).build()
@@ -146,7 +148,12 @@ internal class LocalMedia(
             else headers["range"]?.takeIf { RANGE.matches(it) }?.let { request.header("Range", it) }
         }
         if (server.isClosed) return
-        http.newCall(request.build()).execute().use { response ->
+        val upstream = try { http.newCall(request.build()).execute() } catch (e: IOException) {
+            if (!server.isClosed) { unavailable = true; castLog("Media server", e) }
+            return reply("502 Bad Gateway")
+        }
+        upstream.use { response ->
+            if (url == video) unavailable = !response.isSuccessful
             val fields = mutableMapOf<String, String>()
             for (key in listOf("Content-Type", "Content-Length", "Accept-Ranges", "Content-Range")) {
                 response.header(key)?.let { fields[key] = it }

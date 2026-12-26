@@ -124,7 +124,7 @@ class RemoteWaysTest {
 
     @Test
     fun aBarAtTheFootLiesOverThePageAndNeverHidesWhereTheRemoteIs() {
-        open(AppParts(bar = AppParts.Bar.ISLAND, barSide = AppParts.Side.BOTTOM, barScale = 110))
+        open(AppParts(bar = AppParts.Bar.FLOAT, barSide = AppParts.Side.BOTTOM, barScale = 110))
         assertAt("الرئيسية")
         SampleLibrary.shoot(rule, "remote-foot-start")
         rule.press("LL")

@@ -34,7 +34,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What a Chromecast or DLNA screen shows for this device. While it is [opening] it may still turn out that it cannot. */
-data class Show(val device: Device, val opening: Boolean)
+data class Show(val device: Device, val opening: Boolean, val compatible: Boolean = false)
+
+class ServerUnreachable : IOException("Media server unavailable")
+
+internal class Failures {
+    private var count = 0
+    private var first = 0L
+    fun reset() { count = 0 }
+    fun failed(now: Long): Boolean {
+        if (count++ == 0) first = now
+        return count >= 3 && now - first >= 10_000
+    }
+}
 
 /** The screen cannot show the title, not even as the server made it for it. */
 class CannotShow : Exception("The screen cannot show it")
@@ -56,22 +68,32 @@ class Casting(
 ) {
     private val _now = MutableStateFlow<Show?>(null)
     val now: StateFlow<Show?> = _now.asStateFlow()
-    private var work: Work? = null
+    @Volatile private var work: Work? = null
+    val failures = kotlinx.coroutines.flow.MutableSharedFlow<Exception>(extraBufferCapacity = 4)
+
+    fun departed(id: String) {
+        val current = work?.takeIf { it.screen.id == id } ?: return
+        current.departed = true
+        current.job.cancel()
+    }
 
     /** Checks that the receiver responds, without stopping or starting its media. */
     suspend fun connect(screen: Screen) {
-        val connection = beam(screen)
-        try { connection.probe() } finally { connection.close() }
+        suspend fun probe() {
+            val connection = beam(screen)
+            try { connection.probe() } finally { connection.close() }
+        }
+        if (screen.tongue == Tongue.CAST) retryTimeout { probe() } else probe()
     }
 
     /** Plays on [screen] and comes back once the film runs there. What goes wrong until then is thrown. */
-    suspend fun play(screen: Screen, first: Item, order: Order.Play) {
+    suspend fun play(screen: Screen, first: Item, order: Order.Play, compatible: Boolean = false) {
         val before = work
         // A screen that is in use takes the next title without being closed first.
         if (before != null && before.screen.id == screen.id && before.running.isCompleted && before.job.isActive) return send(order)
         work = null
         before?.job?.cancelAndJoin()
-        val next = Work(screen, first, order)
+        val next = Work(screen, first, order, compatible)
         work = next
         next.job.start()
         next.running.await()
@@ -97,7 +119,8 @@ class Casting(
     private class Ask(val order: Order) { val done = CompletableDeferred<Unit>() }
 
     /** One screen, from the first title sent to it until it is let go. Everything happens in [job], one after the other. */
-    private inner class Work(val screen: Screen, first: Item, order: Order.Play) {
+    private inner class Work(val screen: Screen, first: Item, order: Order.Play, compatible: Boolean) {
+        @Volatile var departed = false
         val asks = Channel<Ask>(Channel.UNLIMITED)
         val running = CompletableDeferred<Unit>()
         private val beam = this@Casting.beam(screen)
@@ -111,7 +134,7 @@ class Casting(
         private var told = Told(Stage.WAITING)
         private var burn = false
         /** The screen turned down what it said it knows, so it gets the plainest there is. */
-        private var careful = false
+        private var careful = compatible
         private var toldAt = 0L
         /** The part the film was in at the last look, so that it is passed over once. */
         private var skipped: Segment? = null
@@ -128,18 +151,19 @@ class Casting(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                running.completeExceptionally(e)
+                castLog("Playback stopped", e)
+                if (!running.completeExceptionally(e)) failures.tryEmit(e)
             } finally {
                 withContext(NonCancellable) {
                     closeMedia()
                     withTimeoutOrNull(6_000) {
                         report(over = true)
                         // A screen that somebody else took is none of ours.
-                        if (stopped) quietly { beam.stop() }
+                        if (stopped && !departed) quietly { beam.stop() }
                     }
                     beam.close()
                 }
-                running.completeExceptionally(CancellationException("Let go"))
+                running.completeExceptionally(if (departed) IOException("Device left") else CancellationException("Let go"))
                 while (true) (asks.tryReceive().getOrNull() ?: break).done.complete(Unit)
                 if (work === this@Work || work == null) {
                     work = null
@@ -158,7 +182,7 @@ class Casting(
                 segment = s?.let { Segments.active(it.segments, position()) },
             )
             val can = if (told.volume == null && feed != null) screen.device.can - Ability.VOLUME else screen.device.can
-            _now.value = Show(screen.device.copy(playing = playing, can = can), opening)
+            _now.value = Show(screen.device.copy(playing = playing, can = can), opening, careful)
         }
 
         private suspend fun closeMedia() = withContext(Dispatchers.IO) {
@@ -184,13 +208,25 @@ class Casting(
             start = fromMs
             while (true) {
                 closeMedia()
-                val next = client.feed(ids[at], screen, settings(), picks, fromMs, careful, burn, usual)
+                val next = try { client.feed(ids[at], screen, settings(), picks, fromMs, careful, burn, usual) }
+                catch (e: IOException) { castLog("Media server", e); throw ServerUnreachable() }
                 item = next.stream.item
                 told = Told(Stage.WAITING, next.reel.startMs, told.volume, told.muted)
-                beam.load(forScreen(next.reel))
+                val reel = forScreen(next.reel)
                 feed = next
                 show(opening = true)
-                if (begins()) break
+                val started = try {
+                    if (screen.tongue == Tongue.CAST) retryTimeout { beam.load(reel) } else beam.load(reel)
+                    begins()
+                } catch (e: Unwilling) {
+                    castLog("Media refused", e)
+                    false
+                } catch (e: java.io.InterruptedIOException) {
+                    castLog("Start timeout", e)
+                    false
+                }
+                if (started) break
+                if (media?.unavailable == true) throw ServerUnreachable()
                 feed = null
                 if (careful) throw CannotShow()
                 careful = true
@@ -208,8 +244,8 @@ class Casting(
                 when (told.stage) {
                     Stage.PLAYING, Stage.PAUSED, Stage.ENDED -> return@withTimeoutOrNull true
                     Stage.FAILED -> return@withTimeoutOrNull false
-                    Stage.GONE -> throw IOException("The screen went to something else")
-                    Stage.WAITING -> delay(700)
+                    Stage.GONE, Stage.STOPPED -> throw IOException("The screen went to something else")
+                    Stage.WAITING -> delay(LOOK_MS)
                 }
             }
             @Suppress("UNREACHABLE_CODE") false
@@ -217,7 +253,7 @@ class Casting(
 
         /** Follows the film to its end. False when the screen went over to something else by itself. */
         private suspend fun watch(): Boolean {
-            var silent = 0
+            val silent = Failures()
             while (true) {
                 val ask = withTimeoutOrNull(LOOK_MS) { asks.receive() }
                 if (ask != null) try {
@@ -233,21 +269,24 @@ class Casting(
                 }
                 try {
                     told = beam.told()
-                    silent = 0
-                } catch (_: IOException) {
-                    // A phone changes its network, a television takes a breath.
-                    if (++silent > SILENT) return false
+                    silent.reset()
+                } catch (e: IOException) {
+                    castLog("Receiver status", e)
+                    if (silent.failed(System.nanoTime() / 1_000_000)) {
+                        departed = true
+                        throw e
+                    }
                     continue
                 }
                 val end = item.runtimeMs ?: 0
-                val over = told.stage == Stage.ENDED || told.stage == Stage.GONE && end > 0 && position() > end - NEARLY_MS
+                val over = told.stage == Stage.ENDED || told.stage == Stage.STOPPED && end > 0 && position() > end - NEARLY_MS
                 when {
                     over -> {
                         if (end > 0) told = told.copy(positionMs = end - feed!!.skippedMs)
                         if (!goOn()) return true
                     }
-                    told.stage == Stage.GONE -> return false
-                    told.stage == Stage.FAILED -> if (careful) return true else {
+                    told.stage == Stage.GONE || told.stage == Stage.STOPPED -> return false
+                    told.stage == Stage.FAILED -> if (careful) throw CannotShow() else {
                         careful = true
                         open(position())
                     }
@@ -348,7 +387,7 @@ class Casting(
         }
     }
 
-    private suspend fun quietly(block: suspend () -> Unit) = try { block() } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+    private suspend fun quietly(block: suspend () -> Unit) = try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { castLog("Playback cleanup", e) }
 
     private companion object {
         const val LOOK_MS = 2_000L
@@ -357,7 +396,5 @@ class Casting(
         /** This close to its end a title counts as seen to it. */
         const val NEARLY_MS = 15_000L
         const val BEGINNING_MS = 10_000L
-        /** After so many questions without an answer the screen has left. */
-        const val SILENT = 15
     }
 }

@@ -157,8 +157,8 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
         if (!app.client.isHere || kept.isNotEmpty()) line(SettingsPart.DOWNLOADS, if (here == 0) stringResource(R.string.downloads_none) else pluralStringResource(R.plurals.titles_count, here, here))
     }
     SetGroup {
-        SetRow(stringResource(R.string.devices), stringResource(R.string.devices_hint), LibraryIcons.Elsewhere, leads = open == null, lines = 2) { actions.go(Route.Devices) }
-        SetRow(stringResource(R.string.together), stringResource(R.string.together_short), PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Together) }
+        SetRow(stringResource(R.string.devices), stringResource(R.string.devices_hint), PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Devices) }
+        SetRow(stringResource(R.string.together), stringResource(R.string.together_short), PlayerIcons.People, leads = open == null, lines = 2) { actions.go(Route.Together) }
         val version = when (host) {
             is Host.Aurel -> stringResource(R.string.server_version, words.name(host.version))
             is Host.Old -> stringResource(R.string.server_old, words.name(host.version))

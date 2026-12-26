@@ -164,11 +164,8 @@ class LibraryScreenTest {
             AurelTheme(parts = parts) { HomeContent(Loaded(Load.Ok(home)) {}, actions) }
         }
         rule.onNodeWithText("المكتبات").assertDoesNotExist()
-        // A bar without the library leaves the way to it here.
-        rule.runOnIdle { parts = AppParts(places = AppParts.Places.FAVORITES) }
-        rule.onNodeWithText("المكتبات").assertIsDisplayed()
-        rule.onNodeWithText("الأفلام").performClick()
-        rule.runOnIdle { assertEquals(library.id.toString(), opened) }
+        rule.runOnIdle { parts = AppParts.decode("places=FAVORITES") }
+        rule.onNodeWithText("المكتبات").assertDoesNotExist()
     }
 
     @Test

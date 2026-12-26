@@ -28,10 +28,6 @@
     <string name="bar_kind">Tipo</string>
     <string name="bar_edge">Ancho completo</string>
     <string name="bar_float">Flotante</string>
-    <string name="bar_island">Compacto</string>
-    <string name="bar_ends">Finales</string>
-    <string name="bar_round">Redondeadas</string>
-    <string name="bar_soft">Suave</string>
     <string name="bar_ground">Color</string>
     <string name="bar_page">Igual que la página</string>
     <string name="bar_outline">Esbozo únicamente</string>
@@ -39,17 +35,10 @@
     <string name="bar_white">Blanco</string>
     <string name="bar_size">Tamaño</string>
     <string name="bar_places">Botones</string>
-    <string name="bar_shows">Entre Búsqueda y Ajustes</string>
-    <string name="bar_both">Ambos</string>
     <string name="bar_names">Nombres</string>
     <string name="bar_names_none">Oculto</string>
     <string name="bar_names_open">Abrir página solamente</string>
     <string name="bar_names_all">Todo</string>
-    <string name="bar_mark">Marca de página abierta</string>
-    <string name="bar_mark_none">Icono más brillante</string>
-    <string name="bar_mark_dot">Punto</string>
-    <string name="bar_mark_line">Línea</string>
-    <string name="bar_mark_fill">Relleno</string>
     <string name="lib_places">Página de bibliotecas</string>
     <string name="lib_titles">Dentro de una biblioteca</string>
     <string name="lib_form">Forma</string>
@@ -76,7 +65,6 @@
     <string name="side_left">izquierda</string>
     <string name="side_top">Arriba</string>
     <string name="side_bottom">Tema</string>
-    <string name="side_middle">Medio ambiente</string>
     <string name="bar_lift">Distancia del borde</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Al lado de la página</string>

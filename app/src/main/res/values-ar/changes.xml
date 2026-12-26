@@ -1,0 +1,13 @@
+<resources>
+    <string name="design_apply">تطبيق</string>
+    <string name="design_applied">تم التطبيق</string>
+    <string name="design_ask">تطبيق التغييرات؟</string>
+    <string name="design_discard">تجاهل</string>
+    <string name="design_keep">متابعة التعديل</string>
+    <string name="cast_unreachable">تعذّر الوصول إلى الجهاز. تحقق من اتصاله بالشبكة.</string>
+    <string name="cast_refused">رفض الجهاز هذا الملف.</string>
+    <string name="cast_server">تعذّر على التلفزيون الوصول إلى خادم الوسائط.</string>
+    <string name="cast_compatible">جارٍ تجربة التشغيل المتوافق</string>
+    <string name="cast_try">تجربة وضع التوافق</string>
+    <string name="cast_pick">اختيار جهاز آخر</string>
+</resources>

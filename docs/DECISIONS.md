@@ -230,3 +230,20 @@
 
 - Card preview.
 - Anime upscaling shaders.
+
+## Casting on Android 24–37 (2.14.23)
+
+Sizes below are downloaded artifacts before shrinking, excluding dependencies. Application references are behavioural examples, with no Android library size or minimum SDK attributed to them.
+
+| Candidate | Coverage | Licence | Maintenance | Size | minSdk | Fit |
+|---|---|---|---|---|---|---|
+| [Cling](https://github.com/4thline/cling) | SSDP registry, SOAP, GENA | LGPL 2.1 option or CDDL | EOL | unresolved | 15 documented | LGPL option viable. Central and Google Maven returned 404 for 2.1.2, upstream POM uses an HTTP repository and Seamless 1.1.2. Cannot establish a reproducible build with the current repositories and AGP. |
+| [jUPnP](https://github.com/jupnp/jupnp) | Maintained Cling fork including subscriptions | CDDL 1.0 | active | 4.0.0 core 748 KiB | Java 11, no Android guarantee | [GPL incompatible](https://www.gnu.org/licenses/license-list.html#CDDL). Do not link. |
+| [YAACC](https://github.com/theopenbit/yaacc-code) and [DroidUPnP](https://github.com/trishika/DroidUPnP) | Android control points using Cling and separate media serving | GPL apps | historical snapshots | app | — | Reuse the separation of discovery, control and serving. |
+| [VLC](https://github.com/videolan/vlc/tree/master/modules/stream_out/chromecast) and [Kodi](https://github.com/xbmc/xbmc/tree/master/xbmc/network/upnp) | VLC implements Cast messaging and media output, Kodi uses Platinum for UPnP | GPL projects with component licences | active | native stacks | — | Useful references for receiver state and queues. Importing their engines would duplicate playback and networking. |
+| [BubbleUPnP](https://www.bubblesoftapps.com/bubbleupnp/) | Renderer selection, proxying and transcoding | proprietary | commercial | app | — | Behaviour reference only, no assumptions about internal code. |
+| [Media3 CastPlayer](https://developer.android.com/media/media3/cast) and [Google Cast](https://developers.google.com/cast/docs/android_sender/integrate) | MediaRouter, discovery, session and playback | AndroidX Apache 2.0, proprietary Google SDK | active | Media3 1.9.0 96 KiB + framework 22.1.0 760 KiB | 23 / 21 | Optional runtime checks still distribute a proprietary dependency. No GPLv3 linking exception identified. Keep the independent sender on all devices. |
+
+Keep the existing SOAP/DIDL, Samsung subtitle metadata, empty-fault fallback, profiles and local relay. Add leased discovery and AVTransport events with polling fallback. [Android LAN permissions](https://developer.android.com/privacy-and-security/local-network-permission) require ACCESS_LOCAL_NETWORK for this target on Android 17. Raw multicast and NSD do not scan Wi-Fi networks or require location. Retain the explicit LAN permission flow.
+
+Loopback tests cannot establish physical device compatibility. Check discovery across Wi-Fi/Ethernet and VPN changes, standby and byebye, callback renewal and blocked callbacks, Samsung subtitles, Chromecast reconnection, server reachability, foreground playback after task removal and OEM battery restrictions on real hardware.
