@@ -53,6 +53,5 @@ abstract class HomeMoreTest(look: Look, private val name: String, private val to
     }
 }
 
-@RunWith(AndroidJUnit4::class) class StageMoreTest : HomeMoreTest(Look.STAGE, "stage", "DD")
 @RunWith(AndroidJUnit4::class) class WallMoreTest : HomeMoreTest(Look.WALL, "wall", "DD")
 @RunWith(AndroidJUnit4::class) class IndexMoreTest : HomeMoreTest(Look.INDEX, "index", "LLL")

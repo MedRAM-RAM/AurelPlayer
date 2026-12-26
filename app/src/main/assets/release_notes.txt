@@ -1,3 +1,7 @@
-What's new in 2.14.21
+What's new in 2.14.22
 
-- Follow the device language by default on both phones and televisions, falling back to English when the device language is not supported.
+- Cast from the top of the player and return to the controls with the remote. Focus highlights now fit at both ends of the row.
+- Keep dialogue just above the progress bar and top subtitles below the title logo.
+- Show playback times at their normal size and manage the Jellyfin server from Settings.
+- Start with Wall, which also replaces Stage and Tonight. Adjust the background blur in Index with a live preview.
+- Browse cast photos, roles and short biographies on TV.

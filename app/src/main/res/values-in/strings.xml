@@ -161,14 +161,10 @@
     <string name="login_advanced">Opsi lanjutan</string>
     <string name="login_qr">Kode QR Quick Connect</string>
     <string name="set_look">Antarmuka</string>
-    <string name="look_stage">Tahap</string>
-    <string name="look_stage_hint">Satu judul mengisi layar</string>
     <string name="look_wall">Tembok</string>
     <string name="look_wall_hint">Poster berdekatan, detail terbuka di tempat</string>
     <string name="look_index">Indeks</string>
     <string name="look_index_hint">Judul dalam bentuk besar, berwarna dengan film</string>
-    <string name="look_tonight">Malam ini</string>
-    <string name="look_tonight_hint">Apa yang berakhir sebelum tidurmu</string>
     <string name="look_classic">Klasik</string>
     <string name="look_classic_hint">Antarmuka sebelum versi 2.3</string>
     <string name="time_hours_minutes">%1$s j %2$s mnt</string>
@@ -195,26 +191,8 @@
     <plurals name="titles_count">
         <item quantity="other">%1$s judul</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="other">%1$s judul berakhir sebelum tidur</item>
-    </plurals>
-    <string name="tonight_none">Tidak ada yang berakhir sebelum tidurmu</string>
-    <string name="tonight_passed">Sudah lewat waktu tidurmu</string>
-    <string name="tonight_empty">Belum ada judul dengan waktu berjalan yang diketahui</string>
-    <string name="tonight_bedtime">Waktu tidur</string>
-    <string name="tonight_bed">Tempat tidur di %1$s</string>
-    <string name="tonight_bed_unset">Tentukan waktu tidur</string>
-    <string name="tonight_sooner">Sebelumnya</string>
-    <string name="tonight_later">Nanti</string>
-    <string name="tonight_drag">Tarik garis waktu tidur ke atas atau ke bawah</string>
-    <string name="tonight_ends">Akhir</string>
-    <string name="tonight_before">%1$s sebelum tidur</string>
-    <string name="tonight_after">%1$s setelah tidur</string>
-    <string name="tonight_just">Saat tidur</string>
     <plurals name="episodes_count">
         <item quantity="other">%1$s episode</item>
     </plurals>
-    <string name="tonight_episode_hint">Kiri dan kanan mengubah nomor</string>
-    <string name="tonight_fewer">Satu episode kurang</string>
-    <string name="tonight_more">Satu episode lagi</string>
+    <string name="background_blur">Keburaman latar belakang</string>
 </resources>

@@ -33,12 +33,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Chapter
 import com.medram.aurelplayer.core.Item
@@ -84,11 +86,11 @@ class LookControlsTest {
         nextEpisode = item, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
     )
 
-    private fun open(look: Look, state: PlayerUiState = state(), playing: Boolean = true, frame: Boolean = false, tab: InfoTab? = null, parts: PlayerParts? = null) = rule.setContent {
+    private fun open(look: Look, state: PlayerUiState = state(), playing: Boolean = true, frame: Boolean = false, tab: InfoTab? = null, parts: PlayerParts? = null, cast: (() -> Unit)? = null, direction: LayoutDirection = LayoutDirection.Rtl) = rule.setContent {
         var at by remember { mutableLongStateOf(3_869_000L) }
         var info by remember { mutableStateOf(tab) }
         val picture = remember { shots?.resolve("bg-charge.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) } }
-        CompositionLocalProvider(LocalLook provides look, LocalPlayerParts provides parts, LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLook provides look, LocalPlayerParts provides parts, LocalLayoutDirection provides direction) {
             MaterialTheme(darkColorScheme(primary = Color.White, onPrimary = Color.Black), typography = type(look)) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) {
                     picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -96,7 +98,7 @@ class LookControlsTest {
                         state = state, playing = playing, position = at, buffered = 4_400_000, duration = 6_240_000, pip = true, info = info, drawingInsets = WindowInsets(0),
                         onInfo = { info = if (info == it) null else it }, onBack = { pressed += "back" }, onPlayPause = { pressed += "play" },
                         onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 }, onSeek = { at = it }, onAudio = { pressed += "audio" }, onSubtitles = { pressed += "subtitles" },
-                        onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, preview = { picture }, previewAt = at.takeIf { frame }, audio = "الإنجليزية 5.1",
+                        onCast = cast, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, preview = { picture }, previewAt = at.takeIf { frame }, audio = "الإنجليزية 5.1",
                     )
                 }
             }
@@ -107,9 +109,9 @@ class LookControlsTest {
     private fun type(look: Look): Typography {
         fun face(name: String) = FontFamily(Font(File("../app/src/main/res/font/$name.ttf")))
         val plex = face("plex_arabic_medium")
-        val title = when (look) { Look.WALL -> face("zain_extrabold"); Look.INDEX -> face("lalezar"); Look.TONIGHT -> face("alexandria"); else -> plex }
+        val title = when (look) { Look.WALL -> face("zain_extrabold"); Look.INDEX -> face("lalezar"); else -> plex }
         val t = Typography()
-        fun TextStyle.f() = copy(fontFamily = if (look == Look.TONIGHT) title else plex)
+        fun TextStyle.f() = copy(fontFamily = plex)
         return t.copy(headlineMedium = t.headlineMedium.copy(fontFamily = title), headlineSmall = t.headlineSmall.copy(fontFamily = title), titleMedium = t.titleMedium.f(), bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f())
     }
 
@@ -120,6 +122,46 @@ class LookControlsTest {
         out.resolve("$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test @Config(qualifiers = UPRIGHT) fun phoneRtl() = phoneTools(true)
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi") fun phoneLtr() = phoneTools(false)
+
+    private fun phoneTools(rtl: Boolean) {
+        open(Look.WALL, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
+        val labels = if (rtl) listOf("الصوت", "الترجمة", "الممثلون") else listOf("Audio", "Subtitles", "Cast")
+        for (label in labels) {
+            val node = rule.onNodeWithContentDescription(label, substring = true)
+            node.requestFocus()
+            rule.waitForIdle()
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue(bounds.left >= 48.dp && bounds.right <= 342.dp)
+        }
+    }
+
+    @Test fun castRtl() = castTrip(true)
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun castLtr() = castTrip(false)
+
+    private fun castTrip(rtl: Boolean) {
+        val suffix = if (rtl) "rtl" else "ltr"
+        open(Look.WALL, cast = { pressed += "cast" }, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        shoot("first-$suffix")
+        val focus = rule.onNode(androidx.compose.ui.test.isFocused())
+        val first = focus.getUnclippedBoundsInRoot()
+        assertTrue(first.left >= 48.dp && first.right <= 912.dp)
+        press(android.view.KeyEvent.KEYCODE_DPAD_UP)
+        shoot("cast-$suffix")
+        press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("cast"), pressed)
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(first, focus.getUnclippedBoundsInRoot())
+        repeat(10) {
+            press(if (rtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+            val bounds = focus.getUnclippedBoundsInRoot()
+            assertTrue(bounds.left >= 48.dp && bounds.right <= 912.dp)
+        }
+    }
+
     private fun press(vararg codes: Int) = codes.forEach {
         rule.onRoot().performKeyInput { pressKey(Key(it)) }
         rule.waitForIdle()
@@ -127,7 +169,7 @@ class LookControlsTest {
 
     @Test
     fun aGroupIsNamedUnderTheTitle() {
-        open(Look.STAGE, state().copy(company = Company("مجموعة سلمى", listOf("سلمى", "Omar"), waiting = false)))
+        open(Look.WALL, state().copy(company = Company("مجموعة سلمى", listOf("سلمى", "Omar"), waiting = false)))
         rule.onNodeWithText("مع \u2068سلمى\u2069، \u2068Omar\u2069", substring = true).assertIsDisplayed()
         shoot("controls-group-stage")
     }
@@ -157,7 +199,7 @@ class LookControlsTest {
 
     @Test
     fun theRemoteStartsOnTheTimelineAndFindsTheToolsBelow() {
-        open(Look.STAGE)
+        open(Look.WALL)
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         rule.onNodeWithText("1:04:29 / 1:44:00").assertIsDisplayed()
         press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -172,7 +214,7 @@ class LookControlsTest {
         assertEquals(listOf("play", "subtitles"), pressed)
         press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
         rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
-        shoot("player-stage-tools")
+        shoot("player-wall-tools")
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         // Down again finds the tool it left, not the first one.
@@ -186,7 +228,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun thePiecesStandWhereTheyWereChosen() {
-        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.FOOT, bar = 12, round = false, barColor = 0xFFFFE26A, knob = PlayerParts.Knob.LINE, time = PlayerParts.Time.LEFT, timeAbove = false, toolsAbove = true, largeButtons = false))
+        open(Look.WALL, clear, parts = PlayerParts(title = PlayerParts.Title.FOOT, bar = 12, round = false, barColor = 0xFFFFE26A, knob = PlayerParts.Knob.LINE, time = PlayerParts.Time.LEFT, timeAbove = false, toolsAbove = true, largeButtons = false))
         fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
         val order = listOf(rule.onNodeWithText("شحنة"), rule.onNodeWithContentDescription("خيارات المشغّل"), rule.onNodeWithContentDescription("موضع التشغيل"), rule.onNodeWithText("−39:31")).map(::top)
         assertEquals("title, tools, timeline, time", order.sorted(), order)
@@ -199,7 +241,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun theNameStandsApartFromTheLogo() {
-        open(Look.STAGE, state().copy(subtitleKey = null, logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.FOOT, nameSize = PlayerParts.Size.MEDIUM))
+        open(Look.WALL, state().copy(subtitleKey = null, logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.FOOT, nameSize = PlayerParts.Size.MEDIUM))
         val timeline = rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot().top
         val name = rule.onNodeWithText("كامينانديس").getUnclippedBoundsInRoot()
         assertTrue(rule.onNodeWithTag("logo").getUnclippedBoundsInRoot().bottom < timeline / 2)
@@ -210,7 +252,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun theLogoInTheMiddleAndTheNameBesideItDoNotTouch() {
-        open(Look.STAGE, state().copy(title = "اسم طويل جدًا لعمل لا ينتهي اسمه إلا بعد كلمات كثيرة", logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE, episode = false))
+        open(Look.WALL, state().copy(title = "اسم طويل جدًا لعمل لا ينتهي اسمه إلا بعد كلمات كثيرة", logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE, episode = false))
         val name = rule.onNodeWithText("اسم طويل", substring = true).getUnclippedBoundsInRoot()
         val sign = rule.onNodeWithTag("logo").getUnclippedBoundsInRoot()
         assertTrue("$sign $name", sign.right <= name.left)
@@ -220,7 +262,7 @@ class LookControlsTest {
 
     @Test
     fun uprightAndWithoutALogoNothingIsLost() {
-        open(Look.STAGE, state().copy(logoUrl = null), parts = PlayerParts(sign = PlayerParts.Sign.LOGO))
+        open(Look.WALL, state().copy(logoUrl = null), parts = PlayerParts(sign = PlayerParts.Sign.LOGO))
         rule.onNodeWithText("كامينانديس").assertIsDisplayed()
         rule.onNodeWithTag("logo").assertDoesNotExist()
     }
@@ -228,7 +270,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun whatIsHiddenIsNotThere() {
-        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
+        open(Look.WALL, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
         rule.onNodeWithText("شحنة").assertDoesNotExist()
         rule.onNodeWithText("ينتهي", substring = true).assertDoesNotExist()
         rule.onNodeWithText("1:44:00", substring = true).assertDoesNotExist()
@@ -240,7 +282,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun aTitleAtTheFootMakesWayForSubtitles() {
-        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, toolsAbove = true))
+        open(Look.WALL, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, toolsAbove = true))
         fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
         assertTrue(top(rule.onNodeWithText("كامينانديس")) < top(rule.onNodeWithContentDescription("إيقاف مؤقت")))
         assertTrue(top(rule.onNodeWithContentDescription("موضع التشغيل")) < top(rule.onNodeWithContentDescription("خيارات المشغّل")))
@@ -270,29 +312,25 @@ class LookControlsTest {
     @Test @Config(qualifiers = SIDE) fun classicOnAPhoneSideways() { open(Look.CLASSIC, clear); shoot("player-classic-side") }
     @Test @Config(qualifiers = UPRIGHT) fun classicUpright() { open(Look.CLASSIC); shoot("player-classic-phone") }
     @Test @Config(qualifiers = UPRIGHT) fun theLargestPiecesUpright() {
-        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, bar = 14, time = PlayerParts.Time.TOTAL, timeSize = PlayerParts.Size.LARGE, ends = PlayerParts.Ends.LARGE, toolsAbove = true, shade = PlayerParts.Shade.DARK))
+        open(Look.WALL, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, bar = 14, time = PlayerParts.Time.TOTAL, toolsAbove = true, shade = PlayerParts.Shade.DARK))
         shoot("player-parts-large-phone")
     }
 
-    @Test fun stage() { open(Look.STAGE, frame = true); shoot("player-stage") }
-    @Test fun stagePaused() { open(Look.STAGE, state(ItemKind.MOVIE), playing = false); shoot("player-stage-paused") }
-    @Test fun stageDetails() { open(Look.STAGE, tab = InfoTab.DETAILS); shoot("player-stage-details") }
+    @Test fun wallPreview() { open(Look.WALL, frame = true); shoot("player-wall") }
+    @Test fun wallPaused() { open(Look.WALL, state(ItemKind.MOVIE), playing = false); shoot("player-wall-paused") }
+    @Test fun wallDetails() { open(Look.WALL, tab = InfoTab.DETAILS); shoot("player-wall-details") }
     @Test fun wall() { open(Look.WALL); shoot("player-wall") }
     @Test fun index() { open(Look.INDEX); shoot("player-index") }
-    @Test fun tonight() { open(Look.TONIGHT); shoot("player-tonight") }
-    @Test @Config(qualifiers = SIDE) fun stageOnAPhoneSideways() { open(Look.STAGE); shoot("player-stage-side") }
     @Test @Config(qualifiers = SIDE) fun wallOnAPhoneSideways() { open(Look.WALL); shoot("player-wall-side") }
     @Test @Config(qualifiers = SIDE) fun indexOnAPhoneSideways() { open(Look.INDEX); shoot("player-index-side") }
-    @Test @Config(qualifiers = SIDE) fun tonightOnAPhoneSideways() { open(Look.TONIGHT); shoot("player-tonight-side") }
     @Test @Config(qualifiers = UPRIGHT) fun wallUpright() { open(Look.WALL); shoot("player-wall-phone") }
     @Test @Config(qualifiers = UPRIGHT) fun indexUpright() { open(Look.INDEX); shoot("player-index-phone") }
-    @Test @Config(qualifiers = UPRIGHT) fun tonightUpright() { open(Look.TONIGHT); shoot("player-tonight-phone") }
 
     @Test
     @Config(qualifiers = UPRIGHT)
-    fun stageUprightKeepsEveryToolInReach() {
-        open(Look.STAGE)
-        shoot("player-stage-phone")
+    fun wallUprightKeepsEveryToolInReach() {
+        open(Look.WALL)
+        shoot("player-wall-phone")
         rule.onNodeWithContentDescription("إيقاف مؤقت").performClick()
         rule.onNodeWithContentDescription("الترجمة: العربية").performClick()
         rule.onNodeWithContentDescription("رجوع").performClick()

@@ -217,8 +217,7 @@ internal fun WishContent(
         when (look) {
             Look.WALL -> TitleStyle(look.ground, cover = 0.5f, start = true)
             Look.INDEX -> TitleStyle(look.ground, cover = 0.51f, start = true, written = true)
-            Look.TONIGHT -> TitleStyle(look.ground, cover = 0.54f, start = true)
-            Look.STAGE, Look.CLASSIC -> TitleStyle(look.ground)
+            Look.CLASSIC -> TitleStyle(look.ground)
         },
     )
 

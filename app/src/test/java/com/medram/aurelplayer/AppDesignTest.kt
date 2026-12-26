@@ -158,7 +158,7 @@ class AppDesignTest {
     @Test fun thePagesChangeInSightAndGoBack() {
         val words = "الصفحات كما ستظهر"
         show { PagesDesignScreen(null) }
-        shoot("app-pages-stage-phone")
+        pick("الفهرس") { it.look == Look.INDEX }
         val top = sample(words).getUnclippedBoundsInRoot().top
         val before = picture(words)
         pick("الجدار") { it.look == Look.WALL }
@@ -179,12 +179,33 @@ class AppDesignTest {
 
     @Test fun everyArrangementIsDrawnSmall() {
         show { PagesDesignScreen(null) }
-        for ((name, look) in listOf("الفهرس" to Look.INDEX, "الليلة" to Look.TONIGHT, "الكلاسيكية" to Look.CLASSIC)) {
+        for ((name, look) in listOf("الفهرس" to Look.INDEX, "الكلاسيكية" to Look.CLASSIC)) {
             pick(name) { it.look == look }
             // The names of the index run out of its page on purpose.
             SampleLibrary.shoot(rule, "app-pages-${look.name.lowercase()}-phone", false)
             assertTrue(sample("الصفحات كما ستظهر").getUnclippedBoundsInRoot().let { it.bottom > it.top })
         }
+    }
+
+    @Test @Config(qualifiers = TV) fun blurRtl() = blurRange(true)
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi") fun blurLtr() = blurRange(false)
+
+    private fun blurRange(rtl: Boolean) {
+        runBlocking { app.settings.updateUi { it.copy(look = Look.INDEX) } }
+        rule.waitUntil(5000) { app.ui.value.look == Look.INDEX }
+        show { PagesDesignScreen(null) }
+        val suffix = if (rtl) "rtl" else "ltr"
+        fun adjust(label: String, step: Int, count: Int) {
+            repeat(count) {
+                val next = app.ui.value.app.blurAmount + step
+                rule.onNodeWithContentDescription(label).performScrollTo().performClick()
+                rule.waitUntil(5000) { app.ui.value.app.blurAmount == next }
+            }
+            rule.waitForIdle()
+            SampleLibrary.shoot(rule, "blur-${app.ui.value.app.blurAmount}-$suffix", false)
+        }
+        adjust(if (rtl) "تمويه الخلفية: أقل" else "Background blur: less", -10, 5)
+        adjust(if (rtl) "تمويه الخلفية: أكثر" else "Background blur: more", 10, 10)
     }
 
     @Test fun theIndexStandsOnTheBlurredPictureOfItsTitle() {
@@ -257,15 +278,16 @@ class AppDesignTest {
 
     @Test @Config(qualifiers = TV) fun theRemoteChoosesPagesAndNeverEntersTheSample() {
         show { PagesDesignScreen(null) }
-        rule.onNodeWithText("المسرح").assertIsFocused()
+        rule.onNodeWithText("الجدار").assertIsFocused()
         shoot("app-pages-tv")
         rule.press("LO")
-        rule.waitUntil(5_000) { app.ui.value.look == Look.WALL }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.INDEX }
         rule.waitForIdle()
-        shoot("app-pages-wall-tv")
+        // Index intentionally scrolls names beyond the sample viewport.
+        SampleLibrary.shoot(rule, "app-pages-index-tv", false)
         rule.press("LLLLLLLRRRRRRRR")
         assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
-        rule.onNodeWithText("المسرح").assertIsFocused()
+        rule.onNodeWithText("الجدار").assertIsFocused()
     }
 
     @Test @Config(qualifiers = TV) fun theLibrariesOnATelevision() {
@@ -285,7 +307,7 @@ class AppDesignTest {
 
     // The pieces on the pages themselves.
 
-    private fun bar(parts: AppParts, look: Look = Look.STAGE, open: Route = Route.Home): BackStack {
+    private fun bar(parts: AppParts, look: Look = Look.WALL, open: Route = Route.Home): BackStack {
         val stack = BackStack(mutableStateListOf(open))
         rule.setContent { AurelTheme(look, null, parts) { Box { Aurel.bg.let { page -> BottomBar(stack) { page } } } } }
         rule.waitForIdle()
@@ -318,10 +340,8 @@ class AppDesignTest {
         assertTrue("the end of the page stays hidden: $last under ${bar.top}", last <= bar.top.value)
     }
 
-    @Test fun theStageIsClearOfAFloatingBar() { shell(Look.STAGE); SampleLibrary.shoot(rule, "foot-stage", false) }
     @Test fun theWallIsClearOfAFloatingBar() { shell(Look.WALL); SampleLibrary.shoot(rule, "foot-wall", false) }
     @Test fun theIndexIsClearOfAFloatingBar() { shell(Look.INDEX); SampleLibrary.shoot(rule, "foot-index", false) }
-    @Test fun theEveningIsClearOfAFloatingBar() { shell(Look.TONIGHT); SampleLibrary.shoot(rule, "foot-tonight", false) }
 
     @Test fun bothPlacesOfTheBarLeadToTheirPages() {
         val stack = bar(AppParts(places = AppParts.Places.BOTH, barNames = AppParts.Names.ALL, bar = AppParts.Bar.ISLAND))
@@ -356,7 +376,7 @@ class AppDesignTest {
     @Test fun aLibraryWithoutAWrittenNameIsStillSaid() {
         val films = Library(UUID(3, 3), "الأفلام", "movies", "file:///none")
         rule.setContent {
-            AurelTheme(Look.STAGE, null, AppParts(tileName = AppParts.TileName.NONE)) { LibrariesContent(Loaded(Load.Ok(listOf(films))) {}, actions) }
+            AurelTheme(Look.WALL, null, AppParts(tileName = AppParts.TileName.NONE)) { LibrariesContent(Loaded(Load.Ok(listOf(films))) {}, actions) }
         }
         rule.onNodeWithText("الأفلام").assertDoesNotExist()
         rule.onNodeWithContentDescription("الأفلام").assertIsDisplayed()
@@ -366,7 +386,7 @@ class AppDesignTest {
 
     @Test fun aCoverWithoutItsNameIsStillSaid() {
         val results = LibraryResults().apply { items += SampleLibrary.sintel; total = 1 }
-        rule.setContent { AurelTheme(Look.STAGE, null, AppParts(caption = AppParts.Caption.NONE)) { LibraryGrid(results, false, actions, "", onRetry = {}) } }
+        rule.setContent { AurelTheme(Look.WALL, null, AppParts(caption = AppParts.Caption.NONE)) { LibraryGrid(results, false, actions, "", onRetry = {}) } }
         rule.onNodeWithText(SampleLibrary.sintel.name).assertDoesNotExist()
         rule.onNodeWithContentDescription(SampleLibrary.sintel.name).assertIsDisplayed()
     }

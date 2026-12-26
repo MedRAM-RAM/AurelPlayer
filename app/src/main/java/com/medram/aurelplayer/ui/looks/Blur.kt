@@ -52,14 +52,16 @@ internal fun blurred(): Boolean = LocalLook.current == Look.INDEX && LocalAppPar
 internal fun BlurGround(scene: Scene, modifier: Modifier = Modifier, of: String? = scene.picture) {
     val ctx = LocalContext.current
     val picture = rememberSettled(of)
-    var soft by remember { mutableStateOf(scene.soft?.takeIf { it.first == picture }?.second) }
-    LaunchedEffect(picture) {
+    val amount = LocalAppParts.current.blurAmount
+    val key = "$picture#$amount"
+    var soft by remember { mutableStateOf(scene.soft?.takeIf { it.first == key }?.second) }
+    LaunchedEffect(picture, amount) {
         val url = picture ?: run { soft = null; return@LaunchedEffect }
-        scene.soft?.takeIf { it.first == url }?.let { soft = it.second; return@LaunchedEffect }
+        scene.soft?.takeIf { it.first == key }?.let { soft = it.second; return@LaunchedEffect }
         val address = sized(url, 320)
         val request = ImageRequest.Builder(ctx).data(address).size(Blur.WIDE * 2).allowHardware(false).build()
         val image = (SingletonImageLoader.get(ctx).execute(request) as? SuccessResult)?.image
-        soft = image?.let { withContext(Dispatchers.Default) { Blur.of(it.toBitmap()).asImageBitmap() } }?.also { scene.soft = url to it }
+        soft = image?.let { withContext(Dispatchers.Default) { Blur.of(it.toBitmap(), amount).asImageBitmap() } }?.also { scene.soft = key to it }
     }
     Crossfade(soft, modifier.fillMaxSize(), tween(450, easing = Settle), label = "blur") { shown ->
         if (shown != null) Image(remember(shown) { BitmapPainter(shown, filterQuality = FilterQuality.High) }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -84,13 +86,14 @@ internal object Blur {
     /** No part of the ground is lighter than this, of 255: white words stand on it, and quiet ones too. */
     const val LIGHT = 74f
 
-    fun of(picture: Bitmap): Bitmap {
-        val high = (WIDE.toFloat() * picture.height / picture.width).roundToInt().coerceIn(1, WIDE * 3)
-        val small = Bitmap.createScaledBitmap(picture, WIDE, high, true)
-        val points = IntArray(WIDE * high)
-        small.getPixels(points, 0, WIDE, 0, 0, WIDE, high)
-        val out = soften(points, WIDE, high)
-        return Bitmap.createBitmap(out, WIDE, high, Bitmap.Config.ARGB_8888)
+    fun of(picture: Bitmap, amount: Int = 50): Bitmap {
+        val width = (WIDE * (1.5f - amount / 100f)).roundToInt()
+        val high = (width.toFloat() * picture.height / picture.width).roundToInt().coerceIn(1, width * 3)
+        val small = Bitmap.createScaledBitmap(picture, width, high, true)
+        val points = IntArray(width * high)
+        small.getPixels(points, 0, width, 0, 0, width, high)
+        val out = soften(points, width, high, (amount * 0.08f).roundToInt())
+        return Bitmap.createBitmap(out, width, high, Bitmap.Config.ARGB_8888)
     }
 
     /** Three passes of the mean of the neighbours, across and down, are nearly a true blur. Then darkened as far as its lightest point needs. */

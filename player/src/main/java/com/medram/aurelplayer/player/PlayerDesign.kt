@@ -156,8 +156,7 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
     }
     group(stringResource(R.string.design_time)) {
         Pick(R.string.design_shows, p.time, listOf(Time.TOTAL to R.string.design_time_total, Time.LEFT to R.string.design_time_left, Time.PLAIN to R.string.design_time_plain)) { v -> onChange { it.copy(time = v) } }
-        Pick(R.string.design_end, p.ends, listOf(Ends.SMALL to R.string.design_small, Ends.LARGE to R.string.design_large, Ends.NONE to R.string.design_hidden)) { v -> onChange { it.copy(ends = v) } }
-        Pick(R.string.design_size, p.timeSize, sizes) { v -> onChange { it.copy(timeSize = v) } }
+        SwitchLine(stringResource(R.string.design_end), p.ends != Ends.NONE) { v -> onChange { it.copy(ends = if (v) Ends.SMALL else Ends.NONE) } }
         Pick(R.string.design_place, p.timeAbove, spots) { v -> onChange { it.copy(timeAbove = v) } }
     }
     group(stringResource(R.string.design_buttons)) {

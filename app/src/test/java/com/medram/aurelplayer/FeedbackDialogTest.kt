@@ -27,7 +27,7 @@ class FeedbackDialogTest {
     private val app = ApplicationProvider.getApplicationContext<AurelApp>()
 
     @Test fun shortReportStaysLocalAndReopensWithTheSelectedCategory() {
-        rule.setContent { AurelTheme(Look.STAGE) { Surface { SettingsPartScreen("APP", Actions({}, { _, _ -> }, { _, _ -> })) {} } } }
+        rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsPartScreen("APP", Actions({}, { _, _ -> }, { _, _ -> })) {} } } }
         fun open() = rule.onNodeWithText(app.getString(R.string.feedback_title)).performScrollTo().performClick()
         open()
         rule.onNodeWithText(app.getString(R.string.feedback_bug)).performClick()

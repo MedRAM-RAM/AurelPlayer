@@ -74,7 +74,7 @@ class PagesTest {
 
     @Before fun seed() = SampleLibrary.seed()
 
-    private fun show(look: Look = Look.STAGE, content: @Composable () -> Unit) = rule.setContent {
+    private fun show(look: Look = Look.WALL, content: @Composable () -> Unit) = rule.setContent {
         AurelTheme(look) {
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 // The margins these pages get from the shell.

@@ -27,7 +27,6 @@
     <string name="player_reset">Сбросить</string>
     <string name="player_prev_chapter">Предыдущая глава</string>
     <string name="player_next_chapter">Следующая глава</string>
-    <string name="player_ends">Концы</string>
     <string name="player_ends_at">Заканчивается на %1$s</string>
     <string name="player_aspect_auto">Оригинал</string>
     <string name="player_shader_none">Нет</string>

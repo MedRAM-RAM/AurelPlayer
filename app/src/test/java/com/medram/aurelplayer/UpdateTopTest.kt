@@ -95,13 +95,12 @@ class UpdateTopTest {
         rule.onNodeWithTag("update").assertDoesNotExist()
     }
 
-    @Test fun onTopOfTheStage() = assertOnTopOfThePhone(Look.STAGE)
     @Test fun onTopOfTheWall() = assertOnTopOfThePhone(Look.WALL)
     @Test fun onTopOfTheIndex() = assertOnTopOfThePhone(Look.INDEX)
     @Test fun onTopOfTheClassicHome() = assertOnTopOfThePhone(Look.CLASSIC)
 
     @Test fun aReadyUpdateTellsWhatIsNewAndCanBeHidden() {
-        open(Look.STAGE, UpdateState.Ready(release, File("none.apk")))
+        open(Look.WALL, UpdateState.Ready(release, File("none.apk")))
         rule.onNodeWithText("التحديث 9.9.9 جاهز للتثبيت").performClick()
         rule.onNodeWithText("- Faster").assertIsDisplayed()
         rule.onNodeWithText("لاحقًا").performClick()
@@ -130,10 +129,8 @@ class UpdateTopTest {
         rule.runOnIdle { assertEquals(Route.Home, stack.top) }
     }
 
-    @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheStage() = assertOneStepFromTheBar(Look.STAGE)
     @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheWall() = assertOneStepFromTheBar(Look.WALL)
     @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheIndex() = assertOneStepFromTheBar(Look.INDEX)
-    @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTonight() = assertOneStepFromTheBar(Look.TONIGHT)
 
     @Test @Config(qualifiers = TV) fun onTopOfTheFourPlaces() {
         open(Look.CLASSIC, UpdateState.Ready(release, File("none.apk")))

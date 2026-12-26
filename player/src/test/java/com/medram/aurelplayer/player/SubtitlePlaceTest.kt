@@ -5,6 +5,10 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,6 +127,39 @@ class SubtitlePlaceTest {
         assertTrue(sideways(8, 0f..775f).shift < 0)
     }
 
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun onlyTheTrackSetsTheRaisedMargin() {
+        var lines by mutableStateOf(1)
+        rule.setContent {
+            CompositionLocalProvider(LocalFreeBand provides band) {
+                Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)) {
+                        Text(List(lines) { "Title" }.joinToString("\n"))
+                        Box(Modifier.fillMaxWidth().height(44.dp).trackBoundary(6.dp))
+                    }
+                }
+            }
+        }
+        val track = 1080f - px(100.dp + 22.dp + 3.dp)
+        for (count in 1..3) {
+            rule.runOnIdle { lines = count }
+            rule.waitForIdle()
+            val bottom = 1080 * 0.92f + sideways(band = band.range).shift
+            assertEquals(1080 - track + 20f, 1080 - bottom, 0.01f)
+        }
+    }
+
+    @Test fun onlyTopSignsClearTheVisibleLogo() {
+        val sign = cue("sign").setLine(0.05f, Cue.LINE_TYPE_FRACTION).build()
+        val number = cue("sign").setLine(0f, Cue.LINE_TYPE_NUMBER).build()
+        val bottom = cue("speech").setLine(0.95f, Cue.LINE_TYPE_FRACTION).build()
+        assertSame(sign, Standing.clearLogo(sign, 0f, 0.05f))
+        assertSame(bottom, Standing.clearLogo(bottom, 0.2f, 0.05f))
+        for (edge in listOf(0.12f, 0.2f)) for (top in listOf(sign, number)) {
+            assertEquals(edge, Standing.clearLogo(top, edge, 0.05f).line, 0.001f)
+        }
+    }
+
     private fun cue(text: String) = Cue.Builder().setText(text)
 
     @Test
@@ -154,12 +191,12 @@ class SubtitlePlaceTest {
     private val words = "لا أحد يعرف متى تنتهي هذه الحرب.\nلكننا سنبقى هنا حتى النهاية."
     private var band = FreeBand()
 
-    private fun open(look: Look, controls: Boolean, s: PlayerSettings = PlayerSettings(subtitleColor = 0xFF00FF00)) = rule.setContent {
+    private fun open(look: Look, controls: Boolean, s: PlayerSettings = PlayerSettings(subtitleColor = 0xFF00FF00), rtl: Boolean = true, logo: Boolean = false) = rule.setContent {
         val shots = System.getenv("SHOT_DIR")?.let(::File)
         val picture = remember { shots?.resolve("bg-charge.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) } }
         var screen by remember { mutableStateOf(IntSize.Zero) }
         var view by remember { mutableStateOf<SubtitleView?>(null) }
-        CompositionLocalProvider(LocalLook provides look, LocalLayoutDirection provides LayoutDirection.Rtl, LocalFreeBand provides band) {
+        CompositionLocalProvider(LocalLook provides look, LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalFreeBand provides band) {
             MaterialTheme(darkColorScheme(primary = Color.White, onPrimary = Color.Black)) {
                 Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { screen = it }) {
                     val film = if (screen.height > screen.width) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
@@ -168,9 +205,19 @@ class SubtitlePlaceTest {
                     if (controls) ControlsShade(false)
                     SubtitleLayer(s, place, 0.dp) { view = it }
                     LaunchedEffect(view, place.middle) { view?.setCues(Standing.place(listOf(sampleCue(words)), place.middle?.div(screen.height))) }
+                    if (logo) {
+                        var sign by remember { mutableStateOf<SubtitleView?>(null) }
+                        SubtitleLayer(s, SubtitlePlace(null, 0f, 1f), 0.dp) { sign = it }
+                        val edge = (band.logoBottom + with(LocalDensity.current) { 8.dp.toPx() }) / screen.height.coerceAtLeast(1)
+                        LaunchedEffect(sign, edge) {
+                            val top = cue("Chapter 1").setLine(0.02f, Cue.LINE_TYPE_FRACTION).build()
+                            sign?.setCues(listOf(Standing.clearLogo(top, edge, 0.05f)))
+                        }
+                    }
                     if (controls) Controls(
+                        onCast = {},
                         shade = false, state = PlayerUiState(
-                            title = "كامينانديس", subtitle = "S1:E2 · طريق الجنوب", loading = false, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
+                            logoUrl = if (logo) shots?.resolve("logo-charge.png")?.path else null, title = "كامينانديس", subtitle = "S1:E2 · طريق الجنوب", loading = false, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
                             stream = StreamInfo(Item(UUID(1, 1), "طريق الجنوب", ItemKind.EPISODE), "", PlayMethod.DIRECT_PLAY, "x", null, null, null, null, null, null, null, emptyList(), emptyList(), emptyList(), SourceSupport(true, true, null)),
                         ),
                         playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, pip = true, info = null, drawingInsets = WindowInsets(0), onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {},
@@ -202,20 +249,28 @@ class SubtitlePlaceTest {
         open(look, controls = true)
         val ink = rows(name)
         val button = px(rule.onNodeWithContentDescription("إيقاف مؤقت").getUnclippedBoundsInRoot().run { (top + bottom) / 2 })
-        val times = px(rule.onNodeWithText("1:04:29", substring = true).getUnclippedBoundsInRoot().top)
+        val times = band.bottom
         assertTrue("$name: $ink over the button at $button", ink.first > button + px(12.dp))
         assertTrue("$name: $ink over the times at $times", ink.last < times)
     }
 
-    @Test fun sidewaysInStage() = betweenButtonAndTimes(Look.STAGE, "place-side-stage")
+    @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+    fun hiddenRtl() { open(Look.WALL, false); rows("hidden-rtl") }
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun hiddenLtr() { open(Look.WALL, false, rtl = false); rows("hidden-ltr") }
+    @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+    fun logoRtl() { open(Look.CLASSIC, true, logo = true); rows("logo-rtl") }
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun logoLtr() { open(Look.CLASSIC, true, rtl = false, logo = true); rows("logo-ltr") }
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun shownLtr() { open(Look.WALL, true, rtl = false); rows("shown-ltr") }
     @Test fun sidewaysInWall() = betweenButtonAndTimes(Look.WALL, "place-side-wall")
     @Test fun sidewaysInIndex() = betweenButtonAndTimes(Look.INDEX, "place-side-index")
-    @Test fun sidewaysInTonight() = betweenButtonAndTimes(Look.TONIGHT, "place-side-tonight")
     @Test fun sidewaysInTheClassicLook() = betweenButtonAndTimes(Look.CLASSIC, "place-side-classic")
 
     @Test
     fun sidewaysWithoutControlsTheyStandLow() {
-        open(Look.STAGE, controls = false)
+        open(Look.WALL, controls = false)
         val ink = rows("place-side-clean")
         assertTrue("$ink", ink.last > px(390.dp) * 0.8f)
     }
@@ -223,7 +278,7 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w390dp-h844dp-xhdpi")
     fun uprightInTheBlack() {
-        open(Look.STAGE, controls = false)
+        open(Look.WALL, controls = false)
         val ink = rows("place-up-clean")
         val edge = px(844.dp) / 2 + px(390.dp) / WIDE / 2
         val middle = (edge + px(844.dp)) / 2
@@ -233,10 +288,10 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w390dp-h844dp-xhdpi")
     fun uprightWithTheControls() {
-        for (look in listOf(Look.STAGE)) {
+        for (look in listOf(Look.WALL)) {
             open(look, controls = true)
             val ink = rows("place-up-controls")
-            val times = px(rule.onNodeWithText("1:04:29", substring = true).getUnclippedBoundsInRoot().top)
+            val times = band.bottom
             assertTrue("$ink over the times at $times", ink.last < times)
             assertTrue("$ink on the picture", ink.first > px(844.dp) / 2 + px(390.dp) / WIDE / 2)
         }
@@ -245,9 +300,9 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
     fun onATelevisionTheyRise() {
-        open(Look.STAGE, controls = true)
-        val ink = rows("place-tv-stage")
-        val times = px(rule.onNodeWithText("1:04:29", substring = true).getUnclippedBoundsInRoot().top)
+        open(Look.WALL, controls = true)
+        val ink = rows("shown-rtl")
+        val times = band.bottom
         assertTrue("$ink over the times at $times", ink.last < times)
     }
 }

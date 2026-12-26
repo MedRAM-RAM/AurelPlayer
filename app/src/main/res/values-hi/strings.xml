@@ -162,14 +162,10 @@
     <string name="login_advanced">उन्नत विकल्प</string>
     <string name="login_qr">Quick Connect क्यूआर कोड</string>
     <string name="set_look">इंटरफेस</string>
-    <string name="look_stage">चरण</string>
-    <string name="look_stage_hint">एक शीर्षक स्क्रीन भरता है</string>
     <string name="look_wall">दीवार</string>
     <string name="look_wall_hint">पोस्टर एक साथ, विवरण खुले में</string>
     <string name="look_index">सूचकांक</string>
     <string name="look_index_hint">फिल्म द्वारा रंगित बड़े प्रकार के शीर्षक</string>
-    <string name="look_tonight">आज रात</string>
-    <string name="look_tonight_hint">जो आपके सोने से पहले समाप्त होता है</string>
     <string name="look_classic">क्लासिक</string>
     <string name="look_classic_hint">संस्करण 2.3 से पहले इंटरफ़ेस</string>
     <string name="time_hours_minutes">%1$s घं॰ %2$s मि॰</string>
@@ -197,28 +193,9 @@
         <item quantity="one">%1$s शीर्षक</item>
         <item quantity="other">%1$s शीर्षक</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="one">%1$s शीर्षक आपके सोने के समय से पहले समाप्त होता है</item>
-        <item quantity="other">%1$s शीर्षक आपके सोने से पहले समाप्त हो जाते हैं</item>
-    </plurals>
-    <string name="tonight_none">नींद आने से पहले कुछ भी समाप्त नहीं होता</string>
-    <string name="tonight_passed">अब तुम्हारे सोने का समय बीत चुका है</string>
-    <string name="tonight_empty">अभी तक ज्ञात चलने की अवधि के साथ कोई शीर्षक नहीं</string>
-    <string name="tonight_bedtime">सोने का समय</string>
-    <string name="tonight_bed">%1$s पर बिस्तर</string>
-    <string name="tonight_bed_unset">सोने का समय निर्धारित करें</string>
-    <string name="tonight_sooner">पहले</string>
-    <string name="tonight_later">बाद में</string>
-    <string name="tonight_drag">बिस्तर पर जाने की लाइन को ऊपर या नीचे खींचें</string>
-    <string name="tonight_ends">अंत</string>
-    <string name="tonight_before">%1$s बिस्तर से पहले</string>
-    <string name="tonight_after">%1$s बिस्तर के बाद</string>
-    <string name="tonight_just">सोते समय</string>
     <plurals name="episodes_count">
         <item quantity="one">%1$s एपिसोड</item>
         <item quantity="other">%1$s एपिसोड</item>
     </plurals>
-    <string name="tonight_episode_hint">बाएं और दाएं संख्या बदलें</string>
-    <string name="tonight_fewer">एक एपिसोड कम</string>
-    <string name="tonight_more">एक और एपिसोड</string>
+    <string name="background_blur">बैकग्राउंड का धुंधलापन</string>
 </resources>

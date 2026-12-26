@@ -86,7 +86,7 @@ class UsageTest {
 
     @Test fun `the switch in settings stops it and forgets what was counted`() {
         app.usage.log.add(plays = 1)
-        rule.setContent { AurelTheme(Look.STAGE) { Surface { SettingsPartScreen("APP", Actions({}, { _, _ -> }, { _, _ -> })) {} } } }
+        rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsPartScreen("APP", Actions({}, { _, _ -> }, { _, _ -> })) {} } } }
         val title = app.getString(R.string.set_usage)
         rule.onNodeWithText(title).performScrollTo().performClick()
         rule.waitForIdle()

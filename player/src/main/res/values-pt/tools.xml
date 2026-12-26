@@ -27,7 +27,6 @@
     <string name="player_reset">Redefinir</string>
     <string name="player_prev_chapter">Capítulo anterior</string>
     <string name="player_next_chapter">Capítulo seguinte</string>
-    <string name="player_ends">Termina</string>
     <string name="player_ends_at">Termina em %1$s</string>
     <string name="player_aspect_auto">Original</string>
     <string name="player_shader_none">Nenhum</string>

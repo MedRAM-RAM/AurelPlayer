@@ -77,7 +77,7 @@ class SettingsPagesTest {
 
     private fun show(content: @Composable () -> Unit) {
         rule.setContent {
-            AurelTheme(Look.STAGE) {
+            AurelTheme(Look.WALL) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     Box(if (television()) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier) { content() }
                 }
@@ -189,9 +189,8 @@ class SettingsPagesTest {
         shoot("player-design-phone")
         val top = sample.getUnclippedBoundsInRoot().top
         val before = picture()
-        // The first of two: the time it ends at can be hidden as well.
         rule.onAllNodesWithText("مخفي")[0].performClick()
-        parts { it.title == PlayerParts.Title.NONE && it.copy(title = PlayerParts.Title.MIDDLE) == PlayerParts() }
+        parts { it == PlayerParts.of(Look.WALL).copy(title = PlayerParts.Title.NONE) }
         rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
         assertFalse("the sample did not follow", before.sameAs(picture()))
         repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
@@ -199,7 +198,7 @@ class SettingsPagesTest {
         rule.onNodeWithText("مستقيمة").performScrollTo().performClick()
         rule.onNodeWithContentDescription("بنفسجي").performScrollTo().performClick()
         rule.onNodeWithText("المنقضي والمتبقي").performScrollTo().performClick()
-        parts { it == PlayerParts(title = PlayerParts.Title.NONE, bar = 9, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
+        parts { it == PlayerParts.of(Look.WALL).copy(title = PlayerParts.Title.NONE, bar = 9, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
         shoot("player-design-own-phone")
         assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
         rule.onNodeWithText("إعادة الشكل الأصلي").performScrollTo().performClick()
@@ -215,14 +214,14 @@ class SettingsPagesTest {
         rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
         val logo = picture()
         rule.onNodeWithText("كلاهما").performClick()
-        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH) }
+        parts { it == PlayerParts.of(Look.WALL).copy(sign = PlayerParts.Sign.BOTH) }
         rule.onNodeWithText("تحت الشعار").performScrollTo().assertIsSelected()
         val both = picture()
         assertFalse("the name is not there", both.sameAs(logo))
         shoot("player-design-both-phone")
         // The logo's places come first, then the name's.
         rule.onAllNodesWithText("أعلى الجانب")[1].performScrollTo().performClick()
-        parts { it == PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
+        parts { it == PlayerParts.of(Look.WALL).copy(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
         assertFalse("the name did not move", picture().sameAs(both))
         rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
         parts { !it.episode }
@@ -234,7 +233,7 @@ class SettingsPagesTest {
         val seen = mutableListOf(picture())
         for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "معيّن" to PlayerParts.Knob.DIAMOND, "خط" to PlayerParts.Knob.LINE)) {
             rule.onNodeWithContentDescription(name).performScrollTo().performClick()
-            parts { it == PlayerParts(knob = knob) }
+            parts { it == PlayerParts.of(Look.WALL).copy(knob = knob) }
             seen += picture()
         }
         for (a in seen.indices) for (b in 0 until a) assertFalse("two heads look alike", seen[a].sameAs(seen[b]))
@@ -246,14 +245,14 @@ class SettingsPagesTest {
     }
 
     @Test fun aPlayerThatHadADesignOfItsOwnStartsFromIt() {
-        runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.TONIGHT) } }
-        rule.waitUntil(5_000) { app.ui.value.playerLook == Look.TONIGHT }
+        runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.INDEX) } }
+        rule.waitUntil(5_000) { app.ui.value.playerLook == Look.INDEX }
         design()
-        rule.onNodeWithText("أعلى الجانب").assertIsSelected()
-        shoot("player-design-tonight-phone")
-        rule.onAllNodesWithText("فوق الشريط")[0].performClick()
-        parts { it == PlayerParts.of(Look.TONIGHT).copy(title = PlayerParts.Title.FOOT) }
-        shoot("player-design-foot-phone")
+        rule.onAllNodesWithText("فوق الشريط")[0].assertIsSelected()
+        shoot("player-design-index-phone")
+        rule.onNodeWithText("أعلى الجانب").performClick()
+        parts { it == PlayerParts.of(Look.INDEX).copy(title = PlayerParts.Title.SIDE) }
+        shoot("player-design-side-phone")
     }
 
     @Test

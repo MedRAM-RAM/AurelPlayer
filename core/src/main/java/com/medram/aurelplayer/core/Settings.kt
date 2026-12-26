@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -24,7 +25,7 @@ enum class PlaybackMode { AUTO, DIRECT, TRANSCODE }
 enum class EngineChoice { AUTO, EXO, MPV }
 
 /** Which design the home, title and player screens follow. CLASSIC is the interface the app had before 2.3.0. */
-enum class Look { STAGE, WALL, INDEX, TONIGHT, CLASSIC }
+enum class Look { WALL, INDEX, CLASSIC }
 
 /** What keeps a subtitle readable on a bright picture. */
 enum class SubtitleEdge { OUTLINE, SHADOW, NONE }
@@ -34,13 +35,9 @@ enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AM
 
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
-    val look: Look = Look.STAGE,
+    val look: Look = Look.WALL,
     /** A design the player alone was given before 2.14.01; its fonts and pieces are where [player] starts from. */
     val playerLook: Look? = null,
-    /** The usual bedtime in minutes after midnight, for the tonight look. */
-    val bedtime: Int = 23 * 60 + 30,
-    /** A bedtime set for one day, as a moment in time; it counts until it has passed. See [Bedtime]. */
-    val bedtimeOnce: Long = 0,
     /** The home rows in the viewer's own order, by key; a hidden one has [HIDDEN] in front. Empty is the usual order. */
     val rows: List<String> = emptyList(),
     /** What was searched for, the newest first. */
@@ -174,8 +171,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val playerLook = stringPreferencesKey("player_look")
         val playerParts = stringPreferencesKey("player_parts")
         val appParts = stringPreferencesKey("app_parts")
-        val bedtime = intPreferencesKey("bedtime")
-        val bedtimeOnce = longPreferencesKey("bedtime_once")
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
         val opening = booleanPreferencesKey("opening")
@@ -241,15 +236,20 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         )
     }
 
-    val ui: Flow<UiSettings> = store.data.map(::readUi)
+    val ui: Flow<UiSettings> = store.data.onStart {
+        store.edit { preferences ->
+            for (key in listOf(K.look, K.playerLook)) {
+                val saved = preferences[key] ?: continue
+                if (look(saved) == null) preferences[key] = Look.WALL.name
+            }
+        }
+    }.map(::readUi)
 
     private fun readUi(p: Preferences): UiSettings {
         val d = UiSettings()
         return UiSettings(
             look = look(p[K.look]) ?: d.look,
             playerLook = look(p[K.playerLook]),
-            bedtime = p[K.bedtime]?.coerceIn(0, 24 * 60 - 1) ?: d.bedtime,
-            bedtimeOnce = p[K.bedtimeOnce] ?: d.bedtimeOnce,
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
             opening = p[K.opening] ?: d.opening,
@@ -317,8 +317,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             val next = change(readUi(p))
             p[K.look] = next.look.name
             next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
-            p[K.bedtime] = next.bedtime
-            p[K.bedtimeOnce] = next.bedtimeOnce
             p[K.rows] = next.rows.joinToString("\n")
             p[K.searches] = next.searches.joinToString("\n")
             p[K.opening] = next.opening

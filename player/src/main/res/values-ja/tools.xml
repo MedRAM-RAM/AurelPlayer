@@ -27,7 +27,6 @@
     <string name="player_reset">リセット</string>
     <string name="player_prev_chapter">前章</string>
     <string name="player_next_chapter">次の章</string>
-    <string name="player_ends">終わり</string>
     <string name="player_ends_at">%1$sで終わります</string>
     <string name="player_aspect_auto">原作</string>
     <string name="player_shader_none">なし</string>

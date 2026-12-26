@@ -51,10 +51,8 @@ internal val Look.ground: Color
 
 private val Look.own: Color
     get() = when (this) {
-        Look.STAGE -> Color.Black
         Look.WALL -> Color(0xFF0E0E10)
         Look.INDEX -> Color(0xFF101012)
-        Look.TONIGHT -> Color(0xFF0C0D11)
         Look.CLASSIC -> Color(0xFF09090B)
     }
 
@@ -62,7 +60,7 @@ private val Look.own: Color
 @Composable
 internal fun LookHome(load: Loaded<Home>, go: Actions) {
     val look = LocalLook.current
-    val actions = if (look == Look.TONIGHT) go.planned(LocalScene.current.plans) else go
+    val actions = go
     val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
@@ -79,7 +77,7 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
                 because = because(),
             )
             val ui by LocalContext.current.app.ui.collectAsState()
-            val more = if (look == Look.TONIGHT) More() else rememberMore(ui.rows)
+            val more = rememberMore(ui.rows)
             val rows = remember(state.value, more, ui.rows, names.resume) { arrange(shelves(state.value, names, more), ui.rows) { it.key } }
             when {
                 rows.isEmpty() -> Notice(wide, actions, stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
@@ -87,9 +85,6 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
                 look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
                 look == Look.INDEX && wide -> IndexHome(rows, actions, onHold = { held = it })
                 look == Look.INDEX -> IndexPhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
-                look == Look.TONIGHT -> Tonight(state.value, wide, actions, onHold = { held = it }, onRefresh = load.reload)
-                wide -> StageHome(rows, actions, onHold = { held = it })
-                else -> StagePhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
             }
         }
     }
@@ -113,30 +108,16 @@ private fun because(): (Because) -> String {
     return { words.getValue(it.reason).format(names.name(it.name)) }
 }
 
-/** The evening's titles against the clock, on any screen. */
-@Composable
-private fun Tonight(home: Home, wide: Boolean, actions: Actions, onHold: (Item) -> Unit, onRefresh: () -> Unit) {
-    val bed = rememberBed()
-    val plans = LocalScene.current.plans
-    val firsts = rememberFirsts(home)
-    val pool = remember(home, firsts) { evening(home, firsts) }
-    if (pool.isEmpty()) {
-        Notice(wide, actions, stringResource(R.string.tonight_empty), null, stringResource(R.string.tab_library)) { actions.go(Route.Libraries) }
-        return
-    }
-    val lanes = inOrder(pool.map { Lane(it, plans.of(it)) }, bed.minute, bed.at)
-    if (wide) TonightHome(lanes, first = pool.first().id.toString(), bed, actions, onHold) else TonightPhone(lanes, bed, actions, onHold, onRefresh)
-}
 
 /** True where a title page has its choices as icons beside each other, made for fingers. */
 @Composable
-internal fun touchTitle(): Boolean = !television() && LocalLook.current.let { it == Look.WALL || it == Look.TONIGHT || it != Look.CLASSIC && !wideLook() }
+internal fun touchTitle(): Boolean = !television() && LocalLook.current.let { it == Look.WALL || it != Look.CLASSIC && !wideLook() }
 
 /** A title page in the chosen look. [page] is asked for only once the title itself is known. */
 @Composable
 internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {
     val look = LocalLook.current
-    val actions = if (look == Look.TONIGHT) go.planned(LocalScene.current.plans) else go
+    val actions = go
     val tv = television()
     val wide = wideLook()
     var held by remember { mutableStateOf<Item?>(null) }
@@ -154,9 +135,6 @@ internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page
                     if (pageShown()) SideEffect { scene.show(title.item, "") }
                     TouchTitle(title, actions, onBack, TitleStyle(if (blurred()) BlurInk else groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }, blur = blurred()))
                 }
-                look == Look.TONIGHT && tv -> TonightTitle(title, actions, onHold = { held = it })
-                look == Look.TONIGHT -> TouchTitle(title, actions, onBack, TitleStyle(look.ground, cover = 0.54f, start = true, ends = true))
-                wide -> StageTitle(title, actions, onHold = { held = it })
                 else -> TouchTitle(title, actions, onBack, TitleStyle(look.ground))
             }
             if (title.menu.value) TitleMenu(title, actions, onGone = onBack)

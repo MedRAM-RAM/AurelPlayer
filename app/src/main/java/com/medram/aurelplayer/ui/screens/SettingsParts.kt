@@ -183,7 +183,7 @@ private fun Desk.Account() {
             SetSwitch(stringResource(R.string.account_missing), stringResource(R.string.account_missing_hint), habitat.showMissing) { keep(habitat.copy(showMissing = it)) }
             SetSwitch(stringResource(R.string.account_hide_watched), stringResource(R.string.account_hide_watched_hint), habitat.hideWatched) { keep(habitat.copy(hideWatched = it)) }
         }
-        if ((rights.state as? Load.Ok)?.value?.admin == true) SetRow(stringResource(R.string.jellyfin_title), stringResource(R.string.jellyfin_hint), leads = true) { actions.go(Route.Jellyfin) }
+        if ((rights.state as? Load.Ok)?.value?.admin == true) SetRow(stringResource(R.string.jellyfin_title), stringResource(R.string.jellyfin_hint), LibraryIcons.Server, leads = true) { actions.go(Route.Jellyfin) }
         DoingNote(doing)
     }
     SetGroup { SetRow(stringResource(R.string.set_sign_out), danger = true) { scope.launch { app.accounts.signOut() } } }
@@ -246,7 +246,7 @@ private fun Desk.Appearance() {
         SetRow(stringResource(R.string.set_libraries), stringResource(if (ui.app.plainLibraries() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.LibraryLooks) }
         SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
         // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
-        if (ui.look in listOf(Look.STAGE, Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }
+        if (ui.look in listOf(Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }
     }
     SetGroup {
         val language = stringResource(R.string.set_app_language)

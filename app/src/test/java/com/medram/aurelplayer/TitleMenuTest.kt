@@ -28,7 +28,7 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class TitleMenuTest : LookTest(Look.STAGE) {
+class TitleMenuTest : LookTest(Look.WALL) {
     private fun menu(of: Item = SampleLibrary.charge) {
         open()
         openPage(of)

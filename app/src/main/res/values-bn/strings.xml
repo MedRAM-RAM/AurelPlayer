@@ -162,14 +162,10 @@
     <string name="login_advanced">উন্নত বিকল্প</string>
     <string name="login_qr">Quick Connect QR কোড</string>
     <string name="set_look">ইন্টারফেস</string>
-    <string name="look_stage">পর্যায়</string>
-    <string name="look_stage_hint">একটি শিরোনাম স্ক্রিন পূরণ করে</string>
     <string name="look_wall">দেয়াল</string>
     <string name="look_wall_hint">পোস্টার একসঙ্গে, বিস্তারিত খোলা</string>
     <string name="look_index">সূচক</string>
     <string name="look_index_hint">ছবির মাধ্যমে রঙিন বড় ধরনের শিরোনাম</string>
-    <string name="look_tonight">আজ রাতে</string>
-    <string name="look_tonight_hint">ঘুমানোর আগে যা শেষ হয়</string>
     <string name="look_classic">ক্লাসিক</string>
     <string name="look_classic_hint">সংস্করণ 2.3 এর আগে ইন্টারফেস</string>
     <string name="time_hours_minutes">%1$s ঘণ্টা %2$s মিনিট</string>
@@ -197,28 +193,9 @@
         <item quantity="one">%1$sটি শিরোনাম</item>
         <item quantity="other">%1$sটি শিরোনাম</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="one">%1$s শিরোনাম আপনার ঘুমানোর আগে শেষ হয়</item>
-        <item quantity="other">%1$s টি শিরোনাম আপনার ঘুমানোর আগে শেষ হয়</item>
-    </plurals>
-    <string name="tonight_none">ঘুমানোর আগে কিছুই শেষ হয় না</string>
-    <string name="tonight_passed">তোমার ঘুমের সময় শেষ হয়ে গেছে</string>
-    <string name="tonight_empty">এখনো কোন শিরোনাম নেই যার চলমান সময় জানা আছে</string>
-    <string name="tonight_bedtime">ঘুমের সময়</string>
-    <string name="tonight_bed">%1$s এ বিছানা</string>
-    <string name="tonight_bed_unset">ঘুমের সময় নির্ধারণ করুন</string>
-    <string name="tonight_sooner">আগে</string>
-    <string name="tonight_later">পরে</string>
-    <string name="tonight_drag">বিছানার সময় লাইনটি উপরে বা নীচে টেনে আনুন</string>
-    <string name="tonight_ends">শেষ</string>
-    <string name="tonight_before">%1$s বিছানার আগে</string>
-    <string name="tonight_after">%1$s বিছানার পরে</string>
-    <string name="tonight_just">ঠিক ঘুমানোর সময়</string>
     <plurals name="episodes_count">
         <item quantity="one">%1$sটি পর্ব</item>
         <item quantity="other">%1$sটি পর্ব</item>
     </plurals>
-    <string name="tonight_episode_hint">বাম ও ডান নম্বর পরিবর্তন করুন</string>
-    <string name="tonight_fewer">এক পর্ব কম</string>
-    <string name="tonight_more">আরেকটা পর্ব</string>
+    <string name="background_blur">পটভূমির ঝাপসা ভাব</string>
 </resources>
