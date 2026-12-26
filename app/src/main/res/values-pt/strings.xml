@@ -162,14 +162,10 @@
     <string name="login_advanced">Opções avançadas</string>
     <string name="login_qr">Código QR Quick Connect</string>
     <string name="set_look">Interface</string>
-    <string name="look_stage">Etapa</string>
-    <string name="look_stage_hint">Um título preenche a tela</string>
     <string name="look_wall">Parede</string>
     <string name="look_wall_hint">Posters lado a lado, detalhes abertos no lugar</string>
     <string name="look_index">Índice</string>
     <string name="look_index_hint">Títulos de grande tipo, coloridos pelo filme</string>
-    <string name="look_tonight">Esta noite</string>
-    <string name="look_tonight_hint">O que termina antes de dormir</string>
     <string name="look_classic">Clássica</string>
     <string name="look_classic_hint">A interface antes da versão 2.3</string>
     <string name="time_hours_minutes">%1$s h %2$s min</string>
@@ -197,28 +193,9 @@
         <item quantity="one">%1$s título</item>
         <item quantity="other">%1$s títulos</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="one">%1$s título termina antes de dormir</item>
-        <item quantity="other">%1$s títulos terminam antes de dormir</item>
-    </plurals>
-    <string name="tonight_none">Nada acaba antes de dormires</string>
-    <string name="tonight_passed">Já passou da tua hora de dormir</string>
-    <string name="tonight_empty">Nenhum título com um tempo de execução conhecido ainda</string>
-    <string name="tonight_bedtime">Hora de dormir</string>
-    <string name="tonight_bed">Cama a %1$s</string>
-    <string name="tonight_bed_unset">Defina a hora de dormir</string>
-    <string name="tonight_sooner">Anteriormente</string>
-    <string name="tonight_later">Mais tarde.</string>
-    <string name="tonight_drag">Arraste a linha de dormir para cima ou para baixo</string>
-    <string name="tonight_ends">Termina</string>
-    <string name="tonight_before">%1$s antes de dormir</string>
-    <string name="tonight_after">%1$s após a cama</string>
-    <string name="tonight_just">Mesmo à hora de deitar</string>
     <plurals name="episodes_count">
         <item quantity="one">%1$s episódio</item>
         <item quantity="other">%1$s episódios</item>
     </plurals>
-    <string name="tonight_episode_hint">Esquerda e direita alterar o número</string>
-    <string name="tonight_fewer">Um episódio a menos</string>
-    <string name="tonight_more">Mais um episódio</string>
+    <string name="background_blur">Desfoque do fundo</string>
 </resources>

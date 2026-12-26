@@ -21,7 +21,6 @@ data class PlayerParts(
     val knob: Knob = Knob.DOT,
     val knobSize: Size = Size.MEDIUM,
     val time: Time = Time.TOTAL,
-    val timeSize: Size = Size.MEDIUM,
     val timeAbove: Boolean = true,
     val ends: Ends = Ends.SMALL,
     /** Large pause and seek buttons on a touch screen. */
@@ -46,13 +45,13 @@ data class PlayerParts(
     enum class Time { TOTAL, LEFT, PLAIN }
 
     /** The time of day at which the title ends. */
-    enum class Ends { SMALL, LARGE, NONE }
+    enum class Ends { SMALL, NONE }
 
     enum class Shade { LIGHT, NORMAL, DARK }
 
     fun encode(): String = listOf(
         "title" to title, "titleSize" to titleSize, "sign" to sign, "name" to (name ?: ""), "nameSize" to nameSize, "episode" to episode, "titleFace" to (titleFace ?: ""), "bar" to bar, "round" to round, "barColor" to barColor, "knob" to knob, "knobSize" to knobSize,
-        "time" to time, "timeSize" to timeSize, "timeAbove" to timeAbove, "ends" to ends, "largeButtons" to largeButtons, "tvButtons" to tvButtons, "toolsAbove" to toolsAbove,
+        "time" to time, "timeAbove" to timeAbove, "ends" to ends, "largeButtons" to largeButtons, "tvButtons" to tvButtons, "toolsAbove" to toolsAbove,
         "words" to words, "shade" to shade,
     ).joinToString(",") { (key, value) -> "$key=$value" }
 
@@ -70,7 +69,7 @@ data class PlayerParts(
                 saved.one("sign", if (flag("logo", true)) Sign.LOGO else Sign.NAME), Title.entries.firstOrNull { it.name == saved["name"] && it != Title.NONE }, saved.one("nameSize", d.nameSize), flag("episode", d.episode),
                 Face.entries.firstOrNull { it.name == saved["titleFace"] },
                 saved["bar"]?.toIntOrNull()?.coerceIn(BAR) ?: d.bar, flag("round", d.round), saved["barColor"]?.toLongOrNull() ?: d.barColor, saved.one("knob", d.knob), saved.one("knobSize", d.knobSize),
-                saved.one("time", d.time), saved.one("timeSize", d.timeSize), flag("timeAbove", d.timeAbove), saved.one("ends", d.ends), flag("largeButtons", d.largeButtons),
+                saved.one("time", d.time), flag("timeAbove", d.timeAbove), saved.one("ends", d.ends), flag("largeButtons", d.largeButtons),
                 flag("tvButtons", d.tvButtons), flag("toolsAbove", d.toolsAbove), flag("words", d.words), saved.one("shade", d.shade),
             )
         }
@@ -79,12 +78,10 @@ data class PlayerParts(
 
         /** The player that goes with a design of the app, until a piece of it is chosen. */
         fun of(look: Look): PlayerParts = when (look) {
-            Look.STAGE -> PlayerParts()
             Look.WALL -> PlayerParts(title = Title.FOOT, sign = Sign.NAME)
             Look.INDEX -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, sign = Sign.NAME, bar = 8, round = false, timeAbove = false)
-            Look.TONIGHT -> PlayerParts(title = Title.SIDE, titleSize = Size.SMALL, sign = Sign.NAME, ends = Ends.LARGE)
             Look.CLASSIC -> PlayerParts(
-                title = Title.SIDE, bar = 5, time = Time.LEFT, timeSize = Size.SMALL, timeAbove = false, largeButtons = false, tvButtons = true, toolsAbove = true, words = false,
+                title = Title.SIDE, bar = 5, time = Time.LEFT, timeAbove = false, largeButtons = false, tvButtons = true, toolsAbove = true, words = false,
             )
         }
     }

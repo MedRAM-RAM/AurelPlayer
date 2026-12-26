@@ -37,6 +37,7 @@ data class AppParts(
     val marks: Boolean = true,
     /** The index stands on the blurred picture of its title, as long as no [ground] is chosen. */
     val blur: Boolean = false,
+    val blurAmount: Int = 50,
 ) {
     /** Along the whole edge of the screen, above it, or only as wide as its places. */
     enum class Bar { EDGE, FLOAT, ISLAND }
@@ -66,7 +67,7 @@ data class AppParts(
     enum class Caption { FULL, NAME, NONE }
 
     /** The same with the usual pieces of the pages, of the bar, or of the libraries. */
-    fun plainPages() = AppParts().let { copy(ground = it.ground, corner = it.corner, progress = it.progress, blur = it.blur) }
+    fun plainPages() = AppParts().let { copy(ground = it.ground, corner = it.corner, progress = it.progress, blur = it.blur, blurAmount = it.blurAmount) }
 
     fun plainBar() = AppParts().let { copy(bar = it.bar, barGround = it.barGround, barNames = it.barNames, barMark = it.barMark, barScale = it.barScale, barRound = it.barRound, places = it.places, barLift = it.barLift, barAlign = it.barAlign, barSide = it.barSide) }
 
@@ -74,7 +75,7 @@ data class AppParts(
 
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barMark" to barMark, "barScale" to barScale,
-        "barRound" to barRound, "places" to places, "barLift" to barLift, "barAlign" to barAlign, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur,
+        "barRound" to barRound, "places" to places, "barLift" to barLift, "barAlign" to barAlign, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -96,6 +97,7 @@ data class AppParts(
                 saved.one("tiles") ?: d.tiles, saved.one("tileSize") ?: d.tileSize, saved.one("tileName") ?: d.tileName, saved.one("titles") ?: d.titles, saved.one("cards") ?: d.cards,
                 saved.one("caption") ?: d.caption, saved["marks"]?.toBooleanStrictOrNull() ?: d.marks,
                 saved["blur"]?.toBooleanStrictOrNull() ?: d.blur,
+                saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
             )
         }
 

@@ -64,7 +64,7 @@ class WhoScreenTest {
     @Before fun seed() = SampleLibrary.seed()
 
     private fun show(content: @Composable () -> Unit) {
-        rule.setContent { AurelTheme(Look.STAGE) { Surface { content() } } }
+        rule.setContent { AurelTheme(Look.WALL) { Surface { content() } } }
         rule.waitForIdle()
     }
 

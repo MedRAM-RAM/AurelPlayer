@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest stable release** [2.14.2](https://github.com/MedRAM-RAM/AurelPlayer/releases/tag/v2.14.2): connect to a television before playback, stream to Chromecast and DLNA, choose from 12 interface languages, and send feedback from the app.
+**Latest release** [2.14.22 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) brings a top cast button, subtitle and focus fixes, Wall by default, adjustable Index blur and cast biographies on TV.
 
 An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
 browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.

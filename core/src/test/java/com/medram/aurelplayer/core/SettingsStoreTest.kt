@@ -1,6 +1,8 @@
 package com.medram.aurelplayer.core
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.UUID
@@ -22,6 +24,21 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SettingsStoreTest {
+    @Test fun retiredAndUnknownLooksAreRewrittenOnce() = runTest(UnconfinedTestDispatcher()) {
+        val file = File.createTempFile("migration", ".preferences_pb").also { it.delete() }
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val settings = SettingsStore(data)
+        val key = stringPreferencesKey("look")
+        assertEquals(Look.WALL, settings.currentUi().look)
+        for (name in listOf("STAGE", "TONIGHT", "unknown")) {
+            data.edit { it[key] = name }
+            assertEquals(Look.WALL, settings.currentUi().look)
+            assertEquals("WALL", data.data.first()[key])
+        }
+        settings.updateUi { it.copy(look = Look.INDEX) }
+        assertEquals(Look.INDEX, settings.currentUi().look)
+    }
+
     private fun store(scope: TestScope): SettingsStore {
         val file = File.createTempFile("settings", ".preferences_pb").also { it.delete() }
         return SettingsStore(PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { file })
@@ -79,12 +96,11 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun theChosenLookAndBedtimeAreKept() = runTest(UnconfinedTestDispatcher()) {
+    fun theChosenLookIsKept() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        assertEquals(UiSettings(Look.STAGE, bedtime = 23 * 60 + 30), s.currentUi())
+        assertEquals(UiSettings(Look.WALL), s.currentUi())
         s.updateUi { it.copy(look = Look.CLASSIC) }
-        s.updateUi { it.copy(bedtime = 15, bedtimeOnce = 1_798_000_000_000) }
-        assertEquals(UiSettings(Look.CLASSIC, null, 15, 1_798_000_000_000), s.currentUi())
+        assertEquals(UiSettings(Look.CLASSIC), s.currentUi())
     }
 
     @Test
@@ -101,10 +117,10 @@ class SettingsStoreTest {
     @Test
     fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        s.updateUi { it.copy(look = Look.WALL, playerLook = Look.TONIGHT) }
-        assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.TONIGHT), s.currentUi().parts)
+        s.updateUi { it.copy(look = Look.WALL, playerLook = Look.INDEX) }
+        assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.INDEX), s.currentUi().parts)
         val own = PlayerParts(
-            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, PlayerParts.Size.SMALL, false,
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }
@@ -123,6 +139,7 @@ class SettingsStoreTest {
 
     @Test
     fun aPieceThatCannotBeReadIsTheUsualOne() {
+        assertEquals(PlayerParts(), PlayerParts.decode("timeSize=LARGE,ends=LARGE"))
         assertEquals(PlayerParts(bar = 14, words = false), PlayerParts.decode("title=CEILING,bar=900,words=false,round=,new=1"))
         assertEquals(PlayerParts(), PlayerParts.decode(""))
         assertEquals("the name instead of the logo, as 2.14.01 wrote it", PlayerParts(sign = PlayerParts.Sign.NAME), PlayerParts.decode("title=MIDDLE,logo=false"))

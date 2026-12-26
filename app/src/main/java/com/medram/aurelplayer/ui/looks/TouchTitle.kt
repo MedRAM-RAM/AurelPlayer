@@ -86,10 +86,10 @@ import kotlinx.coroutines.launch
 /**
  * How a title page for fingers is set: the colour it stands on, how much of the screen its picture takes, and where its
  * text starts. A [written] title has its name in large letters below a sharp-edged picture instead of the logo on it.
- * [from] is the picture's share of the page this one grows out of. With [ends] the time it would be over stands beside the logo,
+ * [from] is the picture's share of the page this one grows out of.
  * with [blur] the page stands on its picture out of focus.
  */
-internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val ends: Boolean = false, val blur: Boolean = false)
+internal class TitleStyle(val ground: Color, val cover: Float = 0.58f, val start: Boolean = false, val written: Boolean = false, val from: Float? = null, val blur: Boolean = false)
 
 /**
  * What a title page for fingers tells: the title with its pictures and its story, the line of facts, the [small] ones under
@@ -136,10 +136,6 @@ internal fun TouchTitle(face: TitleFace, onBack: () -> Unit, style: TitleStyle) 
             item(key = "cover") {
                 Box(Modifier.fillMaxWidth().height(cover)) {
                     if (style.written) Unit
-                    else if (style.ends) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-                        Box(Modifier.weight(1f)) { TitleArt(face.item, 190.dp, 96.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium) }
-                        face.target?.let { EndTime(it, 42) }
-                    }
                     else if (style.start) TitleArt(face.item, 260.dp, 100.dp, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 6.dp), align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
                     else TitleArt(face.item, 280.dp, 108.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
                 }
@@ -266,7 +262,6 @@ private fun TouchTitleWide(face: TitleFace, onBack: () -> Unit, style: TitleStyl
                         else face.item.overview?.takeIf { it.isNotBlank() }?.let { Story(it, lines = if (height < 480.dp) 2 else 4) }
                         face.choices(true, Modifier.padding(top = 14.dp))
                     }
-                    if (style.ends) face.target?.let { EndTime(it, 64, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp)) }
                 }
             }
             face.sections(this, true)

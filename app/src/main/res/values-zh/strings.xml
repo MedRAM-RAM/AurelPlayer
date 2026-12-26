@@ -161,14 +161,10 @@
     <string name="login_advanced">高级选项</string>
     <string name="login_qr">Quick Connect  QR 码</string>
     <string name="set_look">接口</string>
-    <string name="look_stage">阶段</string>
-    <string name="look_stage_hint">一个标题填满了屏幕</string>
     <string name="look_wall">墙壁</string>
     <string name="look_wall_hint">横幅,详细信息在位置</string>
     <string name="look_index">索引</string>
     <string name="look_index_hint">大型标题,由电影配色</string>
-    <string name="look_tonight">今晚</string>
-    <string name="look_tonight_hint">在你睡觉之前结束的东西</string>
     <string name="look_classic">经典</string>
     <string name="look_classic_hint">在2.3版本之前的界面</string>
     <string name="time_hours_minutes">%1$s小时%2$s分钟</string>
@@ -195,26 +191,8 @@
     <plurals name="titles_count">
         <item quantity="other">%1$s个条目</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="other">%1$s个标题在你睡前结束</item>
-    </plurals>
-    <string name="tonight_none">没有什么事会在你睡前结束</string>
-    <string name="tonight_passed">你已经睡觉了</string>
-    <string name="tonight_empty">没有已知运行时间的标题</string>
-    <string name="tonight_bedtime">睡觉时间</string>
-    <string name="tonight_bed">卧室%1$s号</string>
-    <string name="tonight_bed_unset">设定睡觉时间</string>
-    <string name="tonight_sooner">之前</string>
-    <string name="tonight_later">回头见</string>
-    <string name="tonight_drag">拉上或下去睡前排行</string>
-    <string name="tonight_ends">终结</string>
-    <string name="tonight_before">睡前%1$s</string>
-    <string name="tonight_after">睡觉后的 %1$s</string>
-    <string name="tonight_just">在睡觉前</string>
     <plurals name="episodes_count">
         <item quantity="other">%1$s集</item>
     </plurals>
-    <string name="tonight_episode_hint">左和右改变数字</string>
-    <string name="tonight_fewer">短短一个集</string>
-    <string name="tonight_more">另一个集</string>
+    <string name="background_blur">背景模糊</string>
 </resources>

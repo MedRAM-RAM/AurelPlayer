@@ -125,7 +125,7 @@ val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWe
 
 private fun typography(family: FontFamily, look: Look, own: FontFamily?): Typography {
     val base = Typography()
-    val body = own ?: if (look == Look.TONIGHT) alexandria else family
+    val body = own ?: family
     fun TextStyle.f() = copy(fontFamily = body)
     // Zain and Lalezar are drawn small on their em, so their sizes go up to match the text beside them.
     fun TextStyle.title() = when (look.takeIf { own == null }) {

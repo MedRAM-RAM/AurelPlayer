@@ -52,7 +52,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     val scene = remember { Scene() }
     val tv = television()
     // The stage's picture and the index's window belong to no page: going from home to a title moves them.
-    val staged = wide && (look == Look.STAGE || look == Look.INDEX)
+    val staged = wide && look == Look.INDEX
     // A poster of the television's wall grows into the page of its title, and so does the picture above the phone's index.
     val grown = { depth: Int, route: Route ->
         route is Route.Detail && (look == Look.WALL && tv || look == Look.INDEX && !wide && depth == 2 && stack.tab == Route.Home)
@@ -78,7 +78,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
                 // Above the page on an upright screen; a wide one has it among the places at its top. A title keeps its picture whole.
                 UpdateTop(updater, shown = !wide && stack.entries.size == 1, ground = ground, modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalScene provides scene) {
-                        if (staged) if (look == Look.INDEX) IndexScene(scene) else StageScene(scene)
+                        if (staged) IndexScene(scene)
                         Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
                     }
                     UpdatePrompts(updater, openUpdate, onUpdateOpened)

@@ -64,7 +64,7 @@ class TogetherPagesTest {
 
     private fun show(content: @Composable () -> Unit) {
         rule.setContent {
-            AurelTheme(Look.STAGE) {
+            AurelTheme(Look.WALL) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     Box(if (television()) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier) { content() }
                 }

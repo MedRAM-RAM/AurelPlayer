@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
@@ -29,6 +31,7 @@ import com.medram.aurelplayer.core.PlayerSettings
 @Stable
 internal class FreeBand {
     /** 0 while there is no button in the middle. */
+    var logoBottom by mutableFloatStateOf(0f)
     var top by mutableFloatStateOf(0f)
     /** NaN before the controls were laid out for the first time. */
     var bottom by mutableFloatStateOf(Float.NaN)
@@ -46,11 +49,22 @@ internal fun Modifier.aboveSubtitles(): Modifier {
     return onGloballyPositioned { band.top = it.boundsInRoot().bottom }
 }
 
-/** The first row at the foot of the screen: subtitles stay above it. */
+/** Use the painted track, centered inside its larger touch target. */
 @Composable
-internal fun Modifier.belowSubtitles(): Modifier {
+internal fun Modifier.trackBoundary(height: Dp): Modifier {
     val band = LocalFreeBand.current
-    return onGloballyPositioned { band.bottom = it.boundsInRoot().top }
+    val pixels = with(LocalDensity.current) { height.toPx() }
+    return onGloballyPositioned {
+        val bounds = it.boundsInRoot()
+        if (!bounds.isEmpty && bounds.center.y > pixels / 2) band.bottom = bounds.center.y - pixels / 2
+    }
+}
+
+@Composable
+internal fun Modifier.logoBoundary(): Modifier {
+    val band = LocalFreeBand.current
+    DisposableEffect(band) { onDispose { band.logoBottom = 0f } }
+    return onGloballyPositioned { band.logoBottom = it.boundsInRoot().bottom }
 }
 
 /**
@@ -112,7 +126,7 @@ internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, onV
     AndroidView(
         factory = { c -> SubtitleView(c).also(onView) },
         update = { v -> applySubtitleStyle(v, s) },
-        modifier = Modifier.fillMaxSize().padding(end = end).graphicsLayer {
+        modifier = Modifier.fillMaxSize().zIndex(1f).padding(end = end).graphicsLayer {
             transformOrigin = TransformOrigin(0.5f, place.middle?.div(size.height) ?: (1 - s.subtitleBottomPercent / 100f))
             translationY = shift
             scaleX = scale
@@ -123,6 +137,25 @@ internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, onV
 
 @OptIn(UnstableApi::class)
 internal object Standing {
+    fun atTop(cue: Cue): Boolean = cue.verticalType == Cue.TYPE_UNSET && when (cue.lineType) {
+        Cue.LINE_TYPE_FRACTION -> cue.line in 0f..0.35f
+        Cue.LINE_TYPE_NUMBER -> cue.line in 0f..2f
+        else -> false
+    }
+
+    fun clearLogo(cue: Cue, edge: Float, line: Float): Cue {
+        if (edge <= 0 || !atTop(cue)) return cue
+        val height = cue.bitmapHeight.takeIf { it > 0 } ?: line * (1 + (cue.text?.count { it == '\n' } ?: 0))
+        val anchor = when (cue.lineAnchor) {
+            Cue.ANCHOR_TYPE_END -> height
+            Cue.ANCHOR_TYPE_MIDDLE -> height / 2
+            else -> 0f
+        }
+        val top = if (cue.lineType == Cue.LINE_TYPE_NUMBER) cue.line * line else cue.line - anchor
+        if (top >= edge) return cue
+        return cue.buildUpon().setLine(edge, Cue.LINE_TYPE_FRACTION).setLineAnchor(Cue.ANCHOR_TYPE_START).build()
+    }
+
     /** Files name the usual place at the lower edge in their own ways. Here it has no place of its own, so the viewer's choice counts. */
     fun plain(cue: Cue): Cue {
         val usual = cue.lineType == Cue.LINE_TYPE_NUMBER && cue.line < 0 ||

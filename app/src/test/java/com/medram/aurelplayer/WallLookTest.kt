@@ -25,6 +25,25 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = TV)
 class WallLookTest : LookTest(Look.WALL) {
+    @Test fun actorsRtl() = actors("rtl")
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+    fun actorsLtr() = actors("ltr")
+
+    private fun actors(suffix: String) {
+        val bios = listOf("A director and visual effects artist working in animation and short films.", "An animator working on the studio’s short films.")
+        Sample.charge.people.take(2).forEachIndexed { i, actor ->
+            com.medram.aurelplayer.ui.screens.ScreenCache.put("item:${actor.id}", Sample.charge.copy(id = actor.id, name = actor.name, overview = bios[i]))
+        }
+        open()
+        openPage(Sample.charge)
+        press("U")
+        rule.onNodeWithText(bios.first()).assertIsDisplayed()
+        shoot("actors-$suffix")
+        press(if (suffix == "rtl") "L" else "R")
+        rule.onNodeWithText(bios.last()).assertIsDisplayed()
+        press("D")
+    }
+
     private fun wall() = rule.onNodeWithTag("rows")
     private fun assertOn(name: String) = wall().assertIsFocused().assert(hasContentDescription(name, substring = true))
 

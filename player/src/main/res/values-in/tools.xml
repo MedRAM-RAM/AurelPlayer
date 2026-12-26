@@ -27,7 +27,6 @@
     <string name="player_reset">Atur ulang</string>
     <string name="player_prev_chapter">Bab sebelumnya</string>
     <string name="player_next_chapter">Bab berikutnya</string>
-    <string name="player_ends">Akhir</string>
     <string name="player_ends_at">Berakhir pada %1$s</string>
     <string name="player_aspect_auto">Asli</string>
     <string name="player_shader_none">Tidak ada</string>

@@ -192,6 +192,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
     var level by remember { mutableStateOf<LevelHud?>(null) }
     var levelStart by remember { mutableFloatStateOf(0f) }
     var levelJob by remember { mutableStateOf<Job?>(null) }
+    var signsView by remember { mutableStateOf<SubtitleView?>(null) }
     var subtitleView by remember { mutableStateOf<SubtitleView?>(null) }
     val haptics = LocalHapticFeedback.current
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
@@ -277,7 +278,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
         band.range.takeIf { controls && !inPip && standing }, with(LocalDensity.current) { 8.dp.toPx() },
     )
     val middle = place.middle?.takeIf { !inPip }?.div(screen.height)
-    LaunchedEffect(player, cues, state.subtitleOffsetMs, state.subtitleStretch, subtitleView, styling, middle) {
+    val logoEdge = if (controls && !inPip && band.logoBottom > 0f) (band.logoBottom + with(LocalDensity.current) { 8.dp.toPx() }) / screen.height.coerceAtLeast(1) else 0f
+    val lineFraction = subtitleLine(ctx, state.settings) / screen.height.coerceAtLeast(1)
+    LaunchedEffect(signsView, logoEdge, lineFraction, player, cues, state.subtitleOffsetMs, state.subtitleStretch, subtitleView, styling, middle) {
         val view = subtitleView ?: return@LaunchedEffect
         // While nobody speaks there is nothing to judge a style by.
         val silence = if (styling) listOf(listOf(sampleCue(sample))) else emptyList()
@@ -287,7 +290,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
             val now = (if (p == null || cues.isEmpty()) emptyList() else SubtitleTiming.activeAt(cues, SubtitleTiming.within(p.currentPosition, state.subtitleOffsetMs, state.subtitleStretch))).ifEmpty { silence }
             if (now != last) {
                 val all = now.flatten()
-                view.setCues(Standing.place(all, middle))
+                val (signs, speech) = all.partition(Standing::atTop)
+                signsView?.setCues(signs.map { Standing.clearLogo(it, logoEdge, lineFraction) })
+                view.setCues(Standing.place(speech, middle))
                 if (all.isNotEmpty()) standing = all.any(Standing::stands)
                 last = now
             }
@@ -398,6 +403,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean) {
 
         // The shade of the controls lies under the subtitles, the controls themselves over them.
         AnimatedVisibility(transportVisible && !(tv && modal), enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) { ControlsShade(info != null) }
+        SubtitleLayer(state.settings, SubtitlePlace(null, 0f, 1f), if (inPip) 0.dp else besides) { signsView = it }
         SubtitleLayer(state.settings, place, if (inPip) 0.dp else besides) { subtitleView = it }
 
         if (tv && !inPip && !controls && panel == null && !modal) {
@@ -896,7 +902,7 @@ internal fun Controls(
     val chapter = item?.let { SeekMarks.chapterAt(it.chapters, duration, shown) }
     val tv = television()
     val top = buildList {
-        if (onCast != null) add(Ctl(PlayerIcons.Cast, stringResource(R.string.player_elsewhere), onClick = onCast))
+        if (onCast != null) add(Ctl(PlayerIcons.ScreenCast, stringResource(R.string.player_elsewhere), onClick = onCast))
         add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onClick = onFit))
         if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onClick = onPip))
     }
@@ -1133,7 +1139,7 @@ private fun SeekBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (tv) 44.dp else 32.dp)
+                .height(if (tv) 44.dp else 32.dp).trackBoundary(barHeight)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label

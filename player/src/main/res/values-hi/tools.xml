@@ -27,7 +27,6 @@
     <string name="player_reset">रीसेट</string>
     <string name="player_prev_chapter">पिछला अध्याय</string>
     <string name="player_next_chapter">अगला अध्याय</string>
-    <string name="player_ends">अंत</string>
     <string name="player_ends_at">%1$s पर समाप्त होता है</string>
     <string name="player_aspect_auto">मूल</string>
     <string name="player_shader_none">कोई नहीं</string>

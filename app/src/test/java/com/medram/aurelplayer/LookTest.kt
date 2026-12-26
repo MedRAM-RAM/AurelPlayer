@@ -47,7 +47,6 @@ abstract class LookTest(private val look: Look) {
 
     @Before fun seed() {
         SampleLibrary.seed()
-        // The settings outlive a test, and with them the bedtime it left behind.
         runBlocking { ApplicationProvider.getApplicationContext<AurelApp>().settings.updateUi { UiSettings() } }
     }
 

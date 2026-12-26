@@ -167,14 +167,10 @@
     <string name="login_advanced">الخيارات المتقدمة</string>
     <string name="login_qr">رمز QR للاتصال السريع</string>
     <string name="set_look">الواجهة</string>
-    <string name="look_stage">المسرح</string>
-    <string name="look_stage_hint">عنوان واحد يملأ الشاشة</string>
     <string name="look_wall">الجدار</string>
     <string name="look_wall_hint">ملصقات متلاصقة، والتفاصيل تفتح في مكانها</string>
     <string name="look_index">الفهرس</string>
     <string name="look_index_hint">العناوين بخط كبير، واللون من الفيلم</string>
-    <string name="look_tonight">الليلة</string>
-    <string name="look_tonight_hint">ما ينتهي قبل نومك</string>
     <string name="look_classic">الكلاسيكية</string>
     <string name="look_classic_hint">الواجهة قبل الإصدار 2.3</string>
     <string name="time_hours_minutes">%1$s س %2$s د</string>
@@ -207,27 +203,6 @@
         <item quantity="many">%1$s عنوانًا</item>
         <item quantity="other">%1$s عنوان</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="zero">لا شيء ينتهي قبل نومك</item>
-        <item quantity="one">عنوان واحد ينتهي قبل نومك</item>
-        <item quantity="two">عنوانان ينتهيان قبل نومك</item>
-        <item quantity="few">%1$s عناوين تنتهي قبل نومك</item>
-        <item quantity="many">%1$s عنوانًا ينتهي قبل نومك</item>
-        <item quantity="other">%1$s عنوان ينتهي قبل نومك</item>
-    </plurals>
-    <string name="tonight_none">لا شيء ينتهي قبل نومك</string>
-    <string name="tonight_passed">فات وقت نومك</string>
-    <string name="tonight_empty">لا عناوين معروفة المدة بعد</string>
-    <string name="tonight_bedtime">وقت النوم</string>
-    <string name="tonight_bed">أنام %1$s</string>
-    <string name="tonight_bed_unset">متى تنام؟</string>
-    <string name="tonight_sooner">نوم أبكر</string>
-    <string name="tonight_later">نوم أبعد</string>
-    <string name="tonight_drag">اسحب خط النوم للأعلى أو للأسفل</string>
-    <string name="tonight_ends">ينتهي</string>
-    <string name="tonight_before">قبل نومك بـ %1$s</string>
-    <string name="tonight_after">بعد نومك بـ %1$s</string>
-    <string name="tonight_just">مع وقت نومك تمامًا</string>
     <plurals name="episodes_count">
         <item quantity="zero">بلا حلقات</item>
         <item quantity="one">حلقة واحدة</item>
@@ -236,7 +211,5 @@
         <item quantity="many">%1$s حلقة</item>
         <item quantity="other">%1$s حلقة</item>
     </plurals>
-    <string name="tonight_episode_hint">السهمان لإضافة حلقة أو حذفها</string>
-    <string name="tonight_fewer">حلقة أقل</string>
-    <string name="tonight_more">حلقة أكثر</string>
+    <string name="background_blur">تمويه الخلفية</string>
 </resources>

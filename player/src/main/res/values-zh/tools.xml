@@ -27,7 +27,6 @@
     <string name="player_reset">重置</string>
     <string name="player_prev_chapter">上一篇章</string>
     <string name="player_next_chapter">下一章</string>
-    <string name="player_ends">终结</string>
     <string name="player_ends_at">结束在%1$s</string>
     <string name="player_aspect_auto">原始</string>
     <string name="player_shader_none">无</string>

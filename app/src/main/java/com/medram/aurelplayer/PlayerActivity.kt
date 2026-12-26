@@ -353,7 +353,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         var note by remember { mutableStateOf<String?>(null) }
         val refused = stringResource(R.string.menu_failed)
         val cannot = stringResource(R.string.elsewhere_cannot)
-        PlateDialog({ handingOver = false }) {
+        PlateDialog({ handingOver = false }, casting = true) {
             DevicePlate(note, busy) { device ->
                 val item = vm.state.value.stream?.item ?: return@DevicePlate
                 val order = vm.handOver() ?: return@DevicePlate

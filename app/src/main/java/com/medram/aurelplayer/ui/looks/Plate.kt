@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -74,11 +75,11 @@ import kotlinx.coroutines.CancellationException
  * fills the screen: one that follows the size of its content is laid out without end while a text field is in it.
  */
 @Composable
-internal fun PlateDialog(onDismiss: () -> Unit, onBack: () -> Unit = onDismiss, content: @Composable () -> Unit) {
+internal fun PlateDialog(onDismiss: () -> Unit, onBack: () -> Unit = onDismiss, casting: Boolean = false, content: @Composable () -> Unit) {
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnBackPress = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler { onBack() }
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { dismiss() } }.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { dismiss() } }.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp).then(if (casting) Modifier.padding(top = if (television()) 56.dp else 36.dp).fillMaxHeight(0.58f) else Modifier), contentAlignment = if (casting) Alignment.TopEnd else Alignment.Center) {
             // A tap between the choices must not close the window. Weak TV boxes go from one page of it to the next at once.
             Box(Modifier.pointerInput(Unit) { detectTapGestures { } }.then(if (television()) Modifier else Modifier.animateContentSize(tween(240, easing = Settle)))) { content() }
         }

@@ -110,7 +110,6 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
             if (host.asks) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
             item(key = "requests") { Tile(stringResource(R.string.requests), null, LibraryIcons.Inbox) { actions.go(Route.Requests) } }
         }
-        if (!lost && admin) item(key = "jellyfin") { Tile(stringResource(R.string.jellyfin_title), null, LibraryIcons.Server) { actions.go(Route.Jellyfin) } }
         when (state) {
             is Load.Ok -> items(state.value, key = { it.id }, contentType = { "library" }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves, onHold = if (admin) ({ held = lib }) else null) { actions.library(lib.id.toString(), lib.name) } }
             is Load.Fail -> item(key = "lost", span = { GridItemSpan(maxLineSpan) }) { ErrorBox(state.message, load.reload) }

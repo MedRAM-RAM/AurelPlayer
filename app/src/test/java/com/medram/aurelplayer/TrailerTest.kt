@@ -87,7 +87,7 @@ class TrailerScreenTest {
     private var retried = 0
 
     private fun show(film: Boolean) = rule.setContent {
-        AurelTheme(Look.STAGE) {
+        AurelTheme(Look.WALL) {
             val context = androidx.compose.ui.platform.LocalContext.current
             val view = androidx.compose.runtime.remember { View(context).apply { setBackgroundColor(0xFF37474F.toInt()) } }
             TrailerContent("Spring", view.takeIf { film }, trouble, outside, { bars += it }, {}, { retried++ }) { outside = false }

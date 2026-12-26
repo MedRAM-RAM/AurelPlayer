@@ -434,7 +434,10 @@ internal fun WallTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Unit
     val scene = LocalScene.current
     val shown = pageShown()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val rows = page.rows()
+    val people = if (com.medram.aurelplayer.player.television()) page.people else emptyList()
+    val actors = remember { FocusRequester() }
+    val buttons = remember { FocusRequester() }
+    val rows = page.rows().filterNot { people.isNotEmpty() && it.key == "cast" }
     val places = rememberPlaces()
     page.startAtNext(places)
     var below by rememberSaveable { mutableStateOf(false) }
@@ -495,11 +498,12 @@ internal fun WallTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Unit
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 TitleChoices(
-                    page, actions, Modifier.padding(top = 16.dp).offset(x = (-18).dp).width(318.dp), height = if (many) 44.dp else 48.dp,
+                    page, actions, Modifier.focusRequester(buttons).then(if (people.isEmpty()) Modifier else Modifier.focusProperties { up = actors }).padding(top = 16.dp).offset(x = (-18).dp).width(318.dp), height = if (many) 44.dp else 48.dp,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 ) { if (rows.isNotEmpty()) { below = true; true } else false }
             }
         }
+        if (!under && people.isNotEmpty()) CastShelf(page, actions, actors, buttons)
         if (!under && rows.isNotEmpty()) BelowHint(rows.first().name, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 26.dp)) { below = true }
         AnimatedVisibility(
             under, enter = fadeIn(tween(300)) + slideInVertically(tween(500, easing = Settle)) { it / 3 }, exit = fadeOut(tween(200)) + slideOutVertically(tween(420, easing = Settle)) { it / 3 },

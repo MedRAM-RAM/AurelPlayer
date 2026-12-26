@@ -27,7 +27,6 @@
     <string name="player_reset">Réinitialiser</string>
     <string name="player_prev_chapter">Chapitre précédent</string>
     <string name="player_next_chapter">Chapitre suivant</string>
-    <string name="player_ends">Fins</string>
     <string name="player_ends_at">Fin à %1$s</string>
     <string name="player_aspect_auto">Original: ANGLAIS</string>
     <string name="player_shader_none">Aucun</string>

@@ -110,24 +110,20 @@ import kotlinx.coroutines.launch
 
 internal val Look.title: Int
     get() = when (this) {
-        Look.STAGE -> R.string.look_stage
         Look.WALL -> R.string.look_wall
         Look.INDEX -> R.string.look_index
-        Look.TONIGHT -> R.string.look_tonight
         Look.CLASSIC -> R.string.look_classic
     }
 
 private val Look.hint: Int
     get() = when (this) {
-        Look.STAGE -> R.string.look_stage_hint
         Look.WALL -> R.string.look_wall_hint
         Look.INDEX -> R.string.look_index_hint
-        Look.TONIGHT -> R.string.look_tonight_hint
         Look.CLASSIC -> R.string.look_classic_hint
     }
 
 /** The arrangements of the home page, the usual one first. */
-internal val looks: List<Look> = listOf(Look.STAGE, Look.WALL, Look.INDEX, Look.TONIGHT, Look.CLASSIC)
+internal val looks: List<Look> = listOf(Look.WALL, Look.INDEX, Look.CLASSIC)
 
 internal fun Home.pictures(): List<Item> = (unfinished(resume, nextUp) + featured).filter { it.backdropUrl != null }.distinctBy { it.seriesId ?: it.id }.take(12)
 
@@ -157,6 +153,10 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?) = AppDesign(R.string.set_l
                 if (ui.look == Look.INDEX) PanelChip(stringResource(R.string.pages_blur), parts.ground == null && blur, { change { it.copy(app = it.app.copy(ground = null, blur = true)) } })
             }
             Colors(parts.ground, grounds, Modifier.padding(horizontal = 8.dp)) { v -> change { it.copy(app = it.app.copy(ground = v)) } }
+        }
+        if (ui.look == Look.INDEX) {
+            fun adjust(step: Int) = change { it.copy(app = it.app.copy(ground = null, blur = true, blurAmount = (it.app.blurAmount + step).coerceIn(0, 100))) }
+            Stepper(stringResource(R.string.background_blur), "${parts.blurAmount}%", { adjust(-10) }, { adjust(10) }, Modifier.ownRow(), less = parts.blurAmount > 0, more = parts.blurAmount < 100)
         }
         Label(stringResource(R.string.pages_progress))
         Colors(parts.progress, modifier = Modifier.padding(horizontal = 8.dp).ownRow()) { v -> change { it.copy(app = it.app.copy(progress = v)) } }
@@ -356,7 +356,7 @@ private fun HomeSample() {
     Column(Modifier.fillMaxSize()) {
         if (look == Look.INDEX) SceneGround(scene)
         Footed(stack, { if (blurred) Color.Transparent else if (look == Look.INDEX) scene.ground.value else ground }, bar = !wide) {
-            if (wide && look == Look.INDEX) IndexScene(scene) else if (wide && look == Look.STAGE) StageScene(scene)
+            if (wide && look == Look.INDEX) IndexScene(scene)
             LookHome(load, still)
         }
     }

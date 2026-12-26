@@ -164,14 +164,10 @@
     <string name="login_advanced">Дополнительные параметры</string>
     <string name="login_qr">Quick Connect QR-код</string>
     <string name="set_look">Интерфейс</string>
-    <string name="look_stage">этап</string>
-    <string name="look_stage_hint">Один заголовок заполняет экран</string>
     <string name="look_wall">Стена</string>
     <string name="look_wall_hint">Плакаты рядом, детали открыты на месте</string>
     <string name="look_index">Индекс</string>
     <string name="look_index_hint">Титулы в большом типе, окрашенные фильмом</string>
-    <string name="look_tonight">Сегодня вечером</string>
-    <string name="look_tonight_hint">Что заканчивается перед сном</string>
     <string name="look_classic">Классика</string>
     <string name="look_classic_hint">Интерфейс перед версией 2.3</string>
     <string name="time_hours_minutes">%1$s ч %2$s мин</string>
@@ -201,32 +197,11 @@
         <item quantity="many">%1$s названий</item>
         <item quantity="other">%1$s названий</item>
     </plurals>
-    <plurals name="tonight_fit">
-        <item quantity="one">До сна закончится %1$s видео</item>
-        <item quantity="few">До сна закончится %1$s видео</item>
-        <item quantity="many">До сна закончится %1$s видео</item>
-        <item quantity="other">До сна закончится %1$s видео</item>
-    </plurals>
-    <string name="tonight_none">Ничто не кончается перед сном</string>
-    <string name="tonight_passed">Прошло время твоей постели</string>
-    <string name="tonight_empty">Нет названия с известным временем бега</string>
-    <string name="tonight_bedtime">Время для сна</string>
-    <string name="tonight_bed">Кровать в %1$s</string>
-    <string name="tonight_bed_unset">Установить время сна</string>
-    <string name="tonight_sooner">Ранее</string>
-    <string name="tonight_later">Позже</string>
-    <string name="tonight_drag">Перетаскивайте линию перед сном вверх или вниз</string>
-    <string name="tonight_ends">Концы</string>
-    <string name="tonight_before">%1$s перед сном</string>
-    <string name="tonight_after">%1$s после сна</string>
-    <string name="tonight_just">Прямо перед сном</string>
     <plurals name="episodes_count">
         <item quantity="one">%1$s серия</item>
         <item quantity="few">%1$s серии</item>
         <item quantity="many">%1$s серий</item>
         <item quantity="other">%1$s серий</item>
     </plurals>
-    <string name="tonight_episode_hint">Левое и правое изменение числа</string>
-    <string name="tonight_fewer">Один эпизод меньше</string>
-    <string name="tonight_more">Еще один эпизод</string>
+    <string name="background_blur">Размытие фона</string>
 </resources>

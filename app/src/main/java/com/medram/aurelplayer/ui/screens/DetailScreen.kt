@@ -40,6 +40,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -257,15 +261,23 @@ private fun EpisodeCards(episodes: List<Item>, next: Item?, onOpen: (Item) -> Un
 }
 
 @Composable
-private fun CastRow(people: List<Person>, onOpen: (Person) -> Unit) {
+internal fun CastRow(people: List<Person>, entry: FocusRequester? = null, buttons: FocusRequester? = null, onOpen: (Person) -> Unit) {
+    val tv = television()
+    var focused by remember(people) { mutableStateOf<Person?>(null) }
     SectionTitle(stringResource(R.string.cast))
     LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(people, contentType = { "person" }) { person ->
             val touches = remember { MutableInteractionSource() }
-            Column(Modifier.width(80.dp).pressable({ onOpen(person) }, touches = touches), horizontalAlignment = Alignment.CenterHorizontally) {
+            val target = if (entry != null && person == (focused ?: people.first())) Modifier.focusRequester(entry) else Modifier
+            Column(target.width(if (tv) 86.dp else 80.dp).focusProperties {
+                if (buttons != null) {
+                    up = buttons
+                    down = buttons
+                }
+            }.onFocusChanged { if (it.isFocused) focused = person }.pressable({ onOpen(person) }, touches = touches), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).framed(touches, corner = 36.dp).clip(CircleShape).background(Aurel.line), contentAlignment = Alignment.Center) {
                     if (person.imageUrl == null) {
-                        Text(person.name.take(1), style = MaterialTheme.typography.headlineSmall, color = Aurel.muted)
+                        Text(person.name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }, style = MaterialTheme.typography.headlineSmall, color = Aurel.muted)
                     } else {
                         AsyncImage(person.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
@@ -274,5 +286,13 @@ private fun CastRow(people: List<Person>, onOpen: (Person) -> Unit) {
                 person.role?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
+    }
+    if (tv) focused?.let { actor -> androidx.compose.runtime.key(actor.id) {
+        val client = LocalContext.current.app.client
+        val person = rememberLoad(actor.id, cacheKey = "item:${actor.id}") { client.item(actor.id) }
+        (person.state as? Load.Ok)?.value?.overview?.takeIf { it.isNotBlank() }?.let {
+            Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+    }
     }
 }

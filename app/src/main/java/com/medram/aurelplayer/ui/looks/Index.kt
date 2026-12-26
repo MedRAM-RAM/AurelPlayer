@@ -435,7 +435,10 @@ internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
     val scene = LocalScene.current
     val shown = pageShown()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val rows = page.rows()
+    val people = if (com.medram.aurelplayer.player.television()) page.people else emptyList()
+    val actors = remember { FocusRequester() }
+    val buttons = remember { FocusRequester() }
+    val rows = page.rows().filterNot { people.isNotEmpty() && it.key == "cast" }
     val places = rememberPlaces()
     page.startAtNext(places)
     var below by rememberSaveable { mutableStateOf(false) }
@@ -464,11 +467,12 @@ internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 TitleChoices(
-                    page, actions, Modifier.padding(top = 18.dp).offset(x = (-18).dp).width(286.dp), height = if (roomy && !many) 48.dp else 44.dp,
+                    page, actions, Modifier.focusRequester(buttons).then(if (people.isEmpty()) Modifier else Modifier.focusProperties { up = actors }).padding(top = 18.dp).offset(x = (-18).dp).width(286.dp), height = if (roomy && !many) 48.dp else 44.dp,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
                 ) { if (rows.isNotEmpty()) { below = true; true } else false }
             }
         }
+        if (!under && people.isNotEmpty()) CastShelf(page, actions, actors, buttons)
         if (!under && rows.isNotEmpty()) BelowHint(rows.first().name, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 26.dp), alpha = 1f) { below = true }
         AnimatedVisibility(under, enter = fadeIn(tween(300)), exit = fadeOut(tween(200)), modifier = Modifier.part(fadeIn(tween(200)), fadeOut(tween(160)))) {
             Box(Modifier.fillMaxSize()) {
