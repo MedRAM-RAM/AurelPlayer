@@ -98,10 +98,14 @@ class IndexLookTest : LookTest(Look.INDEX) {
         shoot("index-tv-episodes")
         press("DO")
         assertEquals(listOf("السياج"), played)
-        press("LL")
-        assertOn("Colin Levy")
-        shoot("index-tv-cast")
+        press("L")
+        assertOn("أعمال مشابهة")
         press("U")
+        rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
+        press("U")
+        rule.onNodeWithText("Colin Levy").assertIsFocused()
+        shoot("index-tv-cast")
+        press("D")
         rule.onNodeWithText("من 14:00", substring = true).assertIsDisplayed().assertIsFocused()
     }
 

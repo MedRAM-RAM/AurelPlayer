@@ -259,10 +259,10 @@ class SettingsPagesTest {
     @Config(qualifiers = TV)
     fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
         design()
-        rule.onNodeWithText("الشعار").assertIsFocused()
+        rule.onNodeWithText("الاسم").assertIsFocused()
         shoot("player-design-tv")
-        rule.press("LO")
-        parts { it.sign == PlayerParts.Sign.NAME }
+        rule.press("RO")
+        parts { it.sign == PlayerParts.Sign.LOGO }
         rule.press("LLLLLLRRRRRRRR")
         assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
         rule.onNodeWithText("الشعار").assertIsFocused()

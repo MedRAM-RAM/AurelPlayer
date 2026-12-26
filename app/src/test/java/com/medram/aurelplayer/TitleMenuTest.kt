@@ -86,8 +86,8 @@ class TitleMenuTest : LookTest(Look.WALL) {
     fun backLeadsToTheMenuBeforeItClosesAndTheRemoteStaysWhereItWas() {
         open()
         openPage(SampleLibrary.charge)
-        // The last of the five choices beside each other.
-        press("LLLLO")
+        // The last of the five choices in the Wall layout.
+        press("DDDDO")
         rule.onNode(isDialog()).assertIsDisplayed()
         shoot("menu-tv", dialog = true)
         rule.onNodeWithText("تشغيل على جهاز آخر").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
@@ -108,7 +108,7 @@ class TitleMenuTest : LookTest(Look.WALL) {
     fun deletingAsksFirstAndStartsOnTheWayOut() {
         open()
         openPage(SampleLibrary.charge)
-        press("LLLLO")
+        press("DDDDO")
         rule.onNodeWithText("حذف من الخادم").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("إلغاء").assertIsFocused()
