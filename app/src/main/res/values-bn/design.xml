@@ -68,5 +68,4 @@
     <string name="bar_lift">প্রান্ত থেকে দূরত্ব</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">পাতার পাশে</string>
-    <string name="bar_fixed">এই লেআউটটিতে বারটি হোম পেজের শীর্ষে অংশ। ক্লাসিক লেআউটের সাথে এটি যে কোনও দিকে দাঁড়াতে পারে।</string>
 </resources>

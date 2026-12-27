@@ -90,4 +90,5 @@
     <string name="design_shade">التعتيم خلف الأزرار</string>
     <string name="design_light">خفيف</string>
     <string name="design_strong">قوي</string>
+    <string name="design_requires">يتطلب %1$s</string>
 </resources>

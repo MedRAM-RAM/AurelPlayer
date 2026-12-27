@@ -147,7 +147,7 @@ internal fun DevicesContent(devices: Loaded<List<Device>>, onOpen: (Device) -> U
                 NoDevices(Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
                 AllowNetwork()
             } else {
-                LazyColumn(contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp + com.medram.aurelplayer.ui.LocalFoot.current)) {
                     itemsIndexed(state.value, key = { _, it -> it.id }) { i, it -> DeviceRow(it, initial = i == 0) { onOpen(it) } }
                     item(key = "allow") { AllowNetwork() }
                 }

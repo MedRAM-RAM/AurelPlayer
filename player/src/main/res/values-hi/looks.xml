@@ -88,4 +88,5 @@
     <string name="design_shade">बटन के पीछे अंधेरा</string>
     <string name="design_light">हल्का</string>
     <string name="design_strong">मजबूत</string>
+    <string name="design_requires">%1$s आवश्यक है</string>
 </resources>

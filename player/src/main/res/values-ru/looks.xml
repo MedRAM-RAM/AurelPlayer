@@ -88,4 +88,5 @@
     <string name="design_shade">Темнеть за кнопками</string>
     <string name="design_light">Светлый</string>
     <string name="design_strong">сильный</string>
+    <string name="design_requires">Требуется %1$s</string>
 </resources>

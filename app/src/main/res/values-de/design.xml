@@ -68,5 +68,4 @@
     <string name="bar_lift">Abstand von der Kante</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Neben der Seite</string>
-    <string name="bar_fixed">In diesem Layout ist die Leiste Teil der oberen Seite der Startseite. Mit dem klassischen Layout kann sie auf jeder Seite stehen.</string>
 </resources>

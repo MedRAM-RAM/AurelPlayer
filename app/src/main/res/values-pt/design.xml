@@ -68,5 +68,4 @@
     <string name="bar_lift">Distância da borda</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Ao lado da página</string>
-    <string name="bar_fixed">Neste layout, a barra faz parte do topo da página inicial. Com o layout clássico, ele pode ficar em qualquer lado.</string>
 </resources>

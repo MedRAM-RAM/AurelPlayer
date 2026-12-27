@@ -137,7 +137,7 @@ internal fun AwayBar() {
 }
 
 @Composable
-private fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, casting: Boolean = false, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
+internal fun Strip(title: String, detail: String?, playing: Boolean, progress: Float, close: String, casting: Boolean = false, onOpen: () -> Unit, onToggle: (() -> Unit)?, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Aurel.card2).padding(if (television()) 16.dp else 0.dp).tvFocus().clickable(onClick = onOpen)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (casting) Icon(com.medram.aurelplayer.player.PlayerIcons.CastConnected, null, Modifier.padding(end = 10.dp).size(24.dp), tint = Aurel.text)

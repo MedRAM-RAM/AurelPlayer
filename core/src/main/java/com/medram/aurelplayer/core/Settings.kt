@@ -314,16 +314,17 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     /** Reads and writes in one go, so of several quick changes none is lost. */
     suspend fun updateUi(change: (UiSettings) -> UiSettings) {
         store.edit { p ->
-            val next = change(readUi(p))
-            p[K.look] = next.look.name
-            next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
-            p[K.rows] = next.rows.joinToString("\n")
-            p[K.searches] = next.searches.joinToString("\n")
-            p[K.opening] = next.opening
-            p[K.veil] = next.veil
-            next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
-            next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
-            p[K.appParts] = next.app.encode()
+            val current = readUi(p)
+            val next = change(current)
+            if (current.look != next.look) p[K.look] = next.look.name
+            if (current.playerLook != next.playerLook) next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
+            if (current.rows != next.rows) p[K.rows] = next.rows.joinToString("\n")
+            if (current.searches != next.searches) p[K.searches] = next.searches.joinToString("\n")
+            if (current.opening != next.opening) p[K.opening] = next.opening
+            if (current.veil != next.veil) p[K.veil] = next.veil
+            if (current.face != next.face) next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
+            if (current.player != next.player) next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
+            if (current.app != next.app) p[K.appParts] = next.app.patch(p[K.appParts], current.app)
         }
     }
 

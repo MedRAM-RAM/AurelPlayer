@@ -88,4 +88,5 @@
     <string name="design_shade">Verdunkelung hinter den Knöpfen</string>
     <string name="design_light">Hell</string>
     <string name="design_strong">Stark</string>
+    <string name="design_requires">Erfordert %1$s</string>
 </resources>

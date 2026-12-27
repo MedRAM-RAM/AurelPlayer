@@ -71,7 +71,7 @@ internal fun AppParts.under(): BarGround = barGround ?: if (bar == Bar.EDGE) Bar
 /** The room a floating bar takes at the end of the page it lies over: what scrolls there ends that much earlier. */
 internal val LocalFoot = compositionLocalOf { 0.dp }
 
-private val AppParts.tall: Dp get() = 60.dp * (barScale / 100f)
+private val AppParts.tall: Dp get() = (60.dp * (barScale / 100f)).coerceAtLeast(48.dp)
 
 /**
  * The page and its bar on an upright screen. A bar that floats lies over the page, which goes on behind and around it; one
@@ -81,16 +81,23 @@ private val AppParts.tall: Dp get() = 60.dp * (barScale / 100f)
 internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, strips: @Composable () -> Unit = {}, page: @Composable () -> Unit) {
     val parts = LocalAppParts.current
     val floats = bar && parts.bar != Bar.EDGE
-    var strip by remember { mutableIntStateOf(0) }
-    val over = floats && strip == 0
-    val room = parts.tall + parts.barLift.dp + 6.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var height by remember { mutableIntStateOf(0) }
+    val room = with(androidx.compose.ui.platform.LocalDensity.current) { height.toDp() }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalFoot provides if (over) room else 0.dp, content = page) }
-            Column(Modifier.onSizeChanged { strip = it.height }) { strips() }
-            if (bar && !over) BottomBar(stack, ground)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalFoot provides if (floats) room else 0.dp, content = page)
+            }
+            if (!floats) {
+                strips()
+                if (bar) BottomBar(stack, ground)
+            }
         }
-        if (over) Box(Modifier.align(Alignment.BottomCenter)) { BottomBar(stack) { Color.Transparent } }
+        // Measure the whole overlay, including gesture insets and every active playback strip.
+        if (floats) Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { height = it.height }) {
+            strips()
+            BottomBar(stack, ground)
+        }
     }
 }
 
@@ -112,7 +119,7 @@ internal fun BottomBar(stack: BackStack, page: () -> Color) {
     val ground = when (under) { BarGround.PAGE -> null; BarGround.RAISED -> Aurel.card2; BarGround.WHITE -> Color.White }
     val shape = RoundedCornerShape(14.dp)
     Column(
-        Modifier.fillMaxWidth().drawBehind { drawRect(ground.takeIf { edge } ?: page()) }.windowInsetsPadding(WindowInsets.navigationBars),
+        Modifier.fillMaxWidth().drawBehind { if (edge) drawRect(ground ?: page()) }.windowInsetsPadding(WindowInsets.navigationBars),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (edge && look == Look.CLASSIC) Box(Modifier.fillMaxWidth().height(1.dp).background(Aurel.line))

@@ -64,7 +64,7 @@ internal fun WhoContent(accounts: List<Session>, entering: Session?, note: Strin
     var leaves by remember { mutableStateOf<Session?>(null) }
     val severalServers = accounts.distinctBy { it.serverId.lowercase() }.size > 1
     Column(
-        Modifier.fillMaxSize().background(Aurel.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().background(Aurel.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(bottom = com.medram.aurelplayer.ui.LocalFoot.current).padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Text(stringResource(if (removing) R.string.who_which else R.string.who_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = Aurel.text, textAlign = TextAlign.Center)

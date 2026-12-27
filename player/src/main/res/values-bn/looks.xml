@@ -88,4 +88,5 @@
     <string name="design_shade">বোতামের পিছনে অন্ধকার</string>
     <string name="design_light">হালকা</string>
     <string name="design_strong">শক্তিশালী</string>
+    <string name="design_requires">%1$s প্রয়োজন</string>
 </resources>

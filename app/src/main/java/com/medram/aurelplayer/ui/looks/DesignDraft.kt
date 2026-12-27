@@ -55,12 +55,10 @@ internal fun DesignDraft(
         if (writing || !dirty) return
         writing = true
         val next = draft
+        val write = ctx.app.saveDesign { current -> current.applyDesign(title, next) }
         scope.launch {
             try {
-                ctx.app.settings.updateUi {
-                    if (title == R.string.set_player_look) it.copy(player = next.player, playerLook = next.playerLook)
-                    else it.copy(app = next.app, look = next.look, face = next.face)
-                }
+                write.await()
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                     Toast.makeText(ctx, R.string.design_applied, Toast.LENGTH_SHORT).show()
                 }
@@ -96,4 +94,12 @@ internal fun DesignDraft(
             }
         }
     }
+}
+
+internal fun UiSettings.applyDesign(title: Int, next: UiSettings): UiSettings = when (title) {
+    R.string.set_player_look -> copy(player = next.player, playerLook = next.playerLook)
+    R.string.set_bar, R.string.set_places -> copy(app = app.withBar(next.app))
+    R.string.set_libraries -> copy(app = app.withLibraries(next.app))
+    R.string.set_look -> copy(app = app.withPages(next.app), look = next.look, face = next.face)
+    else -> error("Unknown design editor $title")
 }

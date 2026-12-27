@@ -27,7 +27,7 @@ import com.medram.aurelplayer.player.tvFocus
 /** Posters and stills: small corners unless others are chosen, no frame. */
 internal val artworkShape: Shape @Composable get() = RoundedCornerShape(artworkCorner)
 
-internal val artworkCorner: Dp @Composable get() = (LocalAppParts.current.corner ?: 8).dp
+internal val artworkCorner: Dp @Composable get() = LocalAppParts.current.cornerFor(com.medram.aurelplayer.player.LocalLook.current).dp
 
 /** Bottom scrim for text over artwork; fades into the canvas colour. */
 internal val photoShade = Brush.verticalGradient(

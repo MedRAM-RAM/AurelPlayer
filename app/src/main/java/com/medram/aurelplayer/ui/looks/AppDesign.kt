@@ -1,6 +1,8 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.player.DesignOption
 import com.medram.aurelplayer.core.AppParts.Side
+import com.medram.aurelplayer.core.AppParts.TopPlaces
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
@@ -137,7 +140,7 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpla
     val parts = ui.app
     SetGroup(stringResource(R.string.tab_home)) {
         Pick(R.string.pages_order, ui.look, looks.map { it to it.title }, first = true) { v -> change { it.copy(look = v) } }
-        PanelNote(stringResource(ui.look.hint))
+        Box { looks.forEach { look -> Box(if (ui.look == look) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}) { PanelNote(stringResource(look.hint)) } } }
     }
     SetGroup(stringResource(R.string.pages_colors)) {
         Label(stringResource(R.string.pages_ground))
@@ -146,11 +149,11 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpla
             val blur = ui.look == Look.INDEX && parts.blur
             Choices {
                 PanelChip(stringResource(R.string.pages_own), parts.ground == null && !blur, { change { it.copy(app = it.app.copy(ground = null, blur = false)) } })
-                if (ui.look == Look.INDEX) PanelChip(stringResource(R.string.pages_blur), parts.ground == null && blur, { change { it.copy(app = it.app.copy(ground = null, blur = true)) } })
+                DesignOption(ui.look == Look.INDEX) { PanelChip(stringResource(R.string.pages_blur), parts.ground == null && blur, { change { it.copy(app = it.app.copy(ground = null, blur = true)) } }) }
             }
             Colors(parts.ground, grounds, Modifier.padding(horizontal = 8.dp)) { v -> change { it.copy(app = it.app.copy(ground = v)) } }
         }
-        if (ui.look == Look.INDEX) {
+        DesignOption(ui.look == Look.INDEX, stringResource(R.string.look_index)) {
             fun adjust(step: Int) = change { it.copy(app = it.app.copy(ground = null, blur = true, blurAmount = (it.app.blurAmount + step).coerceIn(0, 100))) }
             Stepper(stringResource(R.string.background_blur), "${parts.blurAmount}%", { adjust(-10) }, { adjust(10) }, Modifier.ownRow(), less = parts.blurAmount > 0, more = parts.blurAmount < 100)
         }
@@ -158,7 +161,7 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpla
         Colors(parts.progress, modifier = Modifier.padding(horizontal = 8.dp).ownRow()) { v -> change { it.copy(app = it.app.copy(progress = v)) } }
     }
     SetGroup(stringResource(R.string.pages_pictures)) {
-        val now = parts.corner ?: if (ui.look == Look.WALL) 0 else 8
+        val now = parts.cornerFor(ui.look)
         fun by(step: Int) = change { it.copy(app = it.app.copy(corner = ((it.app.corner ?: now) + step).coerceIn(AppParts.CORNER))) }
         Stepper(stringResource(R.string.pages_corner), now.toString(), { by(-2) }, { by(2) }, Modifier.ownRow(), less = now > AppParts.CORNER.first, more = now < AppParts.CORNER.last)
     }
@@ -197,8 +200,13 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
             Stepper(stringResource(R.string.bar_lift), parts.barLift.toString(), { by(-5) }, { by(5) }, Modifier.ownRow(), less = parts.barLift > AppParts.LIFT.first, more = parts.barLift < AppParts.LIFT.last)
         }
         if (fixed) {
-            SetGroup { scale() }
-            PanelNote(stringResource(R.string.bar_fixed))
+            SetGroup {
+                scale()
+                Pick(R.string.bar_places, parts.topPlaces, listOf(TopPlaces.LIBRARY to R.string.tab_library,
+                    TopPlaces.FAVORITES to R.string.tab_favorites, TopPlaces.BOTH to R.string.bar_names_all)) { v ->
+                    set { it.copy(topPlaces = v) }
+                }
+            }
             return@AppDesign
         }
         SetGroup(stringResource(R.string.bar_place)) {
@@ -208,15 +216,16 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
                 Pick(R.string.bar_side, parts.barSide, sides, first = true) { v -> set { it.copy(barSide = v) } }
             }
             scale()
-            if (parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM)) lift()
+            DesignOption(parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM),
+                stringResource(R.string.bar_float) + if (tv) " · " + stringResource(R.string.side_bottom) else "") { lift() }
         }
         SetGroup(stringResource(R.string.bar_form)) {
             Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float), first = !tv) { v -> set { it.copy(bar = v) } }
             // Beside the page of a television the places have no ground of their own.
-            if (!tv || parts.bar != Bar.EDGE) Pick(
+            DesignOption(!tv || parts.bar != Bar.EDGE, stringResource(R.string.bar_float)) { Pick(
                 R.string.bar_ground, parts.under(),
                 listOf(BarGround.PAGE to if (parts.bar == Bar.EDGE) R.string.bar_page else R.string.bar_outline, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
-            ) { v -> set { it.copy(barGround = v) } }
+            ) { v -> set { it.copy(barGround = v) } } }
         }
         SetGroup(stringResource(R.string.bar_places)) {
             Pick(R.string.bar_names, parts.names(ui.look), listOf(Names.NONE to R.string.bar_names_none, Names.OPEN to R.string.bar_names_open, Names.ALL to R.string.bar_names_all)) { v -> set { it.copy(barNames = v) } }
@@ -235,14 +244,14 @@ internal fun LibraryDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelp
         Pick(R.string.lib_form, parts.tiles, listOf(Tiles.WIDE to R.string.lib_wide, Tiles.SQUARE to R.string.lib_square, Tiles.LIST to R.string.lib_list), first = true) { v -> set { it.copy(tiles = v) } }
         Pick(R.string.lib_size, parts.tileSize, sizes) { v -> set { it.copy(tileSize = v) } }
         // In a list the name always stands beside its picture.
-        if (parts.tiles != Tiles.LIST) {
+        DesignOption(parts.tiles != Tiles.LIST, stringResource(R.string.lib_wide) + " / " + stringResource(R.string.lib_square)) {
             Pick(R.string.lib_name, parts.tileName, listOf(TileName.BELOW to R.string.lib_name_below, TileName.OVER to R.string.lib_name_over, TileName.NONE to R.string.lib_name_none)) { v -> set { it.copy(tileName = v) } }
-            if (parts.tileName == TileName.NONE) PanelNote(stringResource(R.string.lib_name_note))
+            PanelNote(stringResource(R.string.lib_name_note))
         }
     }
     SetGroup(stringResource(R.string.lib_titles)) {
         Pick(R.string.lib_form, parts.titles, listOf(Titles.POSTERS to R.string.lib_posters, Titles.STILLS to R.string.lib_stills, Titles.LIST to R.string.lib_list)) { v -> set { it.copy(titles = v) } }
-        if (parts.titles != Titles.LIST) {
+        DesignOption(parts.titles != Titles.LIST, stringResource(R.string.lib_posters) + " / " + stringResource(R.string.lib_stills)) {
             Pick(R.string.lib_size, parts.cards, sizes) { v -> set { it.copy(cards = v) } }
             Pick(R.string.lib_caption, parts.caption, listOf(Caption.FULL to R.string.lib_caption_full, Caption.NAME to R.string.lib_caption_name, Caption.NONE to R.string.lib_name_none)) { v -> set { it.copy(caption = v) } }
             SwitchLine(stringResource(R.string.lib_marks), parts.marks) { v -> set { it.copy(marks = v) } }
@@ -267,14 +276,14 @@ internal fun Designing(onReset: (() -> Unit)?, sample: @Composable (Modifier) ->
     val choices = @Composable { modifier: Modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             CompositionLocalProvider(LocalLineSize provides 16.sp) { pieces() }
-            if (onReset != null) SetGroup { SetRow(stringResource(R.string.player_look_reset), onClick = onReset) }
+            DesignOption(onReset != null) { SetGroup { SetRow(stringResource(R.string.player_look_reset), onClick = { onReset?.invoke() }) } }
         }
     }
     if (wideLook()) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         choices(Modifier.weight(1f))
         sample(Modifier.padding(top = 14.dp).weight(1.15f))
     } else Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        sample(Modifier.padding(top = 6.dp, bottom = 2.dp).fillMaxWidth())
+        Box(Modifier.fillMaxWidth().fillMaxHeight(0.38f), contentAlignment = Alignment.Center) { sample(Modifier.fillMaxWidth()) }
         choices(Modifier.weight(1f))
     }
 }
@@ -325,30 +334,27 @@ private fun HomeSample() {
     val look = LocalLook.current
     val home = rememberHome()
     val load = remember(home) { Loaded(home?.let { Load.Ok(it) } ?: Load.Loading) {} }
-    val stack = remember { BackStack(mutableStateListOf(Route.Home)) }
-    val tv = television()
-    val wide = wideLook()
-    if (look == Look.CLASSIC) {
-        val page = Aurel.bg
-        Footed(stack, { page }, bar = !tv) { BesidePlaces(stack, tv, shown = true, remember { FocusRequester() }, {}) { HomeContent(load, still) } }
-        return
-    }
-    val scene = LocalScene.current
-    val ground = look.ground
-    val blurred = blurred()
-    Box(Modifier.fillMaxSize().background(ground)) { if (blurred) BlurGround(scene) }
-    Column(Modifier.fillMaxSize()) {
-        if (look == Look.INDEX) SceneGround(scene)
-        Footed(stack, { if (blurred) Color.Transparent else if (look == Look.INDEX) scene.ground.value else ground }, bar = !wide) {
-            if (wide && look == Look.INDEX) IndexScene(scene)
-            LookHome(load, still)
-        }
+    SampleFrame(Route.Home) {
+        if (look == Look.CLASSIC) HomeContent(load, still) else LookHome(load, still)
     }
 }
 
 @Composable
-private fun Page(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().then(if (television()) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier)) {
+private fun SampleFrame(route: Route, content: @Composable () -> Unit) {
+    val stack = remember(route) { BackStack(mutableStateListOf(route)) }
+    val tv = television()
+    if (LocalLook.current == Look.CLASSIC) {
+        val page = Aurel.bg
+        Footed(stack, { page }, bar = !tv) {
+            BesidePlaces(stack, tv, shown = true, remember { FocusRequester() }, {}, content)
+        }
+    } else LookFrame(stack, LocalScene.current, content = content)
+}
+
+@Composable
+private fun Page(title: String, content: @Composable () -> Unit) = SampleFrame(Route.Libraries) {
+    val inset = television() && LocalLook.current != Look.CLASSIC
+    Column(Modifier.fillMaxSize().background(Aurel.bg).then(if (inset) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier)) {
         PageHeading(title, null)
         content()
     }
