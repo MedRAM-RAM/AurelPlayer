@@ -127,12 +127,13 @@ class PlayerShotTest {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
-    fun remoteStartsOnTransportAndOmitsTouchTools() {
+    fun remoteStartsOnTimelineAndOmitsTouchTools() {
         var clicks = 0
         rule.setContent { Frame { controls(null, play = { clicks++ })() } }
         rule.onNodeWithContentDescription("Lock screen").assertDoesNotExist()
         rule.onNodeWithContentDescription("Picture in picture").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Pause").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.onNodeWithContentDescription("Pause").assertExists()
+        rule.onNodeWithContentDescription("Playback position").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         rule.runOnIdle { assertEquals(1, clicks) }
     }
 
@@ -151,7 +152,8 @@ class PlayerShotTest {
         rule.onNodeWithContentDescription("Chapters").assertExists()
         rule.onNodeWithContentDescription("Sleep timer").assertExists()
         rule.onNodeWithContentDescription("Player options").assertExists()
-        rule.onNodeWithContentDescription("Pause").assertIsFocused()
+        rule.onNodeWithContentDescription("Pause").assertExists()
+        rule.onNodeWithContentDescription("Playback position").assertIsFocused()
     }
 
     @Test

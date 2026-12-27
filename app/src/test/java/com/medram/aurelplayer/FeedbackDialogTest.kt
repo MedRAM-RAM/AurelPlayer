@@ -26,7 +26,11 @@ class FeedbackDialogTest {
     @get:Rule val rule = createComposeRule()
     private val app = ApplicationProvider.getApplicationContext<AurelApp>()
 
-    @Test fun introductionWaitsAndDoesNotReturn() {
+    @Test fun introductionWaitsAndDoesNotReturn() = intro()
+
+    @Test @Config(sdk = [30], qualifiers = TV) fun introductionOnOlderTv() = intro()
+
+    private fun intro() {
         val over = androidx.compose.runtime.mutableStateOf(false)
         val key = androidx.compose.runtime.mutableStateOf(0)
         val label = app.getString(R.string.feedback_title)
@@ -55,7 +59,7 @@ class FeedbackDialogTest {
 
     @Test fun shortReportStaysLocalAndReopensWithTheSelectedCategory() {
         rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsScreen(Actions({}, { _, _ -> }, { _, _ -> })) } } }
-        fun open() = rule.onNodeWithText(app.getString(R.string.feedback_title)).performScrollTo().performClick()
+        fun open() = rule.onNodeWithText(app.getString(R.string.feedback_title)).performClick()
         open()
         rule.onNodeWithText(app.getString(R.string.feedback_bug)).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("short")
