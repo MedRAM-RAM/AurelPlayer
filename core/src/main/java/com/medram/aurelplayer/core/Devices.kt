@@ -32,7 +32,7 @@ enum class DeviceKind { TV, PHONE, BROWSER, COMPUTER }
 
 /** What a device lets others do besides playing and pausing. */
 enum class Ability {
-    VOLUME, AUDIO, SUBTITLES, CAPTION_CLOCK, KEYS, TEXT,
+    VOLUME, AUDIO, SUBTITLES, CAPTION_CLOCK, TV_LINK, KEYS, TEXT,
     /** The server can draw the subtitle into the picture, for a screen that shows none itself. */
     BURN,
 }
@@ -96,7 +96,7 @@ sealed interface Order {
     /** Has the subtitle drawn into the picture. Only for [Ability.BURN]. */
     data class Burn(val on: Boolean) : Order
     data class Key(val key: RemoteKey) : Order
-    data class Text(val text: String) : Order
+    data class Text(val text: String, val remote: Boolean = false) : Order
     data class Message(val title: String, val text: String) : Order
     data class Open(val id: UUID) : Order
     data object Home : Order
@@ -109,6 +109,10 @@ enum class Change { WATCHED, LIBRARY }
 
 /** At most this many titles are handed to another device: they travel in the address of the request. */
 private const val MOST = 100
+
+suspend fun JellyfinClient.localSessionId(): String? = io {
+    api.sessionApi.getSessions(controllableByUserId = userId).content.firstOrNull { it.deviceId == api.deviceInfo.id }?.id
+}
 
 /** The other devices, those that play something first. */
 suspend fun JellyfinClient.devices(): List<Device> = io {
@@ -165,8 +169,10 @@ private fun JellyfinClient.device(s: SessionInfoDto, now: Long): Device? {
             if (GeneralCommandType.SET_VOLUME in commands || GeneralCommandType.VOLUME_UP in commands) add(Ability.VOLUME)
             if (GeneralCommandType.SET_AUDIO_STREAM_INDEX in commands) add(Ability.AUDIO)
             if (GeneralCommandType.SET_SUBTITLE_STREAM_INDEX in commands) add(Ability.SUBTITLES)
-            if (app == "Aurel Player" && (s.applicationVersion == "2.14.32" || (s.applicationVersion?.substringBefore('.')?.toIntOrNull() ?: 0) >= 3) &&
+            if (app == "Aurel Player" && (s.applicationVersion in setOf("2.14.32", "2.14.33") || (s.applicationVersion?.substringBefore('.')?.toIntOrNull() ?: 0) >= 3) &&
                 GeneralCommandType.SET_SUBTITLE_STREAM_INDEX in commands) add(Ability.CAPTION_CLOCK)
+            if (app == "Aurel Player" && GeneralCommandType.SEND_STRING in commands &&
+                (s.applicationVersion == "2.14.33" || (s.applicationVersion?.substringBefore('.')?.toIntOrNull() ?: 0) >= 3)) add(Ability.TV_LINK)
             if (GeneralCommandType.MOVE_UP in commands && GeneralCommandType.SELECT in commands) add(Ability.KEYS)
             if (GeneralCommandType.SEND_STRING in commands) add(Ability.TEXT)
         },
@@ -248,7 +254,7 @@ suspend fun JellyfinClient.send(device: String, order: Order) = io {
         }
         is Order.Burn -> Unit
         is Order.Key -> plain(order.key.api)
-        is Order.Text -> full(GeneralCommandType.SEND_STRING, "String", order.text)
+        is Order.Text -> full(GeneralCommandType.SEND_STRING, if (order.remote) "AurelRemote" else "String", order.text)
         is Order.Message -> sessions.sendMessageCommand(device, MessageCommand(header = order.title, text = order.text, timeoutMs = 5000))
         is Order.Open -> sessions.displayContent(sessionId = device, itemType = BaseItemKind.VIDEO, itemId = order.id.toString(), itemName = "")
         Order.Home -> plain(GeneralCommandType.GO_HOME)
@@ -337,7 +343,7 @@ private fun GeneralCommand.order(): Order? {
         }
         GeneralCommandType.DISPLAY_MESSAGE -> said("Text")?.let { Order.Message(said("Header").orEmpty(), it) }
         GeneralCommandType.DISPLAY_CONTENT -> said("ItemId")?.let(::uuid)?.let(Order::Open)
-        GeneralCommandType.SEND_STRING -> said("String")?.let(Order::Text)
+        GeneralCommandType.SEND_STRING -> said("AurelRemote")?.let { Order.Text(it, true) } ?: said("String")?.let { Order.Text(it) }
         GeneralCommandType.GO_HOME -> Order.Home
         GeneralCommandType.GO_TO_SETTINGS -> Order.Settings
         GeneralCommandType.GO_TO_SEARCH -> Order.Search

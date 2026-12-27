@@ -45,4 +45,5 @@
     <string name="cast_disconnect">Desconectar</string>
     <string name="cast_timeout">El dispositivo no respondió a tiempo.</string>
     <string name="cast_network">No se pudo acceder al dispositivo o a la red.</string>
+    <string name="tv_remote">Mando</string>
 </resources>

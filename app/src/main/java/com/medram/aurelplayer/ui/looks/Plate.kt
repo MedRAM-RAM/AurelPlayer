@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.screens.phoneInput
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -170,7 +172,7 @@ internal fun NameField(label: String, confirm: String, start: String = "", ready
     val done = { if (whole && ready) onDone(name.trim()) }
     Column(Modifier.padding(horizontal = 14.dp)) {
         OutlinedTextField(
-            name, { name = if (digits > 0) it.mapNotNull { c -> Character.digit(c, 10).takeIf { d -> d >= 0 } }.take(digits).joinToString("") else it }, Modifier.fillMaxWidth().tvFocus(initial = true, ring = false), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(10.dp),
+            name, { name = if (digits > 0) it.mapNotNull { c -> Character.digit(c, 10).takeIf { d -> d >= 0 } }.take(digits).joinToString("") else it }, Modifier.fillMaxWidth().phoneInput(ready && digits == 0) { name = it }.tvFocus(initial = true, ring = false), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(10.dp),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, keyboardType = if (digits > 0) KeyboardType.Number else KeyboardType.Text, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { done() },
         )
         TextAction(confirm, done, Modifier.padding(top = 12.dp, bottom = 6.dp).fillMaxWidth(), solid = true, ready = whole && ready)

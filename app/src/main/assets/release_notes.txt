@@ -1,5 +1,7 @@
-What's new in 2.14.32
+What's new in 2.14.33
 
+- Open the remote or disconnect from the top of your phone. Switching screens closes the previous connection first.
+- Type in search, feedback and other supported TV fields using the phone keyboard when both devices run the updated Aurel Player.
 - Keep subtitle timing when moving playback between compatible Aurel Player devices. Adjust timing from the phone in quarter-second steps.
 - Resume more reliably on DLNA TVs that ignore the first seek, and keep video and subtitles on the same timeline when streaming from the middle.
 - Keep the Cast button clear of the update banner on phones.

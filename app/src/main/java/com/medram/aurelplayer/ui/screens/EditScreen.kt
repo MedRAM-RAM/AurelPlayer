@@ -245,8 +245,8 @@ private fun CreditWindow(start: Credit?, onDismiss: () -> Unit, onRemove: (() ->
         },
     ) {
         Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().tvFocus(initial = start == null, ring = false), label = { Text(stringResource(R.string.edit_name)) }, singleLine = true, shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Next))
-            OutlinedTextField(role, { role = it }, Modifier.fillMaxWidth().tvFocus(ring = false), label = { Text(stringResource(R.string.edit_role)) }, singleLine = true, shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done))
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().phoneInput { name = it }.tvFocus(initial = start == null, ring = false), label = { Text(stringResource(R.string.edit_name)) }, singleLine = true, shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Next))
+            OutlinedTextField(role, { role = it }, Modifier.fillMaxWidth().phoneInput { role = it }.tvFocus(ring = false), label = { Text(stringResource(R.string.edit_role)) }, singleLine = true, shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done))
         }
         GroupName(stringResource(R.string.edit_part))
         Credit.Part.entries.forEach { ChoiceRow(stringResource(it.text), it == part) { part = it } }

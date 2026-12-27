@@ -90,7 +90,7 @@ internal fun FeedbackDialog(close: () -> Unit) {
             ChoiceRow(stringResource(R.string.feedback_bug), bug, initial = bug, ready = !busy) { edit(text, true) }
             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 OutlinedTextField(
-                    text, { edit(it, bug) }, Modifier.fillMaxWidth().tvFocus(ring = false), enabled = !busy,
+                    text, { edit(it, bug) }, Modifier.fillMaxWidth().phoneInput(!busy) { edit(it, bug) }.tvFocus(ring = false), enabled = !busy,
                     label = { Text(stringResource(R.string.feedback_details)) },
                     placeholder = { Text(stringResource(R.string.feedback_hint)) },
                     supportingText = { Text("${text.length} / ${UserFeedback.MAX}") },

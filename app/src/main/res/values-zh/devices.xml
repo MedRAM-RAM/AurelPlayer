@@ -45,4 +45,5 @@
     <string name="cast_disconnect">断开连接</string>
     <string name="cast_timeout">设备未及时响应。</string>
     <string name="cast_network">无法连接到设备或网络。</string>
+    <string name="tv_remote">遥控器</string>
 </resources>

@@ -207,7 +207,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
             focusedContainerColor = Aurel.card, unfocusedContainerColor = Aurel.card,
             focusedBorderColor = if (television()) Color.White else Aurel.line2, unfocusedBorderColor = Color.Transparent,
         ),
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(16.dp).phoneInput(edit = onQuery),
     )
 }
 

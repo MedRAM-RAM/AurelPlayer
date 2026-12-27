@@ -99,7 +99,7 @@ internal fun WordsWindow(
     val done = { if (fits(text.trim())) onDone(text.trim()) }
     Plate(title, hint, foot = { TextAction(confirm, done, Modifier.fillMaxWidth(), solid = true, ready = fits(text.trim())) }) {
         OutlinedTextField(
-            text, { text = it }, Modifier.fillMaxWidth().padding(horizontal = 14.dp).tvFocus(initial = true, ring = false).semantics { contentDescription = title },
+            text, { text = it }, Modifier.fillMaxWidth().phoneInput(!secret && keys == KeyboardType.Text) { text = it }.padding(horizontal = 14.dp).tvFocus(initial = true, ring = false).semantics { contentDescription = title },
             singleLine = lines == 1, minLines = lines, maxLines = lines.coerceAtLeast(1) * 2, shape = RoundedCornerShape(10.dp),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(if (keys == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, keyboardType = keys, imeAction = if (lines == 1) ImeAction.Done else ImeAction.Default),
@@ -121,7 +121,7 @@ internal fun ListWindow(title: String, start: List<String>, onDismiss: () -> Uni
     // A name that was typed and not added yet is meant as well.
     Plate(title, foot = { TextAction(stringResource(R.string.edit_take), { add(); onDone(list) }, Modifier.fillMaxWidth(), solid = true) }) {
         OutlinedTextField(
-            text, { text = it }, Modifier.fillMaxWidth().padding(horizontal = 14.dp).tvFocus(initial = true, ring = false), label = { Text(stringResource(R.string.edit_add)) }, singleLine = true, shape = RoundedCornerShape(10.dp),
+            text, { text = it }, Modifier.fillMaxWidth().phoneInput { text = it }.padding(horizontal = 14.dp).tvFocus(initial = true, ring = false), label = { Text(stringResource(R.string.edit_add)) }, singleLine = true, shape = RoundedCornerShape(10.dp),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { add() },
         )
         list.forEach { entry -> Entry(entry, PlayerIcons.Close) { list = list - entry } }

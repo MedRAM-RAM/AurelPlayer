@@ -45,4 +45,5 @@
     <string name="cast_disconnect">Putuskan koneksi</string>
     <string name="cast_timeout">Perangkat tidak merespons tepat waktu.</string>
     <string name="cast_network">Perangkat atau jaringan tidak dapat dijangkau.</string>
+    <string name="tv_remote">Remote</string>
 </resources>

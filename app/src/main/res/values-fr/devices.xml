@@ -45,4 +45,5 @@
     <string name="cast_disconnect">Déconnecter</string>
     <string name="cast_timeout">L’appareil n’a pas répondu à temps.</string>
     <string name="cast_network">Impossible de joindre l’appareil ou le réseau.</string>
+    <string name="tv_remote">Télécommande</string>
 </resources>
