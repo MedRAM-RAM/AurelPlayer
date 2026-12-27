@@ -223,7 +223,7 @@ fun DesignOption(enabled: Boolean, requirement: String = "", content: @Composabl
     Column {
         Box(if (enabled) Modifier else Modifier.alpha(0.38f).clearAndSetSemantics { disabled() }
             .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) {
-            content()
+            Column { content() }
             if (!enabled) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
         }
         if (requirement.isNotEmpty()) {
