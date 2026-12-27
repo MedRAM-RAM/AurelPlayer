@@ -68,5 +68,4 @@
     <string name="bar_lift">辺から距離</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">ページの横に</string>
-    <string name="bar_fixed">このレイアウトでは,バーはホームページの上部の一部です. クラシックレイアウトで,任意の側に立っています.</string>
 </resources>

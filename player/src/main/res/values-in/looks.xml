@@ -88,4 +88,5 @@
     <string name="design_shade">Menyingkirkan di belakang tombol</string>
     <string name="design_light">Terang</string>
     <string name="design_strong">Kuat</string>
+    <string name="design_requires">Memerlukan %1$s</string>
 </resources>

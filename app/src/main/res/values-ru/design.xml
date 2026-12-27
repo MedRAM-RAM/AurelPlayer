@@ -68,5 +68,4 @@
     <string name="bar_lift">Расстояние от края</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Рядом со страницей</string>
-    <string name="bar_fixed">В этом макете бар является частью верхней части домашней страницы. С классическим макетом он может стоять на любой стороне.</string>
 </resources>

@@ -139,7 +139,7 @@ private fun LibraryMenu(library: Library, actions: Actions, onDismiss: () -> Uni
 private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     val parts = LocalAppParts.current
     val touches = remember { MutableInteractionSource() }
-    val corner = (parts.corner ?: 10).dp
+    val corner = com.medram.aurelplayer.ui.components.artworkCorner
     val place = Modifier.fillMaxWidth().tvFocus(initial = first, ring = false).combinedClickable(touches, indication = null, role = Role.Button, onLongClick = onHold, onClick = onClick)
     @Composable
     fun face(modifier: Modifier, over: Boolean) = Box(modifier.framed(touches, corner).clip(RoundedCornerShape(corner)).background(Aurel.card2), contentAlignment = Alignment.Center) {

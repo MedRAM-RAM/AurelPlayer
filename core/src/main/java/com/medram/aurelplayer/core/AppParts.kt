@@ -32,7 +32,10 @@ data class AppParts(
     /** The index stands on the blurred picture of its title, as long as no [ground] is chosen. */
     val blur: Boolean = false,
     val blurAmount: Int = 50,
+    val topPlaces: TopPlaces = TopPlaces.LIBRARY,
 ) {
+    fun cornerFor(look: Look) = corner ?: if (look == Look.WALL) 0 else 8
+
     /** Along the whole edge of the screen, or above it. */
     enum class Bar { EDGE, FLOAT }
 
@@ -43,6 +46,8 @@ data class AppParts(
     enum class Names { NONE, OPEN, ALL }
 
 
+
+    enum class TopPlaces { LIBRARY, FAVORITES, BOTH }
 
     enum class Side { START, END, TOP, BOTTOM }
 
@@ -56,15 +61,35 @@ data class AppParts(
     enum class Caption { FULL, NAME, NONE }
 
     /** The same with the usual pieces of the pages, of the bar, or of the libraries. */
-    fun plainPages() = AppParts().let { copy(ground = it.ground, corner = it.corner, progress = it.progress, blur = it.blur, blurAmount = it.blurAmount) }
+    fun plainPages() = withPages(AppParts())
 
-    fun plainBar() = AppParts().let { copy(bar = it.bar, barGround = it.barGround, barNames = it.barNames, barScale = it.barScale, barLift = it.barLift, barSide = it.barSide) }
+    fun plainBar() = withBar(AppParts())
 
-    fun plainLibraries() = AppParts().let { copy(tiles = it.tiles, tileSize = it.tileSize, tileName = it.tileName, titles = it.titles, cards = it.cards, caption = it.caption, marks = it.marks) }
+    fun plainLibraries() = withLibraries(AppParts())
+
+    /** Merge one editor into the latest DataStore value. */
+    fun withBar(b: AppParts) = copy(bar = b.bar, barGround = b.barGround, barNames = b.barNames,
+        barScale = b.barScale, barLift = b.barLift, barSide = b.barSide, topPlaces = b.topPlaces)
+
+    fun withLibraries(b: AppParts) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
+        titles = b.titles, cards = b.cards, caption = b.caption, marks = b.marks)
+
+    fun withPages(b: AppParts) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
+        blur = b.blur, blurAmount = b.blurAmount)
+
+    /** Leave future fields and unfamiliar values intact when another field changes. */
+    internal fun patch(raw: String?, old: AppParts): String {
+        fun fields(text: String) = text.split(',').filter { '=' in it }.associateBy { it.substringBefore('=') }
+        val before = fields(old.encode())
+        val after = fields(encode())
+        val changed = (before.keys + after.keys).filter { before[it] != after[it] }.toSet()
+        return (fields(raw.orEmpty()).filterKeys { it !in changed }.values +
+            after.filterKeys { it in changed }.values).joinToString(",")
+    }
 
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barScale" to barScale,
-        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount,
+        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -87,6 +112,7 @@ data class AppParts(
                 saved.one("caption") ?: d.caption, saved["marks"]?.toBooleanStrictOrNull() ?: d.marks,
                 saved["blur"]?.toBooleanStrictOrNull() ?: d.blur,
                 saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
+                saved.one("topPlaces") ?: d.topPlaces,
             )
         }
 

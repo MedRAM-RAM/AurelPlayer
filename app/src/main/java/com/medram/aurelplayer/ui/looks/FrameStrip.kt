@@ -90,7 +90,7 @@ internal fun FrameStrip(
         // The ring belongs to the middle, not to a frame: it stays while the frames pass under it.
         Box(
             Modifier.zIndex(2f).size(frame.width * strip.zoom + 10.dp, frame.height * strip.zoom + 10.dp)
-                .graphicsLayer { alpha = ring }.border(2.5.dp, Color.White, RoundedCornerShape((LocalAppParts.current.corner ?: 8).dp + 6.dp)),
+                .graphicsLayer { alpha = ring }.border(2.5.dp, Color.White, RoundedCornerShape(com.medram.aurelplayer.ui.components.artworkCorner + 6.dp)),
         )
     }
 }

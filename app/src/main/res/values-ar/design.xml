@@ -68,5 +68,4 @@
     <string name="bar_lift">البعد عن الحافة</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">بجانب الصفحة</string>
-    <string name="bar_fixed">في هذا الترتيب يكون الشريط جزءًا من أعلى الصفحة الرئيسية. مع الترتيب الكلاسيكي يمكن وضعه في أي جهة.</string>
 </resources>

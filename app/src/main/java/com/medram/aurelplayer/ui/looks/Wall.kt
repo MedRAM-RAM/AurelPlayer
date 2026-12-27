@@ -140,16 +140,15 @@ private class CardShape(private val width: Float, private val corner: Float, pri
 internal val cardGround = Color(0xFF1B1B1E)
 private val cardShade = Brush.verticalGradient(0.28f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.5f), 1f to Color.Black.copy(alpha = 0.9f))
 
-/** Home as a wall of posters for the remote. The bar with the other pages is its top and leaves with it. */
+/** Home as a wall of posters for the remote. */
 @Composable
 internal fun WallHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val wall = remember { FocusRequester() }
-    val top = rememberTopMenu { rows.firstOrNull()?.let { places.row = it.key } }
+    val top = LocalTop.current
     val row = rememberWallRow(rows, places)
     WideFrame { height ->
-        WallRows(rows, places, row, wall, FIRST, height, actions::openSlot, onHold, actions::start, up = top.enter)
-        TopBar(actions, below = wall, menu = top, modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { translationY = -Wall.scroll(row.value, rows.size, FIRST, height.value).dp.toPx() })
+        WallRows(rows, places, row, wall, 24f, height, actions::openSlot, onHold, actions::start, up = top?.enter)
     }
 }
 
@@ -287,7 +286,7 @@ private fun BoxScope.WallCard(slot: Slot, n: Int, focus: () -> Float, on: () -> 
     val dressed = remember { booleanArrayOf(false) }
     val dress = open || (dressed[0] && live)
     SideEffect { dressed[0] = dress }
-    val corner = (LocalAppParts.current.corner ?: 6).dp
+    val corner = com.medram.aurelplayer.ui.components.artworkCorner
     val line = Color(LocalAppParts.current.progress)
     fun wide() = Wall.POSTER + (Wall.OPEN - Wall.POSTER) * Wall.open(n, focus(), on())
     Box(

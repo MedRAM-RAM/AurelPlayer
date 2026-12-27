@@ -64,37 +64,33 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.clock
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.core.AppParts.TopPlaces
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.background
 import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.theme.figures
 
-/** The way into the bar above a wide home. From anywhere on the page Back leads there, and only from there out of the app. */
 internal class TopMenu {
     val enter = FocusRequester()
+    val below = FocusRequester()
     var open by mutableStateOf(false)
 }
 
-/** [onEnter] brings a bar that has left the screen back. Comes before what else a page does with Back, so that goes first. */
-@Composable
-internal fun rememberTopMenu(onEnter: () -> Unit = {}): TopMenu {
-    val menu = remember { TopMenu() }
-    BackHandler(enabled = television() && pageShown() && !menu.open && !LocalSample.current) { onEnter(); menu.enter.requestFocus() }
-    return menu
-}
+internal val LocalTop = androidx.compose.runtime.compositionLocalOf<TopMenu?> { null }
 
-/** Name, the other pages and the time, on one line above a wide home. [below] is where Down leads, [start] stands in place of the name. */
 @Composable
-internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier = Modifier, menu: TopMenu = remember { TopMenu() }, start: (@Composable () -> Unit)? = null) {
+internal fun TopBar(stack: BackStack, menu: TopMenu) {
+    val below = menu.below
     val ctx = LocalContext.current
     val now by rememberNow()
     val scale = LocalAppParts.current.barScale / 100f
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(top = 27.dp).height(40.dp * scale).onFocusChanged { menu.open = it.hasFocus }.focusGroup(),
+        Modifier.testTag("top-bar").fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).height(40.dp * scale).onFocusChanged { menu.open = it.hasFocus }.focusGroup(),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (start != null) Box(Modifier.weight(1f)) { start() }
-        else Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White)
+        Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White)
         // Beside the item Back leads to, so an update is one step away.
         UpdateEntry(ctx.app.updater) { notice, open ->
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -107,9 +103,22 @@ internal fun TopBar(actions: Actions, below: FocusRequester, modifier: Modifier 
                 }, below, open,
             )
         }
-        TopItem(stringResource(R.string.tab_search), Modifier.focusRequester(menu.enter), below) { actions.go(Route.Search) }
-        TopItem(stringResource(R.string.tab_library), Modifier, below) { actions.go(Route.Libraries) }
-        TopItem(stringResource(R.string.tab_settings), Modifier, below) { actions.go(Route.Settings) }
+        @Composable
+        fun place(route: Route, label: Int, modifier: Modifier = Modifier) {
+            val active = stack.top == route
+            TopItem(stringResource(label), modifier.semantics { selected = active }
+                .background(if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(10.dp)), below) {
+                if (!active) {
+                    val open = { stack.push(route) }
+                    stack.beforeTab?.invoke(open) ?: open()
+                } else below.requestFocus()
+            }
+        }
+        place(Route.Search, R.string.tab_search, Modifier.focusRequester(menu.enter))
+        val places = LocalAppParts.current.topPlaces
+        if (places != TopPlaces.FAVORITES) place(Route.Libraries, R.string.tab_library)
+        if (places != TopPlaces.LIBRARY) place(Route.Favorites, R.string.tab_favorites)
+        place(Route.Settings, R.string.tab_settings)
         Text(clock(ctx, now), style = figures.copy(fontSize = 16.sp * scale, fontWeight = FontWeight.Medium), color = Color.White, modifier = Modifier.padding(start = 14.dp))
     }
 }

@@ -1,5 +1,10 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.graphics.Color
 import com.medram.aurelplayer.ui.Footed
 import androidx.compose.animation.AnimatedContent
@@ -58,30 +63,39 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         route is Route.Detail && (look == Look.WALL && tv || look == Look.INDEX && !wide && depth == 2 && stack.tab == Route.Home)
     }
     LaunchedEffect(Unit) { updater.checkIfDue() }
+    LookFrame(stack, scene, strips = {
+        AwayBar()
+        MiniPlayer()
+        ElsewhereBar(stack.top, stack::push)
+        GroupBar(stack.top, stack::push)
+    }) {
+        Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+        UpdatePrompts(updater, openUpdate, onUpdateOpened)
+    }
+}
+
+/** The editor supplies sample data and omits live playback and update prompts. */
+@Composable
+internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    val look = LocalLook.current
+    val tv = television()
+    val staged = wideLook() && look == Look.INDEX
     val blurred = blurred()
-    Box(Modifier.fillMaxSize().background(look.ground)) {
-        // Lies behind the bar as well, so the page goes on below it.
+    val stage = look.ground
+    val clear = blurred && (stack.top == Route.Home || stack.top is Route.Detail)
+    val plain = Aurel.bg
+    val ground = { if (clear) Color.Transparent else if (!stack.top.own) plain else if (look == Look.INDEX) scene.ground.value else stage }
+    Box(Modifier.fillMaxSize().background(stage)) {
         if (blurred) BlurGround(scene)
-        Column(Modifier.fillMaxSize()) {
-            if (look == Look.INDEX) SceneGround(scene)
-            val own = stack.top.own
-            val plain = Aurel.bg
-            val stage = look.ground
-            val clear = blurred && (stack.top == Route.Home || stack.top is Route.Detail)
-            val ground = { if (clear) Color.Transparent else if (!own) plain else if (look == Look.INDEX) scene.ground.value else stage }
-            Footed(stack, ground, bar = !wide, strips = {
-                AwayBar()
-                MiniPlayer()
-                ElsewhereBar(stack.top, stack::push)
-                GroupBar(stack.top, stack::push)
-            }) {
-                // Above the page on an upright screen; a wide one has it among the places at its top. A title keeps its picture whole.
-                UpdateTop(updater, shown = !wide && stack.entries.size == 1, ground = ground, modifier = Modifier.fillMaxSize()) {
+        if (look == Look.INDEX) SceneGround(scene)
+        Footed(stack, ground, bar = !tv, strips = strips) {
+            UpdateTop(LocalContext.current.app.updater, shown = !tv && !LocalSample.current && stack.entries.size == 1,
+                ground = ground, modifier = Modifier.fillMaxSize()) {
+                WithTop(stack) {
                     CompositionLocalProvider(LocalScene provides scene) {
                         if (staged) IndexScene(scene)
-                        Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+                        content()
                     }
-                    UpdatePrompts(updater, openUpdate, onUpdateOpened)
                 }
             }
         }
@@ -129,6 +143,23 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
                     if (own) PageOf(route, stack, actions) else RemotePage(stack, depth, route) { PageOf(route, stack, actions) }
                 }
             }
+        }
+    }
+}
+
+/** One persistent row outside the animated pages. The column reserves its measured height. */
+@Composable
+internal fun WithTop(stack: BackStack, content: @Composable () -> Unit) {
+    if (!television()) return content()
+    val menu = remember { TopMenu() }
+    val sample = LocalSample.current
+    BackHandler(!sample && !menu.open) { menu.enter.requestFocus() }
+    Column(Modifier.fillMaxSize().onPreviewKeyEvent {
+        !sample && it.type == KeyEventType.KeyDown && it.key == Key.Menu && menu.enter.requestFocus()
+    }) {
+        TopBar(stack, menu)
+        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(menu.below).focusGroup()) {
+            CompositionLocalProvider(LocalTop provides menu, content = content)
         }
     }
 }

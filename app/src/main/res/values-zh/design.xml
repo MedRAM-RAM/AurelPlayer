@@ -68,5 +68,4 @@
     <string name="bar_lift">距离边缘</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">在页面旁边</string>
-    <string name="bar_fixed">在这个布局中,条是主页顶部的一部分. 通过经典布局,它可以站在任何侧面.</string>
 </resources>

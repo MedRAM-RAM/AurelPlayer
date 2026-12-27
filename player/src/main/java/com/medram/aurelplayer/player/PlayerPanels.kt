@@ -212,7 +212,7 @@ fun PanelChip(text: String, selected: Boolean, onClick: () -> Unit, badge: Strin
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = font, maxLines = 1)
+        Text(text, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = font, maxLines = 1)
         if (badge != null) {
             Spacer(Modifier.width(6.dp))
             Text(badge, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)

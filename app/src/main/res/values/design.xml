@@ -68,5 +68,4 @@
     <string name="bar_lift">Distance from the edge</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Beside the page</string>
-    <string name="bar_fixed">In this layout the bar is part of the top of the home page. With the Classic layout it can stand on any side.</string>
 </resources>
