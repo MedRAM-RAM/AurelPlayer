@@ -94,7 +94,9 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         var pending: Order.Subtitle? = null
         var expires = 0L
         client.orders().collect { command ->
-            if (command is Order.Subtitle && command.forItem != null) {
+            if (command is Order.Text && command.remote) {
+                app.elsewhere.link.receive(command.text)?.let { next -> launch { attempt { follow(next) } } }
+            } else if (command is Order.Subtitle && command.forItem != null) {
                 pending = command
                 expires = android.os.SystemClock.elapsedRealtime() + 15000
             } else {

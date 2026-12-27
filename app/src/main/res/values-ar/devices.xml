@@ -45,4 +45,5 @@
     <string name="cast_disconnect">قطع الاتصال</string>
     <string name="cast_timeout">لم يستجب الجهاز في الوقت المحدد.</string>
     <string name="cast_network">تعذر الوصول إلى الجهاز أو الشبكة.</string>
+    <string name="tv_remote">جهاز التحكم</string>
 </resources>

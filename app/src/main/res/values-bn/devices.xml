@@ -45,4 +45,5 @@
     <string name="cast_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
     <string name="cast_timeout">ডিভাইসটি সময়মতো সাড়া দেয়নি।</string>
     <string name="cast_network">ডিভাইস বা নেটওয়ার্কে পৌঁছানো যায়নি।</string>
+    <string name="tv_remote">রিমোট</string>
 </resources>

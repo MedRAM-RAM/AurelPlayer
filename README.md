@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.14.32 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves subtitle timing and playback resume on TVs.
+**Latest release** [2.14.33 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds quick remote access, phone typing on TV and one active cast destination.
 
 Stable Downloader addresses starting with 2.14.3
 

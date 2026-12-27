@@ -45,4 +45,5 @@
     <string name="cast_disconnect">Отключить</string>
     <string name="cast_timeout">Устройство не ответило вовремя.</string>
     <string name="cast_network">Не удалось подключиться к устройству или сети.</string>
+    <string name="tv_remote">Пульт</string>
 </resources>

@@ -277,8 +277,10 @@ fun AurelRoot(
             playFrom = { item, startMs, picks -> play(item, picks = picks, startMs = startMs) },
         )
     }
-    if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
-    else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+    com.medram.aurelplayer.ui.screens.ConnectedPages(stack) {
+        if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
+        else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+    }
 }
 
 @Composable

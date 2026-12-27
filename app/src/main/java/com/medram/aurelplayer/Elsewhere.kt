@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What is known of the device that is steered: nothing yet, what it told, or that it has left. */
@@ -78,8 +79,29 @@ class Elsewhere(
     private val _target = MutableStateFlow<Device?>(null)
     val target: StateFlow<Device?> = _target.asStateFlow()
 
-    suspend fun connect(device: Device) {
+    internal val link = TvLink(client, scope, television).also { it.lost = { disconnect() } }
+    private val switching = kotlinx.coroutines.sync.Mutex()
+    private var startedHere: String? = null
+
+    private suspend fun releasePrevious(next: String?) {
+        if (_target.value?.id == next && next != null) return
+        val old = startedHere
+        val active = casting?.now?.value?.device?.id
+        if (active != null && active != next) casting?.end()
+        if (old != null && old != next && active != old && _seen.value?.device?.id == old &&
+            _seen.value?.device?.playing != null && !old.startsWith("cast:") && !old.startsWith("dlna:")) {
+            client.send(old, Order.Stop)
+        }
+        startedHere = null
+        link.detach()
+        _target.value = null
+        if (chosen.value != null && chosen.value != next) leave()
+    }
+
+    suspend fun connect(device: Device) = switching.withLock {
+        releasePrevious(device.id)
         check(device)
+        if (!television && device.linkable()) link.attach(device)
         _target.value = device
     }
 
@@ -93,7 +115,23 @@ class Elsewhere(
         }
     }
 
-    fun disconnect() { _target.value = null }
+    fun disconnect() {
+        val old = _target.value
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            switching.withLock {
+                if (_target.value != old) return@withLock
+                try { releasePrevious(null) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) {
+                    link.detach()
+                    startedHere = null
+                    _target.value = null
+                    leave()
+                    _refused.value = true
+                }
+            }
+        }
+    }
 
     private val _seen = MutableStateFlow<Seen?>(null)
     val seen: StateFlow<Seen?> = _seen.asStateFlow()
@@ -187,18 +225,26 @@ class Elsewhere(
     fun close() { pages-- }
 
     /** Plays [item], or what [order] names for it, on [device] and stays with it. */
-    suspend fun play(device: Device, item: Item, order: Order.Play, compatible: Boolean = false) {
+    suspend fun play(device: Device, item: Item, order: Order.Play, compatible: Boolean = false) = switching.withLock {
+        releasePrevious(device.id)
         val screen = screens?.find(device.id)
-        if (screen != null && casting != null) return show(casting, screen, item, order, compatible)
+        if (screen != null && casting != null) {
+            show(casting, screen, item, order, compatible)
+            _target.value = device
+            return@withLock
+        }
+        if (!television && device.linkable()) link.attach(device)
         val track = order.picks.subtitle
         val clock = order.picks.timing
-        if (com.medram.aurelplayer.core.Ability.CAPTION_CLOCK in device.can && track != null && track >= 0 && clock != null) {
+        if (!link.controls(device.id) && com.medram.aurelplayer.core.Ability.CAPTION_CLOCK in device.can && track != null && track >= 0 && clock != null) {
             // Older clients only understand the standard Play message.
             try {
                 withTimeoutOrNull(2000) { client.send(device.id, Order.Subtitle(track, item.id, clock)) }
             } catch (_: java.io.IOException) { /* The receiver can still play without a timing correction. */ }
         }
-        client.send(device.id, order)
+        if (link.controls(device.id)) link.command(device.id, order) else client.send(device.id, order)
+        startedHere = device.id
+        _target.value = device
         opening = item.id
         holdUntil = SystemClock.elapsedRealtime() + OPENING_MS
         _seen.value = Seen(device.copy(playing = NowPlaying(item, order.positionMs ?: 0, paused = true)), Contact.WAITING)
@@ -231,7 +277,8 @@ class Elsewhere(
 
     private suspend fun deliver(asked: Asked) {
         val done = try {
-            if (casting?.now?.value?.device?.id == asked.device) casting.send(asked.order) else client.send(asked.device, asked.order)
+            if (casting?.now?.value?.device?.id == asked.device) casting.send(asked.order) else if (link.controls(asked.device)) link.command(asked.device, asked.order)
+            else client.send(asked.device, asked.order)
             true
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { e.castReason(); false }

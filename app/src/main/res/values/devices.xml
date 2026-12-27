@@ -45,4 +45,5 @@
     <string name="cast_disconnect">Disconnect</string>
     <string name="cast_timeout">The device did not answer in time.</string>
     <string name="cast_network">The device or network could not be reached.</string>
+    <string name="tv_remote">Remote</string>
 </resources>

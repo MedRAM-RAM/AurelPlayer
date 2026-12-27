@@ -213,6 +213,46 @@ class ElsewhereTest {
         )
     }
 
+    @Test fun changingTargetsStopsAndClosesThePreviousScreenBeforeConnecting() {
+        library()
+        server.on("GET /Sessions", session())
+        val far = Elsewhere(client, shown, scope, false, screens, casting).also { it.start() }
+        val change = scope.async {
+            far.play(salon.device, film, Order.Play(listOf(film.id)))
+            far.connect(tv)
+        }
+        until("switched") { change.isCompleted }
+        change.getCompleted()
+        assertEquals(Stage.GONE, beam.told.stage)
+        assertTrue(beam.closed)
+        assertNull(casting.now.value)
+        assertEquals(tv, far.target.value)
+        far.disconnect()
+        assertNull(far.target.value)
+    }
+
+    @Test fun theRemoteKeepsTimingAndOnlyWritesToTheFocusedField() {
+        val order = Order.Play(listOf(film.id), positionMs = 2915000L, picks = Picks("a", 1, 3,
+            com.medram.aurelplayer.core.CaptionClock(500, 1.02)))
+        assertEquals(order, RemoteWire.decode(RemoteWire.encode(order)))
+        val link = TvLink(client, scope, true)
+        val key = UUID.randomUUID().toString()
+        fun send(type: String, id: String) = link.receive(org.json.JSONObject().put("key", key).put("type", type)
+            .put("id", id).put("reply", "tv").put("text", "مرحبا").toString())
+        var text = ""
+        link.focus("one") { text = it }
+        send("write", "one")
+        assertEquals("", text)
+        send("claim", "")
+        send("write", "one")
+        assertEquals("مرحبا", text)
+        link.focus("two") { text = "wrong" }
+        send("write", "one")
+        send("release", "")
+        send("write", "two")
+        assertEquals("مرحبا", text)
+    }
+
     @Test fun aScreenCanBeSelectedBeforeAnythingPlays() {
         val far = Elsewhere(client, shown, scope, false, screens, casting).also { it.start() }
         val selected = scope.async(start = CoroutineStart.UNDISPATCHED) { far.connect(salon.device) }

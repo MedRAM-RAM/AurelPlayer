@@ -269,7 +269,7 @@ internal fun CastChoice(onDismiss: () -> Unit) {
                 busy = true
                 error = null
                 scope.launch {
-                    try { app.elsewhere.connect(device) }
+                    try { app.elsewhere.connect(device); onDismiss() }
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) { error = "$failed: ${reason(e)}" }
                     finally { busy = false }
