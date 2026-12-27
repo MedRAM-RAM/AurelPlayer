@@ -11,4 +11,5 @@
     <string name="feedback_sent">تم إرسال ملاحظتك. شكرًا لك!</string>
     <string name="feedback_limit">وصلت إلى حد الإرسال اليومي. حُفظت المسودة؛ حاول مجددًا غدًا.</string>
     <string name="feedback_failed">تعذر الإرسال. حُفظت المسودة. تحقق من الاتصال وحاول مجددًا.</string>
+    <string name="experimental_intro">مشغّل Aurel الجديد تجريبي (بيتا). للملاحظات أو الإبلاغ عن مشكلة اختر «%1$s».</string>
 </resources>

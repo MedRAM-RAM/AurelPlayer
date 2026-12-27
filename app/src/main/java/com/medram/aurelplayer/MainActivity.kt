@@ -67,11 +67,13 @@ class MainActivity : AurelActivity() {
             val ui by app.ui.collectAsState()
             AurelTheme(ui.look, ui.face, ui.app) {
                 Opening(opening) {
+                    Startup(opening.over, intent.action == Intent.ACTION_MAIN) {
                     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                         AurelRoot(
                             openUpdate = openUpdate, onUpdateOpened = { openUpdate = false }, openDownloads = openDownloads, onDownloadsOpened = { openDownloads = false },
                             openTitle = openTitle, onTitleOpened = { openTitle = null }, openRemote = openRemote, onRemoteOpened = { openRemote = null },
                         )
+                    }
                     }
                 }
             }

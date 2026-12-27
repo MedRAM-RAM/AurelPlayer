@@ -1,6 +1,13 @@
 # Aurel Player
 
-**Latest release** [2.14.24 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) keeps TV navigation visible, floats playback controls above the page and saves each design independently.
+**Latest release** [2.14.25 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves TV seeking and puts feedback at the top of Settings.
+
+Stable Downloader addresses starting with 2.14.3
+
+- [Android TV (universal)](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest/download/AurelPlayer-tv.apk)
+- [Phone (arm64)](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest/download/AurelPlayer-phone.apk)
+
+The same addresses follow each stable release. Beta builds leave them unchanged. New and returning users see the experimental player notice once on first launch of 2.14.3.
 
 An Android player for the Aurel (Jellyfin) library: sign in with an Aurel link, address and password, or Quick Connect,
 browse your libraries, and play with ExoPlayer + FFmpeg, gestures, subtitles and segment skipping.

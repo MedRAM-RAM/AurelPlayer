@@ -522,9 +522,6 @@ private fun LoginOptions() {
         Icon(LibraryIcons.Globe, null, Modifier.size(18.dp))
         Text(title, Modifier.padding(horizontal = 8.dp))
     }
-    TextButton(modifier = Modifier.tvFocus(), onClick = { window.open { FeedbackDialog(window::close) } }) {
-        Text(stringResource(R.string.feedback_title))
-    }
     window.Show()
 }
 

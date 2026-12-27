@@ -11,4 +11,5 @@
     <string name="feedback_sent">反馈已发送。谢谢！</string>
     <string name="feedback_limit">今天的报告过多。草稿已保存；请明天再试。</string>
     <string name="feedback_failed">无法发送。草稿已保存。请检查网络后重试。</string>
+    <string name="experimental_intro">新版 Aurel Player 处于实验阶段（测试版）。如有建议或问题，请选择“%1$s”。</string>
 </resources>

@@ -246,7 +246,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     fun step(forward: Boolean, repeats: Int = 0) {
         val p = player ?: return
         if (duration <= 0) { if (forward) p.seekForward() else p.seekBack(); return }
-        val by = state.settings.seekStepSec * 1000L * if (repeats > 24) 4 else if (repeats > 10) 2 else 1
+        val by = state.settings.seekStepSec * 1000L * seekMultiplier(repeats)
         seekPreview = ((seekPreview ?: p.currentPosition) + if (forward) by else -by).coerceIn(0, duration)
         scrub?.cancel()
         scrub = scope.launch { delay(380); commit() }
@@ -1141,7 +1141,7 @@ private fun SeekBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (tv) 44.dp else 32.dp).trackBoundary(barHeight)
+                .height(if (tv) 48.dp else 32.dp).trackBoundary(barHeight)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label

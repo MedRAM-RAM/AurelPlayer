@@ -11,4 +11,5 @@
     <string name="feedback_sent">ご意見を送信しました。ありがとうございます。</string>
     <string name="feedback_limit">本日の送信数が多すぎます。下書きは保存しました。明日もう一度お試しください。</string>
     <string name="feedback_failed">送信できませんでした。下書きは保存しました。接続を確認して、もう一度お試しください。</string>
+    <string name="experimental_intro">新しい Aurel Player は試験版（ベータ）です。ご意見や問題の報告には「%1$s」を選択してください。</string>
 </resources>

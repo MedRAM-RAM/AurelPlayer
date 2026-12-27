@@ -13,7 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.screens.SettingsPartScreen
+import com.medram.aurelplayer.ui.screens.SettingsScreen
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import org.junit.Rule
 import org.junit.Test
@@ -26,8 +26,35 @@ class FeedbackDialogTest {
     @get:Rule val rule = createComposeRule()
     private val app = ApplicationProvider.getApplicationContext<AurelApp>()
 
+    @Test fun introductionWaitsAndDoesNotReturn() {
+        val over = androidx.compose.runtime.mutableStateOf(false)
+        val key = androidx.compose.runtime.mutableStateOf(0)
+        val label = app.getString(R.string.feedback_title)
+        app.getSharedPreferences("updates", 0).edit().remove("intro_version").commit()
+        rule.setContent {
+            AurelTheme(Look.WALL) {
+                androidx.compose.runtime.key(key.value) {
+                    Startup(over.value, true) {
+                        if (LocalUpdatesAllowed.current) androidx.compose.material3.Text("update")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText(label).assertDoesNotExist()
+        rule.onNodeWithText("update").assertDoesNotExist()
+        rule.runOnIdle { over.value = true }
+        if (needsIntroduction(BuildConfig.VERSION_NAME, null)) {
+            rule.onNodeWithText(label).assertIsDisplayed()
+            rule.onNodeWithText("update").assertDoesNotExist()
+            rule.onNodeWithText(app.getString(R.string.key_ok)).performClick()
+            rule.runOnIdle { key.value++ }
+            rule.onNodeWithText(label).assertDoesNotExist()
+        }
+        rule.onNodeWithText("update").assertIsDisplayed()
+    }
+
     @Test fun shortReportStaysLocalAndReopensWithTheSelectedCategory() {
-        rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsPartScreen("APP", Actions({}, { _, _ -> }, { _, _ -> })) {} } } }
+        rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsScreen(Actions({}, { _, _ -> }, { _, _ -> })) } } }
         fun open() = rule.onNodeWithText(app.getString(R.string.feedback_title)).performScrollTo().performClick()
         open()
         rule.onNodeWithText(app.getString(R.string.feedback_bug)).performClick()

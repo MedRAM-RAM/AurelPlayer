@@ -11,4 +11,5 @@
     <string name="feedback_sent">Ihre Rückmeldung wurde gesendet. Danke!</string>
     <string name="feedback_limit">Heute zu viele Meldungen. Ihr Entwurf ist gespeichert; versuchen Sie es morgen erneut.</string>
     <string name="feedback_failed">Senden nicht möglich. Ihr Entwurf ist gespeichert. Prüfen Sie die Verbindung und versuchen Sie es erneut.</string>
+    <string name="experimental_intro">Der neue Aurel Player ist experimentell (Beta). Für Vorschläge oder Probleme „%1$s“ wählen.</string>
 </resources>

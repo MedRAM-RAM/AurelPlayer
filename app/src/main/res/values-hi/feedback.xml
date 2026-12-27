@@ -11,4 +11,5 @@
     <string name="feedback_sent">आपकी राय भेज दी गई। धन्यवाद!</string>
     <string name="feedback_limit">आज बहुत ज़्यादा रिपोर्ट हो गईं। मसौदा सहेजा है; कल फिर कोशिश करें।</string>
     <string name="feedback_failed">भेजा नहीं जा सका। आपका मसौदा सहेजा है। कनेक्शन देखें, फिर कोशिश करें।</string>
+    <string name="experimental_intro">नया Aurel Player प्रायोगिक (बीटा) है। सुझाव या समस्या के लिए “%1$s” चुनें।</string>
 </resources>
