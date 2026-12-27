@@ -46,7 +46,7 @@ internal fun DesignDraft(
     var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
     var writing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val dirty = draft != saved.design()
+    val dirty = saved.applyDesign(title, draft) != saved
     fun exit(action: () -> Unit) {
         stack?.beforeTab = null
         action()

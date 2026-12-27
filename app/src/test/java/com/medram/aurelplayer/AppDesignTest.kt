@@ -466,6 +466,38 @@ class AppDesignTest {
 
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi") fun editorsenTV() = editors("enTV")
 
+    @Test fun editorCoordinates() {
+        val page = androidx.compose.runtime.mutableStateOf(0)
+        show {
+            androidx.compose.runtime.key(page.value) {
+                when (page.value) {
+                    0 -> PagesDesignScreen(null)
+                    1 -> BarDesignScreen(null)
+                    2 -> LibraryDesignScreen(null)
+                    else -> com.medram.aurelplayer.ui.looks.PlayerDesignScreen(null)
+                }
+            }
+        }
+        val cases = listOf(
+            Triple("pages", "الفهرس", listOf("الألوان", "الصور", "الخط")),
+            Triple("bar", "عائم", listOf("الشكل", "الأزرار")),
+            Triple("libraries", "قائمة", listOf("داخل المكتبة")),
+            Triple("player", "مخفي", listOf("شريط التقدّم", "الوقت", "الأزرار")),
+        )
+        cases.forEachIndexed { i, (name, choice, labels) ->
+            rule.runOnIdle { page.value = i }
+            rule.waitForIdle()
+            val chip = rule.onAllNodesWithText(choice)[0].performScrollTo()
+            fun positions() = labels.map { rule.onAllNodesWithText(it)[0].getUnclippedBoundsInRoot().top }
+            SampleLibrary.shoot(rule, "editor-$name-before")
+            val before = positions()
+            chip.performClick()
+            rule.waitForIdle()
+            SampleLibrary.shoot(rule, "editor-$name-after")
+            assertEquals(name, before, positions())
+        }
+    }
+
     private fun editors(size: String) {
         val current = androidx.compose.runtime.mutableStateOf(0)
         show {

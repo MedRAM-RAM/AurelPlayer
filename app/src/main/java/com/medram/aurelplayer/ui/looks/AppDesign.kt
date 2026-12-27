@@ -181,7 +181,7 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
     val tv = television()
     AppDesign(if (tv) R.string.set_places else R.string.set_bar, onBack, stack, { it.plainBar() }, { modifier ->
         val words = stringResource(R.string.sample_bar)
-        if (tv) Column(modifier.clearAndSetSemantics { contentDescription = words }) { Screen(Modifier.fillMaxWidth()) { HomeSample() } }
+        if (wideLook()) Column(modifier.clearAndSetSemantics { contentDescription = words }) { Screen(Modifier.fillMaxWidth()) { HomeSample() } }
         // As large as it is on the phone, with a piece of the page above it.
         else Box(modifier.height(232.dp).clip(RoundedCornerShape(14.dp)).clipToBounds().clearAndSetSemantics { contentDescription = words }) {
             Screen(Modifier.align(Alignment.BottomCenter).fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true), upright = true) { HomeSample() }
@@ -224,7 +224,7 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
             // Beside the page of a television the places have no ground of their own.
             DesignOption(!tv || parts.bar != Bar.EDGE, stringResource(R.string.bar_float)) { Pick(
                 R.string.bar_ground, parts.under(),
-                listOf(BarGround.PAGE to if (parts.bar == Bar.EDGE) R.string.bar_page else R.string.bar_outline, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
+                listOf(BarGround.PAGE to R.string.bar_page, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
             ) { v -> set { it.copy(barGround = v) } } }
         }
         SetGroup(stringResource(R.string.bar_places)) {
