@@ -220,6 +220,18 @@ class CastingTest {
         assertThrows(IOException::class.java) { screenAddress("192.168.1.9", "127.0.0.1", lan, bound = false) }
     }
 
+    @Test fun localProgressiveResumeClipsTheFirstSubtitleAndServesSamsungHeader() {
+        local(direct = false)
+        server.on("GET $link/Videos/$film/a/Subtitles/3/0/Stream.srt", "1\n00:48:34,500 --> 00:48:36,000\nnow")
+        server.on("GET $link/videos/$film/stream.ts", "video")
+        play(television, film, at = 2915000L, picks = Picks(subtitle = 3))
+        val request = Request.Builder().url(tv.address).header("getCaptionInfo.sec", "1").build()
+        val caption = http.newCall(request).execute().use { it.header("CaptionInfo.sec")!! }
+        fetch(caption).use {
+            assertEquals("1\n00:00:00,000 --> 00:00:01,000\nnow\n\n", it.body.string())
+        }
+    }
+
     @Test fun bothScreensCanReadLocalAurelVideoAndSubtitles() {
         local()
         usual = Picks(subtitle = 3)
@@ -452,6 +464,15 @@ class CastingTest {
         // An order never goes to another address than the one that was found.
         val elsewhere = """<root><device><UDN>uuid:1</UDN><friendlyName>x</friendlyName><serviceList><service><serviceType>${Screens.TRANSPORT}</serviceType><controlURL>http://10.0.0.9/x</controlURL></service></serviceList></device></root>"""
         assertNull(Screens.describe(elsewhere, "http://10.0.0.5/d.xml"))
+    }
+
+    @Test fun captionsFollowTheFilmClockAtFortyEightMinutes() {
+        val full = "1\n00:00:00,000 --> 00:00:01,000\nold\n\n2\n00:48:34,500 --> 00:48:36,000\nnow"
+        val output = CaptionTimeline(2915000, null).render(full, false).decodeToString()
+        assertEquals("1\n00:00:00,000 --> 00:00:01,000\nnow\n\n", output)
+        val shifted = CaptionTimeline(0, com.medram.aurelplayer.core.CaptionClock(250, 1.1))
+        assertTrue(shifted.render("WEBVTT\n\n00:10.000 --> 00:11.000 align:start\nhello", true)
+            .decodeToString().contains("00:00:11.250 --> 00:00:12.350 align:start"))
     }
 
     @Test fun resumeUsesOneClockEvenWhenTheServerAlreadySuppliedAnOrigin() {

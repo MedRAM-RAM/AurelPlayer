@@ -130,7 +130,8 @@ internal suspend fun JellyfinClient.feed(
     val ending = if (screen.tongue == Tongue.CAST) "vtt" else "srt"
     val lines = if (burned) emptyList() else s.subtitles.filter { SubtitleFormats.isText(it.codec) }.map {
         // What is made from the middle on starts at nought, and so must its subtitle.
-        Lines(it.index, it.title, it.language, signed("${api.baseUrl!!.trimEnd('/')}/Videos/$id/${s.mediaSourceId}/Subtitles/${it.index}/${Segments.msToTicks(skipped)}/Stream.$ending"))
+        Lines(it.index, it.title, it.language, signed("${api.baseUrl!!.trimEnd('/')}/Videos/$id/${s.mediaSourceId}/Subtitles/${it.index}/${Segments.msToTicks(if (local) 0L else skipped)}/Stream.$ending"),
+            if (local) skipped else 0L, picks.timing?.takeIf { _ -> local && it.index == picks.subtitle })
     }
     val item = s.item
     val reel = Reel(

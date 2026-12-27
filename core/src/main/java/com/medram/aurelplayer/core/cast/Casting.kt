@@ -232,7 +232,7 @@ class Casting(
                 careful = true
             }
             // Turning to another sound or subtitle later begins with what this title has now.
-            picks = Picks(feed!!.stream.mediaSourceId, feed!!.audio, feed!!.subtitle ?: Picks.NO_SUBTITLE)
+            picks = Picks(feed!!.stream.mediaSourceId, feed!!.audio, feed!!.subtitle ?: Picks.NO_SUBTITLE, picks.timing?.takeIf { picks.subtitle == feed!!.subtitle })
             show()
             report(began = true)
         }
@@ -366,7 +366,7 @@ class Casting(
 
         private suspend fun subtitle(now: Feed, index: Int?) {
             if (index == now.subtitle) return
-            picks = picks.copy(subtitle = index ?: Picks.NO_SUBTITLE)
+            picks = picks.copy(subtitle = index ?: Picks.NO_SUBTITLE, timing = null)
             val drawn = index == null || now.reel.lines.any { it.index == index }
             if (!now.burned && drawn && beam.lines(index)) feed = Feed(now.stream, now.reel, now.audio, index, false, now.skippedMs)
             else {
