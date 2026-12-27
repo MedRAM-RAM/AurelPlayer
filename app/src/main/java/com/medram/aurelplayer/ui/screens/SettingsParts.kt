@@ -441,9 +441,6 @@ private fun Desk.About() {
         SetSwitch(stringResource(R.string.update_stop), stringResource(R.string.update_stop_hint), updater.stopped) { updater.stopped = it }
     }
     SetGroup(stringResource(R.string.set_about)) {
-        SetRow(stringResource(R.string.feedback_title), stringResource(R.string.feedback_bug) + " · " + stringResource(R.string.feedback_suggestion)) {
-            window.open { FeedbackDialog(window::close) }
-        }
         SetRow(stringResource(R.string.update_whats_new_this)) { window.open { WhatsNewDialog(updater, window::close) } }
         SetFact(stringResource(R.string.set_version), BuildConfig.VERSION_NAME)
         SetSwitch(stringResource(R.string.set_usage), stringResource(R.string.set_usage_hint), app.usage.on) { app.usage.on = it }

@@ -265,7 +265,7 @@ private fun TouchTransport(t: Transport, large: Boolean, modifier: Modifier) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SeekButton(false, t.state.settings.seekStepSec, t.onSeekBack)
-                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).tvFocus(initial = true)) {
+                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).tvFocus(initial = !television())) {
                     if (!t.state.loading) Icon(
                         if (t.playing) PlayerIcons.Pause else PlayerIcons.Play,
                         stringResource(if (t.playing) R.string.player_pause else R.string.player_play), tint = Color.White, modifier = Modifier.size(if (large) 68.dp else 50.dp).aboveSubtitles(),
@@ -312,12 +312,12 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) 
             t.bar(
                 style, on || sample && tv && !parts.tvButtons,
                 Modifier.fillMaxWidth().then(
-                    if (tv) Modifier.onFocusChanged { on = it.isFocused }.tvFocus(initial = !parts.tvButtons, ring = false).onPreviewKeyEvent {
+                    if (tv) Modifier.onFocusChanged { on = it.isFocused }.tvFocus(initial = true, frame = true).onPreviewKeyEvent {
                         val key = it.nativeKeyEvent
                         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
                         when (key.keyCode) {
-                            KeyEvent.KEYCODE_DPAD_LEFT -> t.onSeekBack()
-                            KeyEvent.KEYCODE_DPAD_RIGHT -> t.onSeekForward()
+                            KeyEvent.KEYCODE_DPAD_LEFT -> repeat(seekMultiplier(key.repeatCount)) { t.onSeekBack() }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> repeat(seekMultiplier(key.repeatCount)) { t.onSeekForward() }
                             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (key.repeatCount == 0) t.onPlayPause()
                             else -> return@onPreviewKeyEvent false
                         }

@@ -137,6 +137,15 @@ class LookControlsTest {
         }
     }
 
+    @Test fun timelineWithCenterButtons() {
+        open(Look.WALL, parts = PlayerParts.of(Look.WALL).copy(tvButtons = true))
+        rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
+        shoot("tv-timeline-buttons")
+        assertEquals(listOf(1, 2, 4), listOf(0, 11, 25).map(::seekMultiplier))
+        press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("play"), pressed)
+    }
+
     @Test fun castRtl() = castTrip(true)
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
     fun castLtr() = castTrip(false)

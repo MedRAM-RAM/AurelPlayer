@@ -91,6 +91,7 @@ import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.R as PlayerR
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.medram.aurelplayer.player.SeekButton
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
@@ -176,7 +177,7 @@ internal fun RemoteContent(
         val panel: @Composable ColumnScope.() -> Unit = {
             if (playing != null) {
                 Name(playing)
-                Timeline(seen, playing) { send(Order.Seek(it)) }
+                Timeline(seen, playing, step, send)
                 Transport(playing, step, seen, send)
                 playing.segment?.let { part ->
                     val name = when (part.type) {
@@ -261,7 +262,7 @@ private fun Name(playing: NowPlaying) {
 
 /** Time runs from left to right in every language, like on the player itself. */
 @Composable
-private fun Timeline(seen: Seen, playing: NowPlaying, onSeek: (Long) -> Unit) {
+private fun Timeline(seen: Seen, playing: NowPlaying, step: Int, send: (Order) -> Unit) {
     val length = playing.item.runtimeMs?.takeIf { it > 0 } ?: return
     var dragged by remember { mutableStateOf<Float?>(null) }
     val now by produceState(seen.positionMs(), seen) {
@@ -270,11 +271,33 @@ private fun Timeline(seen: Seen, playing: NowPlaying, onSeek: (Long) -> Unit) {
             delay(500)
         }
     }
-    val at = dragged?.let { (it * length).toLong() } ?: now
+    var target by remember(playing.item.id) { mutableStateOf<Long?>(null) }
+    androidx.compose.runtime.LaunchedEffect(target) {
+        if (target != null) { delay(600); target = null }
+    }
+    val at = target ?: dragged?.let { (it * length).toLong() } ?: now
     val name = stringResource(PlayerR.string.player_seek_bar)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column {
-            Bar((at.toFloat() / length).coerceIn(0f, 1f), name, 5, { dragged = it }) { dragged?.let { onSeek((it * length).toLong()) }; dragged = null }
+            val keys = if (!television()) Modifier else Modifier.tvFocus(initial = true, frame = true).onPreviewKeyEvent {
+                val key = it.nativeKeyEvent
+                val code = key.keyCode
+                if (code !in listOf(android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER)) return@onPreviewKeyEvent false
+                if (key.action == android.view.KeyEvent.ACTION_DOWN) {
+                    if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        val delta = step * 1000L * com.medram.aurelplayer.player.seekMultiplier(key.repeatCount)
+                        val next = ((target ?: now) + if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) -delta else delta).coerceIn(0L, length)
+                        target = next
+                        send(Order.Seek(next))
+                    } else if (key.repeatCount == 0) send(if (playing.paused) Order.Resume else Order.Pause)
+                }
+                true
+            }
+            Bar((at.toFloat() / length).coerceIn(0f, 1f), name, 5, { dragged = it }, keys) {
+                dragged?.let { send(Order.Seek((it * length).toLong())) }
+                dragged = null
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(PlaybackRules.formatTime(at), style = MaterialTheme.typography.labelMedium, color = Aurel.muted)
                 Text(PlaybackRules.formatTime(length), style = MaterialTheme.typography.labelMedium, color = Aurel.muted)
@@ -317,7 +340,7 @@ private fun Transport(playing: NowPlaying, step: Int, seen: Seen, send: (Order) 
             SeekButton(false, step) { seek(-step) }
             Symbol(
                 if (playing.paused) PlayerIcons.Play else PlayerIcons.Pause, stringResource(if (playing.paused) PlayerR.string.player_play else PlayerR.string.player_pause), 46,
-                button = 76, initial = television(),
+                button = 76, initial = television() && (playing.item.runtimeMs ?: 0L) <= 0L,
             ) { send(if (playing.paused) Order.Resume else Order.Pause) }
             SeekButton(true, step) { seek(step) }
             Symbol(PlayerIcons.Next, stringResource(R.string.remote_next), 26) { send(Order.Next) }

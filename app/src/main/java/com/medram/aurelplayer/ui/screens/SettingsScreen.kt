@@ -93,7 +93,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     val session by app.settings.session.collectAsState(initial = app.client.session)
     if (!wideLook()) {
         Column(Modifier.fillMaxSize()) {
-            PageHeading(stringResource(R.string.tab_settings), onBack)
+            SettingsHeading(onBack)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 32.dp + LocalFoot.current)) {
                 Hub(session, null, actions) { actions.go(Route.SettingsPage(it.name)) }
             }
@@ -104,7 +104,7 @@ fun SettingsScreen(actions: Actions, onBack: (() -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(SettingsPart.LOOK) }
     val list = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
-        PageHeading(stringResource(R.string.tab_settings), onBack)
+        SettingsHeading(onBack)
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(
                 // The scroll goes outside: inside the group it would be the child the remote comes back to, and not the line.
@@ -191,4 +191,23 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
         }
         if (!wideLook()) Icon(PlayerIcons.Back, null, tint = Aurel.dim, modifier = Modifier.size(18.dp).graphicsLayer { scaleX = -1f })
     }
+}
+
+@Composable
+private fun SettingsHeading(onBack: (() -> Unit)?) {
+    val window = remember { SettingsWindow() }
+    val ctx = LocalContext.current
+    PageHeading(stringResource(R.string.tab_settings), onBack) {
+        androidx.compose.material3.TextButton(modifier = Modifier.tvFocus(), onClick = { window.open { FeedbackDialog(window::close) } }) {
+            Text(stringResource(R.string.feedback_title), maxLines = 1)
+        }
+        androidx.compose.material3.TextButton(modifier = Modifier.tvFocus(), onClick = {
+            try {
+                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ko-fi.com/medram")))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(ctx, "https://ko-fi.com/medram", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }) { Text("Ko-fi") }
+    }
+    window.Show()
 }

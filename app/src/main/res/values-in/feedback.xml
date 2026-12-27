@@ -11,4 +11,5 @@
     <string name="feedback_sent">Masukan Anda terkirim. Terima kasih!</string>
     <string name="feedback_limit">Terlalu banyak laporan hari ini. Draf Anda tersimpan; coba lagi besok.</string>
     <string name="feedback_failed">Tidak bisa dikirim. Draf Anda tersimpan. Periksa koneksi, lalu coba lagi.</string>
+    <string name="experimental_intro">Aurel Player baru masih eksperimental (beta). Untuk saran atau masalah, pilih “%1$s”.</string>
 </resources>

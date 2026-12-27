@@ -94,6 +94,7 @@ internal class UpdateNotice(val release: Release, val text: String, val short: S
 /** Null while there is nothing to say, or it was hidden for this version. */
 @Composable
 internal fun rememberUpdate(updater: Updater): UpdateNotice? {
+    if (!com.medram.aurelplayer.LocalUpdatesAllowed.current) return null
     val state by updater.state.collectAsState()
     val s = state
     val r = (if (updater.stopped) null else s.barRelease(updater.barClosedFor)) ?: return null
@@ -264,6 +265,7 @@ internal fun notesFor(all: String, arabic: Boolean): String {
  */
 @Composable
 fun UpdatePrompts(updater: Updater, openFromNotification: Boolean, onNotificationHandled: () -> Unit) {
+    if (!com.medram.aurelplayer.LocalUpdatesAllowed.current) return
     val state by updater.state.collectAsState()
     var whatsNew by rememberSaveable { mutableStateOf(false) }
     var askedInstall by rememberSaveable { mutableStateOf(false) }

@@ -11,4 +11,5 @@
     <string name="feedback_sent">Se enviaron sus comentarios. ¡Gracias!</string>
     <string name="feedback_limit">Demasiados informes hoy. Su borrador está guardado; inténtelo mañana.</string>
     <string name="feedback_failed">No se pudo enviar. Su borrador está guardado. Compruebe la conexión e inténtelo de nuevo.</string>
+    <string name="experimental_intro">El nuevo Aurel Player es experimental (beta). Para sugerencias o problemas, elige «%1$s».</string>
 </resources>

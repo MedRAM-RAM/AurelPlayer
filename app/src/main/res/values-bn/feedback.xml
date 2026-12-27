@@ -11,4 +11,5 @@
     <string name="feedback_sent">আপনার মতামত পাঠানো হয়েছে। ধন্যবাদ!</string>
     <string name="feedback_limit">আজ অনেক বেশি রিপোর্ট হয়েছে। খসড়া সংরক্ষিত আছে; কাল আবার চেষ্টা করুন।</string>
     <string name="feedback_failed">পাঠানো যায়নি। আপনার খসড়া সংরক্ষিত আছে। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="experimental_intro">নতুন Aurel Player পরীক্ষামূলক (বিটা)। পরামর্শ বা সমস্যার জন্য “%1$s” বেছে নিন।</string>
 </resources>

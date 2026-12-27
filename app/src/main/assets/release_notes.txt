@@ -1,6 +1,5 @@
-What's new in 2.14.24
+What's new in 2.14.25
 
-- Keep navigation in reach on TV, including on title pages. Press Menu to jump to the top bar in Wall and Index. Choose Library, Favorites or both.
-- Keep the page visible around the floating bar during playback. Landscape touch screens now show the bottom bar too.
-- Preview appearance changes with the same navigation as the app. Unavailable controls stay in place.
-- Apply changes independently to pages, navigation, libraries and the player, even when leaving the editor immediately.
+- Start on the TV timeline even when playback buttons are visible. Hold left or right to seek faster and press OK to pause or resume.
+- Update dialogs wait until the opening animation finishes.
+- Find Share your feedback next to Ko-fi at the top of Settings. A one-time introduction explains how to report problems with the experimental player.

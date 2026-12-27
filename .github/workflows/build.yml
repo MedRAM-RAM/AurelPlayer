@@ -88,6 +88,14 @@ jobs:
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           tag="v$version"
+          dir=app/build/outputs/apk/release
+          for device in tv phone; do
+            abi=universal
+            if [[ "$device" == phone ]]; then abi=arm64-v8a; fi
+            file="AurelPlayer-$device.apk"
+            cp "$dir/AurelPlayer-$version-$abi.apk" "$dir/$file"
+            (cd "$dir" && sha256sum "$file" > "$file.sha256")
+          done
           files=(app/build/outputs/apk/release/*.apk app/build/outputs/apk/release/*.sha256)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
@@ -96,6 +104,13 @@ jobs:
             gh release create "$tag" "${files[@]}" --title "Aurel Player $version" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
+
+          # Check the actual downloads, including the checksum file and its filename.
+          verify=$(mktemp -d)
+          gh release download "$tag" --dir "$verify" -p 'AurelPlayer-tv.apk*' -p 'AurelPlayer-phone.apk*'
+          (cd "$verify" && sha256sum -c ./*.sha256)
+          cmp "$verify/AurelPlayer-tv.apk" "$dir/AurelPlayer-$version-universal.apk"
+          cmp "$verify/AurelPlayer-phone.apk" "$dir/AurelPlayer-$version-arm64-v8a.apk"
 
       - name: Publish beta build
         if: github.ref != 'refs/heads/main' && github.event_name == 'push'

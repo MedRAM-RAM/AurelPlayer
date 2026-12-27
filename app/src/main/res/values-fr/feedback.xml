@@ -11,4 +11,5 @@
     <string name="feedback_sent">Votre avis a été envoyé. Merci !</string>
     <string name="feedback_limit">Trop de signalements aujourd\'hui. Votre brouillon est enregistré ; réessayez demain.</string>
     <string name="feedback_failed">Envoi impossible. Votre brouillon est enregistré. Vérifiez la connexion, puis réessayez.</string>
+    <string name="experimental_intro">Le nouveau lecteur Aurel est expérimental (bêta). Pour toute suggestion ou difficulté, choisissez « %1$s ».</string>
 </resources>

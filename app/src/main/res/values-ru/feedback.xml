@@ -11,4 +11,5 @@
     <string name="feedback_sent">Отзыв отправлен. Спасибо!</string>
     <string name="feedback_limit">Сегодня слишком много сообщений. Черновик сохранён; повторите завтра.</string>
     <string name="feedback_failed">Не удалось отправить. Черновик сохранён. Проверьте соединение и повторите.</string>
+    <string name="experimental_intro">Новый Aurel Player работает в экспериментальном режиме (бета). Для предложений и сообщений о проблемах выберите «%1$s».</string>
 </resources>

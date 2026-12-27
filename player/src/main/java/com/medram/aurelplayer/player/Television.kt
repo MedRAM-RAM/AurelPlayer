@@ -117,3 +117,9 @@ fun Modifier.focusFrame(corner: Dp): Modifier = drawBehind {
     val out = 4.5.dp.toPx()
     drawRoundRect(Color.White, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(corner.toPx() + out), Stroke(3.dp.toPx()))
 }
+
+fun seekMultiplier(repeats: Int) = when {
+    repeats > 24 -> 4
+    repeats > 10 -> 2
+    else -> 1
+}
