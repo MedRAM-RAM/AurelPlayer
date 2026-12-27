@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.14.3](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves TV seeking and puts feedback at the top of Settings.
+**Latest release** [2.14.31 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) keeps the Cast button clear of the update banner on phones.
 
 Stable Downloader addresses starting with 2.14.3
 

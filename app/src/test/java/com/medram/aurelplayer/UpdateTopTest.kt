@@ -99,8 +99,11 @@ class UpdateTopTest {
     @Test fun onTopOfTheIndex() = assertOnTopOfThePhone(Look.INDEX)
     @Test fun onTopOfTheClassicHome() = assertOnTopOfThePhone(Look.CLASSIC)
 
-    @Test fun aReadyUpdateTellsWhatIsNewAndCanBeHidden() {
+    @Test @Config(qualifiers = "ar-w320dp-h640dp-port-xhdpi") fun aReadyUpdateTellsWhatIsNewAndCanBeHidden() {
         open(Look.WALL, UpdateState.Ready(release, File("none.apk")))
+        val cast = rule.onNodeWithContentDescription(app.getString(com.medram.aurelplayer.R.string.devices))
+        val close = rule.onNodeWithContentDescription("إخفاء")
+        assertTrue(cast.assertIsDisplayed().getUnclippedBoundsInRoot().top >= close.getUnclippedBoundsInRoot().bottom)
         rule.onNodeWithText("التحديث 9.9.9 جاهز للتثبيت").performClick()
         rule.onNodeWithText("- Faster").assertIsDisplayed()
         rule.onNodeWithText("لاحقًا").performClick()

@@ -124,7 +124,7 @@ internal val LocalTopTaken = compositionLocalOf { false }
  * a part of the page rather than a bar over it. The download fills its lower edge.
  */
 @Composable
-internal fun UpdateTop(updater: Updater, shown: Boolean, ground: () -> Color, modifier: Modifier = Modifier, page: @Composable () -> Unit) {
+internal fun UpdateTop(updater: Updater, shown: Boolean, ground: () -> Color, modifier: Modifier = Modifier, page: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val now = rememberUpdate(updater).takeIf { shown }
     // While it folds away it still says what it said.
     val last = remember { arrayOfNulls<UpdateNotice>(1) }
@@ -136,7 +136,7 @@ internal fun UpdateTop(updater: Updater, shown: Boolean, ground: () -> Color, mo
             last[0]?.let { UpdateLine(updater, it, Modifier.drawBehind { drawRect(ground()) }) { details = it.release } }
         }
         Box(Modifier.weight(1f).fillMaxWidth().then(if (now != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
-            CompositionLocalProvider(LocalTopTaken provides (now != null), content = page)
+            CompositionLocalProvider(LocalTopTaken provides (now != null)) { page() }
         }
     }
     details?.let { r -> NotesDialog(updater, r, onDismiss = { details = null }) }
