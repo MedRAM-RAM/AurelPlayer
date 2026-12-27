@@ -222,6 +222,12 @@ internal fun RemoteContent(
             Plate(stringResource(R.string.file_subtitles)) {
                 ChoiceRow(stringResource(R.string.no_subtitles), playing.subtitle == null, initial = playing.subtitle == null) { send(Order.Subtitle(Picks.NO_SUBTITLE)); window = null }
                 playing.subtitles.forEach { ChoiceRow(it.title, it.index == playing.subtitle, initial = it.index == playing.subtitle) { send(Order.Subtitle(it.index)); window = null } }
+                val selected = playing.subtitle
+                if (Ability.CAPTION_CLOCK in device.can && selected != null &&
+                    playing.subtitles.any { it.index == selected && com.medram.aurelplayer.core.SubtitleFormats.isText(it.codec) }) {
+                    ChoiceRow(stringResource(PlayerR.string.player_sub_earlier) + " −250 ms", false) { send(Order.Subtitle(selected, shiftMs = -250)) }
+                    ChoiceRow(stringResource(PlayerR.string.player_sub_later) + " +250 ms", false) { send(Order.Subtitle(selected, shiftMs = 250)) }
+                }
                 if (Ability.BURN in device.can && playing.subtitle != null) ChoiceRow(stringResource(R.string.remote_burn), playing.burned, stringResource(R.string.remote_burn_hint), many = true) { send(Order.Burn(!playing.burned)); window = null }
             }
         }

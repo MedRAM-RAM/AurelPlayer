@@ -1,3 +1,5 @@
-What's new in 2.14.31
+What's new in 2.14.32
 
-- The Cast button now sits below the update banner so you can dismiss updates without opening the device picker.
+- Keep subtitle timing when moving playback between compatible Aurel Player devices. Adjust timing from the phone in quarter-second steps.
+- Resume more reliably on DLNA TVs that ignore the first seek, and keep video and subtitles on the same timeline when streaming from the middle.
+- Keep the Cast button clear of the update banner on phones.

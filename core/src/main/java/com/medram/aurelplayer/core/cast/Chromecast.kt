@@ -328,6 +328,7 @@ internal class Chromecast(private val connect: () -> Socket) : Beam {
     override suspend fun mute(on: Boolean) = sound(JSONObject().put("muted", on))
 
     override suspend fun lines(index: Int?): Boolean {
+        if (title == null || player == null) throw IOException("No active media session")
         order("EDIT_TRACKS_INFO") { put("activeTrackIds", JSONArray(listOfNotNull(index?.let(::track)))) }
         return true
     }

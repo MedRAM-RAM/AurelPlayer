@@ -91,7 +91,22 @@ class Receiver(private val app: AurelApp, private val scope: CoroutineScope) : A
         launch { client.connected.collect { if (it) client.announce(keys = app.isTelevision()) } }
         launch { client.changes().collect(_changes::emit) }
         launch { app.together.listen() }
-        client.orders().collect { launch { attempt { follow(it) } } }
+        var pending: Order.Subtitle? = null
+        var expires = 0L
+        client.orders().collect { command ->
+            if (command is Order.Subtitle && command.forItem != null) {
+                pending = command
+                expires = android.os.SystemClock.elapsedRealtime() + 15000
+            } else {
+                val next = if (command is Order.Play) {
+                    val timing = pending?.takeIf { it.forItem == command.items.getOrNull(command.first) &&
+                        it.index == command.picks.subtitle && android.os.SystemClock.elapsedRealtime() < expires }
+                    pending = null
+                    command.copy(picks = command.picks.copy(timing = timing?.clock))
+                } else command
+                launch { attempt { follow(next) } }
+            }
+        }
     }
 
     internal suspend fun follow(order: Order) {

@@ -369,7 +369,13 @@ class Casting(
             picks = picks.copy(subtitle = index ?: Picks.NO_SUBTITLE)
             val drawn = index == null || now.reel.lines.any { it.index == index }
             if (!now.burned && drawn && beam.lines(index)) feed = Feed(now.stream, now.reel, now.audio, index, false, now.skippedMs)
-            else open(position())
+            else {
+                val paused = told.stage == Stage.PAUSED
+                val fresh = try { beam.told() } catch (_: IOException) { told }
+                if (fresh.stage == Stage.PAUSED || fresh.stage == Stage.PLAYING) told = fresh
+                open(position())
+                if (paused) beam.pause()
+            }
         }
 
         /** Tells the server, now and then or because something [began] or is [over]. */

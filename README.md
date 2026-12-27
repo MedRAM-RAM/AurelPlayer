@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.14.31 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) keeps the Cast button clear of the update banner on phones.
+**Latest release** [2.14.32 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves subtitle timing and playback resume on TVs.
 
 Stable Downloader addresses starting with 2.14.3
 

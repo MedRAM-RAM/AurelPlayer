@@ -32,7 +32,7 @@ enum class DeviceKind { TV, PHONE, BROWSER, COMPUTER }
 
 /** What a device lets others do besides playing and pausing. */
 enum class Ability {
-    VOLUME, AUDIO, SUBTITLES, KEYS, TEXT,
+    VOLUME, AUDIO, SUBTITLES, CAPTION_CLOCK, KEYS, TEXT,
     /** The server can draw the subtitle into the picture, for a screen that shows none itself. */
     BURN,
 }
@@ -92,7 +92,7 @@ sealed interface Order {
     /** Null turns it over. */
     data class Mute(val on: Boolean?) : Order
     data class Audio(val index: Int) : Order
-    data class Subtitle(val index: Int) : Order
+    data class Subtitle(val index: Int, val forItem: UUID? = null, val clock: CaptionClock? = null, val shiftMs: Long = 0) : Order
     /** Has the subtitle drawn into the picture. Only for [Ability.BURN]. */
     data class Burn(val on: Boolean) : Order
     data class Key(val key: RemoteKey) : Order
@@ -165,6 +165,8 @@ private fun JellyfinClient.device(s: SessionInfoDto, now: Long): Device? {
             if (GeneralCommandType.SET_VOLUME in commands || GeneralCommandType.VOLUME_UP in commands) add(Ability.VOLUME)
             if (GeneralCommandType.SET_AUDIO_STREAM_INDEX in commands) add(Ability.AUDIO)
             if (GeneralCommandType.SET_SUBTITLE_STREAM_INDEX in commands) add(Ability.SUBTITLES)
+            if (app == "Aurel Player" && (s.applicationVersion == "2.14.32" || (s.applicationVersion?.substringBefore('.')?.toIntOrNull() ?: 0) >= 3) &&
+                GeneralCommandType.SET_SUBTITLE_STREAM_INDEX in commands) add(Ability.CAPTION_CLOCK)
             if (GeneralCommandType.MOVE_UP in commands && GeneralCommandType.SELECT in commands) add(Ability.KEYS)
             if (GeneralCommandType.SEND_STRING in commands) add(Ability.TEXT)
         },
@@ -233,7 +235,17 @@ suspend fun JellyfinClient.send(device: String, order: Order) = io {
         is Order.VolumeStep -> plain(if (order.up) GeneralCommandType.VOLUME_UP else GeneralCommandType.VOLUME_DOWN)
         is Order.Mute -> plain(when (order.on) { true -> GeneralCommandType.MUTE; false -> GeneralCommandType.UNMUTE; null -> GeneralCommandType.TOGGLE_MUTE })
         is Order.Audio -> full(GeneralCommandType.SET_AUDIO_STREAM_INDEX, "Index", order.index.toString())
-        is Order.Subtitle -> full(GeneralCommandType.SET_SUBTITLE_STREAM_INDEX, "Index", order.index.toString())
+        is Order.Subtitle -> {
+            val args = mutableMapOf("Index" to order.index.toString())
+            order.forItem?.let { args["AurelItem"] = it.toString() }
+            order.clock?.let {
+                args["AurelOffset"] = it.offsetMs.toString()
+                args["AurelStretch"] = it.stretch.toString()
+            }
+            if (order.shiftMs != 0L) args["AurelShift"] = order.shiftMs.toString()
+            sessions.sendFullGeneralCommand(device, GeneralCommand(name = GeneralCommandType.SET_SUBTITLE_STREAM_INDEX,
+                controllingUserId = userId, arguments = args))
+        }
         is Order.Burn -> Unit
         is Order.Key -> plain(order.key.api)
         is Order.Text -> full(GeneralCommandType.SEND_STRING, "String", order.text)
@@ -316,7 +328,13 @@ private fun GeneralCommand.order(): Order? {
         GeneralCommandType.TOGGLE_MUTE -> Order.Mute(null)
         GeneralCommandType.SET_VOLUME -> said("Volume")?.toDoubleOrNull()?.let { Order.Volume(it.toInt().coerceIn(0, 100)) }
         GeneralCommandType.SET_AUDIO_STREAM_INDEX -> said("Index")?.toIntOrNull()?.let(Order::Audio)
-        GeneralCommandType.SET_SUBTITLE_STREAM_INDEX -> said("Index")?.toIntOrNull()?.let(Order::Subtitle)
+        GeneralCommandType.SET_SUBTITLE_STREAM_INDEX -> said("Index")?.toIntOrNull()?.let { index ->
+            val item = said("AurelItem")?.let(::uuid)
+            val clock = CaptionClock.checked(said("AurelOffset")?.toLongOrNull(), said("AurelStretch")?.toDoubleOrNull())
+            val shift = said("AurelShift")?.toLongOrNull()?.takeIf { it in -5000L..5000L } ?: 0L
+            if (said("AurelItem") != null && (item == null || clock == null)) null
+            else Order.Subtitle(index, item, clock, shift)
+        }
         GeneralCommandType.DISPLAY_MESSAGE -> said("Text")?.let { Order.Message(said("Header").orEmpty(), it) }
         GeneralCommandType.DISPLAY_CONTENT -> said("ItemId")?.let(::uuid)?.let(Order::Open)
         GeneralCommandType.SEND_STRING -> said("String")?.let(Order::Text)

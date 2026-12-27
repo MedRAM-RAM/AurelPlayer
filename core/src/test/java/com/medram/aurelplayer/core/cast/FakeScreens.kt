@@ -116,6 +116,7 @@ internal class FakeTelevision : AutoCloseable {
     val calls = CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
     @Volatile var state = "NO_MEDIA_PRESENT"
     @Volatile var status = "OK"
+    @Volatile var ignoreSeek = false
     @Volatile var at = "0:00:00"
     @Volatile var address = ""
     /** Plays the first so many titles not at all. */
@@ -151,7 +152,7 @@ internal class FakeTelevision : AutoCloseable {
                     "Play" -> { if (refuses-- > 0) status = "ERROR_OCCURRED" else { status = "OK"; state = "PLAYING" }; "" }
                     "Pause" -> { state = "PAUSED_PLAYBACK"; "" }
                     "Stop" -> { state = "STOPPED"; "" }
-                    "Seek" -> { at = with["Target"].orEmpty(); "" }
+                    "Seek" -> { if (!ignoreSeek) at = with["Target"].orEmpty(); "" }
                     "GetTransportInfo" -> "<CurrentTransportState>$state</CurrentTransportState><CurrentTransportStatus>$status</CurrentTransportStatus>"
                     "GetPositionInfo" -> "<TrackURI>${Soap.escape(address)}</TrackURI><RelTime>$at</RelTime>"
                     "GetVolume" -> "<CurrentVolume>30</CurrentVolume>"
