@@ -82,9 +82,11 @@ class Elsewhere(
     internal val link = TvLink(client, scope, television).also { it.lost = { disconnect() } }
     private val switching = kotlinx.coroutines.sync.Mutex()
     private var startedHere: String? = null
+    private var destinationGeneration = 0L
 
     private suspend fun releasePrevious(next: String?) {
         if (_target.value?.id == next && next != null) return
+        destinationGeneration++
         val old = startedHere
         val active = casting?.now?.value?.device?.id
         if (active != null && active != next) casting?.end()
@@ -141,7 +143,7 @@ class Elsewhere(
     private val hurry = Channel<Unit>(Channel.CONFLATED)
     private var holdUntil = 0L
 
-    private class Asked(val device: String, val order: Order, val before: Seen)
+    private class Asked(val device: String, val order: Order, val before: Seen, val generation: Long)
 
     /** Orders leave one after the other, or two quick presses could arrive the wrong way round. */
     private val outbox = Channel<Asked>(Channel.UNLIMITED)
@@ -155,7 +157,7 @@ class Elsewhere(
     private var dismissed: Pair<String, UUID?>? = null
 
     fun start() {
-        scope.launch { for (asked in outbox) deliver(asked) }
+        scope.launch { for (asked in outbox) switching.withLock { if (asked.generation == destinationGeneration) deliver(asked) } }
         scope.launch { combine(chosen, shown) { id, on -> id.takeIf { on } }.distinctUntilChanged().collectLatest { if (it != null) watch(it) } }
         // What the television plays shows up on the phone, whichever of the two was picked up first.
         if (!television) scope.launch {
@@ -272,7 +274,7 @@ class Elsewhere(
             _seen.value = last.after(order)
             holdUntil = SystemClock.elapsedRealtime() + HOLD_MS
         }
-        outbox.trySend(Asked(last.device.id, order, last))
+        outbox.trySend(Asked(last.device.id, order, last, destinationGeneration))
     }
 
     private suspend fun deliver(asked: Asked) {

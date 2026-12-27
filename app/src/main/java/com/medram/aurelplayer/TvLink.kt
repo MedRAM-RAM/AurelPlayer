@@ -5,14 +5,18 @@ import com.medram.aurelplayer.core.*
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+internal fun Device.linkable() = kind == DeviceKind.TV && Ability.TV_LINK in can
+
 /** Messages travel through the existing authenticated Jellyfin session, never a public LAN listener. */
 internal class TvLink(private val client: JellyfinClient, private val scope: CoroutineScope, private val tv: Boolean) {
     private val subscribers = mutableMapOf<String, Pair<String, Long>>()
+    fun resetPeers() { subscribers.clear(); received.clear() }
     private fun prune() { subscribers.entries.removeAll { it.value.second < SystemClock.elapsedRealtime() } }
     private var field = ""
     private var editor: ((String) -> Unit)? = null

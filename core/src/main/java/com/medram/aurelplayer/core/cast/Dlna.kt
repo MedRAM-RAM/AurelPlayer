@@ -268,7 +268,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
                 append(">${e(reel.url)}</res>")
                 lines?.let {
                     append("""<res protocolInfo="http-get:*:text/srt:*">${e(it.url)}</res>""")
-                    append("""<sec:SubtitleUri>${e(it.url)}</sec:SubtitleUri>""")
+                    append("""<sec:SubtitleUri xmlns:sec="http://www.samsung.com/sec/">${e(it.url)}</sec:SubtitleUri>""")
                     append("""<sec:CaptionInfoEx sec:type="srt">${e(it.url)}</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">${e(it.url)}</sec:CaptionInfo>""")
                 }
                 append("</item></DIDL-Lite>")

@@ -495,7 +495,7 @@ class CastingTest {
         assertTrue(sent["CurrentURI"]!!, sent["CurrentURI"]!!.startsWith("${server.url}/Videos/$film/stream.mkv?"))
         val about = sent["CurrentURIMetaData"]!!
         assertTrue(about, "http-get:*:video/x-mkv:DLNA.ORG_OP=01" in about && "<dc:title>Spring · 2019</dc:title>" in about && "/Videos/$film/a/Subtitles/3/0/Stream.srt" in about)
-        assertTrue(about.contains("<sec:SubtitleUri>"))
+        assertTrue(about.contains("<sec:SubtitleUri "))
         assertEquals("0:02:05", tv.last("Seek")["Target"])
         assertEquals(30, playing!!.volume)
         tv.at = "0:10:00"
