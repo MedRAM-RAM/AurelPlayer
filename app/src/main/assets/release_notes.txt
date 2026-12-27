@@ -1,4 +1,4 @@
-What's new in 2.14.33
+What's new in 3.0.0
 
 - Open the remote or disconnect from the top of your phone. Switching screens closes the previous connection first.
 - Type in search, feedback and other supported TV fields using the phone keyboard when both devices run the updated Aurel Player.
