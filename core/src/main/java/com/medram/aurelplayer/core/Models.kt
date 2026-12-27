@@ -37,8 +37,17 @@ data class Version(
 
 data class VideoInfo(val codec: String?, val width: Int, val height: Int, val fps: Float?, val bits: Int?, val range: String?, val bitrate: Int?)
 
+/** A correction belongs to one subtitle on the original film timeline. */
+data class CaptionClock(val offsetMs: Long, val stretch: Double) {
+    companion object {
+        fun checked(offset: Long?, stretch: Double?): CaptionClock? =
+            if (offset != null && offset in -600000L..600000L && stretch != null && stretch in 0.5..2.0)
+                CaptionClock(offset, stretch) else null
+    }
+}
+
 /** What was chosen on a title's page before playing: which file and which of its tracks. Null leaves it to the usual rules. */
-data class Picks(val version: String? = null, val audio: Int? = null, val subtitle: Int? = null) {
+data class Picks(val version: String? = null, val audio: Int? = null, val subtitle: Int? = null, val timing: CaptionClock? = null) {
     companion object {
         /** The subtitle picked is none at all. */
         const val NO_SUBTITLE = -1

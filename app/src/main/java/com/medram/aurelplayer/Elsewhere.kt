@@ -190,6 +190,14 @@ class Elsewhere(
     suspend fun play(device: Device, item: Item, order: Order.Play, compatible: Boolean = false) {
         val screen = screens?.find(device.id)
         if (screen != null && casting != null) return show(casting, screen, item, order, compatible)
+        val track = order.picks.subtitle
+        val clock = order.picks.timing
+        if (com.medram.aurelplayer.core.Ability.CAPTION_CLOCK in device.can && track != null && track >= 0 && clock != null) {
+            // Older clients only understand the standard Play message.
+            try {
+                withTimeoutOrNull(2000) { client.send(device.id, Order.Subtitle(track, item.id, clock)) }
+            } catch (_: java.io.IOException) { /* The receiver can still play without a timing correction. */ }
+        }
         client.send(device.id, order)
         opening = item.id
         holdUntil = SystemClock.elapsedRealtime() + OPENING_MS

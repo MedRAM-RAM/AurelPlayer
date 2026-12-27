@@ -135,6 +135,11 @@ class DevicesTest {
         fun general(name: String, arguments: String = "") = heard("GeneralCommand", """{"Name":"$name","ControllingUserId":"$user","Arguments":{$arguments}}""")
         assertEquals(Order.Volume(55), general("SetVolume", """"Volume":"55""""))
         assertEquals(Order.Audio(2), general("SetAudioStreamIndex", """"index":"2""""))
+        assertEquals(Order.Subtitle(3, film, CaptionClock(1200, 1.04)), general("SetSubtitleStreamIndex",
+            """"Index":"3","AurelItem":"$film","AurelOffset":"1200","AurelStretch":"1.04""""))
+        assertNull(general("SetSubtitleStreamIndex",
+            """"Index":"3","AurelItem":"$film","AurelOffset":"1200","AurelStretch":"NaN""""))
+        assertEquals(Order.Subtitle(3, shiftMs = -250), general("SetSubtitleStreamIndex", """"Index":"3","AurelShift":"-250""""))
         assertEquals(Order.Subtitle(-1), general("SetSubtitleStreamIndex", """"Index":"-1""""))
         assertEquals(Order.Key(RemoteKey.OK), general("Select"))
         assertEquals(Order.Text("ربيع"), general("SendString", """"String":"ربيع""""))

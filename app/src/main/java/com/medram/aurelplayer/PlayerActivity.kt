@@ -94,6 +94,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                 .putExtra(EXTRA_VERSION, picks.version).apply {
                     picks.audio?.let { putExtra(EXTRA_AUDIO, it) }
                     picks.subtitle?.let { putExtra(EXTRA_SUBTITLE, it) }
+                    picks.timing?.let { putExtra("captionOffset", it.offsetMs); putExtra("captionStretch", it.stretch) }
                     startMs?.let { putExtra(EXTRA_START, it) }
                 }
         }
@@ -112,7 +113,8 @@ class PlayerActivity : AurelActivity(), PlayerHost {
             opening = Opening(intent.getStringExtra(EXTRA_TITLE).orEmpty(), intent.getStringExtra(EXTRA_LOGO), intent.getStringExtra(EXTRA_PICTURE)),
             episodes = intent.getIntExtra(EXTRA_EPISODES, 0),
             queue = intent.getStringArrayExtra(EXTRA_QUEUE).orEmpty().mapNotNull { it.uuid() },
-            picks = Picks(intent.getStringExtra(EXTRA_VERSION), intent.number(EXTRA_AUDIO), intent.number(EXTRA_SUBTITLE)),
+            picks = Picks(intent.getStringExtra(EXTRA_VERSION), intent.number(EXTRA_AUDIO), intent.number(EXTRA_SUBTITLE),
+                com.medram.aurelplayer.core.CaptionClock.checked(intent.getLongExtra("captionOffset", Long.MIN_VALUE), intent.getDoubleExtra("captionStretch", 1.0))),
             fresh = intent.getBooleanExtra(EXTRA_FRESH, false),
         )
 

@@ -205,6 +205,7 @@ class PlayerViewModel(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?) = size > 4
     }
     private var reporting: Job? = null
+    private var pausedDuringSetup = false
     private var loadGeneration = 0
     private var advancing = false
     private var detection: Job? = null
@@ -357,6 +358,7 @@ class PlayerViewModel(
 
     private suspend fun load(itemId: UUID, startMs: Long?, forceTranscode: Boolean) {
         val generation = ++loadGeneration
+        pausedDuringSetup = false
         val newTitle = current?.item?.id != itemId
         reporting?.cancel()
         countdownJob?.cancel()
@@ -383,7 +385,10 @@ class PlayerViewModel(
             triedMpv = false
             // A transcoded stream holds only the track asked for.
             audioPick = s.audioPick.takeIf { s.method == PlayMethod.DIRECT_PLAY }
-            begin(s, start, preferred(s, settings.engine), go = true)
+            val waitForText = turn == null && picks.subtitle?.let { id ->
+                s.subtitles.any { it.index == id && com.medram.aurelplayer.core.SubtitleFormats.isText(it.codec) }
+            } == true
+            begin(s, start, preferred(s, settings.engine), go = !waitForText)
             _state.update {
                 it.copy(
                     title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name,
@@ -396,6 +401,11 @@ class PlayerViewModel(
             }
             findParts(s)
             setupSubtitles(s)
+            if (waitForText) {
+                withTimeoutOrNull(1500) { subtitleJob?.join() }
+                if (generation != loadGeneration || current !== s) return
+                if (turn == null && !pausedDuringSetup) player?.play()
+            }
             told = Told(false, start, volume(), SystemClock.elapsedRealtime())
             client.reportStart(s, start, audioIndex(), subtitleIndex(), told.volume)
             val next = following(item)
@@ -626,6 +636,10 @@ class PlayerViewModel(
         }
         val pick = s.subtitlePick
         if (pick == Picks.NO_SUBTITLE || all.any { it.key == "s:$pick" }) {
+            val key = "s:$pick"
+            val correction = picks.timing
+            if (correction != null && pick != Picks.NO_SUBTITLE) times[key] = correction.offsetMs to correction.stretch
+            else if (last?.timed == true && SubtitleChoice.again(all, last)?.key == key) times[key] = last.offsetMs to last.stretch
             showSubtitle("s:$pick".takeIf { pick != Picks.NO_SUBTITLE })
             return remember(series = false)
         }
@@ -690,6 +704,7 @@ class PlayerViewModel(
         if (option == null || option.imageOrdinal != null) return
         subtitleJob = viewModelScope.launch {
             val lines = runCatching { withContext(Dispatchers.IO) { readSubtitle(option) } }.getOrNull()
+            if (!isActive || state.value.subtitleKey != option.key) return@launch
             if (lines != null) _cues.value = lines
             _state.update { it.copy(subtitleLoading = false, subtitleFailed = lines == null) }
             // Those inside the file were made for it. The others may come from another edition of the film.
@@ -1061,7 +1076,7 @@ class PlayerViewModel(
     fun order(order: Order) {
         val p = player ?: return
         when (order) {
-            Order.Pause -> p.pause()
+            Order.Pause -> { pausedDuringSetup = true; p.pause() }
             Order.Resume -> p.play()
             Order.Toggle -> if (p.playWhenReady) p.pause() else p.play()
             is Order.Seek -> p.seekTo(order.positionMs)
@@ -1070,7 +1085,11 @@ class PlayerViewModel(
             Order.Next -> playNext()
             Order.Previous -> playPrevious()
             is Order.Audio -> selectAudio(order.index)
-            is Order.Subtitle -> selectSubtitle("s:${order.index}")
+            is Order.Subtitle -> {
+                if (order.shiftMs != 0L) {
+                    if (order.index == subtitleIndex()) shiftSubtitles(order.shiftMs)
+                } else selectSubtitle("s:${order.index}")
+            }
             is Order.Queue -> {
                 if (turn != null) { together?.queue(order.items, order.end); return }
                 val item = current?.item ?: return
@@ -1089,7 +1108,8 @@ class PlayerViewModel(
         val s = current ?: return null
         val queue = state.value.queue
         val ids = if (queue.ids.isEmpty()) listOfNotNull(s.item.id, state.value.nextEpisode?.id.takeIf { goesOn() }) else queue.ids.drop(queue.at)
-        return Order.Play(ids, positionMs = player?.currentPosition ?: 0, picks = Picks(s.mediaSourceId, audioIndex(), subtitleIndex()))
+        return Order.Play(ids, positionMs = player?.currentPosition ?: 0, picks = Picks(s.mediaSourceId, audioIndex(), subtitleIndex(),
+            state.value.let { com.medram.aurelplayer.core.CaptionClock(it.subtitleOffsetMs, it.subtitleStretch) }))
     }
 
     private suspend fun loadNext(next: Item) {

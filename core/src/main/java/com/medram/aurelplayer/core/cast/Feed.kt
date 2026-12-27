@@ -125,9 +125,7 @@ internal suspend fun JellyfinClient.feed(
     var url = if (direct && kind.isNotEmpty()) s.url.replaceFirst("/stream?", "/stream.$kind?") else s.url
     val hls = url.substringBefore('?').endsWith(".m3u8")
     val skipped = if (direct || hls) 0 else startMs
-    if (skipped > 0 && !url.contains("StartTimeTicks=", ignoreCase = true)) {
-        url += (if ('?' in url) "&" else "?") + "StartTimeTicks=${Segments.msToTicks(skipped)}"
-    }
+    if (!direct) url = streamOrigin(url, skipped)
     val mime = if (hls) "application/x-mpegURL" else if (direct) Dlna.mimeOf(s.container) else "video/mpeg"
     val ending = if (screen.tongue == Tongue.CAST) "vtt" else "srt"
     val lines = if (burned) emptyList() else s.subtitles.filter { SubtitleFormats.isText(it.codec) }.map {
@@ -142,6 +140,18 @@ internal suspend fun JellyfinClient.feed(
         durationMs = ((item.runtimeMs ?: 0) - skipped).coerceAtLeast(0), startMs = startMs - skipped, lines = lines, shown = subtitle?.index?.takeIf { !burned },
     )
     return Feed(s, reel, audio, subtitle?.index, burned, skipped)
+}
+
+// HLS and direct playback seek on the receiver. Progressive transcodes start at zero
+// on the receiver, so only those have a non-zero origin on the server.
+internal fun streamOrigin(url: String, skipped: Long): String {
+    val match = Regex("(?i)([?&])StartTimeTicks=[^&]*")
+    val value = "StartTimeTicks=${Segments.msToTicks(skipped)}"
+    return when {
+        match.containsMatchIn(url) -> match.replace(url) { it.groupValues[1] + value }
+        skipped == 0L -> url
+        else -> url + (if ('?' in url) "&" else "?") + value
+    }
 }
 
 private fun picture(item: Item): String? = item.backdropUrl ?: item.thumbUrl ?: item.posterUrl

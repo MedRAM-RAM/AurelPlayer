@@ -454,6 +454,19 @@ class CastingTest {
         assertNull(Screens.describe(elsewhere, "http://10.0.0.5/d.xml"))
     }
 
+    @Test fun resumeUsesOneClockEvenWhenTheServerAlreadySuppliedAnOrigin() {
+        assertEquals("v?StartTimeTicks=29150000000&x=1", streamOrigin("v?startTimeTicks=0&x=1", 2915000L))
+        assertEquals("h?StartTimeTicks=0", streamOrigin("h?StartTimeTicks=29150000000", 0L))
+    }
+
+    @Test fun anIgnoredSeekIsRetriedAndVerified() {
+        tv.ignoreSeek = true
+        play(television, film, at = 2915000, picks = Picks(subtitle = 3))
+        assertEquals(2, tv.count("Seek"))
+        assertTrue(tv.address.contains("StartTimeTicks=29150000000"))
+        assertTrue(tv.last("SetAVTransportURI").getValue("CurrentURIMetaData").contains("/Subtitles/3/29150000000/Stream.srt"))
+    }
+
     @Test fun aTelevisionPlaysAFileWithItsSubtitle() {
         usual = Picks(subtitle = 3)
         play(television, film, at = 125_000)
@@ -461,6 +474,7 @@ class CastingTest {
         assertTrue(sent["CurrentURI"]!!, sent["CurrentURI"]!!.startsWith("${server.url}/Videos/$film/stream.mkv?"))
         val about = sent["CurrentURIMetaData"]!!
         assertTrue(about, "http-get:*:video/x-mkv:DLNA.ORG_OP=01" in about && "<dc:title>Spring · 2019</dc:title>" in about && "/Videos/$film/a/Subtitles/3/0/Stream.srt" in about)
+        assertTrue(about.contains("<sec:SubtitleUri>"))
         assertEquals("0:02:05", tv.last("Seek")["Target"])
         assertEquals(30, playing!!.volume)
         tv.at = "0:10:00"

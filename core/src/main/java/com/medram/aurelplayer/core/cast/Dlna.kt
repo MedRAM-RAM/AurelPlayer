@@ -107,6 +107,8 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
     private var sentAt = 0L
     /** Where to go as soon as the film runs: before that no screen can. */
     private var first: Long? = null
+    private var verifyAt = 0L
+    private var attempts = 0
     private var address = ""
     private var last = 0L
     private var volume: Int? = null
@@ -131,6 +133,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
         foreignAt = null
         refused = false
         address = file(reel.url)
+        attempts = 0
         first = reel.startMs.takeIf { it > 0 }
         // Many take a new title only when they rest.
         try { transport("Stop") } catch (e: Unwilling) { castLog("Optional renderer command", e) }
@@ -184,10 +187,19 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
         foreignAt = null
         began = true
         first?.let {
-            first = null
-            last = it
-            runCatchingAnswers { seek(it) }
-            return say(Stage.WAITING)
+            val observed = millis(place["RelTime"])
+            if (attempts > 0 && (observed == null || kotlin.math.abs(observed - it) <= 5000)) {
+                first = null
+            } else {
+                // Some renderers acknowledge Seek before they can actually seek.
+                if (attempts > 0 && now() < verifyAt) return say(Stage.WAITING)
+                if (attempts >= 2) return say(Stage.FAILED)
+                attempts++
+                verifyAt = now() + 2500
+                last = it
+                runCatchingAnswers { seek(it) }
+                return say(Stage.WAITING)
+            }
         }
         millis(place["RelTime"])?.let { last = it }
         return say(if (state["CurrentTransportState"]?.trim() == "PLAYING") Stage.PLAYING else Stage.PAUSED)
@@ -256,6 +268,7 @@ internal class Dlna(private val to: Renderer, private val soap: Soap, private va
                 append(">${e(reel.url)}</res>")
                 lines?.let {
                     append("""<res protocolInfo="http-get:*:text/srt:*">${e(it.url)}</res>""")
+                    append("""<sec:SubtitleUri>${e(it.url)}</sec:SubtitleUri>""")
                     append("""<sec:CaptionInfoEx sec:type="srt">${e(it.url)}</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">${e(it.url)}</sec:CaptionInfo>""")
                 }
                 append("</item></DIDL-Lite>")
