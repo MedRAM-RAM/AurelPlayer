@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [2.14.25 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves TV seeking and puts feedback at the top of Settings.
+**Latest release** [2.14.3](https://github.com/MedRAM-RAM/AurelPlayer/releases) improves TV seeking and puts feedback at the top of Settings.
 
 Stable Downloader addresses starting with 2.14.3
 
