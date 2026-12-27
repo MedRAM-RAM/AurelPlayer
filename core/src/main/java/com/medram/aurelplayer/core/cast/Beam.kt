@@ -3,7 +3,8 @@ package com.medram.aurelplayer.core.cast
 import com.medram.aurelplayer.core.Item
 
 /** A subtitle the screen fetches and draws itself. */
-data class Lines(val index: Int, val title: String, val language: String?, val url: String)
+data class Lines(val index: Int, val title: String, val language: String?, val url: String,
+    val originMs: Long = 0, val correction: com.medram.aurelplayer.core.CaptionClock? = null)
 
 enum class Pieces { TS, MP4 }
 

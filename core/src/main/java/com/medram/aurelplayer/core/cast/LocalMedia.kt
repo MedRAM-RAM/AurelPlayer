@@ -41,6 +41,9 @@ internal class LocalMedia(
     private val server = ServerSocket(0, 8, InetAddress.getByName(local))
     private val origin = "http://$local:${server.localPort}"
 
+    private val clocks = HashMap<HttpUrl, CaptionTimeline>()
+    private var caption: String? = null
+
     fun publish(reel: Reel, renderer: Renderer?): Reel {
         val video = reel.url.toHttpUrl()
         val dlna = renderer?.let {
@@ -48,9 +51,15 @@ internal class LocalMedia(
         }.orEmpty()
         val result = reel.copy(
             url = register(video),
-            lines = reel.lines.map { it.copy(url = register(it.url.toHttpUrl())) },
+            lines = reel.lines.map { line ->
+                val url = line.url.toHttpUrl()
+                if (line.originMs > 0 || line.correction?.let { it.offsetMs != 0L || it.stretch != 1.0 } == true)
+                    clocks[url] = CaptionTimeline(line.originMs, line.correction)
+                line.copy(url = register(url))
+            },
             picture = reel.picture?.takeIf { it.startsWith("$gateway/") }?.let { register(it.toHttpUrl()) },
         )
+        if (renderer != null) caption = result.lines.firstOrNull { it.index == reel.shown }?.url
         thread(isDaemon = true, name = "Aurel cast") {
             while (!server.isClosed) {
                 val socket = try { server.accept() } catch (_: IOException) { break }
@@ -143,7 +152,8 @@ internal class LocalMedia(
         val hls = url.encodedPath.endsWith(".m3u8", ignoreCase = true)
         val request = Request.Builder().url(url).header("Authorization", auth).header("Accept-Encoding", "identity")
         // Some Jellyfin video endpoints only accept GET. A one-byte probe gives the full size for HEAD.
-        if (!hls) {
+        val clock = clocks[url]
+        if (!hls && clock == null) {
             if (head) request.header("Range", "bytes=0-0")
             else headers["range"]?.takeIf { RANGE.matches(it) }?.let { request.header("Range", it) }
         }
@@ -160,7 +170,15 @@ internal class LocalMedia(
             }
             if (!response.isSuccessful) return reply("${response.code} Unavailable", fields.filterKeys { it == "Content-Range" })
             if (url == video) fields.putAll(dlna)
-            val bytes = if (hls) {
+            if (url == video && headers["getcaptioninfo.sec"] == "1") caption?.let { fields["CaptionInfo.sec"] = it }
+            val bytes = if (clock != null) {
+                val vtt = url.encodedPath.endsWith(".vtt")
+                val data = response.body.source()
+                if (data.request(8L * 1024 * 1024 + 1)) return reply("413 Subtitle Too Large")
+                fields.remove("Accept-Ranges")
+                fields["Content-Type"] = if (vtt) "text/vtt" else "application/x-subrip"
+                clock.render(data.readUtf8(), vtt).also { fields["Content-Length"] = it.size.toString() }
+            } else if (hls) {
                 val text = response.body.source().readUtf8AtMostPlaylistSize()
                 fields["Content-Type"] = "application/vnd.apple.mpegurl"
                 playlist(url, text).also { fields["Content-Length"] = it.size.toString() }

@@ -35,6 +35,14 @@ class DevicesTest {
         "UserId":"$user","UserName":"Ram","LastActivityDate":"2026-12-22T10:00:00Z","LastPlaybackCheckIn":"2026-12-22T10:00:00Z","IsActive":true,"SupportsMediaControl":true,"SupportsRemoteControl":true,
         "HasCustomDeviceName":false,"PlayableMediaTypes":["Video"],"SupportedCommands":[$commands]${if (more.isEmpty()) "" else ",$more"}}"""
 
+    @Test fun timingControlsRequireACompatibleReceiver() {
+        val versions = listOf("2.14.3", "3.0.0")
+        server.on("GET /Sessions", versions.joinToString(",", "[", "]") {
+            session(it, it, it, "Aurel Player", "\"ApplicationVersion\":\"$it\"", "\"SetSubtitleStreamIndex\"")
+        })
+        assertEquals(listOf("3.0.0"), ask { devices() }.filter { Ability.CAPTION_CLOCK in it.can }.map { it.id })
+    }
+
     @Test fun othersThatPlayComeFirstAndThisOneIsLeftOut() {
         val playing = """"PlayState":{"PositionTicks":6000000000,"CanSeek":true,"IsPaused":true,"IsMuted":false,"VolumeLevel":40,"AudioStreamIndex":1,"SubtitleStreamIndex":-1,"MediaSourceId":"a","RepeatMode":"RepeatNone","PlaybackOrder":"Default"},
             "NowPlayingItem":{"Id":"$film","Name":"Spring","Type":"Movie","MediaType":"Video","RunTimeTicks":60000000000,"MediaStreams":[${stream(0, "Video")},${stream(1, "Audio")},${stream(2, "Audio")},${stream(3, "Subtitle")}]}"""
