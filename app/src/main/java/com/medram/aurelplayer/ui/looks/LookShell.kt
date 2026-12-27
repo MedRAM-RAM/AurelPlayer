@@ -35,6 +35,7 @@ import com.medram.aurelplayer.MiniPlayer
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.LocalLook
+import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.BackStack
