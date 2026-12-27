@@ -197,7 +197,7 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
 private fun SettingsHeading(onBack: (() -> Unit)?) {
     val window = remember { SettingsWindow() }
     val ctx = LocalContext.current
-    PageHeading(stringResource(R.string.tab_settings), onBack) {
+    val actions: @Composable () -> Unit = {
         androidx.compose.material3.TextButton(modifier = Modifier.tvFocus(), onClick = { window.open { FeedbackDialog(window::close) } }) {
             Text(stringResource(R.string.feedback_title), maxLines = 1)
         }
@@ -208,6 +208,11 @@ private fun SettingsHeading(onBack: (() -> Unit)?) {
                 android.widget.Toast.makeText(ctx, "https://ko-fi.com/medram", android.widget.Toast.LENGTH_LONG).show()
             }
         }) { Text("Ko-fi") }
+    }
+    val title = stringResource(R.string.tab_settings)
+    if (wideLook()) PageHeading(title, onBack, end = actions) else {
+        PageHeading(title, onBack)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
     }
     window.Show()
 }

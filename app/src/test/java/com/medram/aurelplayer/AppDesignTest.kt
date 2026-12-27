@@ -230,6 +230,7 @@ class AppDesignTest {
                 rule.onNodeWithContentDescription(label).performScrollTo().performClick()
                 rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
                 rule.waitUntil(5000) { app.ui.value.app.blurAmount == next }
+                rule.waitForIdle()
             }
             rule.waitForIdle()
             SampleLibrary.shoot(rule, "blur-${app.ui.value.app.blurAmount}-$suffix", false)
