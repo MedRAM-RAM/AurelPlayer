@@ -247,3 +247,10 @@ Sizes below are downloaded artifacts before shrinking, excluding dependencies. A
 Keep the existing SOAP/DIDL, Samsung subtitle metadata, empty-fault fallback, profiles and local relay. Add leased discovery and AVTransport events with polling fallback. [Android LAN permissions](https://developer.android.com/privacy-and-security/local-network-permission) require ACCESS_LOCAL_NETWORK for this target on Android 17. Raw multicast and NSD do not scan Wi-Fi networks or require location. Retain the explicit LAN permission flow.
 
 Loopback tests cannot establish physical device compatibility. Check discovery across Wi-Fi/Ethernet and VPN changes, standby and byebye, callback renewal and blocked callbacks, Samsung subtitles, Chromecast reconnection, server reachability, foreground playback after task removal and OEM battery restrictions on real hardware.
+
+## TV handoff and subtitles (3.0.0)
+
+- The sender serializes destination changes. Stop and close the active transport before probing another screen. Drop commands queued for an old destination. A TV can still accept more than one controller.
+- Compatible Aurel TV sessions exchange field identifiers and playback commands through Jellyfin SendString arguments. Expire subscriptions without a heartbeat. Only opt in non-secret fields. Never send existing field contents to the phone. A new focus gets a fresh ID.
+- Direct and HLS playback seek on the renderer. Progressive streams use a single server origin. For a local Aurel relay, convert complete SRT/VTT tracks to that timeline and clip overlapping cues. DLNA renderers without live text track selection still require a new URI. Keep the existing UPnP stack and add the Samsung SubtitleUri convention described by [UPnPCast](https://github.com/yinnho/UPnPCast), alongside CaptionInfo.sec.
+- Verify resume at 48:35, switching devices, keyboard focus and subtitle changes on physical receivers in addition to simulated tests.
