@@ -4,8 +4,9 @@
 
 Stable Downloader addresses starting with 2.14.3
 
-- [Android TV (universal)](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest/download/AurelPlayer-tv.apk)
+- [Android TV (armeabi-v7a)](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest/download/AurelPlayer-tv.apk)
 - [Phone (arm64)](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest/download/AurelPlayer-phone.apk)
+- [Universal fallback for other TVs](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) — choose the file ending in `-universal.apk`.
 
 The same addresses follow each stable release. Beta builds leave them unchanged. New and returning users see the experimental player notice once on first launch of 2.14.3.
 
