@@ -90,7 +90,7 @@ jobs:
           tag="v$version"
           dir=app/build/outputs/apk/release
           for device in tv phone; do
-            abi=universal
+            abi=armeabi-v7a
             if [[ "$device" == phone ]]; then abi=arm64-v8a; fi
             file="AurelPlayer-$device.apk"
             cp "$dir/AurelPlayer-$version-$abi.apk" "$dir/$file"
@@ -109,7 +109,7 @@ jobs:
           verify=$(mktemp -d)
           gh release download "$tag" --dir "$verify" -p 'AurelPlayer-tv.apk*' -p 'AurelPlayer-phone.apk*'
           (cd "$verify" && sha256sum -c ./*.sha256)
-          cmp "$verify/AurelPlayer-tv.apk" "$dir/AurelPlayer-$version-universal.apk"
+          cmp "$verify/AurelPlayer-tv.apk" "$dir/AurelPlayer-$version-armeabi-v7a.apk"
           cmp "$verify/AurelPlayer-phone.apk" "$dir/AurelPlayer-$version-arm64-v8a.apk"
 
       - name: Publish beta build

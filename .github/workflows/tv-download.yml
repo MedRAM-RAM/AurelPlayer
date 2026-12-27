@@ -1,0 +1,25 @@
+name: Restore TV download from latest stable APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify signed release copy and publish TV link
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          source="AurelPlayer-${tag#v}-armeabi-v7a.apk"
+          gh release download "$tag" -p "$source" -p "$source.sha256"
+          sha256sum -c "$source.sha256"
+          cp "$source" AurelPlayer-tv.apk
+          sha256sum AurelPlayer-tv.apk > AurelPlayer-tv.apk.sha256
+          gh release upload "$tag" AurelPlayer-tv.apk AurelPlayer-tv.apk.sha256 --clobber
+          gh release download "$tag" -D verify -p 'AurelPlayer-tv.apk*'
+          (cd verify && sha256sum -c AurelPlayer-tv.apk.sha256)
+          cmp "$source" verify/AurelPlayer-tv.apk
