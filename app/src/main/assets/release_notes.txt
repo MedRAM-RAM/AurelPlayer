@@ -1,4 +1,4 @@
-What's new in 2.14.25
+What's new in 2.14.3
 
 - Start on the TV timeline even when playback buttons are visible. Hold left or right to seek faster and press OK to pause or resume.
 - Update dialogs wait until the opening animation finishes.
