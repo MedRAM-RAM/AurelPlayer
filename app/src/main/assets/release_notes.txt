@@ -1,5 +1,3 @@
-What's new in 2.14.3
+What's new in 2.14.31
 
-- Start on the TV timeline even when playback buttons are visible. Hold left or right to seek faster and press OK to pause or resume.
-- Update dialogs wait until the opening animation finishes.
-- Find Share your feedback next to Ko-fi at the top of Settings. A one-time introduction explains how to report problems with the experimental player.
+- The Cast button now sits below the update banner so you can dismiss updates without opening the device picker.

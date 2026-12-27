@@ -277,18 +277,20 @@ fun AurelRoot(
             playFrom = { item, startMs, picks -> play(item, picks = picks, startMs = startMs) },
         )
     }
+    if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
+    else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
+}
+
+@Composable
+internal fun androidx.compose.foundation.layout.BoxScope.HomeCast(stack: BackStack) {
+    if (stack.top != Route.Home || television() || com.medram.aurelplayer.player.LocalSample.current) return
+    val ctx = LocalContext.current
     var castChoice by remember { mutableStateOf(false) }
     val castTarget by ctx.app.elsewhere.target.collectAsState()
     val showing by ctx.app.casting.now.collectAsState()
     val connected = castTarget != null || showing != null
-    Box(Modifier.fillMaxSize()) {
-        if (look != Look.CLASSIC) LookShell(stack, actions, saved, openUpdate, onUpdateOpened)
-        else ClassicShell(stack, actions, saved, openUpdate, onUpdateOpened)
-        if (stack.top == Route.Home && !tv) {
-            IconButton(onClick = { castChoice = true }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)) {
-                Icon(if (connected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.devices), tint = if (connected) MaterialTheme.colorScheme.primary else Color.White)
-            }
-        }
+    IconButton(onClick = { castChoice = true }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)) {
+        Icon(if (connected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.devices), tint = if (connected) MaterialTheme.colorScheme.primary else Color.White)
     }
     if (castChoice) CastChoice { castChoice = false }
 }
@@ -329,7 +331,9 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                     }
                 }
                 UpdatePrompts(updater, openUpdate, onUpdateOpened)
-            } }
+            }
+                HomeCast(stack)
+            }
         }
     }
 }

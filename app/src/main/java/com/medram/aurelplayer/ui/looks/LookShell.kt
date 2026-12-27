@@ -6,6 +6,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.graphics.Color
+import com.medram.aurelplayer.ui.HomeCast
 import com.medram.aurelplayer.ui.Footed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -98,6 +99,7 @@ internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () ->
                         content()
                     }
                 }
+                HomeCast(stack)
             }
         }
     }
