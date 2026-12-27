@@ -171,7 +171,7 @@ class DevicePagesTest {
     @Config(qualifiers = TV)
     fun fromTheTelevision() {
         remote(tv)
-        rule.onNodeWithContentDescription("تشغيل").assertIsFocused()
+        rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         shoot("remote-tv")
     }
 

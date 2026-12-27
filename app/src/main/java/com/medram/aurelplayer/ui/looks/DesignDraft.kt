@@ -75,7 +75,7 @@ internal fun DesignDraft(
     BackHandler(dirty) { leaving = onBack ?: {} }
     Column(Modifier.fillMaxSize().padding(bottom = LocalFoot.current)) {
         PageHeading(stringResource(title), back)
-        Box(Modifier.weight(1f)) { content(draft) { if (!writing) draft = it(draft) } }
+        Box(Modifier.weight(1f)) { content(draft) { if (leaving == null) draft = it(draft) } }
         Button(
             onClick = ::apply, enabled = dirty && !writing,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).tvFocus(),
