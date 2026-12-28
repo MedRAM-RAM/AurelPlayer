@@ -35,6 +35,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AppParts
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.core.Chapter
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
@@ -82,9 +85,13 @@ class PlayerShotTest {
     )
 
     @Composable
-    private fun Frame(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    private fun Frame(ui: UiSettings = UiSettings(), content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
         MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black)) {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3A5068), Color(0xFF1B2333), Color(0xFF6B5A40))))) { content() }
+            CompositionLocalProvider(LocalLook provides ui.inPlayer) {
+                PlayerAppearance(ui) {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3A5068), Color(0xFF1B2333), Color(0xFF6B5A40))))) { content() }
+                }
+            }
         }
     }
 
@@ -154,6 +161,32 @@ class PlayerShotTest {
         rule.onNodeWithContentDescription("Player options").assertExists()
         rule.onNodeWithContentDescription("Pause").assertExists()
         rule.onNodeWithContentDescription("Playback position").assertIsFocused()
+    }
+
+    @Test
+    fun glassFollowsBothLooksAndTheLivingSwitch() {
+        val ui = mutableStateOf(UiSettings())
+        rule.setContent { Frame(ui.value) { controls(null)() } }
+        fun picture() = rule.onRoot().captureToImage().asAndroidBitmap()
+        val glass = picture()
+        ui.value = UiSettings(app = AppParts(living = false))
+        val classic = picture()
+        assertTrue(!glass.sameAs(classic))
+        for (look in listOf(Look.WALL, Look.INDEX)) {
+            ui.value = UiSettings(look = look, playerLook = Look.CLASSIC)
+            assertTrue(classic.sameAs(picture()))
+            ui.value = UiSettings(playerLook = look)
+            val separate = picture()
+            ui.value = ui.value.copy(app = AppParts(living = false))
+            assertTrue(separate.sameAs(picture()))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
+    fun portraitArabic() {
+        rule.setContent { Frame { controls(null)() } }
+        shot("player-portrait-ar")
     }
 
     @Test

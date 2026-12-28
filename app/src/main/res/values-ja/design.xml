@@ -13,6 +13,7 @@
     <string name="pages_blur">タイトルの模糊な画像</string>
     <string name="pages_progress">監視された線</string>
     <string name="pages_pictures">画像</string>
+    <string name="pages_card_size">ポスターとタイトルカードのサイズ</string>
     <string name="pages_corner">丸い角</string>
     <string name="ground_black">ブラック</string>
     <string name="ground_graphite">グラフィット</string>

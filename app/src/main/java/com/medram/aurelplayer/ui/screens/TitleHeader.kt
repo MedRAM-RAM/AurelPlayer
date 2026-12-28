@@ -1,6 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.ui.theme.Aurel
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -23,12 +22,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +62,8 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -80,7 +84,31 @@ internal fun DetailBack(onBack: () -> Unit) {
 }
 
 @Composable
-internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onBack: () -> Unit) {
+internal fun TitleSkeleton(coverHeight: Dp) {
+    val actionSize = if (television()) 62.dp else 48.dp
+    Column(Modifier.fillMaxWidth().testTag("title-loading"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(coverHeight), contentAlignment = Alignment.BottomCenter) {
+            Skeleton(Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(coverShade(detailBackground)))
+            Skeleton(Modifier.padding(bottom = 14.dp).fillMaxWidth(0.5f).height((coverHeight * 0.13f).coerceIn(32.dp, 64.dp)))
+        }
+        Row {
+            repeat(5) {
+                Box(Modifier.size(actionSize), contentAlignment = Alignment.Center) {
+                    Skeleton(Modifier.size(if (it == 0) 32.dp else 24.dp).clip(CircleShape))
+                }
+            }
+        }
+        Skeleton(Modifier.padding(top = 8.dp).widthIn(max = 250.dp).fillMaxWidth(0.72f).height(14.dp))
+        Skeleton(Modifier.padding(top = 8.dp).widthIn(max = 180.dp).fillMaxWidth(0.55f).height(12.dp))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(3) { Skeleton(Modifier.fillMaxWidth(if (it == 2) 0.68f else 1f).height(13.dp)) }
+        }
+    }
+}
+
+@Composable
+internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onBack: () -> Unit, entrance: State<Float>?) {
     val item = page.item
     val covers = remember(item) {
         listOfNotNull(item.backdropUrl, item.thumbUrl, item.posterUrl).filter(String::isNotBlank).distinct()
@@ -96,12 +124,12 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
         if (cover != null) {
             AsyncImage(
                 model = cover, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(), onError = { index++ },
+                modifier = Modifier.matchParentSize().reveal(entrance, TitleStage.Artwork), onError = { index++ },
             )
             Box(Modifier.matchParentSize().background(detailBackground.let { remember(it) { coverShade(it) } }))
         }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().reveal(entrance, TitleStage.Logo).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TitleLogo(item, coverHeight, actions)
@@ -109,11 +137,12 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
         DetailBack(onBack)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        TitleActions(page, actions)
-        TitleFacts(item)
+        TitleActions(page, actions, Modifier.reveal(entrance, TitleStage.Actions))
+        val details = Modifier.reveal(entrance, TitleStage.Details)
+        TitleFacts(item, details)
         if (item.genres.isNotEmpty()) {
             Text(
-                item.genres.joinToString("  ·  "), modifier = Modifier.padding(top = 4.dp),
+                item.genres.joinToString("  ·  "), modifier = details.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodySmall, color = Color(0xFFA1A1AA), textAlign = TextAlign.Center,
             )
         }
@@ -159,7 +188,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
 }
 
 @Composable
-private fun TitleFacts(item: Item) {
+private fun TitleFacts(item: Item, modifier: Modifier) {
     val critics = item.critics?.takeIf { it > 0 }?.let { stringResource(R.string.facts_critics, it.roundToInt().toString()) }
     val facts = remember(item, critics) {
         listOfNotNull(
@@ -170,7 +199,7 @@ private fun TitleFacts(item: Item) {
     }
     if (facts.isEmpty() && item.rating == null) return
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -185,13 +214,13 @@ private fun TitleFacts(item: Item) {
 }
 
 @Composable
-private fun TitleActions(page: TitlePage, actions: Actions) {
+private fun TitleActions(page: TitlePage, actions: Actions, modifier: Modifier) {
     val item = page.item
     val target = page.target
     val favorite = page.favorite
     val watched = page.watched
     val resume = target?.takeIf { it.positionMs > 0 && !it.played }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (item.isPlayable || item.kind == ItemKind.SERIES || item.kind == ItemKind.COLLECTION) {
             val label = when {
                 item.kind == ItemKind.COLLECTION -> stringResource(R.string.play_all)
@@ -215,7 +244,7 @@ private fun TitleActions(page: TitlePage, actions: Actions) {
     resume?.progress?.let { position ->
         LinearProgressIndicator(
             progress = { position }, color = Color.White, trackColor = Color(0x38FFFFFF),
-            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().padding(vertical = 4.dp).height(3.dp),
+            modifier = modifier.widthIn(max = 320.dp).fillMaxWidth().padding(vertical = 4.dp).height(3.dp),
             drawStopIndicator = {},
         )
     }

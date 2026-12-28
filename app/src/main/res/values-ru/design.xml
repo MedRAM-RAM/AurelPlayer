@@ -13,6 +13,7 @@
     <string name="pages_blur">Размытое изображение названия</string>
     <string name="pages_progress">Смотрел линию</string>
     <string name="pages_pictures">Фотографии</string>
+    <string name="pages_card_size">Размер постеров и карточек</string>
     <string name="pages_corner">Закругленные углы</string>
     <string name="ground_black">Чёрный</string>
     <string name="ground_graphite">графит</string>

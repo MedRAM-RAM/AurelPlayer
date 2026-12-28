@@ -1,6 +1,9 @@
-What's new in 3.0.12
+What's new in 3.0.13
 
-- Classic now has a floating navigation bar on upright phones. The highlight slides between tabs, and a separate Back button appears on inner pages.
-- Hold a title in Classic to see its poster, details and available actions in a bottom sheet. Swipe down or press Back to close it.
-- With Living design on, the bar and title sheet blur the page behind them on supported Android 12 and newer phones. Earlier versions use a translucent background.
-- Your saved bar preferences still apply, including the full-width option.
+- Choose small, medium or large posters and title cards in Settings → Appearance → Interface. Classic uses the same size in the library, search results and home rows.
+- Open an episode in Classic to browse the other episodes in its season or switch seasons below the synopsis.
+- In Classic, title pages now show placeholders while loading, then reveal the artwork, title, actions and details in sequence.
+- Scroll past the header and the title stays in view at the top of the screen.
+- Classic playback controls and side panels now have a translucent finish. The player preview in Settings shows the same design.
+
+Turn off Living design in Settings → Appearance to keep the previous Classic styling.

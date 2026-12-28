@@ -37,7 +37,14 @@ data class AppParts(
     /** Null keeps the original per-look choice and any custom Classic rail. */
     val tvBar: TvBar? = null,
     val living: Boolean = true,
+    /** Follow the existing library preference until a size is picked for Classic. */
+    val classicCards: Size? = null,
 ) {
+    fun cardsFor(look: Look) = if (look == Look.CLASSIC) classicCards ?: cards else cards
+
+    fun withCardSize(look: Look, size: Size) =
+        if (look == Look.CLASSIC) copy(classicCards = size) else copy(cards = size)
+
     fun cornerFor(look: Look) = corner ?: if (look == Look.WALL) 0 else 8
 
     /** Along the whole edge of the screen, or above it. */
@@ -67,21 +74,24 @@ data class AppParts(
     enum class Caption { FULL, NAME, NONE }
 
     /** The same with the usual pieces of the pages, of the bar, or of the libraries. */
-    fun plainPages() = withPages(AppParts())
+    fun plainPages(look: Look = Look.CLASSIC) = withPages(AppParts(), look)
 
     fun plainBar() = withBar(AppParts())
 
-    fun plainLibraries() = withLibraries(AppParts())
+    fun plainLibraries(look: Look? = null) = withLibraries(AppParts(), look)
 
     /** Merge one editor into the latest DataStore value. */
     fun withBar(b: AppParts) = copy(bar = b.bar, barGround = b.barGround, barNames = b.barNames,
         barScale = b.barScale, barLift = b.barLift, barSide = b.barSide, topPlaces = b.topPlaces, tvBar = b.tvBar)
 
-    fun withLibraries(b: AppParts) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
-        titles = b.titles, cards = b.cards, caption = b.caption, marks = b.marks)
+    fun withLibraries(b: AppParts, look: Look? = null) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
+        titles = b.titles, caption = b.caption, marks = b.marks,
+        cards = if (look == Look.CLASSIC) cards else b.cards,
+        classicCards = if (look == Look.CLASSIC) b.classicCards else classicCards)
 
-    fun withPages(b: AppParts) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
-        living = b.living, blur = b.blur, blurAmount = b.blurAmount)
+    fun withPages(b: AppParts, look: Look = Look.CLASSIC) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
+        living = b.living, blur = b.blur, blurAmount = b.blurAmount,
+        classicCards = if (look == Look.CLASSIC) b.classicCards else classicCards)
 
     /** Leave future fields and unfamiliar values intact when another field changes. */
     internal fun patch(raw: String?, old: AppParts): String {
@@ -95,7 +105,7 @@ data class AppParts(
 
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barScale" to barScale,
-        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar, "living" to living,
+        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar, "living" to living, "classicCards" to classicCards,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -119,7 +129,7 @@ data class AppParts(
                 saved["blur"]?.toBooleanStrictOrNull() ?: d.blur,
                 saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
                 saved.one("topPlaces") ?: d.topPlaces, saved.one("tvBar"),
-                saved["living"]?.toBooleanStrictOrNull() ?: d.living,
+                saved["living"]?.toBooleanStrictOrNull() ?: d.living, saved.one("classicCards"),
             )
         }
 

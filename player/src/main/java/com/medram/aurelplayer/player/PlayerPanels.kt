@@ -53,10 +53,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -107,7 +112,29 @@ internal enum class PanelEdge { END, BOTTOM, TOP }
 
 internal val LocalPanelEdge = staticCompositionLocalOf { PanelEdge.END }
 
-/** The ground of the panels: graphite, a little lighter at the top, with a thin rim. The film shows around it, never through it. */
+/** Static brushes keep the film out of the compositing path for backdrop blur. */
+private val GlassSheet = Brush.verticalGradient(listOf(Color(0xE52A2B34), Color(0xEA13141B)))
+private val GlassRim = Brush.verticalGradient(listOf(Color(0x56FFFFFF), Color(0x1FFFFFFF)))
+private val ControlFill = Brush.verticalGradient(listOf(Color(0xAD32333C), Color(0xB912131A)))
+
+/** Inset the rim without shrinking the touch target or moving the remote's focus frame. */
+@Composable
+internal fun Modifier.controlGlass(inset: Dp = 3.dp, active: Boolean = false): Modifier {
+    if (!LocalPlayerGlass.current) return this
+    return drawWithCache {
+        val pad = inset.toPx()
+        val origin = Offset(pad, pad)
+        val bounds = Size((size.width - 2 * pad).coerceAtLeast(0f), (size.height - 2 * pad).coerceAtLeast(0f))
+        val radius = CornerRadius(bounds.minDimension / 2)
+        val rim = Stroke(1.dp.toPx())
+        onDrawBehind {
+            drawRoundRect(ControlFill, origin, bounds, radius)
+            if (active) drawRoundRect(Color(0x33FFFFFF), origin, bounds, radius)
+            drawRoundRect(GlassRim, origin, bounds, radius, style = rim)
+        }
+    }
+}
+
 private val Sheet = Brush.verticalGradient(listOf(Color(0xFF212126), Color(0xFF17171A)))
 private val Rim = Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x12FFFFFF)))
 internal val Muted = Color(0xB3FFFFFF)
@@ -154,7 +181,9 @@ internal fun GlassPanel(
     }
     val shape = if (edge == PanelEdge.BOTTOM) RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp) else RoundedCornerShape(24.dp)
     Column(
-        modifier.then(around).clip(shape).background(Sheet).border(1.dp, Rim, shape)
+        modifier.then(around).clip(shape)
+            .background(if (LocalPlayerGlass.current) GlassSheet else Sheet)
+            .border(1.dp, if (LocalPlayerGlass.current) GlassRim else Rim, shape)
             // Taps inside the panel never reach the video underneath.
             .then(if (television()) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {})
             .then(if (edge == PanelEdge.BOTTOM) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier)
@@ -164,7 +193,7 @@ internal fun GlassPanel(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true).controlGlass(5.dp)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         // A remote starts at the first line, a list of choices moves it on to the one in use, and an empty panel leaves it on close.
         val lines = remember { FocusRequester() }
@@ -284,7 +313,9 @@ internal fun PanelRow(
 @Composable
 internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Color(0x1FFFFFFF) else Color.Transparent).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
+        Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
+            .then(if (LocalPlayerGlass.current) Modifier.controlGlass(active = on)
+                else Modifier.background(if (on) Color(0x1FFFFFFF) else Color.Transparent)).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))

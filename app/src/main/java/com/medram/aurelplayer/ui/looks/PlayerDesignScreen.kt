@@ -20,6 +20,7 @@ import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.player.PlayerPartsEditor
+import com.medram.aurelplayer.player.PlayerAppearance
 import com.medram.aurelplayer.player.PlayerSample
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.ScreenCache
@@ -46,6 +47,10 @@ internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpl
 @Composable
 internal fun PlayerDesign(ui: UiSettings, settings: PlayerSettings, film: Item?, onChange: ((PlayerParts) -> PlayerParts) -> Unit, onReset: () -> Unit) {
     // The player brings its own fonts, as it does when it plays.
-    val sample = @Composable { modifier: Modifier -> AurelTheme(ui.inPlayer, ui.face) { PlayerSample(film, settings, ui.parts, modifier.clip(RoundedCornerShape(14.dp))) } }
+    val sample = @Composable { modifier: Modifier ->
+        AurelTheme(ui.inPlayer, ui.face) {
+            PlayerAppearance(ui) { PlayerSample(film, settings, ui.parts, modifier.clip(RoundedCornerShape(14.dp))) }
+        }
+    }
     Designing(onReset.takeIf { ui.ownPlayer }, sample) { PlayerPartsEditor(ui.parts, onChange) { title, content -> SetGroup(title) { content() } } }
 }

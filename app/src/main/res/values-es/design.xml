@@ -13,6 +13,7 @@
     <string name="pages_blur">Imagen borrosa del título</string>
     <string name="pages_progress">Línea vigilada</string>
     <string name="pages_pictures">Fotos</string>
+    <string name="pages_card_size">Tamaño de los pósteres y las tarjetas de títulos</string>
     <string name="pages_corner">esquinas redondeadas</string>
     <string name="ground_black">Negro</string>
     <string name="ground_graphite">Grafito</string>

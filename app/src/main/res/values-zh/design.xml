@@ -13,6 +13,7 @@
     <string name="pages_blur">标题的模糊图像</string>
     <string name="pages_progress">监视线</string>
     <string name="pages_pictures">照片</string>
+    <string name="pages_card_size">海报和影片卡片大小</string>
     <string name="pages_corner">圆角</string>
     <string name="ground_black">黑色</string>
     <string name="ground_graphite">石墨</string>

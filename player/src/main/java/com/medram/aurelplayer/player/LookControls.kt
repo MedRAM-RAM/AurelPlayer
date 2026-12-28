@@ -210,7 +210,7 @@ private val Ctl.casting get() = icon == PlayerIcons.Cast || icon == PlayerIcons.
 private fun Header(t: Transport, parts: PlayerParts, cast: FocusRequester, back: FocusRequester, signs: Map<PlayerParts.Title, Sign>, tall: Boolean, edge: Dp, modifier: Modifier) {
     val tv = television()
     Box(modifier.fillMaxWidth().padding(top = if (tv) 30.dp else if (tall) 16.dp else 8.dp)) {
-        if (!tv) IconButton(onClick = t.onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(48.dp)) {
+        if (!tv) IconButton(onClick = t.onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(48.dp).controlGlass()) {
             Icon(PlayerIcons.Back, stringResource(R.string.player_back), tint = Color.White, modifier = Modifier.size(25.dp))
         }
         val buttons = t.top.filter { !tv || it.casting }.sortedBy { it.casting }
@@ -272,7 +272,7 @@ private fun TouchTransport(t: Transport, large: Boolean, play: FocusRequester, b
                 down = below
             } else Modifier).widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SeekButton(false, t.state.settings.seekStepSec, t.onSeekBack)
-                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).focusRequester(play).controlEmphasis().tvFocus(ring = false)) {
+                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).focusRequester(play).controlEmphasis().tvFocus(ring = false).controlGlass(1.dp)) {
                     if (!t.state.loading) Icon(
                         if (t.playing) PlayerIcons.Pause else PlayerIcons.Play,
                         stringResource(if (t.playing) R.string.player_pause else R.string.player_play), tint = Color.White, modifier = Modifier.size(if (large) 68.dp else 50.dp).aboveSubtitles(),
@@ -378,7 +378,9 @@ private fun Tool(c: Ctl, words: Boolean, modifier: Modifier = Modifier, onFocus:
     val value = c.value.takeIf { words }
     val spoken = listOfNotNull(c.label, c.value).joinToString(": ")
     Row(
-        modifier.height(if (television()) 44.dp else 48.dp).clip(RoundedCornerShape(10.dp)).background(plate).tvFocus(ring = false)
+        modifier.height(if (television()) 44.dp else 48.dp).clip(RoundedCornerShape(10.dp))
+            .then(if (LocalPlayerGlass.current) Modifier.controlGlass(active = on || c.open) else Modifier.background(plate))
+            .tvFocus(ring = false)
             .clickable(touches, indication = null, role = Role.Button, onClick = c.onClick).semantics { contentDescription = spoken }.padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
