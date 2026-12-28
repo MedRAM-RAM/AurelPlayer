@@ -1,6 +1,20 @@
 package com.medram.aurelplayer.player
 
+import android.content.Context
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import androidx.annotation.OptIn
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
@@ -33,6 +48,7 @@ internal class FreeBand {
     /** 0 while there is no button in the middle. */
     var logoBottom by mutableFloatStateOf(0f)
     var top by mutableFloatStateOf(0f)
+    var speech by mutableStateOf(emptyList<Rect>())
     /** NaN before the controls were laid out for the first time. */
     var bottom by mutableFloatStateOf(Float.NaN)
 
@@ -119,14 +135,30 @@ internal class SubtitlePlace(
 /** The view that draws the subtitles, gliding to where [place] has them. end: what a panel takes of the width; the lines stand in the middle of the rest. */
 @OptIn(UnstableApi::class)
 @Composable
-internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, onView: (SubtitleView) -> Unit) {
+internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, band: FreeBand? = null, speech: List<Cue> = emptyList(), onView: (SubtitleView) -> Unit) {
     val calm = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
     val shift by animateFloatAsState(place.shift, calm, label = "subtitle shift")
     val scale by animateFloatAsState(place.scale, calm, label = "subtitle size")
+    // Follow the same pivot and animation as the text, including while the controls slide in.
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    if (band != null) {
+        val context = LocalContext.current
+        val lines = remember(speech, bounds, s, place.middle) {
+            speechLines(context, speech, s, bounds, place.middle)
+        }
+        val pivot = bounds.top + bounds.height * (place.middle ?: (1 - s.subtitleBottomPercent / 100f))
+        SideEffect {
+            band.speech = lines.map { line ->
+                val center = bounds.center.x
+                Rect(center + (line.left - center) * scale, pivot + (line.top - pivot) * scale + shift,
+                    center + (line.right - center) * scale, pivot + (line.bottom - pivot) * scale + shift)
+            }
+        }
+    }
     AndroidView(
         factory = { c -> SubtitleView(c).also(onView) },
         update = { v -> applySubtitleStyle(v, s) },
-        modifier = Modifier.fillMaxSize().zIndex(1f).padding(end = end).graphicsLayer {
+        modifier = Modifier.fillMaxSize().zIndex(1f).padding(end = end).onGloballyPositioned { bounds = it.boundsInRoot() }.graphicsLayer {
             transformOrigin = TransformOrigin(0.5f, place.middle?.div(size.height) ?: (1 - s.subtitleBottomPercent / 100f))
             translationY = shift
             scaleX = scale
@@ -176,4 +208,47 @@ internal object Standing {
         if (middle != null) one.setLine(middle, Cue.LINE_TYPE_FRACTION).setLineAnchor(Cue.ANCHOR_TYPE_MIDDLE)
         return own + one.build()
     }
+}
+
+/** Measure the dialogue separately from signs with their own position. */
+@OptIn(UnstableApi::class)
+private fun speechLines(context: Context, cues: List<Cue>, s: PlayerSettings, bounds: Rect, middle: Float?): List<Rect> {
+    if (bounds.isEmpty || cues.isEmpty()) return emptyList()
+    val paint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = subtitleLine(context, s) / SubtitlePlace.LINE
+        val face = s.subtitleFace.typeface(context)
+        typeface = if (s.subtitleBold) Typeface.create(face, Typeface.BOLD) else face
+    }
+    return cues.flatMap { cue ->
+        val text = cue.text ?: return@flatMap emptyList()
+        val width = (bounds.width * (cue.size.takeIf { it > 0f } ?: 1f) - paint.textSize / 4).toInt().coerceAtLeast(1)
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(true).build()
+        val center = bounds.left + bounds.width * (cue.position.takeIf { it in 0f..1f } ?: 0.5f)
+        val top = if (middle != null) bounds.top + bounds.height * middle - layout.height / 2f
+            else bounds.bottom - bounds.height * s.subtitleBottomPercent / 100f - layout.height
+        List(layout.lineCount) { i ->
+            val half = layout.getLineWidth(i) / 2
+            Rect(center - half, top + layout.getLineTop(i), center + half, top + layout.getLineBottom(i))
+        }
+    }
+}
+
+/** The outside edge stays anchored when the title is ellipsized. */
+internal fun titleRoom(lines: List<Rect>, edge: Float, top: Float, bottom: Float, left: Boolean, gap: Float): Float? =
+    lines.filter { it.top < bottom && it.bottom > top && (if (left) it.right > edge else it.left < edge) }
+        .minOfOrNull { ((if (left) it.left - edge else edge - it.right) - gap).coerceAtLeast(0f) }
+
+@Composable
+internal fun Modifier.clearSpeech(): Modifier {
+    val left = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val band = LocalFreeBand.current
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val room = with(LocalDensity.current) {
+        titleRoom(band.speech, if (left) bounds.left else bounds.right, bounds.top, bounds.bottom, left, 10.dp.toPx())?.toDp()
+    }
+    return onGloballyPositioned {
+        val origin = it.positionInRoot()
+        bounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+    }.then(if (room == null) Modifier else Modifier.widthIn(max = room))
 }

@@ -17,7 +17,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.focus.FocusRequester
+import com.medram.aurelplayer.core.AppParts.TvBar
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -93,7 +96,7 @@ internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () ->
         Footed(stack, ground, bar = !tv, strips = strips) {
             UpdateTop(LocalContext.current.app.updater, shown = !tv && !LocalSample.current && stack.entries.size == 1,
                 ground = ground, modifier = Modifier.fillMaxSize()) {
-                WithTop(stack) {
+                WithNavigation(stack) {
                     CompositionLocalProvider(LocalScene provides scene) {
                         if (staged) IndexScene(scene)
                         content()
@@ -150,19 +153,45 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
     }
 }
 
-/** One persistent row outside the animated pages. The column reserves its measured height. */
 @Composable
-internal fun WithTop(stack: BackStack, content: @Composable () -> Unit) {
+internal fun WithNavigation(stack: BackStack, content: @Composable () -> Unit) {
     if (!television()) return content()
-    val menu = remember { TopMenu() }
+    TvNavigation(stack, LocalAppParts.current.tvBar ?: TvBar.TOP, content = content)
+}
+
+/** Reserve only the collapsed footprint. Opening the side labels never moves the page. */
+@Composable
+internal fun TvNavigation(
+    stack: BackStack, style: TvBar, enter: FocusRequester = remember { FocusRequester() },
+    onOpen: (Boolean) -> Unit = {}, content: @Composable () -> Unit,
+) {
+    val menu = remember(enter, style) { TvMenu(enter, style) }
     val sample = LocalSample.current
-    BackHandler(!sample && !menu.open) { menu.enter.requestFocus() }
-    Column(Modifier.fillMaxSize().onPreviewKeyEvent {
-        !sample && it.type == KeyEventType.KeyDown && it.key == Key.Menu && menu.enter.requestFocus()
+    val classic = LocalLook.current == Look.CLASSIC
+    val parts = LocalAppParts.current
+    val scale = parts.barScale / 100f
+    val side = style == TvBar.SIDE
+    val top = style == TvBar.TOP
+    val height = 34.dp * scale
+    val lift = if (style == TvBar.FLOATING) parts.barLift.dp else 0.dp
+    val gutter = if (classic) 16.dp else 0.dp
+    BackHandler(!classic && !sample && !menu.open) { enter.requestFocus() }
+    Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+        !sample && it.type == KeyEventType.KeyDown && it.key == Key.Menu && enter.requestFocus()
     }) {
-        TopBar(stack, menu)
-        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(menu.below).focusGroup()) {
-            CompositionLocalProvider(LocalTop provides menu, content = content)
+        Box(Modifier.fillMaxSize().padding(
+            start = if (side) height + 22.dp else gutter,
+            end = gutter,
+            top = if (top) height + 10.dp else gutter,
+            bottom = if (style == TvBar.FLOATING) height + lift + 14.dp else gutter,
+        ).focusRequester(menu.below).focusGroup()) {
+            CompositionLocalProvider(LocalNavigation provides menu, content = content)
         }
+        val position = when (style) {
+            TvBar.TOP -> Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp)
+            TvBar.SIDE -> Modifier.align(Alignment.CenterStart).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+            TvBar.FLOATING -> Modifier.align(Alignment.BottomCenter).padding(bottom = lift)
+        }
+        NavigationBar(stack, menu, style, position, onOpen)
     }
 }

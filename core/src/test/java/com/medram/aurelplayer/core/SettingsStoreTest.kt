@@ -286,6 +286,19 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun tvBarSelectionKeepsClassicAndPhonePreferences() {
+        val custom = AppParts(barSide = AppParts.Side.END, barNames = AppParts.Names.NONE, corner = 12)
+        for (style in AppParts.TvBar.entries) {
+            val next = custom.copy(tvBar = style)
+            assertEquals(next, AppParts.decode(next.patch(custom.encode(), custom)))
+            assertEquals(custom, AppParts.decode(custom.patch(next.encode(), next)))
+            assertEquals(next, custom.withBar(next))
+            assertEquals(AppParts(corner = 12), next.plainBar())
+        }
+        assertEquals(custom, AppParts.decode(custom.encode() + ",tvBar=UNKNOWN"))
+    }
+
+    @Test
     fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
         val own = AppParts(
             0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.FLOAT, AppParts.BarGround.WHITE, AppParts.Names.OPEN, 130, 24, AppParts.Side.BOTTOM,

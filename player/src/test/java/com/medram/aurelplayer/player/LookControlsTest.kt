@@ -159,10 +159,12 @@ class LookControlsTest {
         val first = focus.getUnclippedBoundsInRoot()
         assertTrue(first.left >= 48.dp && first.right <= 912.dp)
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
+        rule.onNodeWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.player_seek_bar)).assertIsFocused()
+        press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         shoot("cast-$suffix")
         press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf("cast"), pressed)
-        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN)
         assertEquals(first, focus.getUnclippedBoundsInRoot())
         repeat(10) {
             press(if (rtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT)

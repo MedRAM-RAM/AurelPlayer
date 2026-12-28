@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assert
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.SampleLibrary as Sample
+import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Route
 import org.junit.Assert.assertEquals
@@ -50,6 +51,22 @@ class WallLookTest : LookTest(Look.WALL) {
     @Test
     @Config(qualifiers = TV)
     fun backOpensTheBar() = assertBackOpensTheBar()
+
+    @Test fun sideBarOpensAtTheStartOfAnArabicRow() {
+        open(parts = AppParts(tvBar = AppParts.TvBar.SIDE))
+        press("R")
+        rule.onNodeWithText("البحث").assertIsFocused()
+        press("L")
+        rule.onNodeWithTag("rows").assertIsFocused()
+    }
+
+    @Test fun floatingBarReturnsToContentWithUp() {
+        open(parts = AppParts(tvBar = AppParts.TvBar.FLOATING))
+        pressBack()
+        rule.onNodeWithText("البحث").assertIsFocused()
+        press("U")
+        rule.onNodeWithTag("rows").assertIsFocused()
+    }
 
     @Test fun fixedAcrossPages() = persistentBar()
 
