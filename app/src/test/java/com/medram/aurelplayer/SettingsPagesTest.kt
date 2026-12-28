@@ -172,6 +172,12 @@ class SettingsPagesTest {
     }
 
     /** The page as the app shows it, with the choices kept where the app keeps them. */
+    private fun wallDesign() {
+        runBlocking { app.settings.updateUi { it.copy(look = Look.WALL) } }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.WALL }
+        design()
+    }
+
     private fun design() = show { PlayerDesignScreen(null) }
 
     private fun parts(what: (PlayerParts) -> Boolean) {
@@ -186,7 +192,7 @@ class SettingsPagesTest {
     private fun picture(): android.graphics.Bitmap = sample.captureToImage().asAndroidBitmap()
 
     @Test fun everyPieceOfThePlayerIsChosenByItselfAndSeenAtOnce() {
-        design()
+        wallDesign()
         shoot("player-design-phone")
         val top = sample.getUnclippedBoundsInRoot().top
         val before = picture()
@@ -212,7 +218,7 @@ class SettingsPagesTest {
     @Test fun theLogoTheNameOrBothEachInItsPlace() {
         // A logo's address is enough for the sample to have one.
         SampleLibrary.home.let { ScreenCache.put("home", it.copy(resume = it.resume.map { film -> film.copy(logoUrl = film.logoUrl ?: "file:///none") })) }
-        design()
+        wallDesign()
         rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
         val logo = picture()
         rule.onNodeWithText("كلاهما").performClick()
@@ -230,7 +236,7 @@ class SettingsPagesTest {
     }
 
     @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
-        design()
+        wallDesign()
         for (gone in listOf("نجمة", "قلب")) rule.onNodeWithContentDescription(gone).assertDoesNotExist()
         val seen = mutableListOf(picture())
         for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "معيّن" to PlayerParts.Knob.DIAMOND, "خط" to PlayerParts.Knob.LINE)) {
@@ -260,7 +266,7 @@ class SettingsPagesTest {
     @Test
     @Config(qualifiers = TV)
     fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
-        design()
+        wallDesign()
         rule.onNodeWithText("الاسم").assertIsFocused()
         shoot("player-design-tv")
         rule.press("RO")
