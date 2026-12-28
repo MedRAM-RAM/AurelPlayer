@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.0](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds quick remote access, phone typing on TV and one active cast destination.
+**Latest release** [3.0.1](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds three TV navigation styles and improves remote playback controls, buffering feedback and title placement around subtitles.
 
 Stable Downloader addresses starting with 2.14.3
 
