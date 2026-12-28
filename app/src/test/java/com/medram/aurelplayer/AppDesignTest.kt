@@ -174,6 +174,8 @@ class AppDesignTest {
     }
 
     @Test @Config(qualifiers = TV) fun televisionBarStylesCanBePreviewedAndApplied() {
+        runBlocking { app.settings.updateUi { UiSettings(look = Look.WALL) } }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.WALL }
         show { BarDesignScreen(null) }
         rule.onNodeWithText("الموضع").assertDoesNotExist()
         val preview = "الشريط كما سيظهر"
@@ -272,6 +274,8 @@ class AppDesignTest {
         rule.onNodeWithText("الأطراف").assertDoesNotExist()
         pick("عائم") { it.app.bar == AppParts.Bar.FLOAT }
         seen("the floating bar")
+        pick("مخفية") { it.app.barNames == AppParts.Names.NONE }
+        seen("hiding names")
         pick("للكل") { it.app.barNames == AppParts.Names.ALL }
         seen("the names")
         shoot("app-bar-float-phone")
@@ -313,6 +317,7 @@ class AppDesignTest {
 
     @Test @Config(qualifiers = TV) fun theRemoteChoosesPagesAndNeverEntersTheSample() {
         runBlocking { app.settings.updateUi { UiSettings(look = Look.WALL) } }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.WALL }
         show { PagesDesignScreen(null) }
         rule.onNodeWithText("الجدار").assertIsFocused()
         shoot("app-pages-tv")
