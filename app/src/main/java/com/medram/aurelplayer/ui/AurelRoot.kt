@@ -330,7 +330,10 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                     label = "nav",
                 ) { (d, route) ->
                     saved.SaveableStateProvider("${d - 1}:$route") {
-                        RemotePage(stack, d, route) { PageOf(route, stack, actions) }
+                        RemotePage(stack, d, route) {
+                            if (tv || !LocalAppParts.current.living) PageOf(route, stack, actions)
+                            else ClassicCardMenu(actions) { PageOf(route, stack, actions) }
+                        }
                     }
                 }
                 UpdatePrompts(updater, openUpdate, onUpdateOpened)
@@ -514,5 +517,23 @@ private fun RailUpdate(text: String, progress: Float?, modifier: Modifier, onCli
     ) {
         Icon(PlayerIcons.Download, null, tint = ink)
         Text(text, style = railLetters(), color = ink, maxLines = 2, textAlign = TextAlign.Center)
+    }
+}
+
+internal class CardMenu {
+    var held by mutableStateOf<Item?>(null)
+    val changes = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+}
+
+internal val LocalCardMenu = androidx.compose.runtime.compositionLocalOf<CardMenu?> { null }
+
+@Composable
+private fun ClassicCardMenu(actions: Actions, content: @Composable () -> Unit) {
+    val menu = remember { CardMenu() }
+    CompositionLocalProvider(LocalCardMenu provides menu, content = content)
+    menu.held?.let { item ->
+        com.medram.aurelplayer.ui.looks.TitleMenu(item, actions, onChanged = { menu.changes.tryEmit(Unit) }) {
+            menu.held = null
+        }
     }
 }

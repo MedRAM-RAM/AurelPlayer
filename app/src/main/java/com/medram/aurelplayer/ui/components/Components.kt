@@ -110,8 +110,8 @@ internal fun scale(size: PlayerParts.Size): Float = when (size) { PlayerParts.Si
 @Composable
 fun Poster(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 138.dp else 112.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).pressable(onClick, touches = touches).said(item.seriesName ?: item.name)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
+    Column(modifier.width(width).cardPress(item, onClick, touches).said(item.seriesName ?: item.name)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).holdFrame(touches).clip(artworkShape)) {
             Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
@@ -124,8 +124,8 @@ fun Poster(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 138.d
 @Composable
 fun WideCard(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 264.dp else 248.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).pressable(onClick, touches = touches).said(item.seriesName ?: item.name)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches).clip(artworkShape)) {
+    Column(modifier.width(width).cardPress(item, onClick, touches).said(item.seriesName ?: item.name)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches).holdFrame(touches).clip(artworkShape)) {
             Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize().absent(item))
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
             item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }

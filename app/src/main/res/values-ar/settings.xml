@@ -47,4 +47,5 @@
     <string name="set_sync_hint">يستمع إلى الكلام ويحرّك الترجمة المضافة إذا سبقته أو تأخرت عنه</string>
     <string name="set_find_intros">التعرّف على المقدمات والشارات</string>
     <string name="set_find_intros_hint">يقارن صوت الحلقات إن لم يحددها الخادم، على شبكة المنزل</string>
+    <string name="set_living">تصميم حيوي</string>
 </resources>

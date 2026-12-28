@@ -29,11 +29,16 @@ class SettingsStoreTest {
         val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         val settings = SettingsStore(data)
         val key = stringPreferencesKey("look")
-        assertEquals(Look.WALL, settings.currentUi().look)
+        assertEquals(Look.CLASSIC, settings.currentUi().look)
         for (name in listOf("STAGE", "TONIGHT", "unknown")) {
             data.edit { it[key] = name }
-            assertEquals(Look.WALL, settings.currentUi().look)
-            assertEquals("WALL", data.data.first()[key])
+            assertEquals(Look.CLASSIC, settings.currentUi().look)
+            assertEquals("CLASSIC", data.data.first()[key])
+        }
+        for (look in Look.entries) {
+            data.edit { it[key] = look.name }
+            assertEquals(look, SettingsStore(data).currentUi().look)
+            assertEquals(look.name, data.data.first()[key])
         }
         settings.updateUi { it.copy(look = Look.INDEX) }
         assertEquals(Look.INDEX, settings.currentUi().look)
@@ -48,7 +53,7 @@ class SettingsStoreTest {
         val custom = AppParts(
             0xFF112233, 13, 0xFF004455, AppParts.Bar.FLOAT, AppParts.BarGround.PAGE, AppParts.Names.OPEN,
             120, 25, AppParts.Side.BOTTOM, AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.NONE,
-            AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true, 80, AppParts.TopPlaces.BOTH,
+            AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true, 80, AppParts.TopPlaces.BOTH, living = false,
         )
         assertEquals(custom, AppParts.decode(custom.encode()))
         store.updateUi { it.copy(app = it.app.withBar(custom)) }
@@ -119,6 +124,9 @@ class SettingsStoreTest {
     @Test
     fun theChosenLookIsKept() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
+        assertEquals(UiSettings(Look.CLASSIC), s.currentUi())
+        assertTrue(s.currentUi().app.living)
+        s.updateUi { it.copy(look = Look.WALL) }
         assertEquals(UiSettings(Look.WALL), s.currentUi())
         s.updateUi { it.copy(look = Look.CLASSIC) }
         assertEquals(UiSettings(Look.CLASSIC), s.currentUi())
@@ -155,7 +163,7 @@ class SettingsStoreTest {
         val s = store(this)
         List(5) { launch { s.updateUi { it.copy(player = it.parts.copy(bar = it.parts.bar + 1)) } } }.joinAll()
         List(3) { launch { s.updatePlayer { it.copy(subtitleBottomPercent = it.subtitleBottomPercent + 2) } } }.joinAll()
-        assertEquals(11 to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
+        assertEquals((PlayerParts.of(Look.CLASSIC).bar + 5) to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
     }
 
     @Test

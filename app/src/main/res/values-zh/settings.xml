@@ -42,4 +42,5 @@
     <string name="set_sync_hint">听到声音并移动添加过早或过晚的字幕</string>
     <string name="set_find_intros">识别入口和信用</string>
     <string name="set_find_intros_hint">在您的家庭网络上,服务器不标记节目的声音</string>
+    <string name="set_living">动态设计</string>
 </resources>

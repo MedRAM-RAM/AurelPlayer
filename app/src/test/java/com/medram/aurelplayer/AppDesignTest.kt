@@ -127,7 +127,7 @@ class AppDesignTest {
         apply.assertIsNotEnabled()
         rule.onNodeWithText("الفهرس").performClick()
         rule.waitForIdle()
-        assertEquals(Look.WALL, runBlocking { app.settings.currentUi().look })
+        assertEquals(Look.CLASSIC, runBlocking { app.settings.currentUi().look })
         apply.performClick()
         rule.waitUntil(5000) { app.ui.value.look == Look.INDEX }
         apply.assertIsNotEnabled()
@@ -312,6 +312,7 @@ class AppDesignTest {
     }
 
     @Test @Config(qualifiers = TV) fun theRemoteChoosesPagesAndNeverEntersTheSample() {
+        runBlocking { app.settings.updateUi { UiSettings(look = Look.WALL) } }
         show { PagesDesignScreen(null) }
         rule.onNodeWithText("الجدار").assertIsFocused()
         shoot("app-pages-tv")
