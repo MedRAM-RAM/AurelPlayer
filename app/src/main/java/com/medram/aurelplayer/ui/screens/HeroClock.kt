@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
@@ -43,6 +44,7 @@ internal fun Modifier.heroTouch(touch: (Boolean) -> Unit) = pointerInput(Unit) {
 
 @Composable
 internal fun heroClock(pager: PagerState, list: LazyListState, id: UUID, touching: () -> Boolean): State<Float> {
+    val window = LocalWindowInfo.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val progress = rememberSaveable(id) { mutableFloatStateOf(0f) }
     val backwards = rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -50,7 +52,7 @@ internal fun heroClock(pager: PagerState, list: LazyListState, id: UUID, touchin
         val motion = coroutineContext[MotionDurationScale]
         snapshotFlow {
             val scale = motion?.scaleFactor ?: 1f
-            canAdvance(lifecycle.value == Lifecycle.State.RESUMED, list.firstVisibleItemIndex == 0,
+            canAdvance(window.isWindowFocused && lifecycle.value == Lifecycle.State.RESUMED, list.firstVisibleItemIndex == 0,
                 touching(), list.isScrollInProgress, scale) to (scale == 0f)
         }.collectLatest { (running, disabled) ->
             if (disabled) progress.floatValue = 0f

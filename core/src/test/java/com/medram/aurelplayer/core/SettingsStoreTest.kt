@@ -308,6 +308,10 @@ class SettingsStoreTest {
 
     @Test
     fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
+        val edge = AppParts.decode("bar=EDGE")
+        assertEquals(AppParts.Bar.EDGE, edge.bar)
+        assertEquals(edge, AppParts.decode(edge.encode()))
+        assertNull(AppParts.decode(edge.plainBar().patch("bar=EDGE", edge)).bar)
         val own = AppParts(
             0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.FLOAT, AppParts.BarGround.WHITE, AppParts.Names.OPEN, 130, 24, AppParts.Side.BOTTOM,
             AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,

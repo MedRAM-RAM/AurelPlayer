@@ -1,7 +1,6 @@
-What's new in 3.0.11
+What's new in 3.0.12
 
-- Classic is now the default. Your saved interface choice stays the same.
-- In Classic, Home takes its colour from the featured title unless you chose a background.
-- On phones, featured titles rotate with a gentle zoom. Touch the banner to pause it.
-- Hold a poster or wide card in Classic on a phone to open its title menu.
-- Turn off Living design in Settings → Appearance to keep Classic as it was.
+- Classic now has a floating navigation bar on upright phones. The highlight slides between tabs, and a separate Back button appears on inner pages.
+- Hold a title in Classic to see its poster, details and available actions in a bottom sheet. Swipe down or press Back to close it.
+- With Living design on, the bar and title sheet blur the page behind them on supported Android 12 and newer phones. Earlier versions use a translucent background.
+- Your saved bar preferences still apply, including the full-width option.

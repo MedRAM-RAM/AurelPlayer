@@ -272,6 +272,8 @@ class AppDesignTest {
         var last = picture(words)
         fun seen(what: String) = picture(words).let { assertFalse("$what is not seen", last.sameAs(it)); last = it }
         rule.onNodeWithText("الأطراف").assertDoesNotExist()
+        pick("بعرض الشاشة") { it.app.bar == AppParts.Bar.EDGE }
+        seen("the edge bar")
         pick("عائم") { it.app.bar == AppParts.Bar.FLOAT }
         seen("the floating bar")
         pick("مخفية") { it.app.barNames == AppParts.Names.NONE }
@@ -495,7 +497,7 @@ class AppDesignTest {
         }
         val cases = listOf(
             Triple("pages", "الفهرس", listOf("الألوان", "الصور", "الخط")),
-            Triple("bar", "عائم", listOf("الشكل", "الأزرار")),
+            Triple("bar", "بعرض الشاشة", listOf("الشكل", "الأزرار")),
             Triple("libraries", "قائمة", listOf("داخل المكتبة")),
             Triple("player", "مخفي", listOf("شريط التقدّم", "الوقت", "الأزرار")),
         )

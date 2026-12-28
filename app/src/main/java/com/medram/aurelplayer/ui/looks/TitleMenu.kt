@@ -133,20 +133,28 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
         note = if (TrailerActivity.open(context, it.url, item.seriesName ?: item.name)) null else noApp
     }
 
+    val choices: @Composable () -> Unit = {
+        val rights = (rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }.state as? Load.Ok)?.value ?: Rights()
+        Main(
+            item, page, rights, extras, actions, left, client, onChanged, onDismiss, run = ::run, open = { note = null; sheet = it },
+            onTrailer = { trailer(it) },
+            onShuffle = {
+                run {
+                    val titles = client.titlesOf(item).shuffled()
+                    if (titles.isEmpty()) note = nothing else { onDismiss(); actions.playAll(titles, titles.first()) }
+                }
+            },
+        )
+    }
+    if (sheet == Sheet.MAIN && livingPhone()) {
+        TitleSheet(item, note, onDismiss, choices)
+        return
+    }
+
     PlateDialog(onDismiss, onBack = { if (sheet == Sheet.MAIN) onDismiss() else back() }) {
         when (sheet) {
             Sheet.MAIN -> Plate(item.seriesName ?: item.name, listOfNotNull(facts(item, timeWords()).ifEmpty { null }, note).joinToString("\n")) {
-                val rights = (rememberLoad(cacheKey = "rights", freshMs = HOUR) { client.rights() }.state as? Load.Ok)?.value ?: Rights()
-                Main(
-                    item, page, rights, extras, actions, left, client, onChanged, onDismiss, run = ::run, open = { note = null; sheet = it },
-                    onTrailer = { trailer(it) },
-                    onShuffle = {
-                        run {
-                            val titles = client.titlesOf(item).shuffled()
-                            if (titles.isEmpty()) note = nothing else { onDismiss(); actions.playAll(titles, titles.first()) }
-                        }
-                    },
-                )
+                choices()
             }
             Sheet.KEEP -> KeepPlate(item, page?.season, rememberKept(item), onDone = onDismiss)
             Sheet.DEVICES -> DevicePlate(note, busy) { device, compatible ->

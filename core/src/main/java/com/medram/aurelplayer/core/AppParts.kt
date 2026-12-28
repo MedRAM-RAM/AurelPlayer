@@ -10,7 +10,8 @@ data class AppParts(
     val corner: Int? = null,
     /** The line that says how much of a title was watched. */
     val progress: Long = 0xFFFFFFFF,
-    val bar: Bar = Bar.EDGE,
+    /** An absent choice follows the layout. An explicit EDGE must stay at the edge. */
+    val bar: Bar? = null,
     val barGround: BarGround? = null,
     val barNames: Names? = null,
     /** How large the bar is, in percent of its usual size. */
@@ -110,7 +111,7 @@ data class AppParts(
             val saved = text.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
             val d = AppParts()
             return AppParts(
-                saved["ground"]?.toLongOrNull(), saved["corner"]?.toIntOrNull()?.coerceIn(CORNER), saved["progress"]?.toLongOrNull() ?: d.progress, if (saved["bar"] == "ISLAND") Bar.FLOAT else saved.one("bar") ?: d.bar, saved.one("barGround"),
+                saved["ground"]?.toLongOrNull(), saved["corner"]?.toIntOrNull()?.coerceIn(CORNER), saved["progress"]?.toLongOrNull() ?: d.progress, if (saved["bar"] == "ISLAND") Bar.FLOAT else saved.one<Bar>("bar"), saved.one("barGround"),
                 saved.one("barNames"), (saved["barScale"]?.toIntOrNull() ?: oldSizes[saved["barSize"]])?.coerceIn(SCALE) ?: d.barScale,
                 saved["barLift"]?.toIntOrNull()?.coerceIn(LIFT) ?: d.barLift, saved.one("barSide") ?: d.barSide,
                 saved.one("tiles") ?: d.tiles, saved.one("tileSize") ?: d.tileSize, saved.one("tileName") ?: d.tileName, saved.one("titles") ?: d.titles, saved.one("cards") ?: d.cards,
