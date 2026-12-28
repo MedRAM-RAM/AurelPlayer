@@ -145,10 +145,10 @@ private val cardShade = Brush.verticalGradient(0.28f to Color.Transparent, 0.62f
 internal fun WallHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val wall = remember { FocusRequester() }
-    val top = LocalTop.current
+    val menu = LocalNavigation.current
     val row = rememberWallRow(rows, places)
     WideFrame { height ->
-        WallRows(rows, places, row, wall, 24f, height, actions::openSlot, onHold, actions::start, up = top?.enter)
+        WallRows(rows, places, row, wall, 24f, height, actions::openSlot, onHold, actions::start, menu = menu)
     }
 }
 
@@ -170,7 +170,7 @@ internal fun rememberWallRow(rows: List<Shelf>, places: Places): Animatable<Floa
 @Composable
 internal fun WallRows(
     rows: List<Shelf>, places: Places, row: Animatable<Float, AnimationVector1D>, focus: FocusRequester, first: Float, height: Dp, onOpen: (Slot) -> Unit,
-    onHold: ((Item) -> Unit)? = null, onPlay: ((Item) -> Unit)? = null, up: FocusRequester? = null, onUp: (() -> Unit)? = null, modifier: Modifier = Modifier,
+    onHold: ((Item) -> Unit)? = null, onPlay: ((Item) -> Unit)? = null, menu: TvMenu? = null, onUp: (() -> Unit)? = null, modifier: Modifier = Modifier,
 ) {
     if (rows.isEmpty()) return
     val scene = LocalScene.current
@@ -214,15 +214,15 @@ internal fun WallRows(
     }
     Box(
         modifier.fillMaxSize().testTag("rows").focusRequester(focus).tvFocus(initial = true, ring = false).onFocusChanged { focused = it.isFocused }
-            .focusProperties { if (up != null) this.up = up }
             .semantics { contentDescription = "${shelf.name}, $name"; role = Role.Button }
             .remote(
                 onMove = { move ->
-                    when (move) {
+                    if (menu != null && menu.atEdge(move, at == 0, index == 0, index >= rows.lastIndex)) menu.enter.requestFocus()
+                    else when (move) {
                         Move.NEXT -> walk(1)
                         Move.BACK -> walk(-1)
                         Move.DOWN -> { turn(1); true }
-                        Move.UP -> turn(-1) || (onUp?.let { it(); true } ?: (up == null))
+                        Move.UP -> turn(-1) || run { onUp?.invoke(); true }
                     }
                 },
                 onOk = { open() },

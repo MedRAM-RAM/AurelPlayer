@@ -3,6 +3,8 @@ package com.medram.aurelplayer.player
 import android.content.Context
 import android.media.AudioManager
 import android.view.KeyEvent
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.zIndex
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -196,7 +198,23 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     var subtitleView by remember { mutableStateOf<SubtitleView?>(null) }
     val haptics = LocalHapticFeedback.current
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    // Where the remote starts on the button in the middle, OK shows the controls first.
+    // A buffering player still remembers whether the viewer asked it to play.
+    fun toggle(p: Player) {
+        if (p.playWhenReady || p.isPlaying) p.pause() else p.play()
+    }
+    var buffering by remember(player) { mutableStateOf(player?.playbackState == Player.STATE_BUFFERING) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                buffering = playbackState == Player.STATE_BUFFERING
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+        }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
+    }
+    val waiting = state.error == null && (state.loading || buffering || state.company?.waiting == true)
+
     val direct = !playerParts().tvButtons
     var begun by remember { mutableStateOf(false) }
     var sound by remember { mutableStateOf<String?>(null) }
@@ -258,6 +276,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                 position = p.currentPosition
                 duration = p.duration.coerceAtLeast(0)
                 playing = p.isPlaying
+                buffering = p.playbackState == Player.STATE_BUFFERING
                 buffered = p.bufferedPosition
                 val cut = state.picture.crop ?: Crop()
                 val shape = p.videoSize.let { if (it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else (state.stream?.width ?: 0) / (state.stream?.height?.takeIf { h -> h > 0 } ?: 1).toFloat() }
@@ -272,6 +291,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     val styling = panel == Panel.SUB_STYLE && !state.mpv
     val sample = stringResource(R.string.sub_sample)
     // With the controls up, subtitles keep to what those leave free.
+    var speechCues by remember { mutableStateOf(emptyList<Cue>()) }
     var standing by remember { mutableStateOf(true) }
     val place = SubtitlePlace.of(
         screen.width, screen.height, ratio, resize != AspectRatioFrameLayout.RESIZE_MODE_FIT, subtitleLine(ctx, state.settings), state.settings.subtitleBottomPercent,
@@ -285,14 +305,23 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
         // While nobody speaks there is nothing to judge a style by.
         val silence = if (styling) listOf(listOf(sampleCue(sample))) else emptyList()
         var last: List<List<Cue>>? = null
+        var lastNative: String? = null
         while (true) {
             val p = player
             val now = (if (p == null || cues.isEmpty()) emptyList() else SubtitleTiming.activeAt(cues, SubtitleTiming.within(p.currentPosition, state.subtitleOffsetMs, state.subtitleStretch))).ifEmpty { silence }
-            if (now != last) {
+            val nativeLine = vm.mpv?.dialogue
+            if (now != last || lastNative != nativeLine) {
                 val all = now.flatten()
                 val (signs, speech) = all.partition(Standing::atTop)
                 signsView?.setCues(signs.map { Standing.clearLogo(it, logoEdge, lineFraction) })
-                view.setCues(Standing.place(speech, middle))
+                val placed = Standing.place(speech, middle)
+                view.setCues(placed)
+                speechCues = when {
+                    !nativeLine.isNullOrBlank() -> listOf(Cue.Builder().setText(nativeLine).build())
+                    speech.any(Standing::stands) -> placed.takeLast(1)
+                    else -> emptyList()
+                }
+                lastNative = nativeLine
                 if (all.isNotEmpty()) standing = all.any(Standing::stands)
                 last = now
             }
@@ -325,7 +354,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             KeyEvent.KEYCODE_MEDIA_PLAY -> p.play()
             KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE ->
-                if (key.repeatCount == 0) { if (p.isPlaying) p.pause() else p.play() }
+                if (key.repeatCount == 0) { toggle(p) }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_Y -> { openPanel(Panel.TOOLS); return@onPreviewKeyEvent true }
             KeyEvent.KEYCODE_CAPTIONS -> { openPanel(Panel.SUBTITLES); return@onPreviewKeyEvent true }
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { openPanel(Panel.AUDIO); return@onPreviewKeyEvent true }
@@ -347,7 +376,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                 if (state.before) { vm.skipIntros(); return@onPreviewKeyEvent true }
                 if (state.countdown != null) { vm.playNext(); return@onPreviewKeyEvent true }
                 if (state.activeSegment != null && (!state.settings.autoSkipSegments || state.company != null)) { vm.skipSegment(); return@onPreviewKeyEvent true }
-                if (direct) { if (p.isPlaying) p.pause() else p.play() }
+                toggle(p)
             }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (controls) return@onPreviewKeyEvent false
             else -> return@onPreviewKeyEvent false
@@ -404,7 +433,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
         // The shade of the controls lies under the subtitles, the controls themselves over them.
         AnimatedVisibility(transportVisible && !(tv && modal), enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) { ControlsShade(info != null) }
         SubtitleLayer(state.settings, SubtitlePlace(null, 0f, 1f), if (inPip) 0.dp else besides) { signsView = it }
-        SubtitleLayer(state.settings, place, if (inPip) 0.dp else besides) { subtitleView = it }
+        SubtitleLayer(state.settings, if (native != null) SubtitlePlace(null, 0f, 1f) else place,
+            if (inPip || native != null) 0.dp else besides, band, speechCues) { subtitleView = it }
 
         if (tv && !inPip && !controls && panel == null && !modal) {
             // Keep a receiver for the D-pad after AnimatedVisibility removes the transport.
@@ -428,7 +458,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     when (zone) {
                         -1 -> { p.seekBack(); hint = "−${state.settings.seekStepSec}s" }
                         1 -> { p.seekForward(); hint = "+${state.settings.seekStepSec}s" }
-                        else -> if (p.isPlaying) p.pause() else p.play()
+                        else -> toggle(p)
                     }
                 },
                 onHorizontal = { fraction, done ->
@@ -480,8 +510,8 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             )
         }
 
-        if (state.loading) CircularProgressIndicator(
-            Modifier.align(Alignment.Center).offset(y = if (transportVisible) -lift else 0.dp).size(if (transportVisible) 84.dp else 40.dp),
+        if (waiting) CircularProgressIndicator(
+            Modifier.zIndex(2f).align(Alignment.Center).offset(y = if (transportVisible) -lift else 0.dp).size(if (tv) 48.dp else 40.dp),
             color = MaterialTheme.colorScheme.primary,
             strokeWidth = 3.dp,
         )
@@ -517,7 +547,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
                 Controls(
                     shade = false,
-                    state = state,
+                    state = if (waiting) state.copy(loading = true) else state,
                     playing = playing,
                     position = seekPreview ?: position,
                     buffered = buffered,
@@ -529,7 +559,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     castConnected = castConnected,
                     onCast = if (host.canHandOver && state.company == null && !state.before) host::handOver else null,
                     onPlayPause = {
-                        if (tv && seekPreview != null) commit() else player?.let { if (it.isPlaying) it.pause() else it.play() }
+                        if (tv && seekPreview != null) commit() else player?.let(::toggle)
                         bump()
                     },
                     onSeekBack = { if (tv) step(false) else { seekPreview = null; player?.seekBack() }; bump() },
@@ -1093,7 +1123,7 @@ internal fun CastPane(item: Item) {
 @Composable
 fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
-    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).tvFocus().semantics { contentDescription = label }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).controlEmphasis().tvFocus(ring = false).semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.SeekBack, null, tint = Color.White, modifier = Modifier.size(42.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
             Text(seconds.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
@@ -1214,7 +1244,7 @@ private fun SkipButton(text: String, onClick: () -> Unit, armed: Boolean, modifi
     // [armed]: the controls are away and OK on the remote does this, so it looks the part.
     val ink = if (armed) Color(0xFF111113) else Color.White
     Row(
-        modifier.height(48.dp).tvFocus(frame = armed).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
+        modifier.height(48.dp).controlEmphasis().tvFocus(ring = false).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = if (armed) TextStyle.Default else TextStyle(shadow = TextShadow))
@@ -1241,11 +1271,11 @@ private fun NextCard(item: Item?, seconds: Int, onPlay: () -> Unit, onCancel: ()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.player_play_now), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.tvFocus(frame = true).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.controlEmphasis().tvFocus(ring = false).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
                 if (!armed) Text(
                     stringResource(R.string.player_cancel), color = Color.White, fontSize = 13.sp, style = TextStyle(shadow = TextShadow),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).tvFocus().clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).controlEmphasis().tvFocus(ring = false).clickable(onClick = onCancel).padding(horizontal = 6.dp, vertical = 7.dp),
                 )
             }
         }

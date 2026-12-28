@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.ui.looks
 
 import com.medram.aurelplayer.player.DesignOption
+import com.medram.aurelplayer.core.AppParts.TvBar
 import com.medram.aurelplayer.core.AppParts.Side
 import com.medram.aurelplayer.core.AppParts.TopPlaces
 import androidx.compose.ui.unit.LayoutDirection
@@ -189,8 +190,17 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
     }) { ui, change ->
         val parts = ui.app
         val set = { v: (AppParts) -> AppParts -> change { it.copy(app = v(it.app)) } }
-        // The places of the other arrangements belong to the top of their home page.
-        val fixed = tv && ui.look != Look.CLASSIC
+        val classic = ui.look == Look.CLASSIC
+        val style = parts.tvBar ?: if (classic) null else TvBar.TOP
+        if (tv) SetGroup {
+            val choices = buildList<Pair<TvBar?, Int>> {
+                add(TvBar.TOP to R.string.tv_bar_top)
+                add(TvBar.SIDE to R.string.tv_bar_side)
+                add(TvBar.FLOATING to R.string.tv_bar_floating)
+                if (classic) add(null to R.string.tv_bar_custom)
+            }
+            Pick(R.string.tv_bar_style, style, choices, first = true) { v -> set { it.copy(tvBar = v) } }
+        }
         val scale = @Composable {
             fun by(step: Int) = set { it.copy(barScale = (it.barScale + step).coerceIn(AppParts.SCALE)) }
             Stepper(stringResource(R.string.bar_size), stringResource(R.string.bar_percent, parts.barScale.toString()), { by(-10) }, { by(10) }, Modifier.ownRow(), less = parts.barScale > AppParts.SCALE.first, more = parts.barScale < AppParts.SCALE.last)
@@ -199,9 +209,10 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
             fun by(step: Int) = set { it.copy(barLift = (it.barLift + step).coerceIn(AppParts.LIFT)) }
             Stepper(stringResource(R.string.bar_lift), parts.barLift.toString(), { by(-5) }, { by(5) }, Modifier.ownRow(), less = parts.barLift > AppParts.LIFT.first, more = parts.barLift < AppParts.LIFT.last)
         }
-        if (fixed) {
+        if (tv && style != null) {
             SetGroup {
                 scale()
+                if (style == TvBar.FLOATING) lift()
                 Pick(R.string.bar_places, parts.topPlaces, listOf(TopPlaces.LIBRARY to R.string.tab_library,
                     TopPlaces.FAVORITES to R.string.tab_favorites, TopPlaces.BOTH to R.string.bar_names_all)) { v ->
                     set { it.copy(topPlaces = v) }
@@ -213,7 +224,7 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
             if (tv) {
                 val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 val sides = listOf(Side.START to if (rtl) R.string.side_right else R.string.side_left, Side.END to if (rtl) R.string.side_left else R.string.side_right, Side.TOP to R.string.side_top, Side.BOTTOM to R.string.side_bottom)
-                Pick(R.string.bar_side, parts.barSide, sides, first = true) { v -> set { it.copy(barSide = v) } }
+                Pick(R.string.bar_side, parts.barSide, sides) { v -> set { it.copy(barSide = v) } }
             }
             scale()
             DesignOption(parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM),

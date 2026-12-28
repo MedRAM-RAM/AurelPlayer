@@ -58,6 +58,8 @@ class MpvEngine(
     @Volatile private var timePos = 0.0
     @Volatile private var duration = 0.0
     @Volatile private var paused = true
+    @Volatile internal var dialogue = ""
+        private set
     @Volatile private var loaded = false
     @Volatile private var speed = 1.0
     @Volatile private var starved = false
@@ -121,6 +123,7 @@ class MpvEngine(
         mpv.observeProperty("demuxer-cache-time", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("video-params/w", MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("video-params/h", MpvFormat.MPV_FORMAT_INT64)
+        mpv.observeProperty("sub-text", MpvFormat.MPV_FORMAT_STRING)
         mpv.observeProperty("video-format", MpvFormat.MPV_FORMAT_STRING)
         mpv.observeProperty("container-fps", MpvFormat.MPV_FORMAT_DOUBLE)
         mpv.observeProperty("video-bitrate", MpvFormat.MPV_FORMAT_DOUBLE)
@@ -152,6 +155,7 @@ class MpvEngine(
     }
 
     override fun load(media: MediaSpec) {
+        dialogue = ""
         loaded = false
         timePos = media.startMs / 1000.0
         duration = 0.0
@@ -191,7 +195,9 @@ class MpvEngine(
         }
     }
 
-    override fun eventProperty(property: String) {}
+    override fun eventProperty(property: String) {
+        if (property == "sub-text") dialogue = ""
+    }
 
     override fun eventProperty(property: String, value: Long) {
         when (property) {
@@ -229,6 +235,7 @@ class MpvEngine(
 
     override fun eventProperty(property: String, value: String) {
         when (property) {
+            "sub-text" -> dialogue = value
             "video-format" -> videoCodec = value
             "audio-codec-name" -> audioCodec = value
         }

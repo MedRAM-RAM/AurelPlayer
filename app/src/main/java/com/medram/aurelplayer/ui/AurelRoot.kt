@@ -6,6 +6,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.material3.Surface
+import com.medram.aurelplayer.ui.looks.TvNavigation
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import com.medram.aurelplayer.core.AppParts.Side
 import com.medram.aurelplayer.core.AppParts.Names
@@ -385,6 +386,8 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
 internal fun BesidePlaces(stack: BackStack, tv: Boolean, shown: Boolean, enter: FocusRequester, onOpen: (Boolean) -> Unit, page: @Composable () -> Unit) {
     if (!tv) return page()
     val parts = LocalAppParts.current
+    val style = parts.tvBar
+    if (shown && style != null) return TvNavigation(stack, style, enter, onOpen, page)
     val side = parts.barSide
     val scale = parts.barScale / 100f
     val floats = parts.bar != Bar.EDGE

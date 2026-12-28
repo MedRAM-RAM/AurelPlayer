@@ -25,6 +25,11 @@
     <string name="size_medium">متوسط</string>
     <string name="size_large">كبير</string>
     <string name="bar_form">الشكل</string>
+    <string name="tv_bar_style">نمط التنقّل</string>
+    <string name="tv_bar_top">علوي مصغّر</string>
+    <string name="tv_bar_side">جانبي متوسّع</string>
+    <string name="tv_bar_floating">سفلي عائم</string>
+    <string name="tv_bar_custom">مخصّص</string>
     <string name="bar_kind">النوع</string>
     <string name="bar_edge">بعرض الشاشة</string>
     <string name="bar_float">عائم</string>
