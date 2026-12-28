@@ -173,10 +173,18 @@ class AppDesignTest {
         shoot("app-bar-floating-tv")
     }
 
-    @Test @Config(qualifiers = TV) fun theOtherArrangementsKeepTheirBarAtTheTop() {
+    @Test @Config(qualifiers = TV) fun televisionBarStylesCanBePreviewedAndApplied() {
         show { BarDesignScreen(null) }
         rule.onNodeWithText("الموضع").assertDoesNotExist()
-        rule.onNodeWithContentDescription("الحجم: أكثر").performClick()
+        val preview = "الشريط كما سيظهر"
+        var before = picture(preview)
+        for ((name, style) in listOf("جانبي متوسّع" to AppParts.TvBar.SIDE, "سفلي عائم" to AppParts.TvBar.FLOATING, "علوي مصغّر" to AppParts.TvBar.TOP)) {
+            pick(name) { it.app.tvBar == style }
+            val after = picture(preview)
+            assertFalse(name, before.sameAs(after))
+            before = after
+        }
+        rule.onNodeWithContentDescription("الحجم: أكثر").performScrollTo().performClick()
         rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.barScale == 110 }
         shoot("app-bar-stage-tv")

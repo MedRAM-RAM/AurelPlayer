@@ -122,7 +122,6 @@ internal fun ControlsShade(open: Boolean) {
 private val Shade = listOf(0f to Color(0x99000000), 0.26f to Color.Transparent, 0.56f to Color.Transparent, 1f to Color(0xE0000000))
 private val ShadeDeep = listOf(0f to Color(0x99000000), 0.18f to Color(0x4D000000), 0.5f to Color(0xB3000000), 1f to Color(0xF2000000))
 private val Soft = Color(0xDBFFFFFF)
-private val Plate = Color(0xFF111113)
 
 /**
  * The controls, laid out as the viewer has chosen them ([PlayerParts]). The picture stays free: the title, the time and one
@@ -145,9 +144,15 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
         val edge = maxOf(48.dp, maxWidth * 0.05f)
         val cast = remember { FocusRequester() }
         val back = remember { FocusRequester() }
+        val track = remember { FocusRequester() }
+        val play = remember { FocusRequester() }
         val hasCast = t.top.any { it.casting }
-        Header(t, parts, cast, back, signs, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
-        if (!tv || parts.tvButtons) TouchTransport(t, parts.largeButtons, Modifier.align(Alignment.Center).offset(y = -lift))
+        val toolsAbove = parts.toolsAbove && room
+        val firstRow = if (toolsAbove) back else track
+        val center = tv && parts.tvButtons && t.info == null && t.aim == null
+        val above = if (center) play else if (hasCast) cast else FocusRequester.Default
+        Header(t, parts, cast, if (center) play else firstRow, signs, tall, edge, Modifier.align(Alignment.TopCenter).padding(horizontal = side))
+        if (!tv || parts.tvButtons) TouchTransport(t, parts.largeButtons, play, firstRow, cast.takeIf { hasCast }, Modifier.align(Alignment.Center).offset(y = -lift))
         else AnimatedVisibility(!t.playing && !t.state.loading && t.info == null, Modifier.align(Alignment.Center), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(76.dp).aboveSubtitles())
         }
@@ -160,14 +165,13 @@ internal fun LookControls(t: Transport, insets: WindowInsets) {
                     t.state.stream?.item?.let { InfoPane(it, t.info) }
                 }
             }
-            val toolsAbove = parts.toolsAbove && room
-            if (toolsAbove) Box(hush) { Actions(t, parts.words, tall, cast.takeIf { hasCast }, back) }
+            if (toolsAbove) Box(hush) { Actions(t, parts.words, tall, above, track, back) }
             if (parts.timeAbove) Box(hush) { Times(t, parts, tall) }
             // As large as three of them can be side by side; upright the outer two reach past the edges.
             val wide = if (tall) minOf(wideness * 0.62f, 360.dp) else minOf(wideness * 0.36f, (height - 170.dp).coerceAtLeast(90.dp) * 1.6f, 380.dp)
-            Timeline(t, parts, tall, wide)
+            Timeline(t, parts, tall, wide, track, if (toolsAbove) back else above, if (toolsAbove) FocusRequester.Default else back)
             if (!parts.timeAbove) Times(t, parts, tall)
-            if (!toolsAbove) Actions(t, parts.words, tall, cast.takeIf { hasCast }, back)
+            if (!toolsAbove) Actions(t, parts.words, tall, above, track, back)
         }
     }
 }
@@ -240,7 +244,7 @@ private fun Title(t: Transport, parts: PlayerParts, sign: Sign, tall: Boolean, f
     val style = (if (size == 0 && parts.titleFace == null) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium) else face)
         .copy(fontSize = letters.sp, lineHeight = line.sp).let { s -> parts.titleFace?.let { s.copy(fontFamily = it.family, fontWeight = FontWeight.Bold) } ?: s }
     val large = parts.titleSize.ordinal
-    Column(modifier, horizontalAlignment = side) {
+    Column(if (foot) modifier.clearSpeech() else modifier, horizontalAlignment = side) {
         if (sign.logo) AsyncImage(
             t.state.logoUrl, t.state.title.takeIf { !both }, Modifier.then(if (foot) Modifier else Modifier.logoBoundary()).testTag("logo").height((if (television() || foot) listOf(44, 62, 88) else if (tall) listOf(28, 36, 46) else listOf(34, 46, 62))[large].dp).widthIn(max = if (large == 2) 380.dp else 300.dp),
             contentScale = ContentScale.Fit, alignment = if (side == Alignment.Start) Alignment.CenterStart else Alignment.Center,
@@ -259,13 +263,16 @@ private fun Episode(t: Transport, named: Boolean, modifier: Modifier) {
 }
 
 @Composable
-private fun TouchTransport(t: Transport, large: Boolean, modifier: Modifier) {
+private fun TouchTransport(t: Transport, large: Boolean, play: FocusRequester, below: FocusRequester, cast: FocusRequester?, modifier: Modifier) {
     // Fades with the details, which need the room on a phone held sideways.
     AnimatedVisibility(t.info == null && t.aim == null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.then(if (television()) Modifier.focusProperties {
+                up = cast ?: FocusRequester.Default
+                down = below
+            } else Modifier).widthIn(max = if (large) 380.dp else 320.dp).fillMaxWidth(0.86f), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SeekButton(false, t.state.settings.seekStepSec, t.onSeekBack)
-                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).tvFocus(initial = !television())) {
+                IconButton(onClick = t.onPlayPause, modifier = Modifier.size(if (large) 100.dp else 80.dp).focusRequester(play).controlEmphasis().tvFocus(ring = false)) {
                     if (!t.state.loading) Icon(
                         if (t.playing) PlayerIcons.Pause else PlayerIcons.Play,
                         stringResource(if (t.playing) R.string.player_pause else R.string.player_play), tint = Color.White, modifier = Modifier.size(if (large) 68.dp else 50.dp).aboveSubtitles(),
@@ -299,7 +306,7 @@ private fun Times(t: Transport, parts: PlayerParts, tall: Boolean) {
 
 
 @Composable
-private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) {
+private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp, track: FocusRequester, above: FocusRequester, below: FocusRequester) {
     val tv = television()
     // A sample shows the timeline as the remote finds it.
     val sample = LocalSample.current
@@ -312,7 +319,8 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) 
             t.bar(
                 style, on || sample && tv && !parts.tvButtons,
                 Modifier.fillMaxWidth().then(
-                    if (tv) Modifier.onFocusChanged { on = it.isFocused }.tvFocus(initial = true, frame = true).onPreviewKeyEvent {
+                    if (tv) Modifier.focusRequester(track).focusProperties { up = above; down = below }
+                        .onFocusChanged { on = it.isFocused }.tvFocus(initial = true, ring = false).onPreviewKeyEvent {
                         val key = it.nativeKeyEvent
                         if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
                         when (key.keyCode) {
@@ -332,8 +340,9 @@ private fun Timeline(t: Transport, parts: PlayerParts, tall: Boolean, wide: Dp) 
 
 /** Subtitles and sound say which track is on; the other tools name themselves at the far end while the remote is on them. */
 @Composable
-private fun Actions(t: Transport, words: Boolean, tall: Boolean, cast: FocusRequester?, back: FocusRequester) {
+private fun Actions(t: Transport, words: Boolean, tall: Boolean, above: FocusRequester, track: FocusRequester, back: FocusRequester) {
     val tv = television()
+    val playerToolsAbove = tv && playerParts().toolsAbove
     val tools = if (tv) t.actions + t.top.filterNot { it.casting } else t.actions
     val first = remember { FocusRequester() }
     var named by remember { mutableStateOf<String?>(null) }
@@ -346,7 +355,7 @@ private fun Actions(t: Transport, words: Boolean, tall: Boolean, cast: FocusRequ
             horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.spacedBy(if (tv) 2.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             tools.forEachIndexed { i, c ->
-                Tool(c, words = words && !tall, Modifier.focusProperties { if (tv && cast != null) up = cast }.then(if (i == 0) Modifier.focusRequester(first) else Modifier)) { on ->
+                Tool(c, words = words && !tall, Modifier.focusProperties { if (tv) { up = if (playerToolsAbove) above else track; if (playerToolsAbove) down = track } }.then(if (i == 0) Modifier.focusRequester(first) else Modifier)) { on ->
                     if (on) named = c.label.takeIf { c.value == null } else if (named == c.label) named = null
                 }
             }
@@ -364,8 +373,8 @@ private fun Tool(c: Ctl, words: Boolean, modifier: Modifier = Modifier, onFocus:
     val touches = remember { MutableInteractionSource() }
     val on by touches.collectIsFocusedAsState()
     LaunchedEffect(on) { onFocus(on) }
-    val plate by animateColorAsState(if (on) Color.White else if (c.open) Color(0x29FFFFFF) else Color.Transparent, tween(200), label = "plate")
-    val ink by animateColorAsState(if (on) Plate else Color.White, tween(200), label = "ink")
+    val plate by animateColorAsState(if (on || c.open) Color(0x29FFFFFF) else Color.Transparent, tween(200), label = "plate")
+    val ink by animateColorAsState(if (on) Color(0xFF48E4D6) else Color.White, tween(200), label = "ink")
     val value = c.value.takeIf { words }
     val spoken = listOfNotNull(c.label, c.value).joinToString(": ")
     Row(
@@ -376,4 +385,13 @@ private fun Tool(c: Ctl, words: Boolean, modifier: Modifier = Modifier, onFocus:
         Icon(c.icon, null, tint = ink, modifier = Modifier.size(if (television()) 22.dp else 24.dp))
         if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 24.sp), color = ink, maxLines = 1)
     }
+}
+
+/** Keep the focus visible without an outline over the video. */
+@Composable
+internal fun Modifier.controlEmphasis(): Modifier {
+    if (!television()) return this
+    var focused by remember { mutableStateOf(false) }
+    val zoom by animateFloatAsState(if (focused) 1.14f else 1f, label = "control focus")
+    return onFocusChanged { focused = it.isFocused }.graphicsLayer { scaleX = zoom; scaleY = zoom }
 }

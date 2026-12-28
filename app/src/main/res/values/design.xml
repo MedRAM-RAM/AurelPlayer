@@ -25,6 +25,11 @@
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
     <string name="bar_form">Shape</string>
+    <string name="tv_bar_style">Navigation style</string>
+    <string name="tv_bar_top">Slim top bar</string>
+    <string name="tv_bar_side">Expandable sidebar</string>
+    <string name="tv_bar_floating">Floating dock</string>
+    <string name="tv_bar_custom">Custom</string>
     <string name="bar_kind">Type</string>
     <string name="bar_edge">Full width</string>
     <string name="bar_float">Floating</string>
