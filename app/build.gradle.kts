@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-val appVersionCode = 60
-val appVersionName = "3.0.11"
+val appVersionCode = 61
+val appVersionName = "3.0.12"
 
 android {
     namespace = "com.medram.aurelplayer"
@@ -95,6 +95,7 @@ androidComponents {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar)
+    implementation("dev.chrisbanes.haze:haze-blur:2.3.0")
     implementation("com.google.zxing:core:3.5.3")
     implementation(project(":player"))
     implementation(libs.androidx.core)

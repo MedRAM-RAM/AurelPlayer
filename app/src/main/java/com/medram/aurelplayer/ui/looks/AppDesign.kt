@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.barKind
 import com.medram.aurelplayer.update.LocalTopTaken
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -190,6 +191,7 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
     }) { ui, change ->
         val parts = ui.app
         val set = { v: (AppParts) -> AppParts -> change { it.copy(app = v(it.app)) } }
+        val kind = parts.barKind(ui.look)
         val classic = ui.look == Look.CLASSIC
         val style = parts.tvBar ?: if (classic) null else TvBar.TOP
         if (tv) SetGroup {
@@ -227,14 +229,14 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
                 Pick(R.string.bar_side, parts.barSide, sides) { v -> set { it.copy(barSide = v) } }
             }
             scale()
-            DesignOption(parts.bar != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM),
+            DesignOption(kind != Bar.EDGE && (!tv || parts.barSide == Side.BOTTOM),
                 stringResource(R.string.bar_float) + if (tv) " · " + stringResource(R.string.side_bottom) else "") { lift() }
         }
         SetGroup(stringResource(R.string.bar_form)) {
-            Pick(R.string.bar_kind, parts.bar, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float), first = !tv) { v -> set { it.copy(bar = v) } }
+            Pick(R.string.bar_kind, kind, listOf(Bar.EDGE to if (tv) R.string.bar_beside else R.string.bar_edge, Bar.FLOAT to R.string.bar_float), first = !tv) { v -> set { it.copy(bar = v) } }
             // Beside the page of a television the places have no ground of their own.
-            DesignOption(!tv || parts.bar != Bar.EDGE, stringResource(R.string.bar_float)) { Pick(
-                R.string.bar_ground, parts.under(),
+            DesignOption(!tv || kind != Bar.EDGE, stringResource(R.string.bar_float)) { Pick(
+                R.string.bar_ground, parts.under(kind),
                 listOf(BarGround.PAGE to R.string.bar_page, BarGround.RAISED to R.string.bar_raised, BarGround.WHITE to R.string.bar_white),
             ) { v -> set { it.copy(barGround = v) } } }
         }

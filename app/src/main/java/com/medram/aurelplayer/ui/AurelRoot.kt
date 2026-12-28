@@ -393,7 +393,7 @@ internal fun BesidePlaces(stack: BackStack, tv: Boolean, shown: Boolean, enter: 
     if (shown && style != null) return TvNavigation(stack, style, enter, onOpen, page)
     val side = parts.barSide
     val scale = parts.barScale / 100f
-    val floats = parts.bar != Bar.EDGE
+    val floats = parts.bar == Bar.FLOAT
     val over = shown && floats && side == Side.BOTTOM
     val across = side == Side.TOP || side == Side.BOTTOM
     // Along the side of the page, or as high as one of its places.
@@ -445,7 +445,7 @@ internal fun TelevisionRail(stack: BackStack, enter: FocusRequester = remember {
     DisposableEffect(Unit) { onDispose { onOpen(false) } }
     val parts = LocalAppParts.current
     val across = parts.barSide == Side.TOP || parts.barSide == Side.BOTTOM
-    val floats = parts.bar != Bar.EDGE
+    val floats = parts.bar == Bar.FLOAT
     val shape = RoundedCornerShape(14.dp)
     fun along(way: FocusDirection) = if (across) way == FocusDirection.Left || way == FocusDirection.Right else way == FocusDirection.Up || way == FocusDirection.Down
     val whole = (if (floats) Modifier.floating(parts.under(), shape, Aurel.bg).padding(if (across) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(8.dp)) else Modifier)
@@ -484,7 +484,7 @@ private fun RailItem(stack: BackStack, route: Route, icon: ImageVector, label: I
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     // On a white bar everything is the other way round.
-    val white = parts.bar != Bar.EDGE && parts.under() == BarGround.WHITE
+    val white = parts.bar == Bar.FLOAT && parts.under() == BarGround.WHITE
     val strong = if (white) Color.Black else Aurel.text
     val ink = if (focused) (if (white) Color.White else Color.Black) else if (selected) strong else if (white) Color.Black.copy(alpha = 0.6f) else Aurel.muted
     val named = when (parts.names(Look.CLASSIC)) { Names.ALL -> true; Names.OPEN -> selected || focused; Names.NONE -> false }

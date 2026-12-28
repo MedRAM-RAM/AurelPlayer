@@ -1,9 +1,24 @@
 package com.medram.aurelplayer.ui.looks
 
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
+import com.medram.aurelplayer.player.LocalSample
+import com.medram.aurelplayer.player.television
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
@@ -39,6 +54,32 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal val LocalBackdrop = compositionLocalOf<HazeState?> { null }
+
+@Composable
+internal fun livingPhone() = LocalLook.current == Look.CLASSIC && LocalAppParts.current.living && !television()
+
+@Composable
+internal fun rememberBackdrop(): HazeState? =
+    if (livingPhone() && Build.VERSION.SDK_INT >= 31 && !LocalSample.current && LocalView.current.isHardwareAccelerated)
+        rememberHazeState()
+    else null
+
+private val frost = HazeBlurStyle {
+    blurRadius(22.dp)
+    noiseFactor(0.025f)
+}
+
+/** Only the rounded surface samples the page. Text and icons are drawn afterwards. */
+@Composable
+internal fun Modifier.glass(shape: Shape, tint: Color, opacity: Float = 0.76f): Modifier {
+    val source = LocalBackdrop.current
+    val surface = clip(shape)
+    val blurred = if (source == null) surface else surface.hazeBlur(HazeInput.Sources(source), frost)
+    return blurred.background(tint.copy(alpha = if (source == null) 0.91f else opacity))
+        .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+}
 
 /** Whether the index stands on the blurred picture of its title instead of on one colour. */
 @Composable

@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.11 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) makes Classic the default, colours Home from featured artwork and adds rotating featured titles and long-press title menus on phones.
+**Latest release** [3.0.12 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds a floating glass navigation bar and a swipe-down title menu to Classic on phones.
 
 Stable Downloader addresses starting with 2.14.3
 

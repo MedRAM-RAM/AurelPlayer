@@ -1,0 +1,116 @@
+package com.medram.aurelplayer
+
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AppParts
+import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.BackStack
+import com.medram.aurelplayer.ui.Footed
+import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.TitleMenu
+import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.ui.theme.AurelTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = PHONE)
+class ClassicGlassTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun backIsOnTheReadingSideAndOnlyOnInnerPages() {
+        val stack = BackStack(mutableStateListOf(Route.Home))
+        val parts = mutableStateOf(AppParts())
+        var foot = 0.dp
+        rule.setContent {
+            AurelTheme(Look.CLASSIC, parts = parts.value) {
+                val page = Aurel.bg
+                Footed(stack, { page }) { foot = LocalFoot.current }
+            }
+        }
+        rule.onNodeWithTag("bar-back").assertDoesNotExist()
+        rule.onNodeWithText("المكتبة").performClick()
+        rule.onNodeWithText("المكتبة").assertIsSelected()
+        rule.runOnIdle {
+            assertTrue(foot >= 60.dp)
+            stack.push(Route.Settings)
+        }
+        val back = rule.onNodeWithTag("bar-back").assertIsDisplayed()
+        assertTrue(back.getUnclippedBoundsInRoot().left > rule.onNodeWithTag("bar").getUnclippedBoundsInRoot().right)
+        SampleLibrary.shoot(rule, "classic-inner-rtl")
+        back.performClick()
+        rule.runOnIdle {
+            assertEquals(Route.Libraries, stack.top)
+            parts.value = AppParts.decode("bar=EDGE")
+        }
+        rule.runOnIdle {
+            assertEquals(0.dp, foot)
+            parts.value = AppParts(living = false)
+        }
+        rule.runOnIdle { assertEquals(0.dp, foot) }
+    }
+
+    private fun menu(living: Boolean = true) {
+        SampleLibrary.seed()
+        val shown = mutableStateOf(true)
+        rule.setContent {
+            AurelTheme(Look.CLASSIC, parts = AppParts(living = living)) {
+                if (shown.value) TitleMenu(SampleLibrary.charge, Actions({}, { _, _ -> }, { _, _ -> }), {}) {
+                    shown.value = false
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun sheetShowsTheStoryAndClosesOnBack() {
+        menu()
+        rule.onNodeWithText(SampleLibrary.charge.overview!!).assertIsDisplayed()
+        assertTrue(rule.onNodeWithTag("title-sheet").getUnclippedBoundsInRoot().top > 0.dp)
+        SampleLibrary.shoot(rule, "classic-menu-rtl", dialog = true)
+        rule.runOnIdle { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithTag("title-sheet").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "en-w411dp-h891dp-xxhdpi")
+    fun sheetDismissesOnDrag() {
+        menu()
+        SampleLibrary.shoot(rule, "classic-menu-phone", dialog = true)
+        rule.onNodeWithTag("title-sheet").performTouchInput { swipeDown() }
+        rule.onNodeWithTag("title-sheet").assertDoesNotExist()
+    }
+
+    @Test fun disabledKeepsThePlate() {
+        menu(living = false)
+        rule.onNodeWithText(SampleLibrary.charge.name).assertIsDisplayed()
+        rule.onNodeWithTag("title-sheet").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = TV) fun televisionKeepsThePlate() {
+        menu()
+        rule.onNodeWithText(SampleLibrary.charge.name).assertIsDisplayed()
+        rule.onNodeWithTag("title-sheet").assertDoesNotExist()
+        SampleLibrary.shoot(rule, "classic-menu-tv", dialog = true)
+    }
+}

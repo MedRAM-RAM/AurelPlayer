@@ -6,6 +6,18 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.ui.platform.testTag
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.ui.components.Artwork
+import com.medram.aurelplayer.ui.components.artworkShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -98,6 +110,50 @@ internal fun Plate(title: String, detail: String? = null, foot: (@Composable () 
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
         if (foot != null) Box(Modifier.padding(top = 8.dp)) { foot() }
+    }
+}
+
+/** The first page of the Classic menu scrolls as one sheet, even on a short screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TitleSheet(item: Item, note: String?, onDismiss: () -> Unit, choices: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets(0) },
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        shape = shape, containerColor = Color.Transparent, contentColor = Aurel.text,
+        dragHandle = null, scrimColor = Color.Black.copy(alpha = 0.45f),
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.92f)
+            .glass(shape, Aurel.card2, opacity = 0.82f).navigationBarsPadding().testTag("title-sheet")) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp)
+                .size(38.dp, 4.dp).background(Color.White.copy(alpha = 0.42f), RoundedCornerShape(2.dp)))
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl,
+                        Modifier.width(96.dp).aspectRatio(2f / 3f).clip(artworkShape))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(item.seriesName ?: item.name, Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge, color = Aurel.text,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val detail = facts(item, timeWords()).wholeFacts()
+                        if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall,
+                            color = Aurel.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        item.overview?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                color = Aurel.text.copy(alpha = 0.84f), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (!note.isNullOrBlank()) Text(note, Modifier.padding(12.dp), color = Aurel.text)
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 1.dp).background(Aurel.line))
+                choices()
+            }
+        }
     }
 }
 
