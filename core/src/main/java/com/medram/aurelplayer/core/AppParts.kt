@@ -35,6 +35,7 @@ data class AppParts(
     val topPlaces: TopPlaces = TopPlaces.LIBRARY,
     /** Null keeps the original per-look choice and any custom Classic rail. */
     val tvBar: TvBar? = null,
+    val living: Boolean = true,
 ) {
     fun cornerFor(look: Look) = corner ?: if (look == Look.WALL) 0 else 8
 
@@ -79,7 +80,7 @@ data class AppParts(
         titles = b.titles, cards = b.cards, caption = b.caption, marks = b.marks)
 
     fun withPages(b: AppParts) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
-        blur = b.blur, blurAmount = b.blurAmount)
+        living = b.living, blur = b.blur, blurAmount = b.blurAmount)
 
     /** Leave future fields and unfamiliar values intact when another field changes. */
     internal fun patch(raw: String?, old: AppParts): String {
@@ -93,7 +94,7 @@ data class AppParts(
 
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barScale" to barScale,
-        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar,
+        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar, "living" to living,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -117,6 +118,7 @@ data class AppParts(
                 saved["blur"]?.toBooleanStrictOrNull() ?: d.blur,
                 saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
                 saved.one("topPlaces") ?: d.topPlaces, saved.one("tvBar"),
+                saved["living"]?.toBooleanStrictOrNull() ?: d.living,
             )
         }
 

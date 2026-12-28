@@ -43,4 +43,5 @@
     <string name="set_sync_hint">Listens to the voices and moves added subtitles that come too early or too late</string>
     <string name="set_find_intros">Recognize intros and credits</string>
     <string name="set_find_intros_hint">Compares the sound of episodes when the server does not mark them, on your home network</string>
+    <string name="set_living">Living design</string>
 </resources>

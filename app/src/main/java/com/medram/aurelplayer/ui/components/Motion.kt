@@ -6,6 +6,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalViewConfiguration
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.ui.LocalCardMenu
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,12 +49,16 @@ internal val calmSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBoun
  * is left to the part that is [framed] with the same.
  */
 @Composable
-internal fun Modifier.pressable(onClick: () -> Unit, scaleTo: Float = 0.97f, touches: MutableInteractionSource? = null): Modifier {
+internal fun Modifier.pressable(onClick: () -> Unit, scaleTo: Float = 0.97f, touches: MutableInteractionSource? = null, onHold: (() -> Unit)? = null): Modifier {
     val ring = touches == null
     @Suppress("NAME_SHADOWING") val touches = touches ?: remember { MutableInteractionSource() }
     val pressed by touches.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) scaleTo else 1f, calmSpring, label = "press")
-    return graphicsLayer { scaleX = scale; scaleY = scale }
+    val target = graphicsLayer { scaleX = scale; scaleY = scale }
+    // combinedClickable cancels on scrolling and supplies the platform long-press haptic.
+    if (onHold != null) return target.combinedClickable(touches, indication = null, role = Role.Button,
+        onLongClick = onHold, onClick = onClick)
+    return target
         .tvFocus(ring = ring, frame = true).clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
 }
 
@@ -56,4 +68,26 @@ internal fun Modifier.framed(touches: MutableInteractionSource, corner: Dp = art
     if (!television()) return this
     val focused by touches.collectIsFocusedAsState()
     return if (focused) focusFrame(corner) else this
+}
+
+@Composable
+internal fun Modifier.cardPress(item: Item, click: () -> Unit, touches: MutableInteractionSource): Modifier {
+    val menu = LocalCardMenu.current
+    return pressable(click, touches = touches, onHold = menu?.let { { it.held = item } })
+}
+
+@Composable
+internal fun Modifier.holdFrame(touches: MutableInteractionSource): Modifier {
+    if (LocalCardMenu.current == null) return this
+    val pressed by touches.collectIsPressedAsState()
+    val timeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    val progress by animateFloatAsState(if (pressed) 1f else 0f,
+        if (pressed) tween((timeout.toInt() - android.view.ViewConfiguration.getTapTimeout()).coerceAtLeast(1))
+        else calmSpring, label = "hold")
+    val corner = artworkCorner
+    return drawWithContent {
+        drawContent()
+        if (progress > 0f) drawRoundRect(Color.White.copy(alpha = progress.coerceIn(0f, 1f)),
+            cornerRadius = CornerRadius(corner.toPx()), style = Stroke(5.dp.toPx() * progress))
+    }
 }

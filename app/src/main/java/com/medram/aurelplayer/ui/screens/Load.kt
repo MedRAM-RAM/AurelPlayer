@@ -98,6 +98,8 @@ fun <T> rememberLoad(vararg keys: Any?, cacheKey: String? = null, freshMs: Long 
 @Composable
 internal fun ReloadOnChange(reload: () -> Unit) {
     val latest by rememberUpdatedState(reload)
+    val menu = com.medram.aurelplayer.ui.LocalCardMenu.current
+    LaunchedEffect(menu) { menu?.changes?.collect { latest() } }
     val changes = LocalContext.current.app.receiver.changes
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(changes, lifecycle) {

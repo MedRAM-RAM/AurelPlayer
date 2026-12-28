@@ -42,4 +42,5 @@
     <string name="set_sync_hint">声を聴き,遅すぎるまたは早すぎる字幕を追加する</string>
     <string name="set_find_intros">導入情報とクレジットを認識する</string>
     <string name="set_find_intros_hint">サーバーがマークしていないエピソードの音をホームネットワークで比較します</string>
+    <string name="set_living">動きのあるデザイン</string>
 </resources>

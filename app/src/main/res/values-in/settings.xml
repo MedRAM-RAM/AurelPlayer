@@ -42,4 +42,5 @@
     <string name="set_sync_hint">Mendengarkan suara dan menggerakkan subtitle yang datang terlalu awal atau terlalu lambat</string>
     <string name="set_find_intros">Mengenali intros dan kredit</string>
     <string name="set_find_intros_hint">Membandingkan suara episode ketika server tidak menandai mereka, di jaringan rumah Anda</string>
+    <string name="set_living">Desain dinamis</string>
 </resources>

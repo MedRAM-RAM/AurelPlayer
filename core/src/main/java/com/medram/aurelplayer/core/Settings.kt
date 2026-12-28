@@ -35,7 +35,7 @@ enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AM
 
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
-    val look: Look = Look.WALL,
+    val look: Look = Look.CLASSIC,
     /** A design the player alone was given before 2.14.01; its fonts and pieces are where [player] starts from. */
     val playerLook: Look? = null,
     /** The home rows in the viewer's own order, by key; a hidden one has [HIDDEN] in front. Empty is the usual order. */
@@ -240,7 +240,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { preferences ->
             for (key in listOf(K.look, K.playerLook)) {
                 val saved = preferences[key] ?: continue
-                if (look(saved) == null) preferences[key] = Look.WALL.name
+                if (look(saved) == null) preferences[key] = Look.CLASSIC.name
             }
         }
     }.map(::readUi)

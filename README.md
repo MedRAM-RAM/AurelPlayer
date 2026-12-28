@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.1](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds three TV navigation styles and improves remote playback controls, buffering feedback and title placement around subtitles.
+**Latest release** [3.0.11 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) makes Classic the default, colours Home from featured artwork and adds rotating featured titles and long-press title menus on phones.
 
 Stable Downloader addresses starting with 2.14.3
 
