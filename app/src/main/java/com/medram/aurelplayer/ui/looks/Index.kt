@@ -322,7 +322,7 @@ private val wideRoll = RollStyle(76.dp, 62f, 372.dp, chosen = 1.1f, rest = 0.72f
 @Composable
 private fun BoxScope.IndexLists(
     rows: List<Shelf>, places: Places, focus: FocusRequester, height: Dp, onOpen: (Slot) -> Unit, onHold: (Item) -> Unit, onPlay: (Item) -> Unit,
-    up: FocusRequester? = null, onUp: (() -> Unit)? = null, behind: Item? = null,
+    menu: TvMenu? = null, onUp: (() -> Unit)? = null, behind: Item? = null,
 ) {
     val scene = LocalScene.current
     val shown = pageShown()
@@ -364,15 +364,15 @@ private fun BoxScope.IndexLists(
     val name = slot?.let { name(it, words, shelf.key == "episodes") }.orEmpty()
     Box(
         Modifier.fillMaxSize().testTag("rows").focusRequester(focus).tvFocus(initial = true, ring = false).onFocusChanged { focused = it.isFocused }
-            .focusProperties { if (up != null) this.up = up }
             .then(if (tv) Modifier.semantics { contentDescription = listOf(shelf.name, name, line).filter { it.isNotBlank() }.joinToString(", "); role = Role.Button } else Modifier)
             .remote(
                 onMove = { move ->
-                    when (move) {
+                    if (menu != null && menu.atEdge(move, index == 0, at == 0, at >= slots.lastIndex)) menu.enter.requestFocus()
+                    else when (move) {
                         Move.NEXT -> turn(1)
                         Move.BACK -> turn(-1)
                         Move.DOWN -> { walk(1); true }
-                        Move.UP -> walk(-1) || (onUp?.let { it(); true } ?: (up == null))
+                        Move.UP -> walk(-1) || run { onUp?.invoke(); true }
                     }
                 },
                 onOk = { slot?.let(onOpen) },
@@ -420,9 +420,9 @@ private fun BoxScope.IndexLists(
 internal fun IndexHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
     val places = rememberPlaces()
     val names = remember { FocusRequester() }
-    val top = LocalTop.current
+    val menu = LocalNavigation.current
     WideFrame { height ->
-        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, up = top?.enter)
+        IndexLists(rows, places, names, height, actions::openSlot, onHold, actions::start, menu = menu)
         Box(Modifier.padding(start = 48.dp, top = 16.dp)) {
             Sections(rows, rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0), Modifier.offset(x = (-14).dp)) { places.row = it }
         }

@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.player
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,6 +71,15 @@ private const val WIDE = 16f / 9
 @Config(sdk = [35], qualifiers = "ar-w844dp-h390dp-land-xhdpi")
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class SubtitlePlaceTest {
+    @Test fun titleMakesRoomOnlyForSpeechOnItsLine() {
+        val lines = listOf(Rect(300f, 300f, 660f, 340f), Rect(180f, 340f, 780f, 380f))
+        assertNull(titleRoom(lines, 40f, 260f, 300f, true, 10f))
+        assertNull(titleRoom(emptyList(), 40f, 310f, 338f, true, 10f))
+        assertEquals(250f, titleRoom(lines, 40f, 310f, 338f, true, 10f))
+        assertEquals(250f, titleRoom(lines, 920f, 310f, 338f, false, 10f))
+        assertEquals(130f, titleRoom(lines, 40f, 325f, 355f, true, 10f))
+    }
+
     @get:Rule val rule = createComposeRule()
 
     /** The phone in the owner's pictures: 1080 x 2400, letters of 57 pixels. */

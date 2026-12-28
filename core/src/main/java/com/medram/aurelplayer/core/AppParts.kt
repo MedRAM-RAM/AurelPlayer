@@ -33,6 +33,8 @@ data class AppParts(
     val blur: Boolean = false,
     val blurAmount: Int = 50,
     val topPlaces: TopPlaces = TopPlaces.LIBRARY,
+    /** Null keeps the original per-look choice and any custom Classic rail. */
+    val tvBar: TvBar? = null,
 ) {
     fun cornerFor(look: Look) = corner ?: if (look == Look.WALL) 0 else 8
 
@@ -46,6 +48,8 @@ data class AppParts(
     enum class Names { NONE, OPEN, ALL }
 
 
+
+    enum class TvBar { TOP, SIDE, FLOATING }
 
     enum class TopPlaces { LIBRARY, FAVORITES, BOTH }
 
@@ -69,7 +73,7 @@ data class AppParts(
 
     /** Merge one editor into the latest DataStore value. */
     fun withBar(b: AppParts) = copy(bar = b.bar, barGround = b.barGround, barNames = b.barNames,
-        barScale = b.barScale, barLift = b.barLift, barSide = b.barSide, topPlaces = b.topPlaces)
+        barScale = b.barScale, barLift = b.barLift, barSide = b.barSide, topPlaces = b.topPlaces, tvBar = b.tvBar)
 
     fun withLibraries(b: AppParts) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
         titles = b.titles, cards = b.cards, caption = b.caption, marks = b.marks)
@@ -89,7 +93,7 @@ data class AppParts(
 
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barScale" to barScale,
-        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces,
+        "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -112,7 +116,7 @@ data class AppParts(
                 saved.one("caption") ?: d.caption, saved["marks"]?.toBooleanStrictOrNull() ?: d.marks,
                 saved["blur"]?.toBooleanStrictOrNull() ?: d.blur,
                 saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
-                saved.one("topPlaces") ?: d.topPlaces,
+                saved.one("topPlaces") ?: d.topPlaces, saved.one("tvBar"),
             )
         }
 
