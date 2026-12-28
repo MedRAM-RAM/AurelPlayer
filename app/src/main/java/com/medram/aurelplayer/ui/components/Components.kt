@@ -6,6 +6,7 @@ import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.AppParts.Titles
 import com.medram.aurelplayer.core.AppParts.Caption
 import com.medram.aurelplayer.ui.theme.LocalAppParts
+import com.medram.aurelplayer.player.LocalLook
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -102,7 +103,7 @@ internal fun Artwork(url: String?, modifier: Modifier) {
 
 /** How large covers are, against the usual size. */
 @Composable
-internal fun cardScale(): Float = scale(LocalAppParts.current.cards)
+internal fun cardScale(): Float = scale(LocalAppParts.current.cardsFor(LocalLook.current))
 
 internal fun scale(size: PlayerParts.Size): Float = when (size) { PlayerParts.Size.SMALL -> 0.8f; PlayerParts.Size.MEDIUM -> 1f; PlayerParts.Size.LARGE -> 1.42f }
 

@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.12 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds a floating glass navigation bar and a swipe-down title menu to Classic on phones.
+**Latest release** [3.0.13 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds poster and card sizing, season browsing on episode pages, a floating title and translucent player controls to Classic.
 
 Stable Downloader addresses starting with 2.14.3
 

@@ -35,7 +35,7 @@ internal class TitlePage(
     val favorite: TitleToggleState,
     val watched: TitleToggleState,
     val seasons: Loaded<List<Item>>?,
-    val season: Item?,
+    val browsingSeason: Item?,
     val pickSeason: (UUID) -> Unit,
     val episodes: Loaded<List<Item>>?,
     /** What lies in a collection. */
@@ -52,6 +52,8 @@ internal class TitlePage(
     /** Asks again for the title and all that depends on what was watched. */
     val reload: () -> Unit,
 ) {
+    // Browsing another season below an episode must not redirect menu actions to that season.
+    val season: Item? get() = browsingSeason.takeIf { item.kind == ItemKind.SERIES }
     val seasonList: List<Item> get() = seasons.list()
     val episodeList: List<Item> get() = episodes.list()
     val insideList: List<Item> get() = inside.list()
@@ -109,10 +111,12 @@ private const val HOUR = 3_600_000L
 
 /**
  * Loads what surrounds [item] and keeps its choices. The season that opens first is [open], or the one with the next
- * episode to watch; without an answer from the server it is the first, and its first unwatched episode is next.
+ * episode to watch. An episode page starts on its own season and keeps the same play target when browsing.
  */
 @Composable
-internal fun rememberTitlePage(item: Item, reload: () -> Unit, from: Sources, open: UUID? = null): TitlePage {
+internal fun rememberTitlePage(
+    item: Item, reload: () -> Unit, from: Sources, open: UUID? = null, showSiblings: Boolean = false,
+): TitlePage {
     val client = LocalContext.current.app.client
     // Kept here, above the lazy list, so an update in flight survives its header scrolling away.
     val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it) }
@@ -122,21 +126,28 @@ internal fun rememberTitlePage(item: Item, reload: () -> Unit, from: Sources, op
     }
     val menu = remember(item.id) { mutableStateOf(false) }
     val series = item.kind == ItemKind.SERIES
-    val seasons = if (series) rememberLoad(item.id, cacheKey = "seasons:${item.id}") { from.seasons(item.id) } else null
+    val siblings = showSiblings && item.kind == ItemKind.EPISODE && item.seriesId != null
+    val seriesId = if (series) item.id else item.seriesId.takeIf { siblings }
+    val seasons = seriesId?.let { id -> rememberLoad(id, cacheKey = "seasons:$id") { from.seasons(id) } }
     val next = if (series) rememberLoad<Item?>(item.id, item.played, cacheKey = "next:${item.id}", freshMs = 0) { runCatching { from.next(item.id) }.getOrNull() } else null
     val up = (next?.state as? Load.Ok)?.value
     val list = (seasons?.state as? Load.Ok)?.value.orEmpty()
     var picked by rememberSaveable(item.id) { mutableStateOf(open) }
-    val season = list.find { it.id == picked } ?: list.find { it.id == up?.seasonId } ?: list.firstOrNull()
+    val preferred = if (siblings) item.seasonId else up?.seasonId
+    val season = list.find { it.id == picked }
+        ?: list.find { it.id == preferred }
+        ?: list.find { siblings && item.parentIndex != null && it.index == item.parentIndex }
+        ?: list.firstOrNull()
     // A server may have episodes without season folders. Null requests all episodes.
-    val episodes = if (seasons?.state is Load.Ok && next?.state !is Load.Loading) {
-        key(item.id, season?.id, item.played) {
-            rememberLoad(cacheKey = "episodes:${item.id}:${season?.id}", freshMs = 0) { from.episodes(item.id, season?.id) }
+    val episodes = if (seriesId != null && seasons?.state is Load.Ok && next?.state !is Load.Loading) {
+        key(seriesId, season?.id, item.played) {
+            rememberLoad(cacheKey = "episodes:$seriesId:${season?.id}", freshMs = 0) { from.episodes(seriesId, season?.id) }
         }
     } else null
     val inside = if (item.kind == ItemKind.COLLECTION) rememberLoad(item.id, item.played, cacheKey = "inside:${item.id}", freshMs = 0) { from.inside(item.id) } else null
     val titles = ((episodes ?: inside)?.state as? Load.Ok)?.value.orEmpty().filter { it.isPlayable }
     val target = when {
+        siblings -> item.takeIf { it.isPlayable }
         item.isPlayable -> item
         series && picked == null && up != null -> titles.find { it.id == up.id } ?: up
         else -> titles.firstOrNull { !it.played } ?: titles.firstOrNull()

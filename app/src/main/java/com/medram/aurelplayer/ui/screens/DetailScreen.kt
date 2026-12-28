@@ -1,6 +1,9 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,15 +46,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -57,7 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
@@ -70,6 +76,7 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
@@ -84,11 +91,16 @@ import com.medram.aurelplayer.ui.components.artworkShape
 import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
+import com.medram.aurelplayer.ui.looks.LocalBackdrop
 import com.medram.aurelplayer.ui.looks.LookTitle
 import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.looks.absent
+import com.medram.aurelplayer.ui.looks.glass
+import com.medram.aurelplayer.ui.looks.rememberBackdrop
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import dev.chrisbanes.haze.hazeSource
 import java.util.UUID
 
 @Composable
@@ -113,12 +125,14 @@ internal fun DetailContent(
         LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, from, season) }
         return
     }
+    val living = LocalAppParts.current.living
     BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
         // Keep the icon row visible even in a short landscape or multi-window viewport.
         val coverHeight = if (television()) maxHeight * 0.48f else minOf(LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - 52.dp).coerceAtLeast(96.dp))
         when (val state = load.state) {
             Load.Loading -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (living) TitleSkeleton(coverHeight)
+                else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Skeleton(Modifier.fillMaxWidth().height(coverHeight))
                     Skeleton(Modifier.padding(top = 16.dp).width(156.dp).height(18.dp))
                     Skeleton(Modifier.padding(top = 14.dp).width(220.dp).height(14.dp))
@@ -130,13 +144,24 @@ internal fun DetailContent(
                 DetailBack(onBack)
             }
             is Load.Ok -> {
-                val page = rememberTitlePage(state.value, load.reload, from, season)
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current)) {
+                val page = rememberTitlePage(state.value, load.reload, from, season, showSiblings = true)
+                val list = rememberLazyListState()
+                val entrance = if (living) rememberTitleEntrance(page.item.id) else null
+                // The capsule and the list are siblings. The outer source belongs to the bottom bar.
+                val source = rememberBackdrop()
+                val background = if (source == null) Modifier else Modifier.hazeSource(source)
+                LazyColumn(
+                    Modifier.fillMaxSize().then(background).revealSections(list, entrance), state = list,
+                    contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current),
+                ) {
                     item(key = "title") {
-                        TitleHeader(page, coverHeight, actions, onBack)
-                        Synopsis(page.item)
+                        TitleHeader(page, coverHeight, actions, onBack, entrance)
+                        Synopsis(page.item, Modifier.reveal(entrance, TitleStage.Details))
                     }
                     titleSections(page, actions)
+                }
+                if (living) CompositionLocalProvider(LocalBackdrop provides source) {
+                    FloatingTitle(page.item, list, Modifier.align(Alignment.TopCenter))
                 }
                 if (page.menu.value) TitleMenu(page, actions, onBack)
             }
@@ -144,13 +169,33 @@ internal fun DetailContent(
     }
 }
 
+@Composable
+private fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
+    val visible by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    AnimatedVisibility(
+        visible, modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp),
+        enter = fadeIn(), exit = fadeOut(),
+    ) {
+        Text(
+            item.name, color = Aurel.text, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 40.dp).glass(CircleShape, Aurel.card2, opacity = 0.87f)
+                .testTag("floating-title").padding(horizontal = 18.dp, vertical = 9.dp),
+        )
+    }
+}
+
 /** What follows the header of a title page, down to the people and similar titles. On a [wide] page the episodes stand side by side. */
 internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false) {
     val item = page.item
-    if (item.kind == ItemKind.SERIES) {
+    val siblings = item.kind == ItemKind.EPISODE && page.seasons != null
+    val episodesToShow = if (siblings) page.episodeList.filterNot { it.id == item.id } else page.episodeList
+    val showPicker = page.seasonList.size > 1
+    val showSiblings = siblings && (showPicker || episodesToShow.isNotEmpty() || page.episodes?.state !is Load.Ok)
+    if (item.kind == ItemKind.SERIES || showSiblings) {
         item(key = "seasons") {
             SectionTitle(stringResource(R.string.set_episodes))
-            if (page.seasonList.size > 1) SeasonPicker(page.seasonList, page.season?.id, page.pickSeason)
+            if (showPicker) SeasonPicker(page.seasonList, page.browsingSeason?.id, page.pickSeason, siblings)
         }
         val seasons = page.seasons
         val episodes = page.episodes
@@ -162,9 +207,9 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
             episodes?.state !is Load.Ok -> items(3, contentType = { "loading" }) {
                 Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
             }
-            page.episodeList.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
-            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(page.episodeList, page.target) { if (!it.missing) actions.open(it) } }
-            else -> items(page.episodeList, key = { it.id }, contentType = { "episode" }) { ep ->
+            episodesToShow.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
+            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(episodesToShow, page.target) { if (!it.missing) actions.open(it) } }
+            else -> items(episodesToShow, key = { it.id }, contentType = { "episode" }) { ep ->
                 EpisodeRow(ep) { if (!ep.missing) actions.open(ep) }
             }
         }
@@ -193,8 +238,8 @@ private fun TitleRow(name: String, titles: List<Item>, actions: Actions, at: Ite
 }
 
 @Composable
-internal fun Synopsis(item: Item) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
+private fun Synopsis(item: Item, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
         item.overview?.takeIf { it.isNotBlank() }?.let { text ->
             var open by rememberSaveable(item.id) { mutableStateOf(false) }
             Text(
@@ -207,8 +252,9 @@ internal fun Synopsis(item: Item) {
 }
 
 @Composable
-private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID) -> Unit, startAtSelection: Boolean) {
+    val start = if (startAtSelection) seasons.indexOfFirst { it.id == selectedId }.coerceAtLeast(0) else 0
+    LazyRow(state = rememberLazyListState(start), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(seasons, key = { it.id }) { season ->
             val selected = season.id == selectedId
             Box(

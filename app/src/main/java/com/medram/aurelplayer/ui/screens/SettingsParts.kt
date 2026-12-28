@@ -246,7 +246,7 @@ private fun Desk.Appearance() {
             scope.launch { app.settings.updateUi { it.copy(app = it.app.copy(living = on)) } }
         }
         SetRow(stringResource(if (television()) R.string.set_places else R.string.set_bar), stringResource(if (ui.app.plainBar() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.BarLooks) }
-        SetRow(stringResource(R.string.set_libraries), stringResource(if (ui.app.plainLibraries() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.LibraryLooks) }
+        SetRow(stringResource(R.string.set_libraries), stringResource(if (ui.app.plainLibraries(ui.look) == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.LibraryLooks) }
         SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
         // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
         if (ui.look in listOf(Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }

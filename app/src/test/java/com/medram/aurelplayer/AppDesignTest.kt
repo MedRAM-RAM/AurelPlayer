@@ -41,6 +41,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Library
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.UiSettings
 import com.medram.aurelplayer.player.television
@@ -214,6 +215,18 @@ class AppDesignTest {
         shoot("app-pages-blue-phone")
         pick("إعادة الشكل الأصلي") { it.app == AppParts() }
         assertEquals("the arrangement is no piece to take back", Look.WALL, app.ui.value.look)
+    }
+
+    @Test fun posterAndWideCardSizeInTheInterfaceEditor() {
+        show { PagesDesignScreen(null) }
+        val words = "الصفحات كما ستظهر"
+        val normal = picture(words)
+        rule.onNodeWithText(app.getString(R.string.pages_card_size)).performScrollTo()
+        pick("كبير") { it.app.classicCards == PlayerParts.Size.LARGE }
+        assertFalse(normal.sameAs(picture(words)))
+        SampleLibrary.shoot(rule, "classic-cards-large")
+        pick("صغير") { it.app.classicCards == PlayerParts.Size.SMALL }
+        assertEquals(PlayerParts.Size.SMALL, runBlocking { app.settings.currentUi().app.cardsFor(Look.CLASSIC) })
     }
 
     @Test fun everyArrangementIsDrawnSmall() {

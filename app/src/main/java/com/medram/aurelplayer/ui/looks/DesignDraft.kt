@@ -99,7 +99,7 @@ internal fun DesignDraft(
 internal fun UiSettings.applyDesign(title: Int, next: UiSettings): UiSettings = when (title) {
     R.string.set_player_look -> copy(player = next.player, playerLook = next.playerLook)
     R.string.set_bar, R.string.set_places -> copy(app = app.withBar(next.app))
-    R.string.set_libraries -> copy(app = app.withLibraries(next.app))
-    R.string.set_look -> copy(app = app.withPages(next.app), look = next.look, face = next.face)
+    R.string.set_libraries -> copy(app = app.withLibraries(next.app, next.look))
+    R.string.set_look -> copy(app = app.withPages(next.app, next.look), look = next.look, face = next.face)
     else -> error("Unknown design editor $title")
 }

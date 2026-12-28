@@ -7,16 +7,25 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Person
@@ -27,6 +36,7 @@ import com.medram.aurelplayer.ui.screens.Loaded
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.io.File
 import java.util.UUID
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,6 +78,94 @@ class DetailShotTest {
         return Uri.fromFile(file).toString()
     }
 
+    @Test fun loading() {
+        rule.setContent {
+            AurelTheme { DetailContent(Loaded(Load.Loading) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources()) }
+        }
+        rule.onNodeWithTag("title-loading").assertIsDisplayed()
+        dir?.resolve("classic-loading.png")?.outputStream()?.use {
+            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun episodeOpensItsSeasonAndKeepsItsPlayTarget() {
+        val series = UUID.randomUUID()
+        val first = Item(UUID.randomUUID(), "الموسم الأول", ItemKind.SEASON, index = 1)
+        val second = Item(UUID.randomUUID(), "الموسم الثاني", ItemKind.SEASON, index = 2)
+        val episode = Item(UUID.randomUUID(), "العبور", ItemKind.EPISODE, seriesId = series,
+            seasonId = second.id, parentIndex = 2, index = 2, seriesName = "خلف القمة")
+        val previous = episode.copy(id = UUID.randomUUID(), index = 1, name = "العودة")
+        val another = previous.copy(id = UUID.randomUUID(), name = "الرسالة", seasonId = first.id, parentIndex = 1)
+        var opened: UUID? = null
+        var played: UUID? = null
+        val actions = Actions({ opened = it.id }, { it, _ -> played = it.id }, { _, _ -> })
+        rule.setContent {
+            AurelTheme {
+                Surface {
+                    DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources(
+                        seasons = { assertEquals(series, it); listOf(first, second) },
+                        episodes = { id, season ->
+                            assertEquals(series, id)
+                            if (season == second.id) listOf(previous, episode) else listOf(another)
+                        },
+                    ))
+                }
+            }
+        }
+        rule.onNodeWithText(second.name).assertIsSelected()
+        rule.onNodeWithText("2. العبور").assertDoesNotExist()
+        rule.onNodeWithText("1. العودة").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals(previous.id, opened) }
+        SampleLibrary.shoot(rule, "classic-siblings")
+        rule.onNodeWithText(first.name).performClick()
+        rule.onNodeWithText("1. الرسالة").assertIsDisplayed()
+        rule.onNodeWithContentDescription("تشغيل").performClick()
+        rule.runOnIdle { assertEquals(episode.id, played) }
+    }
+
+    @Test fun episodesWithoutSeasonFolders() {
+        val series = UUID.randomUUID()
+        val current = Item(UUID.randomUUID(), "العبور", ItemKind.EPISODE, seriesId = series, index = 1)
+        val other = current.copy(id = UUID.randomUUID(), name = "العودة", index = 2)
+        rule.setContent {
+            AurelTheme {
+                DetailContent(Loaded(Load.Ok(current)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},
+                    sources(seasons = { emptyList() }, episodes = { id, season ->
+                        assertEquals(series, id)
+                        assertEquals(null, season)
+                        listOf(current, other)
+                    }))
+            }
+        }
+        rule.onNodeWithText("1. العبور").assertDoesNotExist()
+        rule.onNodeWithText("2. العودة").assertIsDisplayed()
+    }
+
+    @Test fun titleReturnsOnScroll() = scrollTitle(true)
+    @Test fun plainClassicDoesNotFloat() = scrollTitle(false)
+
+    private fun scrollTitle(living: Boolean) {
+        val series = movie.copy(kind = ItemKind.SERIES)
+        val episodes = List(18) { Item(UUID.randomUUID(), "حلقة", ItemKind.EPISODE, index = it + 1) }
+        rule.setContent {
+            AurelTheme(parts = AppParts(living = living)) {
+                Surface {
+                    DetailContent(Loaded(Load.Ok(series)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},
+                        sources(episodes = { _, _ -> episodes }))
+                }
+            }
+        }
+        val capsule = rule.onNodeWithTag("floating-title")
+        capsule.assertDoesNotExist()
+        rule.onRoot().performTouchInput { swipeUp() }
+        if (living) {
+            capsule.assertIsDisplayed().assertTextEquals(series.name)
+            SampleLibrary.shoot(rule, "classic-floating-title")
+            repeat(3) { rule.onRoot().performTouchInput { swipeDown() } }
+        }
+        capsule.assertDoesNotExist()
+    }
+
     @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar")
 
     @Test fun series() = render(movie.copy(kind = ItemKind.SERIES, runtimeMs = null), "تشغيل S1:E1", "series-ar")
@@ -83,10 +181,12 @@ class DetailShotTest {
         }
         rule.setContent {
             AurelTheme {
-                DetailContent(
-                    Loaded(Load.Ok(item)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},
-                    sources(seasons = { seasons }, episodes = { _, _ -> episodes }),
-                )
+                Surface {
+                    DetailContent(
+                        Loaded(Load.Ok(item)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},
+                        sources(seasons = { seasons }, episodes = { _, _ -> episodes }),
+                    )
+                }
             }
         }
         rule.onNodeWithContentDescription(label).assertIsDisplayed()

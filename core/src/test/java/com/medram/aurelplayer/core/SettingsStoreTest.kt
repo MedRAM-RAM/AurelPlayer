@@ -306,6 +306,23 @@ class SettingsStoreTest {
         assertEquals(custom, AppParts.decode(custom.encode() + ",tvBar=UNKNOWN"))
     }
 
+    @Test fun classicCardSizeFollowsTheExistingChoiceUntilChanged() = runTest(UnconfinedTestDispatcher()) {
+        val old = AppParts.decode("cards=SMALL")
+        val large = old.withCardSize(Look.CLASSIC, PlayerParts.Size.LARGE)
+        assertEquals(PlayerParts.Size.SMALL, old.cardsFor(Look.CLASSIC))
+        assertEquals(large, old.withPages(large, Look.CLASSIC))
+        assertEquals(large, old.withLibraries(large, Look.CLASSIC))
+        assertEquals(old, large.plainPages(Look.CLASSIC))
+        assertEquals(old, large.plainLibraries(Look.CLASSIC))
+        val s = store(this)
+        s.updateUi { it.copy(app = large) }
+        assertEquals(large, s.currentUi().app)
+        for (look in listOf(Look.WALL, Look.INDEX)) {
+            assertEquals(PlayerParts.Size.SMALL, large.cardsFor(look))
+            assertEquals(large, large.plainPages(look))
+        }
+    }
+
     @Test
     fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
         val edge = AppParts.decode("bar=EDGE")

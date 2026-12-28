@@ -985,7 +985,7 @@ internal fun Controls(
         drawingInsets,
     )
     if (!tv && info == null && sight == null && Shortcut.LOCK in Shortcut.resolve(state.settings.buttons)) LockPlace {
-        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK)) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
+        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK).controlGlass()) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
     }
 }
 
@@ -1123,7 +1123,7 @@ internal fun CastPane(item: Item) {
 @Composable
 fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
-    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).controlEmphasis().tvFocus(ring = false).semantics { contentDescription = label }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).controlEmphasis().tvFocus(ring = false).controlGlass(1.dp).semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.SeekBack, null, tint = Color.White, modifier = Modifier.size(42.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
             Text(seconds.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
@@ -1244,7 +1244,8 @@ private fun SkipButton(text: String, onClick: () -> Unit, armed: Boolean, modifi
     // [armed]: the controls are away and OK on the remote does this, so it looks the part.
     val ink = if (armed) Color(0xFF111113) else Color.White
     Row(
-        modifier.height(48.dp).controlEmphasis().tvFocus(ring = false).clip(RoundedCornerShape(8.dp)).background(if (armed) Color.White else Color.Transparent).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
+        modifier.height(48.dp).controlEmphasis().tvFocus(ring = false).clip(RoundedCornerShape(8.dp))
+            .then(if (armed) Modifier.background(Color.White) else Modifier.controlGlass(1.dp)).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = if (armed) TextStyle.Default else TextStyle(shadow = TextShadow))
