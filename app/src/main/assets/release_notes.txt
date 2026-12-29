@@ -1,10 +1,8 @@
-What's new in 3.0.23
+What's new in 3.0.24
 
-- Wall and Index are now one look, called Stage. There are two looks: Classic and Stage.
-- Stage on television: the picture of the title under the remote fills the screen, with its logo and story above the rows of posters.
-- Stage on a phone: the titles to continue and the new ones take turns at the top as large pictures, swiped through, with the posters below.
-- The player has two designs: plain buttons, and logos. The posters, film strip and chapter designs are gone; if you used one of them you now have the logo design.
-- Television navigation can stand at the top, on the right or on the left. It blends into the page, moving to it lands on the open page, and Home is in it. The bars at the bottom of the screen are gone.
-- The phone bar with the picture of what you were watching is gone. The open place now sits in a white pill.
-- The cast button is always at the top of the home page.
-- Posters give a little under your finger.
+- Movie and series pages have two new designs, Cover and Poster. They replace Cinema and Panorama; choose in Settings, Appearance.
+- Cover: the title is printed large across the picture, over a colour taken from it, with the rating, length, year and quality as large numbers.
+- Poster: the picture fills the page, with the logo and the names of the cast and crew. A name opens that person's page.
+- Play is no longer a wide white bar. It is now the word and its triangle, with a thin line showing how far you got.
+- On television the picture of a title reaches the top of the screen, behind the navigation.
+- The trailer has its own button on the page of a title.

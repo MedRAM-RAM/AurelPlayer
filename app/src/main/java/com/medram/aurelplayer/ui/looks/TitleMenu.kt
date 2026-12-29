@@ -25,7 +25,6 @@ import androidx.core.net.toUri
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.TrailerActivity
 import com.medram.aurelplayer.app
-import com.medram.aurelplayer.core.AppParts.TitleLayout
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
@@ -78,7 +77,6 @@ import com.medram.aurelplayer.ui.screens.rememberKept
 import com.medram.aurelplayer.ui.screens.rememberLoad
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
 import com.medram.aurelplayer.ui.theme.Aurel
-import com.medram.aurelplayer.ui.theme.LocalAppParts
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
@@ -302,7 +300,8 @@ private fun Main(
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (rights.subtitles && item.isPlayable) Do(R.string.menu_find_subtitles, PlayerIcons.Captions, onClick = then { actions.go(Route.Subtitles(item.id.toString(), item.name)) })
     if (item.isPlayable && item.chapters.size > 1) Do(R.string.menu_chapters, LibraryIcons.List, Sheet.CHAPTERS) { open(Sheet.CHAPTERS) }
-    if (trailers > 0 && (page == null || LocalAppParts.current.layout != TitleLayout.PANORAMA)) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
+    // An open title page has its own trailer button.
+    if (trailers > 0 && page == null) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
         if (only != null) onTrailer(only) else open(Sheet.TRAILERS)
     }

@@ -20,8 +20,13 @@
     <string name="lib_posters">广告</string>
     <string name="lib_stills">宽幅图片</string>
     <string name="set_title_design">电影和剧集页面</string>
-    <string name="detail_cinema">影院</string>
-    <string name="detail_panorama">全景</string>
+    <string name="detail_cover">封面</string>
+    <string name="detail_sheet">海报</string>
+    <string name="fig_minutes">分钟</string>
+    <string name="fig_year">年份</string>
+    <string name="fig_quality">画质</string>
+    <string name="billing_cast">主演</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">文字</string>
     <string name="bar_light">光线</string>
     <string name="look_stage">舞台</string>

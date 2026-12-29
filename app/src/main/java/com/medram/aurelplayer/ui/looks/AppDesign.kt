@@ -238,7 +238,7 @@ private fun SampleFrame(route: Route, content: @Composable () -> Unit) {
     if (LocalLook.current == Look.CLASSIC) {
         val page = Aurel.bg
         Footed(stack, { page }, bar = !tv) {
-            BesidePlaces(stack, tv, remember { FocusRequester() }, {}, content)
+            BesidePlaces(stack, tv, remember { FocusRequester() }, {}, page = content)
         }
     } else LookFrame(stack, LocalScene.current, content = content)
 }

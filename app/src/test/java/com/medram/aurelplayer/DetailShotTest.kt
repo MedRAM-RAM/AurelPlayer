@@ -105,9 +105,9 @@ class DetailShotTest {
     @Test fun wallEpisodePage() = episodePage(Look.STAGE)
     @Test fun indexEpisodePage() = episodePage(Look.STAGE)
 
-    @Test fun customEpisodeCardsKeepPlayTarget() = episodePage(Look.CLASSIC, TitleLayout.PANORAMA)
+    @Test fun customEpisodeCardsKeepPlayTarget() = episodePage(Look.CLASSIC, TitleLayout.SHEET)
 
-    private fun episodePage(look: Look, layout: TitleLayout = TitleLayout.CINEMA) {
+    private fun episodePage(look: Look, layout: TitleLayout = TitleLayout.COVER) {
         val series = UUID.randomUUID()
         val first = Item(UUID.randomUUID(), "الموسم الأول", ItemKind.SEASON, index = 1)
         val second = Item(UUID.randomUUID(), "الموسم الثاني", ItemKind.SEASON, index = 2)
@@ -185,13 +185,13 @@ class DetailShotTest {
         capsule.assertDoesNotExist()
     }
 
-    @Test fun customCinema() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)
-    @Test fun customPanorama() = titleLayout(TitleLayout.PANORAMA, Look.STAGE)
-    @Test @Config(qualifiers = TV) fun customPanoramaTv() = titleLayout(TitleLayout.PANORAMA, Look.CLASSIC, tv = true)
+    @Test fun customCover() = titleLayout(TitleLayout.COVER, Look.CLASSIC)
+    @Test fun customSheet() = titleLayout(TitleLayout.SHEET, Look.STAGE)
+    @Test @Config(qualifiers = TV) fun customSheetTv() = titleLayout(TitleLayout.SHEET, Look.CLASSIC, tv = true)
     @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi", fontScale = 1.25f)
-    fun customCinemaSmall() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)
+    fun customCoverSmall() = titleLayout(TitleLayout.COVER, Look.CLASSIC, small = true)
 
-    private fun titleLayout(layout: TitleLayout, look: Look, tv: Boolean = false) {
+    private fun titleLayout(layout: TitleLayout, look: Look, tv: Boolean = false, small: Boolean = false) {
         val name = if (dir != null) logo() else null
         val item = movie.copy(logoUrl = name)
         var played: UUID? = null
@@ -208,7 +208,7 @@ class DetailShotTest {
             }
         }
         rule.onNodeWithTag("layout-${layout.name}").assertIsDisplayed()
-        SampleLibrary.shoot(rule, "detail-${layout.name}-${look.name}" + if (tv) "-tv" else "")
+        SampleLibrary.shoot(rule, "detail-${layout.name}-${look.name}" + if (tv) "-tv" else if (small) "-small" else "")
         val play = rule.onNodeWithText("تشغيل")
         if (tv) play.assertIsFocused()
         play.assertIsDisplayed().performClick()
@@ -216,7 +216,7 @@ class DetailShotTest {
     }
 
     @Test @Config(qualifiers = "en-w840dp-h420dp-land-mdpi")
-    fun customCinemaLandscapeKeepsOnePlay() {
+    fun customCoverLandscapeKeepsOnePlay() {
         val film = movie.copy(positionMs = 180_000)
         rule.setContent {
             AurelTheme(parts = AppParts()) {
@@ -226,14 +226,14 @@ class DetailShotTest {
             }
         }
         rule.onNodeWithText("Resume from 3:00").assertIsDisplayed()
-        SampleLibrary.shoot(rule, "cinema-landscape")
+        SampleLibrary.shoot(rule, "cover-landscape")
     }
 
-    @Test fun customPanoramaShowsAvailableTrailers() {
+    @Test fun customSheetShowsAvailableTrailers() {
         val preview = Trailer("مقدمة", "https://example.invalid/trailer")
         val film = movie.copy(trailers = listOf(preview))
         rule.setContent {
-            AurelTheme(parts = AppParts(layout = TitleLayout.PANORAMA)) {
+            AurelTheme(parts = AppParts(layout = TitleLayout.SHEET)) {
                 Surface {
                     DetailContent(Loaded(Load.Ok(film)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources())
                 }
@@ -246,7 +246,7 @@ class DetailShotTest {
     /** Every layout in every design keeps what the title is above what can be done with it. */
     @Test fun factsStandAbovePlayEverywhere() {
         val look = mutableStateOf(Look.CLASSIC)
-        val layout = mutableStateOf(TitleLayout.CINEMA)
+        val layout = mutableStateOf(TitleLayout.COVER)
         rule.setContent {
             AurelTheme(look.value, parts = AppParts(layout = layout.value)) {
                 Surface { DetailContent(Loaded(Load.Ok(movie)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources()) }
@@ -262,7 +262,8 @@ class DetailShotTest {
         }
     }
 
-    @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar")
+    // A one-sheet shows the title's logo; a cover prints the name itself, which the other two here check.
+    @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar", TitleLayout.SHEET)
 
     @Test fun series() = render(movie.copy(kind = ItemKind.SERIES, runtimeMs = null), "تشغيل \u2068S1:E1\u2069", "series-ar")
 
@@ -270,13 +271,13 @@ class DetailShotTest {
     @Config(qualifiers = "w840dp-h420dp-land-mdpi")
     fun landscapeResume() = render(movie.copy(positionMs = 180_000), "Resume from 3:00", "resume-landscape")
 
-    private fun render(item: Item, label: String, name: String) {
+    private fun render(item: Item, label: String, name: String, layout: TitleLayout = TitleLayout.COVER) {
         val seasons = listOf("الموسم الأول", "الموسم الثاني").map { Item(UUID.randomUUID(), it, ItemKind.SEASON) }
         val episodes = listOf("العودة", "الرسالة", "العبور").mapIndexed { index, title ->
             Item(UUID.randomUUID(), title, ItemKind.EPISODE, index = index + 1, parentIndex = 1, thumbUrl = art("landscape"), runtimeMs = 2_850_000)
         }
         rule.setContent {
-            AurelTheme {
+            AurelTheme(parts = AppParts(layout = layout)) {
                 Surface {
                     DetailContent(
                         Loaded(Load.Ok(item)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {},

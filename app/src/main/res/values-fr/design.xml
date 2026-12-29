@@ -20,8 +20,13 @@
     <string name="lib_posters">Affiches</string>
     <string name="lib_stills">Images larges</string>
     <string name="set_title_design">Pages des films et séries</string>
-    <string name="detail_cinema">Cinéma</string>
-    <string name="detail_panorama">Panorama</string>
+    <string name="detail_cover">Couverture</string>
+    <string name="detail_sheet">Affiche</string>
+    <string name="fig_minutes">min</string>
+    <string name="fig_year">Année</string>
+    <string name="fig_quality">Qualité</string>
+    <string name="billing_cast">Avec</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Mots</string>
     <string name="bar_light">Trait de lumière</string>
     <string name="look_stage">Scène</string>

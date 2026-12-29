@@ -20,8 +20,13 @@
     <string name="lib_posters">Plakate</string>
     <string name="lib_stills">Große Bilder</string>
     <string name="set_title_design">Filme und Serien</string>
-    <string name="detail_cinema">Kino</string>
-    <string name="detail_panorama">Panorama</string>
+    <string name="detail_cover">Titelseite</string>
+    <string name="detail_sheet">Plakat</string>
+    <string name="fig_minutes">Min.</string>
+    <string name="fig_year">Jahr</string>
+    <string name="fig_quality">Qualität</string>
+    <string name="billing_cast">Mit</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Wörter</string>
     <string name="bar_light">Lichtlinie</string>
     <string name="look_stage">Bühne</string>

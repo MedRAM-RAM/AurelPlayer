@@ -20,8 +20,13 @@
     <string name="lib_posters">Posters</string>
     <string name="lib_stills">Wide pictures</string>
     <string name="set_title_design">Movie and series pages</string>
-    <string name="detail_cinema">Cinema</string>
-    <string name="detail_panorama">Panorama</string>
+    <string name="detail_cover">Cover</string>
+    <string name="detail_sheet">Poster</string>
+    <string name="fig_minutes">min</string>
+    <string name="fig_year">Year</string>
+    <string name="fig_quality">Quality</string>
+    <string name="billing_cast">Starring</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Words</string>
     <string name="bar_light">Line of light</string>
     <string name="look_stage">Stage</string>

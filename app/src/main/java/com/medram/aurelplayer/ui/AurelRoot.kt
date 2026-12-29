@@ -68,6 +68,7 @@ import kotlinx.coroutines.CancellationException
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.looks.LookShell
+import com.medram.aurelplayer.ui.looks.Placed
 import com.medram.aurelplayer.ui.looks.PagesDesignScreen
 import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
 import com.medram.aurelplayer.ui.looks.TitleDesignScreen
@@ -276,7 +277,7 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
             ElsewhereBar(stack.top, stack::push)
             GroupBar(stack.top, stack::push)
         }) {
-            UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize()) { BesidePlaces(stack, tv, rail, { onRail = it }) {
+            UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize()) { BesidePlaces(stack, tv, rail, { onRail = it }, perPage = true) {
                 LaunchedEffect(Unit) { updater.checkIfDue() }
                 val depth = stack.entries.size
                 AnimatedContent(
@@ -293,9 +294,11 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                     saved.SaveableStateProvider("${d - 1}:$route") {
                         // Tells a page that it is on its way out, or it keeps its colour behind the next one until it is gone.
                         CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
-                            RemotePage(stack, d, route) {
-                                if (tv) PageOf(route, stack, actions)
-                                else ClassicCardMenu(actions) { PageOf(route, stack, actions) }
+                            Placed(route) {
+                                RemotePage(stack, d, route) {
+                                    if (tv) PageOf(route, stack, actions)
+                                    else ClassicCardMenu(actions) { PageOf(route, stack, actions) }
+                                }
                             }
                         }
                     }
@@ -348,8 +351,10 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
 
 /** The page of a television with the app's places where they were chosen to be. */
 @Composable
-internal fun BesidePlaces(stack: BackStack, tv: Boolean, enter: FocusRequester, onOpen: (Boolean) -> Unit, page: @Composable () -> Unit) {
-    if (tv) TvNavigation(stack, LocalAppParts.current.tvBar, enter, onOpen, page) else page()
+internal fun BesidePlaces(
+    stack: BackStack, tv: Boolean, enter: FocusRequester, onOpen: (Boolean) -> Unit, perPage: Boolean = false, page: @Composable () -> Unit,
+) {
+    if (tv) TvNavigation(stack, LocalAppParts.current.tvBar, enter, onOpen, perPage, page) else page()
 }
 
 internal class CardMenu {

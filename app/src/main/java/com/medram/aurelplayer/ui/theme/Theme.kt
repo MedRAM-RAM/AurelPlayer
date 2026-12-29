@@ -111,7 +111,7 @@ private val plexArabic = FontFamily(
     Font(R.font.plex_arabic_bold, FontWeight.Bold),
 )
 
-private val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
+internal val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
 private fun alexandriaWeight(w: FontWeight) = Font(R.font.alexandria, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
 private val alexandria = FontFamily(alexandriaWeight(FontWeight.Normal), alexandriaWeight(FontWeight.Medium), alexandriaWeight(FontWeight.SemiBold), alexandriaWeight(FontWeight.Bold))
 

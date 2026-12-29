@@ -139,20 +139,20 @@ class AppDesignTest {
     @Test fun previewAndApplyTitlePages() {
         show { TitleDesignScreen(null) }
         rule.onNodeWithText("تطبيق").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("سينما").assertIsSelected()
-        rule.onNodeWithContentDescription("بانوراما").performClick().assertIsSelected()
-        assertEquals(TitleLayout.CINEMA, runBlocking { app.settings.currentUi() }.app.layout)
+        rule.onNodeWithContentDescription("الغلاف").assertIsSelected()
+        rule.onNodeWithContentDescription("الملصق").performClick().assertIsSelected()
+        assertEquals(TitleLayout.COVER, runBlocking { app.settings.currentUi() }.app.layout)
         SampleLibrary.shoot(rule, "title-editor")
         rule.onNodeWithText("تطبيق").performClick()
-        rule.waitUntil(5000) { app.ui.value.app.layout == TitleLayout.PANORAMA }
-        assertEquals(AppParts(layout = TitleLayout.PANORAMA), runBlocking { app.settings.currentUi() }.app)
+        rule.waitUntil(5000) { app.ui.value.app.layout == TitleLayout.SHEET }
+        assertEquals(AppParts(layout = TitleLayout.SHEET), runBlocking { app.settings.currentUi() }.app)
     }
 
     @Test @Config(qualifiers = TV) fun titlePagesWithRemote() {
         show { TitleDesignScreen(null) }
-        rule.onNodeWithContentDescription("سينما").assertIsFocused()
+        rule.onNodeWithContentDescription("الغلاف").assertIsFocused()
         rule.press("LO")
-        rule.onNodeWithContentDescription("بانوراما").assertIsSelected()
+        rule.onNodeWithContentDescription("الملصق").assertIsSelected()
         SampleLibrary.shoot(rule, "title-editor-tv")
     }
 
@@ -305,11 +305,11 @@ class AppDesignTest {
 
     @Test fun staleDraftDoesNotOverwriteOtherEditors() = runBlocking {
         val draft = UiSettings(look = Look.STAGE, app = AppParts(ground = 0xFF000000))
-        app.settings.updateUi { it.copy(player = PlayerParts.of(Look.STAGE), app = it.app.copy(layout = TitleLayout.PANORAMA, living = false)) }
+        app.settings.updateUi { it.copy(player = PlayerParts.of(Look.STAGE), app = it.app.copy(layout = TitleLayout.SHEET, living = false)) }
         app.saveDesign { it.applyDesign(R.string.set_look, draft) }.await()
         val stored = app.settings.currentUi()
         assertEquals(Look.STAGE, stored.look)
-        assertEquals(AppParts(ground = 0xFF000000, layout = TitleLayout.PANORAMA, living = false), stored.app)
+        assertEquals(AppParts(ground = 0xFF000000, layout = TitleLayout.SHEET, living = false), stored.app)
         assertEquals(PlayerParts.of(Look.STAGE), stored.player)
     }
 
@@ -423,7 +423,7 @@ class AppDesignTest {
         }
         val cases = listOf(
             Triple("pages", "المسرح", listOf("تحدده الواجهة", "ملصقات")),
-            Triple("titles", "بانوراما", listOf("سينما")),
+            Triple("titles", "الملصق", listOf("الغلاف")),
             Triple("player", "مخفي", listOf("شريط التقدّم", "الوقت", "الأزرار")),
         )
         cases.forEachIndexed { i, (name, choice, labels) ->

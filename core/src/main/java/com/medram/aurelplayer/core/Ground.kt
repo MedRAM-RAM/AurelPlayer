@@ -21,7 +21,12 @@ object Ground {
     private const val LUMINANCE = 0.034
 
     /** An opaque ARGB colour, or null when there is no readable summary. */
-    fun of(hash: String?): Int? {
+    fun of(hash: String?): Int? = of(hash, LUMINANCE, 0.28)
+
+    /** The same hue as a solid field to print on: white on it still has a contrast of about 6:1. */
+    fun strong(hash: String?): Int? = of(hash, 0.11, 0.45)
+
+    private fun of(hash: String?, target: Double, floor: Double): Int? {
         val pixels = pixels(hash ?: return null) ?: return null
         val weight = DoubleArray(HUES)
         val east = DoubleArray(HUES)
@@ -50,11 +55,11 @@ object Ground {
         val main = weight.indices.maxBy { around(weight, it, 0.6) }
         val hue = (atan2(around(north, main, 1.0), around(east, main, 1.0)) / (2 * PI)).mod(1.0)
         // A black and white film stays neutral.
-        val saturation = (0.28 + mean * 2.4).coerceAtMost(0.76) * (mean / 0.03).coerceAtMost(1.0)
-        var light = 0.05 to 0.4
+        val saturation = (floor + mean * 2.4).coerceAtMost(if (floor < 0.3) 0.76 else 0.82) * (mean / 0.03).coerceAtMost(1.0)
+        var light = 0.05 to 0.65
         repeat(16) {
             val middle = (light.first + light.second) / 2
-            light = if (luminance(rgb(hue, saturation, middle)) < LUMINANCE) middle to light.second else light.first to middle
+            light = if (luminance(rgb(hue, saturation, middle)) < target) middle to light.second else light.first to middle
         }
         val (r, g, b) = rgb(hue, saturation, light.first)
         fun byte(v: Double) = (v * 255 + 0.5).toInt().coerceIn(0, 255)

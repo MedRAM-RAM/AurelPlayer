@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentDialog
 import androidx.compose.ui.input.key.Key
@@ -41,6 +42,16 @@ class TitleMenuTest : LookTest(Look.STAGE) {
     private fun backInWindow() {
         rule.runOnIdle { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
+    }
+
+    /** By the remote from Play: down to the row of choices, then along it to the last one. */
+    private fun more() {
+        press("D")
+        val more = rule.onNodeWithContentDescription("المزيد")
+        var steps = 0
+        while (steps++ < 6 && !more.fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }) press("L")
+        more.assertIsFocused()
+        press("O")
     }
 
     private fun choose(text: String) {
@@ -87,8 +98,7 @@ class TitleMenuTest : LookTest(Look.STAGE) {
     fun backLeadsToTheMenuBeforeItClosesAndTheRemoteStaysWhereItWas() {
         open()
         openPage(SampleLibrary.charge)
-        // The last of the choices lies right below Play.
-        press("DO")
+        more()
         rule.onNode(isDialog()).assertIsDisplayed()
         shoot("menu-tv", dialog = true)
         rule.onNodeWithText("تشغيل على جهاز آخر").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
@@ -108,7 +118,7 @@ class TitleMenuTest : LookTest(Look.STAGE) {
     fun deletingAsksFirstAndStartsOnTheWayOut() {
         open()
         openPage(SampleLibrary.charge)
-        press("DO")
+        more()
         rule.onNodeWithText("حذف من الخادم").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("إلغاء").assertIsFocused()
