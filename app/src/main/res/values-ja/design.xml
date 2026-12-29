@@ -68,4 +68,13 @@
     <string name="bar_lift">辺から距離</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">ページの横に</string>
+    <string name="set_title_design">映画とシリーズのページ</string>
+    <string name="detail_cinema">シネマ</string>
+    <string name="detail_glass">ガラス</string>
+    <string name="detail_panorama">パノラマ</string>
+    <string name="detail_pick">カスタマイズするレイアウトを選択</string>
+    <string name="detail_cover">カバーの高さ</string>
+    <string name="detail_logo">タイトルロゴがあれば表示</string>
+    <string name="detail_pin">再生ボタンを下部に固定</string>
+    <string name="detail_cards">エピソードを横に並べる</string>
 </resources>

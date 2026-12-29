@@ -1,8 +1,7 @@
-What's new in 3.0.14
+What's new in 3.0.15
 
-- Play or resume a featured title from Home. On the title page, start over beside Resume and find secondary actions in More.
-- Browse other episodes and seasons from an episode page in Wall and Index as well as Classic. Switching seasons keeps the original episode ready to play.
-- Find poster and card sizes in Settings → Appearance → Interface in all three looks. Library tile size stays under Libraries.
-- See active library filters above the results. Remove one at a time or clear them together.
-- Library shortcuts now sit together above your collections. The Classic glass bar keeps Back and Cast clear of page controls, and Wall gives Cast its own space beside the tabs.
-- Long-press a title for the most common actions first. Editing and deletion are grouped at the end for accounts with permission.
+- Choose Cinema, Glass or Panorama in Settings → Appearance → Movie and series pages. Preview all three, then apply your choice across movies, series and episodes. Your current layout stays in place until you choose.
+- Cinema centers the title and playback controls. Glass brings the artwork and story together on a tinted panel. Panorama adds a wide cover and circular shortcuts, including trailers when available.
+- Adjust the cover height, switch between a logo and a written title, or display episodes in a horizontal row.
+- On phones and tablets, keep Play or Resume at the bottom while you scroll.
+- The Home tab in the bottom bar now uses the Aurel Player icon.

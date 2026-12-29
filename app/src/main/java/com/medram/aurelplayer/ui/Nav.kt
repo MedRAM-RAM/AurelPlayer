@@ -23,6 +23,7 @@ sealed interface Route : Parcelable {
     @Parcelize data object Looks : Route
     @Parcelize data object BarLooks : Route
     @Parcelize data object LibraryLooks : Route
+    @Parcelize data object TitleLooks : Route
     /** The design of the player alone. */
     @Parcelize data object PlayerLooks : Route
     @Parcelize data object HomeRows : Route

@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.TrailerActivity
 import com.medram.aurelplayer.app
+import com.medram.aurelplayer.core.AppParts.TitleLayout
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
@@ -79,6 +80,7 @@ import com.medram.aurelplayer.ui.screens.rememberKept
 import com.medram.aurelplayer.ui.screens.rememberLoad
 import com.medram.aurelplayer.ui.screens.rememberTitleToggle
 import com.medram.aurelplayer.ui.theme.Aurel
+import com.medram.aurelplayer.ui.theme.LocalAppParts
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
@@ -101,14 +103,18 @@ internal fun TitleMenu(item: Item, actions: Actions, onChanged: () -> Unit, extr
 /** Everything else to do with the title whose page is open. */
 @Composable
 internal fun TitleMenu(page: TitlePage, actions: Actions, onGone: () -> Unit) =
-    Menu(page.item, page, actions, page.reload, onGone, emptyList()) { page.menu.value = false }
+    Menu(page.item, page, actions, page.reload, onGone, emptyList(), { page.menu.value = false })
 
 @Composable
-private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -> Unit, onGone: () -> Unit, extras: List<Extra>, onDismiss: () -> Unit) {
+internal fun TrailerChoices(page: TitlePage, actions: Actions, close: () -> Unit) =
+    Menu(page.item, page, actions, page.reload, close, emptyList(), close, trailersOnly = true)
+
+@Composable
+private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -> Unit, onGone: () -> Unit, extras: List<Extra>, onDismiss: () -> Unit, trailersOnly: Boolean = false) {
     val client = LocalContext.current.app.client
     val elsewhere = LocalContext.current.app.elsewhere
     val scope = rememberCoroutineScope()
-    var sheet by remember { mutableStateOf(Sheet.MAIN) }
+    var sheet by remember { mutableStateOf(if (trailersOnly) Sheet.TRAILERS else Sheet.MAIN) }
     var left by remember { mutableStateOf<Sheet?>(null) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -154,7 +160,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
         return
     }
 
-    PlateDialog(onDismiss, onBack = { if (sheet == Sheet.MAIN) onDismiss() else back() }) {
+    PlateDialog(onDismiss, onBack = { if (trailersOnly || sheet == Sheet.MAIN) onDismiss() else back() }) {
         when (sheet) {
             Sheet.MAIN -> Plate(item.seriesName ?: item.name, listOfNotNull(facts(item, timeWords()).ifEmpty { null }, note).joinToString("\n")) {
                 choices()
@@ -186,9 +192,18 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             }
             Sheet.TRACKS -> Tracks(item) { onDismiss(); actions.playPicked(item, it) }
             Sheet.TRAILERS -> Plate(stringResource(R.string.menu_trailer), note) {
-                val own = if (item.localTrailers > 0) (rememberLoad(item.id) { client.trailers(item.id) }.state as? Load.Ok)?.value.orEmpty() else emptyList()
+                val load = if (item.localTrailers > 0) rememberLoad(item.id) { client.trailers(item.id) } else null
+                val own = (load?.state as? Load.Ok)?.value.orEmpty()
+                when (val state = load?.state) {
+                    Load.Loading -> Skeleton(Modifier.padding(14.dp).fillMaxWidth(0.6f).height(24.dp))
+                    is Load.Fail -> ErrorBox(state.message, load.reload)
+                    is Load.Ok -> if (own.isEmpty() && item.trailers.isEmpty()) {
+                        Entry(nothing, initial = true, onClick = onDismiss)
+                    }
+                    null -> Unit
+                }
                 own.forEachIndexed { i, it -> Entry(it.name, PlayerIcons.Play, initial = i == 0) { onDismiss(); actions.play(it, true) } }
-                item.trailers.forEachIndexed { i, it -> Entry(it.name.ifBlank { stringResource(R.string.menu_trailer) }, if (youtubeId(it.url) != null) PlayerIcons.Play else PlayerIcons.External, initial = i == 0 && item.localTrailers == 0) { trailer(it) } }
+                item.trailers.forEachIndexed { i, it -> Entry(it.name.ifBlank { stringResource(R.string.menu_trailer) }, if (youtubeId(it.url) != null) PlayerIcons.Play else PlayerIcons.External, initial = i == 0 && own.isEmpty()) { trailer(it) } }
             }
             Sheet.PLAYLIST -> Lists(
                 R.string.menu_playlist, R.string.menu_new_playlist, note, busy, load = { client.playlists() },
@@ -277,7 +292,8 @@ private fun Main(
         if (title) MenuDivider()
     }
     // Wide Index and TV Wall have shelves instead of the inline season tabs.
-    if (page != null && page.seasonList.size > 1 && !touchTitle() && LocalLook.current != Look.CLASSIC) {
+    val beside = page != null && (LocalAppParts.current.details != null || touchTitle() || LocalLook.current == Look.CLASSIC)
+    if (!beside && page != null && page.seasonList.size > 1) {
         Do(R.string.wish_seasons, LibraryIcons.Layers, Sheet.SEASONS) { open(Sheet.SEASONS) }
     }
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
@@ -291,7 +307,6 @@ private fun Main(
         Do(R.string.together, PlayerIcons.People, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
     }
     val kept = rememberKept(item)
-    val beside = page != null && (touchTitle() || LocalLook.current == Look.CLASSIC)
     if (!beside && mayKeep(item, kept)) {
         val here = kept.isNotEmpty() && kept.all { it.step == Step.READY }
         val name = listOfNotNull(stringResource(R.string.download), keepLabel(item, kept, rememberHold())).joinToString(DOT)
@@ -301,7 +316,7 @@ private fun Main(
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (rights.subtitles && item.isPlayable) Do(R.string.menu_find_subtitles, PlayerIcons.Captions, onClick = then { actions.go(Route.Subtitles(item.id.toString(), item.name)) })
     if (item.isPlayable && item.chapters.size > 1) Do(R.string.menu_chapters, LibraryIcons.List, Sheet.CHAPTERS) { open(Sheet.CHAPTERS) }
-    if (trailers > 0) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
+    if (trailers > 0 && (page == null || LocalAppParts.current.details?.layout != TitleLayout.PANORAMA)) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
         if (only != null) onTrailer(only) else open(Sheet.TRAILERS)
     }

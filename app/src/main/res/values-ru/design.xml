@@ -68,4 +68,13 @@
     <string name="bar_lift">Расстояние от края</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Рядом со страницей</string>
+    <string name="set_title_design">Страницы фильмов и сериалов</string>
+    <string name="detail_cinema">Кино</string>
+    <string name="detail_glass">Стекло</string>
+    <string name="detail_panorama">Панорама</string>
+    <string name="detail_pick">Выберите оформление для настройки</string>
+    <string name="detail_cover">Высота обложки</string>
+    <string name="detail_logo">Показывать логотип, если он есть</string>
+    <string name="detail_pin">Закрепить кнопку воспроизведения внизу</string>
+    <string name="detail_cards">Показывать серии в горизонтальном ряду</string>
 </resources>

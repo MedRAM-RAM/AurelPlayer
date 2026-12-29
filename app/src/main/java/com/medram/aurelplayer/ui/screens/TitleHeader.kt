@@ -74,7 +74,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal val detailBackground: Color @Composable get() = Aurel.bg
-private fun coverShade(ground: Color) = Brush.verticalGradient(
+internal fun coverShade(ground: Color) = Brush.verticalGradient(
     0f to Color(0x99000000), 0.22f to Color.Transparent, 0.52f to Color.Transparent,
     0.76f to ground.copy(alpha = 0.55f), 1f to ground,
 )
@@ -161,17 +161,19 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
 }
 
 @Composable
-private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
-    val logo = item.logoUrl?.takeIf { it.isNotBlank() }
+internal fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions, start: Boolean = false, showArtwork: Boolean = true) {
+    val align = if (start) Alignment.BottomStart else Alignment.BottomCenter
+    val textAlign = if (start) TextAlign.Start else TextAlign.Center
+    val logo = item.logoUrl?.takeIf { showArtwork && it.isNotBlank() }
     var showLogo by remember(logo) { mutableStateOf(false) }
     val seriesLink = item.seriesId?.let { id ->
         Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.go(Route.Detail(id.toString(), item.seasonId?.toString())) }
     } ?: Modifier
-    Box(contentAlignment = Alignment.BottomCenter) {
+    Box(contentAlignment = align) {
         if (logo != null) {
             AsyncImage(
                 model = logo, contentDescription = if (showLogo) item.seriesName ?: item.name else null,
-                contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
+                contentScale = ContentScale.Fit, alignment = align,
                 modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.82f)
                     .height((coverHeight * 0.23f).coerceIn(48.dp, 112.dp))
                     .then(if (showLogo) seriesLink else Modifier),
@@ -179,13 +181,13 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
             )
         }
         if (!showLogo) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
                 item.seriesName?.let { name ->
                     Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, modifier = seriesLink)
                 }
                 Text(
-                    item.name, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    item.name, color = Color.White, fontWeight = FontWeight.Bold, textAlign = textAlign,
+                    style = if (start) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -193,7 +195,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
     if (showLogo && item.kind == ItemKind.EPISODE) {
         Text(
             item.name, color = Color.White, style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -68,4 +68,13 @@
     <string name="bar_lift">किनारे से दूरी</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">पृष्ठ के पास</string>
+    <string name="set_title_design">फ़िल्म और सीरीज़ के पेज</string>
+    <string name="detail_cinema">सिनेमा</string>
+    <string name="detail_glass">काँच</string>
+    <string name="detail_panorama">पैनोरमा</string>
+    <string name="detail_pick">बदलने के लिए एक लेआउट चुनें</string>
+    <string name="detail_cover">कवर की ऊँचाई</string>
+    <string name="detail_logo">उपलब्ध होने पर शीर्षक का लोगो दिखाएँ</string>
+    <string name="detail_pin">प्ले बटन नीचे स्थिर रखें</string>
+    <string name="detail_cards">एपिसोड एक पंक्ति में दिखाएँ</string>
 </resources>

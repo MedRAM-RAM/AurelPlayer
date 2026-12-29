@@ -39,6 +39,8 @@ data class AppParts(
     val living: Boolean = true,
     /** Follow the existing library preference until a size is picked for Classic. */
     val classicCards: Size? = null,
+    /** Without an override the current look keeps its own title page and navigation. */
+    val details: TitleDesign? = null,
 ) {
     fun cardsFor(look: Look) = if (look == Look.CLASSIC) classicCards ?: cards else cards
 
@@ -72,6 +74,16 @@ data class AppParts(
     enum class Titles { POSTERS, STILLS, LIST }
 
     enum class Caption { FULL, NAME, NONE }
+
+    enum class TitleLayout { CINEMA, GLASS, PANORAMA }
+
+    data class TitleDesign(
+        val layout: TitleLayout,
+        val cover: Size = Size.MEDIUM,
+        val logo: Boolean = true,
+        val pin: Boolean = false,
+        val cards: Boolean = false,
+    )
 
     /** The same with the usual pieces of the pages, of the bar, or of the libraries. */
     // Reset only the card preference for the arrangement being previewed.
@@ -108,6 +120,8 @@ data class AppParts(
     fun encode(): String = listOf(
         "ground" to ground, "corner" to corner, "progress" to progress, "bar" to bar, "barGround" to barGround, "barNames" to barNames, "barScale" to barScale,
         "barLift" to barLift, "barSide" to barSide, "tiles" to tiles, "tileSize" to tileSize, "tileName" to tileName, "titles" to titles, "cards" to cards, "caption" to caption, "marks" to marks, "blur" to blur, "blurAmount" to blurAmount, "topPlaces" to topPlaces, "tvBar" to tvBar, "living" to living, "classicCards" to classicCards,
+        "detailLayout" to details?.layout, "detailCover" to details?.cover, "detailLogo" to details?.logo,
+        "detailPin" to details?.pin, "detailCards" to details?.cards,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -132,6 +146,14 @@ data class AppParts(
                 saved["blurAmount"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.blurAmount,
                 saved.one("topPlaces") ?: d.topPlaces, saved.one("tvBar"),
                 saved["living"]?.toBooleanStrictOrNull() ?: d.living, saved.one("classicCards"),
+                saved.one<TitleLayout>("detailLayout")?.let { layout ->
+                    TitleDesign(
+                        layout, saved.one("detailCover") ?: Size.MEDIUM,
+                        saved["detailLogo"]?.toBooleanStrictOrNull() ?: true,
+                        saved["detailPin"]?.toBooleanStrictOrNull() ?: false,
+                        saved["detailCards"]?.toBooleanStrictOrNull() ?: false,
+                    )
+                },
             )
         }
 

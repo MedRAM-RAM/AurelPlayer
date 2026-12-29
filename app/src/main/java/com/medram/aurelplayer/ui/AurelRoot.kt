@@ -115,6 +115,7 @@ import com.medram.aurelplayer.ui.looks.BarDesignScreen
 import com.medram.aurelplayer.ui.looks.LibraryDesignScreen
 import com.medram.aurelplayer.ui.looks.PagesDesignScreen
 import com.medram.aurelplayer.ui.looks.PlayerDesignScreen
+import com.medram.aurelplayer.ui.looks.TitleDesignScreen
 import com.medram.aurelplayer.ui.screens.DetailScreen
 import com.medram.aurelplayer.ui.screens.DevicesScreen
 import com.medram.aurelplayer.ui.screens.DiscoverScreen
@@ -366,6 +367,7 @@ internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
         Route.Looks -> PagesDesignScreen(back, stack)
         Route.BarLooks -> BarDesignScreen(back, stack)
         Route.LibraryLooks -> LibraryDesignScreen(back, stack)
+        Route.TitleLooks -> TitleDesignScreen(back, stack)
         Route.PlayerLooks -> PlayerDesignScreen(back, stack)
         Route.HomeRows -> HomeRowsScreen(back)
         Route.Devices -> DevicesScreen(actions, onBack = back)

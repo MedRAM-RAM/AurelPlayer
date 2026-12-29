@@ -68,4 +68,13 @@
     <string name="bar_lift">Distance par rapport au bord</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">A côté de la page</string>
+    <string name="set_title_design">Pages des films et séries</string>
+    <string name="detail_cinema">Cinéma</string>
+    <string name="detail_glass">Verre</string>
+    <string name="detail_panorama">Panorama</string>
+    <string name="detail_pick">Choisir une présentation à personnaliser</string>
+    <string name="detail_cover">Hauteur de la couverture</string>
+    <string name="detail_logo">Afficher le logo du titre si disponible</string>
+    <string name="detail_pin">Épingler le bouton de lecture en bas</string>
+    <string name="detail_cards">Afficher les épisodes sur une ligne</string>
 </resources>

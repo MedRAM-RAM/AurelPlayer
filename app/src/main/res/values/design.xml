@@ -73,4 +73,13 @@
     <string name="bar_lift">Distance from the edge</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Beside the page</string>
+    <string name="set_title_design">Movie and series pages</string>
+    <string name="detail_cinema">Cinema</string>
+    <string name="detail_glass">Glass</string>
+    <string name="detail_panorama">Panorama</string>
+    <string name="detail_pick">Choose a layout to customize</string>
+    <string name="detail_cover">Cover height</string>
+    <string name="detail_logo">Use the title logo when available</string>
+    <string name="detail_pin">Keep Play at the bottom</string>
+    <string name="detail_cards">Show episodes in a horizontal row</string>
 </resources>
