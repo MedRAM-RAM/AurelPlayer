@@ -5,7 +5,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.graphics.Color
 import com.medram.aurelplayer.ui.HomeCast
 import com.medram.aurelplayer.ui.Footed
 import androidx.compose.animation.AnimatedContent
@@ -63,10 +62,6 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     val tv = television()
     // The stage's picture and the index's window belong to no page: going from home to a title moves them.
     val staged = wide && look == Look.INDEX
-    // A poster of the television's wall grows into the page of its title, and so does the picture above the phone's index.
-    val grown = { depth: Int, route: Route ->
-        route is Route.Detail && (look == Look.WALL && tv || look == Look.INDEX && !wide && depth == 2 && stack.tab == Route.Home)
-    }
     LaunchedEffect(Unit) { updater.checkIfDue() }
     LookFrame(stack, scene, strips = {
         AwayBar()
@@ -74,7 +69,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
         ElsewhereBar(stack.top, stack::push)
         GroupBar(stack.top, stack::push)
     }) {
-        Pages(stack, actions, saved, bare = { staged && (it == Route.Home || it is Route.Detail) }, grown = grown)
+        Pages(stack, actions, saved, bare = { staged && it == Route.Home })
         UpdatePrompts(updater, openUpdate, onUpdateOpened)
     }
 }
@@ -85,13 +80,10 @@ internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () ->
     val look = LocalLook.current
     val tv = television()
     val staged = wideLook() && look == Look.INDEX
-    val blurred = blurred()
     val stage = look.ground
-    val clear = blurred && (stack.top == Route.Home || stack.top is Route.Detail)
     val plain = Aurel.bg
-    val ground = { if (clear) Color.Transparent else if (!stack.top.own) plain else if (look == Look.INDEX) scene.ground.value else stage }
+    val ground = { if (!stack.top.own) plain else if (look == Look.INDEX) scene.ground.value else stage }
     Box(Modifier.fillMaxSize().background(stage)) {
-        if (blurred) BlurGround(scene)
         if (look == Look.INDEX) SceneGround(scene)
         Footed(stack, ground, bar = !tv, strips = strips) {
             UpdateTop(LocalContext.current.app.updater, shown = !tv && !LocalSample.current && stack.entries.size == 1,
@@ -113,13 +105,12 @@ private val Route.own: Boolean get() = this == Route.Home || this is Route.Detai
 
 /**
  * The open page. A [bare] page has no ground of its own and lets the scene show through, so going between two of them
- * moves only their parts. A [grown] page opens over the last one and closes into it by itself. Every other page fades in
+ * moves only their parts. Every other page fades in
  * over the last one, and fades away from it. The deeper page always lies on top.
  */
 @Composable
-private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean, grown: (depth: Int, Route) -> Boolean) {
+private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder, bare: (Route) -> Boolean) {
     val tv = television()
-    val clear = blurred()
     AnimatedContent(
         targetState = stack.entries.size to stack.top,
         contentKey = { (depth, route) -> "${depth - 1}:$route" },
@@ -128,20 +119,18 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
             val from = initialState.second
             val to = targetState.second
             when {
-                bare(from) && bare(to) || back && grown(initialState.first, from) -> EnterTransition.None togetherWith ExitTransition.None
+                bare(from) && bare(to) -> EnterTransition.None togetherWith ExitTransition.None
                 back -> EnterTransition.None togetherWith fadeOut(tween(180))
-                else -> (if (grown(targetState.first, to)) EnterTransition.None else fadeIn(tween(220))) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                else -> fadeIn(tween(220)) togetherWith ExitTransition.KeepUntilTransitionsFinished
             }.apply { targetContentZIndex = targetState.first.toFloat() }
         },
         label = "page",
     ) { (depth, route) ->
         saved.SaveableStateProvider("${depth - 1}:$route") {
-            // Decided when the page opens: while it folds away the stack below it has already changed.
-            val opens = remember { grown(depth, route) }
-            CompositionLocalProvider(LocalPageScope provides this@AnimatedContent, LocalPopped provides (stack.entries.size < depth), LocalGrown provides opens) {
+            CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
                 val own = route.own
                 Box(
-                    if (bare(route) || opens || clear && route == Route.Home) Modifier.fillMaxSize()
+                    if (bare(route)) Modifier.fillMaxSize()
                     else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
                         .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
                 ) {
@@ -156,7 +145,7 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
 @Composable
 internal fun WithNavigation(stack: BackStack, content: @Composable () -> Unit) {
     if (!television()) return content()
-    TvNavigation(stack, LocalAppParts.current.tvBar ?: TvBar.TOP, content = content)
+    TvNavigation(stack, LocalAppParts.current.tvBar, content = content)
 }
 
 /** Reserve only the collapsed footprint. Opening the side labels never moves the page. */
@@ -168,12 +157,10 @@ internal fun TvNavigation(
     val menu = remember(enter, style) { TvMenu(enter, style) }
     val sample = LocalSample.current
     val classic = LocalLook.current == Look.CLASSIC
-    val parts = LocalAppParts.current
-    val scale = parts.barScale / 100f
     val side = style == TvBar.SIDE
     val top = style == TvBar.TOP
-    val height = 34.dp * scale
-    val lift = if (style == TvBar.FLOATING) parts.barLift.dp else 0.dp
+    val height = 34.dp
+    val lift = if (style == TvBar.FLOATING) 10.dp else 0.dp
     val gutter = if (classic) 16.dp else 0.dp
     BackHandler(!classic && !sample && !menu.open) { enter.requestFocus() }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent {

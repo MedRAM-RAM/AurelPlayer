@@ -162,11 +162,8 @@
     <string name="login_qr">Quick Connect  QR 码</string>
     <string name="set_look">接口</string>
     <string name="look_wall">墙壁</string>
-    <string name="look_wall_hint">横幅,详细信息在位置</string>
     <string name="look_index">索引</string>
-    <string name="look_index_hint">大型标题,由电影配色</string>
     <string name="look_classic">经典</string>
-    <string name="look_classic_hint">在2.3版本之前的界面</string>
     <string name="time_hours_minutes">%1$s小时%2$s分钟</string>
     <string name="time_hours">%1$s小时</string>
     <string name="time_minutes">%1$s分钟</string>
@@ -186,7 +183,6 @@
     <string name="facts_rating">排名 %1$s</string>
     <string name="facts_subtitles">字幕：%1$s</string>
     <string name="list_separator">"、"</string>
-    <string name="shelf_resume">继续</string>
     <string name="resume_episode_at">从%2$s继续观看%1$s</string>
     <plurals name="titles_count">
         <item quantity="other">%1$s个条目</item>
@@ -194,5 +190,4 @@
     <plurals name="episodes_count">
         <item quantity="other">%1$s集</item>
     </plurals>
-    <string name="background_blur">背景模糊</string>
 </resources>

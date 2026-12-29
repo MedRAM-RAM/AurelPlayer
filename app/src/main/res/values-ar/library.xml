@@ -69,7 +69,6 @@
     <string name="trait_continuing">ما زال يُعرض</string>
     <string name="trait_ended">انتهى عرضه</string>
     <string name="set_home_rows">صفوف الرئيسية</string>
-    <string name="set_home_rows_hint">اختر ما يظهر من الصفوف وترتيبها</string>
     <string name="rows_reset">الترتيب المعتاد</string>
     <string name="row_show">إظهار %1$s</string>
     <string name="row_hide">إخفاء %1$s</string>

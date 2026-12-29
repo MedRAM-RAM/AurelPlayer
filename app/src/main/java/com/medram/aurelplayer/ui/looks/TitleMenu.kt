@@ -30,7 +30,6 @@ import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
-import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.Refresh
@@ -57,7 +56,6 @@ import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.core.twins
 import com.medram.aurelplayer.core.unfold
 import com.medram.aurelplayer.core.youtubeId
-import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
@@ -84,7 +82,7 @@ import com.medram.aurelplayer.ui.theme.LocalAppParts
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
-private enum class Sheet { MAIN, SEASONS, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, CHAPTERS, LINKS, EDIT, DELETE }
+private enum class Sheet { MAIN, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, CHAPTERS, LINKS, EDIT, DELETE }
 
 /** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
 internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
@@ -154,7 +152,7 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             },
         )
     }
-    val useSheet = if (LocalLook.current == Look.CLASSIC) livingPhone() else !wideLook() && !television()
+    val useSheet = !wideLook() && !television()
     if (sheet == Sheet.MAIN && useSheet) {
         TitleSheet(item, note, onDismiss, choices)
         return
@@ -164,15 +162,6 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
         when (sheet) {
             Sheet.MAIN -> Plate(item.seriesName ?: item.name, listOfNotNull(facts(item, timeWords()).ifEmpty { null }, note).joinToString("\n")) {
                 choices()
-            }
-            Sheet.SEASONS -> if (page != null) Plate(stringResource(R.string.wish_seasons)) {
-                page.seasonList.forEach { season ->
-                    val selected = page.browsingSeason?.id == season.id
-                    ChoiceRow(season.name, selected, initial = selected) {
-                        page.pickSeason(season.id)
-                        onDismiss()
-                    }
-                }
             }
             Sheet.KEEP -> KeepPlate(item, page?.season, rememberKept(item), onDone = onDismiss)
             Sheet.DEVICES -> DevicePlate(note, busy) { device, compatible ->
@@ -291,11 +280,8 @@ private fun Main(
         }
         if (title) MenuDivider()
     }
-    // Wide Index and TV Wall have shelves instead of the inline season tabs.
-    val beside = page != null && (LocalAppParts.current.details != null || touchTitle() || LocalLook.current == Look.CLASSIC)
-    if (!beside && page != null && page.seasonList.size > 1) {
-        Do(R.string.wish_seasons, LibraryIcons.Layers, Sheet.SEASONS) { open(Sheet.SEASONS) }
-    }
+    // The page itself has the seasons and the download.
+    val beside = page != null
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
     if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
         Do(R.string.menu_elsewhere, PlayerIcons.Cast, Sheet.DEVICES) { open(Sheet.DEVICES) }
@@ -316,7 +302,7 @@ private fun Main(
     if (choosable) Do(R.string.menu_tracks, PlayerIcons.Audio, Sheet.TRACKS) { open(Sheet.TRACKS) }
     if (rights.subtitles && item.isPlayable) Do(R.string.menu_find_subtitles, PlayerIcons.Captions, onClick = then { actions.go(Route.Subtitles(item.id.toString(), item.name)) })
     if (item.isPlayable && item.chapters.size > 1) Do(R.string.menu_chapters, LibraryIcons.List, Sheet.CHAPTERS) { open(Sheet.CHAPTERS) }
-    if (trailers > 0 && (page == null || LocalAppParts.current.details?.layout != TitleLayout.PANORAMA)) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
+    if (trailers > 0 && (page == null || LocalAppParts.current.layout != TitleLayout.PANORAMA)) Do(R.string.menu_trailer, LibraryIcons.Film, Sheet.TRAILERS) {
         val only = item.trailers.singleOrNull().takeIf { trailers == 1 }
         if (only != null) onTrailer(only) else open(Sheet.TRAILERS)
     }

@@ -1,12 +1,12 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.StandsOn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.text.style.TextAlign
 import com.medram.aurelplayer.core.Ground
 import com.medram.aurelplayer.player.LocalSample
 import androidx.compose.foundation.border
@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.remember
@@ -71,7 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
@@ -101,7 +99,6 @@ import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.LookHome
-import com.medram.aurelplayer.ui.looks.QuickPlay
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
@@ -202,6 +199,7 @@ internal fun HomeContent(load: Loaded<Home>, actions: Actions) {
     val target = remember(hash) { Ground.of(hash)?.let(::Color) } ?: Aurel.bg
     val ground = if (living) animateColorAsState(target, tween(450), label = "featured ground")
         else androidx.compose.runtime.rememberUpdatedState(target)
+    if (LocalLook.current == Look.CLASSIC) StandsOn { ground.value }
     // The library has a place of its own beside this page; only a bar that was set to do without it leaves them here.
     PullToRefreshBox(isRefreshing = false, onRefresh = load.reload, modifier = Modifier.fillMaxSize().drawBehind { drawRect(ground.value) }) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 28.dp + LocalFoot.current)) {
@@ -298,7 +296,7 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState,
                 )
                 Box(Modifier.fillMaxWidth().height(120.dp).background(heroTop))
                 Box(Modifier.matchParentSize().drawBehind {
-                    if (living) drawRect(photoShade)
+                    drawRect(photoShade)
                     drawRect(heroBottom(ground.value))
                 })
                 // The picture reaches the edges of its place, so the remote's frame is drawn within it.
@@ -306,43 +304,41 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState,
                 if (tv && focused) Box(Modifier.matchParentSize().border(3.dp, Color.White, artworkShape))
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
-                    horizontalAlignment = if (living) Alignment.CenterHorizontally else Alignment.Start,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val logo = item.logoUrl
                     if (logo != null) {
                         AsyncImage(
-                            logo, item.seriesName ?: item.name, contentScale = ContentScale.Fit, alignment = if (living) Alignment.BottomCenter else Alignment.BottomStart,
+                            logo, item.seriesName ?: item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
                             modifier = Modifier.height(72.dp).fillMaxWidth(0.7f),
                         )
                     } else {
                         Text(
-                            item.seriesName ?: item.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                            textAlign = if (living) TextAlign.Center else TextAlign.Unspecified, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            item.seriesName ?: item.name, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
+                            color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    HeroFacts(item, living)
-                    if (living && !tv) QuickPlay(item) { actions.play(item, false) }
+                    HeroFacts(item)
                 }
             }
         }
         if (!tv) Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { Brand() }
-        if (titles.size > 1) PageDots(pager, clock, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+        if (titles.size > 1) PageDots(pager, clock, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp))
     }
 }
 
-/** What helps to choose: how it was liked, when it is from, how long it takes and who it is for, then what it is about. */
+/** What helps to choose: how it was liked, when it is from, how long it takes and who it is for. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeroFacts(item: Item, living: Boolean) {
+private fun HeroFacts(item: Item) {
     val words = timeWords()
     val length = item.childCount?.takeIf { item.kind == ItemKind.SERIES && it > 0 }?.let { pluralStringResource(R.plurals.seasons_count, it, it.toString()) }
         ?: item.runtimeMs?.takeIf { it > 0 && item.kind != ItemKind.SERIES }?.let(words::duration)
     val style = MaterialTheme.typography.bodyMedium
-    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, if (living) Alignment.CenterHorizontally else Alignment.Start), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         item.rating?.takeIf { it > 0 }?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(PlayerIcons.Star, stringResource(R.string.sort_rating), tint = Color.White, modifier = Modifier.size(15.dp))
+                Icon(PlayerIcons.Star, stringResource(R.string.sort_rating), tint = Color(0xFFFFD16A), modifier = Modifier.size(15.dp))
                 Text("%.1f".format(Locale.ROOT, rating), style = style, fontWeight = FontWeight.SemiBold, color = Color.White)
             }
         }
@@ -353,7 +349,6 @@ private fun HeroFacts(item: Item, living: Boolean) {
         }
     }
     if (item.genres.isNotEmpty()) Text(item.genres.take(3).joinToString(DOT, transform = words::name), style = style, color = Color(0xFFD4D4D8), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.widthIn(max = 560.dp), textAlign = if (living) TextAlign.Center else TextAlign.Unspecified, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = Color(0xFFD4D4D8), maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
@@ -364,7 +359,7 @@ private fun PageDots(pager: PagerState, clock: State<Float>?, modifier: Modifier
         val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
         if (clock != null) {
             val extra = 16.dp.toPx()
-            val first = center.x - direction * ((pager.pageCount - 1) * step + extra) / 2
+            val first = if (direction > 0) 2.5.dp.toPx() else size.width - 2.5.dp.toPx()
             repeat(pager.pageCount) { i ->
                 val x = first + direction * (i * step + if (i > pager.currentPage) extra else 0f)
                 val from = Offset(x, center.y)
@@ -376,7 +371,7 @@ private fun PageDots(pager: PagerState, clock: State<Float>?, modifier: Modifier
             }
             return@Canvas
         }
-        val start = center.x - direction * (pager.pageCount - 1) * step / 2f
+        val start = if (direction > 0) 5.5.dp.toPx() else size.width - 5.5.dp.toPx()
         fun point(index: Float) = Offset(start + direction * index * step, center.y)
         repeat(pager.pageCount) { drawCircle(Color(0x52FFFFFF), 2.5.dp.toPx(), point(it.toFloat())) }
         drawLine(Color.White, point(position - 0.3f), point(position + 0.3f), 5.dp.toPx(), StrokeCap.Round)

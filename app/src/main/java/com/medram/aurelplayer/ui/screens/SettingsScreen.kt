@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.material3.IconButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -149,16 +150,16 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
     if (session != null) Profile(session, open == SettingsPart.ACCOUNT, if (open != null && television()) Modifier.onFocusChanged { if (it.isFocused) onOpen(SettingsPart.ACCOUNT) } else Modifier) { onOpen(SettingsPart.ACCOUNT) }
     SetGroup {
         line(SettingsPart.LOOK, stringResource(ui.look.title))
-        line(SettingsPart.SUBTITLES, stringResource(R.string.part_subtitles_hint))
-        line(SettingsPart.PLAYBACK, stringResource(R.string.part_playback_hint))
+        line(SettingsPart.SUBTITLES, null)
+        line(SettingsPart.PLAYBACK, null)
         // A remote has no gestures, only the step it seeks by.
-        line(SettingsPart.CONTROLS, if (ctx.isTelevision()) stringResource(R.string.set_seek_step) + DOT + pluralStringResource(R.plurals.seconds, step, step) else stringResource(R.string.part_controls_hint))
+        line(SettingsPart.CONTROLS, if (ctx.isTelevision()) stringResource(R.string.set_seek_step) + DOT + pluralStringResource(R.plurals.seconds, step, step) else null)
         // With the server on this very device there is nothing to download.
         if (!app.client.isHere || kept.isNotEmpty()) line(SettingsPart.DOWNLOADS, if (here == 0) stringResource(R.string.downloads_none) else pluralStringResource(R.plurals.titles_count, here, here))
     }
     SetGroup {
-        SetRow(stringResource(R.string.devices), stringResource(R.string.devices_hint), PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Devices) }
-        SetRow(stringResource(R.string.together), stringResource(R.string.together_short), PlayerIcons.People, leads = open == null, lines = 2) { actions.go(Route.Together) }
+        SetRow(stringResource(R.string.devices), null, PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Devices) }
+        SetRow(stringResource(R.string.together), null, PlayerIcons.People, leads = open == null, lines = 2) { actions.go(Route.Together) }
         val version = when (host) {
             is Host.Aurel -> stringResource(R.string.server_version, words.name(host.version))
             is Host.Old -> stringResource(R.string.server_old, words.name(host.version))
@@ -197,10 +198,9 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
 private fun SettingsHeading(onBack: (() -> Unit)?) {
     val window = remember { SettingsWindow() }
     PageHeading(stringResource(R.string.tab_settings), onBack) {
-        androidx.compose.material3.TextButton(
-            modifier = Modifier.widthIn(max = 152.dp).tvFocus(),
-            onClick = { window.open { FeedbackDialog(window::close) } },
-        ) { Text(stringResource(R.string.feedback_title), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        IconButton({ window.open { FeedbackDialog(window::close) } }, Modifier.tvFocus()) {
+            Icon(LibraryIcons.Pencil, stringResource(R.string.feedback_title), tint = Color.White, modifier = Modifier.size(22.dp))
+        }
     }
     window.Show()
 }

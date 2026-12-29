@@ -1,7 +1,10 @@
-What's new in 3.0.15
+What's new in 3.0.2
 
-- Choose Cinema, Glass or Panorama in Settings → Appearance → Movie and series pages. Preview all three, then apply your choice across movies, series and episodes. Your current layout stays in place until you choose.
-- Cinema centers the title and playback controls. Glass brings the artwork and story together on a tinted panel. Panorama adds a wide cover and circular shortcuts, including trailers when available.
-- Adjust the cover height, switch between a logo and a written title, or display episodes in a horizontal row.
-- On phones and tablets, keep Play or Resume at the bottom while you scroll.
-- The Home tab in the bottom bar now uses the Aurel Player icon.
+- Every movie, series and episode page now takes its color from its own artwork, in all three looks.
+- Classic, Wall and Index share the same pages, menus and navigation. They differ in the home page, the font and the colors.
+- Choose Cinema or Panorama for title pages. Facts always stand above Play, and the Play button itself shows how far you have watched.
+- Settings → Appearance is shorter: pick by picture instead of by name, with the result shown above.
+- The bottom bar and the buttons on title pages use icons only. Screen readers still speak their names.
+- The home page has no play buttons. Tap a title to open its page.
+- On a television, going back up a title page shows the whole picture again, and an actor's biography is no longer cut off.
+- All appearance choices start fresh once with this version. The font, pinned Play, picture corner and separate bar and library options are gone, along with the original and Glass title pages.

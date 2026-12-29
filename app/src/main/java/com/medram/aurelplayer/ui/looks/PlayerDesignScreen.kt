@@ -1,17 +1,13 @@
 package com.medram.aurelplayer.ui.looks
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
@@ -26,7 +22,6 @@ import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.screens.SetGroup
 import com.medram.aurelplayer.ui.theme.AurelTheme
-import kotlinx.coroutines.launch
 
 /** The player's own look: the player itself in small, and every piece of it to choose. */
 @Composable
@@ -39,7 +34,7 @@ internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpl
         PlayerDesign(
             ui, settings, film,
             onChange = { change -> edit { it.copy(player = change(it.parts)) } },
-            onReset = { edit { it.copy(player = null, playerLook = null) } },
+            onReset = { edit { it.copy(player = null) } },
         )
     }
 }
@@ -48,7 +43,7 @@ internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpl
 internal fun PlayerDesign(ui: UiSettings, settings: PlayerSettings, film: Item?, onChange: ((PlayerParts) -> PlayerParts) -> Unit, onReset: () -> Unit) {
     // The player brings its own fonts, as it does when it plays.
     val sample = @Composable { modifier: Modifier ->
-        AurelTheme(ui.inPlayer, ui.face) {
+        AurelTheme(ui.look) {
             PlayerAppearance(ui) { PlayerSample(film, settings, ui.parts, modifier.clip(RoundedCornerShape(14.dp))) }
         }
     }

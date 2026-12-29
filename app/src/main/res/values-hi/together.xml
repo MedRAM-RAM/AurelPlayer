@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">साथ देखें</string>
-    <string name="together_short">कई उपकरणों पर एक ही फिल्म</string>
     <string name="together_hint">एक ही फिल्म एक ही समय में कई उपकरणों पर जो भी रोकता है या छोड़ता है वह सभी के लिए करता है।</string>
     <string name="together_name">%1$s का समूह</string>
     <string name="together_new">नया समूह</string>

@@ -69,7 +69,6 @@
     <string name="trait_continuing">Все еще бежит</string>
     <string name="trait_ended">Завершён</string>
     <string name="set_home_rows">Домашние ряды</string>
-    <string name="set_home_rows_hint">Выберите, какие строки показывают и в каком порядке</string>
     <string name="rows_reset">Обычный порядок</string>
     <string name="row_show">Шоу %1$s</string>
     <string name="row_hide">Спрячьте %1$s</string>

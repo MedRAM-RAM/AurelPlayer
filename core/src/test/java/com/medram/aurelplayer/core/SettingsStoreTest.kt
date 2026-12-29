@@ -2,6 +2,7 @@ package com.medram.aurelplayer.core
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -24,61 +25,51 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SettingsStoreTest {
-    @Test fun titlePagePreferencesRoundTripAndStayIndependent() {
-        val base = AppParts(corner = 14, barScale = 80, living = false)
-        for (layout in AppParts.TitleLayout.entries) {
-            val style = AppParts.TitleDesign(layout, PlayerParts.Size.LARGE, logo = false, pin = true, cards = true)
-            val next = base.copy(details = style)
-            val patched = next.patch(base.encode() + ",unknown=kept", base)
-            assertTrue(patched.contains("unknown=kept"))
-            assertEquals(next, AppParts.decode(patched))
-            assertEquals(style, next.plainPages().plainBar().plainLibraries().details)
-            assertEquals(base, AppParts.decode(base.patch(patched, next)))
+    /** Appearance of 3.0.15 and older is given up once; everything else a person set stays. */
+    @Test fun everyoneStartsFromTheNewDesignOnce() = runTest(UnconfinedTestDispatcher()) {
+        val file = File.createTempFile("design", ".preferences_pb").also { it.delete() }
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val before = SettingsStore(data)
+        before.updateUi { it.copy(rows = listOf("resume", "-next"), searches = listOf("sintel"), veil = true) }
+        before.updatePlayer { it.copy(subtitleSize = 1.4f) }
+        val design = intPreferencesKey("design")
+        data.edit { p ->
+            p.remove(design)
+            for ((key, value) in mapOf("look" to "INDEX", "player_look" to "WALL", "player_parts" to "bar=11", "app_parts" to "bar=EDGE,corner=20,cards=LARGE")) p[stringPreferencesKey(key)] = value
         }
-        assertNull(AppParts.decode("detailLayout=FUTURE,detailCover=BIG").details)
-        assertEquals(AppParts.TitleDesign(AppParts.TitleLayout.GLASS),
-            AppParts.decode("detailLayout=GLASS,detailLogo=bad,detailPin=bad,detailCover=bad").details)
+        val kept = UiSettings(rows = listOf("resume", "-next"), searches = listOf("sintel"), veil = true)
+        assertEquals(kept, SettingsStore(data).currentUi())
+        assertEquals(1.4f, SettingsStore(data).currentPlayer().subtitleSize)
+        val own = kept.copy(look = Look.WALL, player = PlayerParts.of(Look.INDEX), app = AppParts(cards = PlayerParts.Size.LARGE))
+        SettingsStore(data).updateUi { own }
+        assertEquals("what is chosen from now on stays", own, SettingsStore(data).currentUi())
     }
 
-    @Test fun retiredAndUnknownLooksAreRewrittenOnce() = runTest(UnconfinedTestDispatcher()) {
-        val file = File.createTempFile("migration", ".preferences_pb").also { it.delete() }
+    @Test fun anUnknownLookIsTheUsualOne() = runTest(UnconfinedTestDispatcher()) {
+        val file = File.createTempFile("look", ".preferences_pb").also { it.delete() }
         val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         val settings = SettingsStore(data)
-        val key = stringPreferencesKey("look")
         assertEquals(Look.CLASSIC, settings.currentUi().look)
-        for (name in listOf("STAGE", "TONIGHT", "unknown")) {
-            data.edit { it[key] = name }
-            assertEquals(Look.CLASSIC, settings.currentUi().look)
-            assertEquals("CLASSIC", data.data.first()[key])
-        }
-        for (look in Look.entries) {
-            data.edit { it[key] = look.name }
-            assertEquals(look, SettingsStore(data).currentUi().look)
-            assertEquals(look.name, data.data.first()[key])
-        }
-        settings.updateUi { it.copy(look = Look.INDEX) }
-        assertEquals(Look.INDEX, settings.currentUi().look)
+        data.edit { it[stringPreferencesKey("look")] = "unknown" }
+        assertEquals(Look.CLASSIC, settings.currentUi().look)
     }
 
-    @Test fun allDesignFieldsSurviveIndependentWritesAndUnknownKeys() = runTest(UnconfinedTestDispatcher()) {
+    @Test fun theChoicesOfTheAppAreKeptWithWhatALaterVersionWrote() = runTest(UnconfinedTestDispatcher()) {
         val file = File.createTempFile("appearance", ".preferences_pb").also { it.delete() }
         val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         val key = stringPreferencesKey("app_parts")
-        data.edit { it[key] = "future=1,barAlign=END,bar=ISLAND,tiles=NEW" }
         val store = SettingsStore(data)
-        val custom = AppParts(
-            0xFF112233, 13, 0xFF004455, AppParts.Bar.FLOAT, AppParts.BarGround.PAGE, AppParts.Names.OPEN,
-            120, 25, AppParts.Side.BOTTOM, AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.NONE,
-            AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true, 80, AppParts.TopPlaces.BOTH, living = false,
-        )
-        assertEquals(custom, AppParts.decode(custom.encode()))
-        store.updateUi { it.copy(app = it.app.withBar(custom)) }
-        assertTrue(data.data.first()[key]!!.contains("tiles=NEW"))
-        store.updateUi { it.copy(app = it.app.withLibraries(custom)) }
-        store.updateUi { it.copy(app = it.app.withPages(custom)) }
-        store.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.INDEX) }
-        assertEquals(custom, SettingsStore(data).currentUi().app)
-        assertTrue(data.data.first()[key]!!.contains("future=1,barAlign=END"))
+        store.currentUi()
+        data.edit { it[key] = "future=1,bar=ISLAND" }
+        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.EDGE, AppParts.TvBar.SIDE, false, AppParts.TitleLayout.PANORAMA)
+        store.updateUi { it.copy(app = it.app.copy(cards = own.cards)) }
+        assertTrue(data.data.first()[key]!!.contains("bar=ISLAND"))
+        store.updateUi { it.copy(app = own) }
+        assertEquals(own, SettingsStore(data).currentUi().app)
+        assertTrue(data.data.first()[key]!!.contains("future=1"))
+        assertEquals(own, AppParts.decode(own.encode()))
+        assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
+        assertEquals("unknown pieces are the usual ones", AppParts(titles = AppParts.Titles.LIST), AppParts.decode("titles=LIST,bar=WAVE,ground=red,layout=OLD,living=maybe,new=1"))
     }
 
     private fun store(scope: TestScope): SettingsStore {
@@ -149,28 +140,17 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun thePlayerFollowsTheInterfaceUntilItHasALookOfItsOwn() = runTest(UnconfinedTestDispatcher()) {
-        val s = store(this)
-        s.updateUi { it.copy(look = Look.WALL) }
-        assertEquals(Look.WALL, s.currentUi().inPlayer)
-        s.updateUi { it.copy(playerLook = Look.INDEX) }
-        assertEquals(Look.WALL to Look.INDEX, s.currentUi().let { it.look to it.inPlayer })
-        s.updateUi { it.copy(playerLook = null) }
-        assertEquals(Look.WALL, s.currentUi().inPlayer)
-    }
-
-    @Test
     fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        s.updateUi { it.copy(look = Look.WALL, playerLook = Look.INDEX) }
-        assertEquals("until a piece is chosen the player looks as before", PlayerParts.of(Look.INDEX), s.currentUi().parts)
+        s.updateUi { it.copy(look = Look.WALL) }
+        assertEquals("until a piece is chosen the player follows the interface", PlayerParts.of(Look.WALL), s.currentUi().parts)
         val own = PlayerParts(
             PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }
         assertEquals(own, s.currentUi().parts)
-        s.updateUi { it.copy(player = null, playerLook = null) }
+        s.updateUi { it.copy(player = null) }
         assertEquals(PlayerParts.of(Look.WALL), s.currentUi().parts)
     }
 
@@ -311,52 +291,12 @@ class SettingsStoreTest {
 
     @Test
     fun tvBarSelectionKeepsClassicAndPhonePreferences() {
-        val custom = AppParts(barSide = AppParts.Side.END, barNames = AppParts.Names.NONE, corner = 12)
+        val custom = AppParts(bar = AppParts.Bar.EDGE, cards = PlayerParts.Size.LARGE)
         for (style in AppParts.TvBar.entries) {
             val next = custom.copy(tvBar = style)
             assertEquals(next, AppParts.decode(next.patch(custom.encode(), custom)))
             assertEquals(custom, AppParts.decode(custom.patch(next.encode(), next)))
-            assertEquals(next, custom.withBar(next))
-            assertEquals(AppParts(corner = 12), next.plainBar())
         }
         assertEquals(custom, AppParts.decode(custom.encode() + ",tvBar=UNKNOWN"))
-    }
-
-    @Test fun classicCardSizeFollowsTheExistingChoiceUntilChanged() = runTest(UnconfinedTestDispatcher()) {
-        val old = AppParts.decode("cards=SMALL")
-        val large = old.withCardSize(Look.CLASSIC, PlayerParts.Size.LARGE)
-        assertEquals(PlayerParts.Size.SMALL, old.cardsFor(Look.CLASSIC))
-        assertEquals(large, old.withPages(large))
-        assertEquals(old, old.withLibraries(large))
-        assertEquals(old, large.plainPages(Look.CLASSIC))
-        assertEquals(large, large.plainLibraries())
-        val s = store(this)
-        s.updateUi { it.copy(app = large) }
-        assertEquals(large, s.currentUi().app)
-        for (look in listOf(Look.WALL, Look.INDEX)) {
-            assertEquals(PlayerParts.Size.SMALL, large.cardsFor(look))
-            assertEquals(large.copy(cards = PlayerParts.Size.MEDIUM), large.plainPages(look))
-        }
-    }
-
-    @Test
-    fun thePiecesOfTheAppAreKeptAndTakenBackPageByPage() {
-        val edge = AppParts.decode("bar=EDGE")
-        assertEquals(AppParts.Bar.EDGE, edge.bar)
-        assertEquals(edge, AppParts.decode(edge.encode()))
-        assertNull(AppParts.decode(edge.plainBar().patch("bar=EDGE", edge)).bar)
-        val own = AppParts(
-            0xFF0B1424, 14, 0xFF7FE3FF, AppParts.Bar.FLOAT, AppParts.BarGround.WHITE, AppParts.Names.OPEN, 130, 24, AppParts.Side.BOTTOM,
-            AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.OVER, AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true,
-        )
-        assertEquals(AppParts(bar = AppParts.Bar.FLOAT), AppParts.decode("bar=ISLAND,places=BOTH,barRound=true,barAlign=END,barMark=LINE"))
-        assertEquals(own, AppParts.decode(own.encode()))
-        assertEquals("what was not chosen stays open", AppParts(), AppParts.decode(AppParts().encode()))
-        assertEquals("unknown pieces are the usual ones", AppParts(corner = 24), AppParts.decode("corner=99,bar=WAVE,ground=red,new=1"))
-        assertEquals("a size from before the steps", AppParts(barScale = 120), AppParts.decode("barSize=LARGE"))
-        assertEquals("each page takes back only its own", AppParts(), own.plainBar().plainPages().plainLibraries())
-        assertEquals(own.bar, own.plainPages().plainLibraries().bar)
-        assertEquals(own.ground, own.plainBar().plainLibraries().ground)
-        assertEquals(own.tiles, own.plainBar().plainPages().tiles)
     }
 }

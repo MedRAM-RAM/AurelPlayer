@@ -1,9 +1,9 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -40,7 +40,7 @@ class WallLookTest : LookTest(Look.WALL) {
         }
         open()
         openPage(Sample.charge)
-        press("U")
+        standOn(Sample.charge.people.first().name)
         rule.onNodeWithText(bios.first()).assertIsDisplayed()
         shoot("actors-$suffix")
         press(if (suffix == "rtl") "L" else "R")
@@ -120,39 +120,24 @@ class WallLookTest : LookTest(Look.WALL) {
         ScreenCache.put("episodes:${Sample.llama.id}:${second.id}", listOf(other))
         open()
         openPage(Sample.episodes[1])
-        rule.onNodeWithText("المزيد").performClick()
-        rule.onNodeWithText("المواسم").performClick()
-        rule.onNode(hasText(Sample.season.name) and isSelected()).assertIsFocused()
-        rule.press("DO", dialog = true)
-        rule.onNodeWithText(second.name).assertIsDisplayed()
-        rule.onNodeWithText("من 14:00", substring = true).performClick()
+        rule.onNodeWithText(Sample.season.name).assertIsSelected()
+        standOn(second.name)
+        press("O")
+        rule.onNodeWithText(second.name).assertIsSelected()
+        press("UUU")
+        rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
+        press("O")
         assertEquals(listOf(Sample.episodes[1].name), played)
     }
 
     @Test
-    fun aSeriesOpensItsEpisodesBelow() {
-        open()
-        openPage(Sample.llama)
-        rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
-        shoot("wall-tv-series")
-        press("DDDDD")
-        assertOn("الموسم 1")
-        shoot("wall-tv-episodes")
-        press("LO")
-        assertEquals(listOf("السياج"), played)
-        press("D")
-        shoot("wall-tv-similar")
-        press("D")
-        shoot("wall-tv-cast")
-        press("UUU")
-        rule.onNodeWithText("من 14:00", substring = true).assertIsDisplayed()
-    }
+    fun aSeriesOpensItsEpisodesBelow() = assertSeriesPage("wall")
 
     @Test
     @Config(qualifiers = PHONE)
     fun aTappedPosterOpensAPanelUnderItsRow() {
         open()
-        rule.onNodeWithText("متابعة").assertIsDisplayed()
+        rule.onNodeWithText("متابعة").assertDoesNotExist()
         shoot("wall-phone-home")
         rule.onNodeWithText("الأفلام").performClick()
         rule.onNodeWithContentDescription("العميل 327").performClick()

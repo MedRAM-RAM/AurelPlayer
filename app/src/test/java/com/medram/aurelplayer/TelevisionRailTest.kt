@@ -10,7 +10,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Language
-import com.medram.aurelplayer.ui.TelevisionRail
+import com.medram.aurelplayer.ui.looks.TvNavigation
+import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.ui.rememberBackStack
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import org.junit.After
@@ -30,7 +31,7 @@ class TelevisionRailTest {
     private val app get() = ApplicationProvider.getApplicationContext<AurelApp>()
 
     @Test fun arrowMovesFocusAndSelectChangesTab() {
-        rule.setContent { AurelTheme { TelevisionRail(rememberBackStack()) } }
+        rule.setContent { AurelTheme { val stack = rememberBackStack(); TvNavigation(stack, AppParts.TvBar.SIDE) {} } }
         // A television follows the device's language by default (English in this test environment).
         rule.onNodeWithText("Home").assertIsSelected().assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }

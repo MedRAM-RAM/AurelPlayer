@@ -3,11 +3,8 @@
     <string name="part_account">Аккаунт и история</string>
     <string name="part_look">Оформление</string>
     <string name="part_subtitles">Субтитры и звук</string>
-    <string name="part_subtitles_hint">Стиль, языки, объемный звук</string>
     <string name="part_playback">Воспроизведение</string>
-    <string name="part_playback_hint">Следующий эпизод, интро, качество</string>
     <string name="part_controls">Управление</string>
-    <string name="part_controls_hint">Искать и жесты</string>
     <string name="part_downloads">Загрузки</string>
     <string name="part_app">Обновления и сведения</string>
     <string name="set_player_look">Плеер</string>
@@ -33,17 +30,12 @@
         <item quantity="many">%1$s секунд</item>
         <item quantity="other">%1$s секунд</item>
     </plurals>
-    <string name="set_opening">Открытие анимации</string>
-    <string name="set_opening_hint">Логотип раскрывается, когда вы открываете приложение</string>
     <string name="set_veil">Скрывать спойлеры</string>
-    <string name="set_veil_hint">У непросмотренных серий размыты изображения и скрыты описания.</string>
     <string name="set_match_rate">Подстроить частоту экрана под видео</string>
     <string name="set_match_rate_hint">Дымное движение. Экран может потемнеть на мгновение, когда начнется фильм</string>
-    <string name="set_font">шрифт</string>
-    <string name="font_of_design">Собственный дизайн</string>
     <string name="set_sync">Синхронизировать субтитры</string>
     <string name="set_sync_hint">Прослушивает голоса и движения, добавляет субтитры, которые приходят слишком рано или слишком поздно</string>
     <string name="set_find_intros">Признать интро и кредиты</string>
     <string name="set_find_intros_hint">Сравнивает звук эпизодов, когда сервер не помечает их, в домашней сети</string>
-    <string name="set_living">Живой дизайн</string>
+    <string name="set_living">Движение и стекло</string>
 </resources>

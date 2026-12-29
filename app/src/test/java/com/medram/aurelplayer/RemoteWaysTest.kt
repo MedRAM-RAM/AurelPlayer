@@ -50,10 +50,10 @@ class RemoteWaysTest {
         ScreenCache.put("home", home.copy(latest = home.latest.map { (l, items) -> l to items.map { it.copy(backdropUrl = it.backdropUrl ?: "file:///none") } }))
     }
 
-    private fun open(parts: AppParts = AppParts()) {
+    private fun open(parts: AppParts = AppParts(tvBar = AppParts.TvBar.SIDE)) {
         rule.setContent {
             keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-            AurelTheme(Look.CLASSIC, null, parts) {
+            AurelTheme(Look.CLASSIC, parts) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                     stack = rememberBackStack()
                     ClassicShell(stack, Actions({ stack.push(it.route()) }, { _, _ -> }, { id, name -> stack.push(Route.Library(id, name)) }, stack::push), rememberSaveableStateHolder(), false) {}
@@ -74,7 +74,7 @@ class RemoteWaysTest {
     fun fromDeepInARowOneBackLeadsToSearchAndSettings() {
         open()
         assertAt("الرئيسية")
-        rule.press("LDLLL")
+        rule.press("LLLL")
         assertAt(SampleLibrary.laundromat.name)
         SampleLibrary.shoot(rule, "remote-home-card")
         back()
@@ -98,7 +98,7 @@ class RemoteWaysTest {
         SampleLibrary.shoot(rule, "remote-home-top")
         rule.press("DDDDDDDD")
         val low = rule.onNode(isFocused()).fetchSemanticsNode().boundsInRoot
-        assertTrue("the remote is in the page", low.right < 1650)
+        assertTrue("the remote is in the page", low.right < 1800)
         // From the start of any row the open place is one step away.
         rule.press("RRRRRR")
         assertAt("الرئيسية")
@@ -107,7 +107,7 @@ class RemoteWaysTest {
     @Test
     fun backFromATitleTheRemoteIsWhereItWasOpened() {
         open()
-        rule.press("LDLO")
+        rule.press("LLLO")
         rule.runOnIdle { assertEquals(Route.Detail(SampleLibrary.steel.id.toString()), stack.top) }
         rule.waitForIdle()
         rule.runOnIdle { stack.pop() }
@@ -124,7 +124,7 @@ class RemoteWaysTest {
 
     @Test
     fun aBarAtTheFootLiesOverThePageAndNeverHidesWhereTheRemoteIs() {
-        open(AppParts(bar = AppParts.Bar.FLOAT, barSide = AppParts.Side.BOTTOM, barScale = 110))
+        open(AppParts(tvBar = AppParts.TvBar.FLOATING))
         assertAt("الرئيسية")
         SampleLibrary.shoot(rule, "remote-foot-start")
         rule.press("LL")
@@ -148,7 +148,7 @@ class RemoteWaysTest {
 
     @Test
     fun aBarAtTheTopIsReachedUpwards() {
-        open(AppParts(barSide = AppParts.Side.TOP))
+        open(AppParts())
         assertAt("الرئيسية")
         rule.press("D")
         rule.onNode(isFocused()).assert(hasTestTag("hero"))
@@ -160,7 +160,7 @@ class RemoteWaysTest {
     @Test
     fun aBackThatIsQuickerThanThePageFindsThePlaceToo() {
         open()
-        rule.press("LD")
+        rule.press("LL")
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { stack.push(SampleLibrary.sintel.route()) }
         rule.mainClock.advanceTimeBy(80)

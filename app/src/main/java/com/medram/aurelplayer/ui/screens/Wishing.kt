@@ -1,8 +1,5 @@
 package com.medram.aurelplayer.ui.screens
 
-import com.medram.aurelplayer.ui.components.said
-import com.medram.aurelplayer.core.AppParts.Caption
-import com.medram.aurelplayer.ui.theme.LocalAppParts
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -135,7 +132,7 @@ internal fun known(imdb: String): Wish? = ScreenCache.get("wished:$imdb")?.value
 internal fun WishCard(wish: Wish, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
     val words = timeWords()
-    Column(modifier.fillMaxWidth().pressable(onClick, touches = touches).said(wish.name)) {
+    Column(modifier.fillMaxWidth().pressable(onClick, touches = touches)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).clip(artworkShape)) {
             Artwork(wish.posterUrl, Modifier.matchParentSize())
             when (wish.standing) {
@@ -144,12 +141,11 @@ internal fun WishCard(wish: Wish, onClick: () -> Unit, modifier: Modifier = Modi
                 Standing.NONE -> Unit
             }
         }
-        val caption = LocalAppParts.current.caption
-        if (caption != Caption.NONE) Text(
+        Text(
             words.name(wish.name), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (caption == Caption.FULL) MediaMeta(wish.year.ifEmpty { null }, wish.rating)
+        MediaMeta(wish.year.ifEmpty { null }, wish.rating)
     }
 }
 

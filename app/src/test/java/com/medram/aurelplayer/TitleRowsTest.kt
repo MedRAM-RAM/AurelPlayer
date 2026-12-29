@@ -75,5 +75,5 @@ abstract class TitleRowsTest(look: Look, private val name: String, private val t
     }
 }
 
-@RunWith(AndroidJUnit4::class) class WallRowsTest : TitleRowsTest(Look.WALL, "wall", "DDDDD", "LL")
-@RunWith(AndroidJUnit4::class) class IndexRowsTest : TitleRowsTest(Look.INDEX, "index", "DDDDD", "DD")
+@RunWith(AndroidJUnit4::class) class WallRowsTest : TitleRowsTest(Look.WALL, "wall", "DDD", "LLL")
+@RunWith(AndroidJUnit4::class) class IndexRowsTest : TitleRowsTest(Look.INDEX, "index", "DDD", "LLL")

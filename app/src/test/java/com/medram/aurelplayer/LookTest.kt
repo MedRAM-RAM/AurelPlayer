@@ -1,5 +1,14 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import com.medram.aurelplayer.core.AppParts
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -13,7 +22,6 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
-import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.Language
 import com.medram.aurelplayer.core.Look
@@ -60,9 +68,9 @@ abstract class LookTest(private val look: Look) {
         wallClock = { at }
     }
 
-    internal fun open(face: Face? = null, parts: AppParts = AppParts()) = rule.setContent {
+    internal fun open(parts: AppParts = AppParts()) = rule.setContent {
         keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-        AurelTheme(look, face, parts) {
+        AurelTheme(look, parts) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()
@@ -113,6 +121,32 @@ abstract class LookTest(private val look: Look) {
         }
         pressBack()
         rule.onNodeWithText("البحث").assertIsFocused()
+    }
+
+    /** Play has the remote, the episodes and the people wait below, and back up the whole head shows again. */
+    internal fun assertSeriesPage(name: String) {
+        open()
+        openPage(SampleLibrary.llama)
+        val play = rule.onNodeWithText("من 14:00", substring = true)
+        play.assertIsFocused()
+        val top = play.getUnclippedBoundsInRoot().top
+        shoot("$name-tv-series")
+        press("DDD")
+        rule.onNode(isFocused()).assert(hasText("طريق الجنوب", substring = true))
+        shoot("$name-tv-episodes")
+        press("UUU")
+        play.assertIsFocused()
+        assertEquals("the head is cut off", top, play.getUnclippedBoundsInRoot().top)
+        press("DDDLO")
+        rule.runOnIdle { assertEquals(Route.Detail(SampleLibrary.episodes[2].id.toString()), stack.top) }
+    }
+
+    /** Puts the remote on [text], wherever on the page it is. */
+    internal fun standOn(text: String) {
+        rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasAnyDescendant(hasText(text)))
+        rule.onNode(hasText(text) and isFocusable()).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        rule.onNode(isFocused()).assert(hasText(text))
     }
 
     internal fun openPage(item: Item) {

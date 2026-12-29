@@ -65,7 +65,7 @@ class MainActivity : AurelActivity() {
         askNotificationsOnce()
         setContent {
             val ui by app.ui.collectAsState()
-            AurelTheme(ui.look, ui.face, ui.app) {
+            AurelTheme(ui.look, ui.app) {
                 Opening(opening) {
                     Startup(opening.over, intent.action == Intent.ACTION_MAIN) {
                     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {

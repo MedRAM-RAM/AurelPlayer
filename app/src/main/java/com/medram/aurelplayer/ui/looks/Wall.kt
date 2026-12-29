@@ -1,19 +1,9 @@
 package com.medram.aurelplayer.ui.looks
 
-import com.medram.aurelplayer.ui.theme.LocalAppParts
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -26,11 +16,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,14 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,11 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -91,7 +74,6 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.screens.TitlePage
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
@@ -196,7 +178,6 @@ internal fun WallRows(
     fun open() {
         val chosen = slot ?: return
         val y = first + index * Wall.PITCH - Wall.scroll(index.toFloat(), rows.size, first, height.value)
-        if (chosen is Slot.Title) scene.openFrom(Wall.START + Wall.x(at, at.toFloat(), 1f), y, Wall.OPEN, Wall.HIGH)
         onOpen(chosen)
     }
     val name = when (slot) {
@@ -286,8 +267,8 @@ private fun BoxScope.WallCard(slot: Slot, n: Int, focus: () -> Float, on: () -> 
     val dressed = remember { booleanArrayOf(false) }
     val dress = open || (dressed[0] && live)
     SideEffect { dressed[0] = dress }
-    val corner = com.medram.aurelplayer.ui.components.artworkCorner
-    val line = Color(LocalAppParts.current.progress)
+    val corner = 0.dp
+    val line = Color.White
     fun wide() = Wall.POSTER + (Wall.OPEN - Wall.POSTER) * Wall.open(n, focus(), on())
     Box(
         Modifier.align(Alignment.TopStart).padding(start = Wall.START.dp).size(Wall.OPEN.dp, Wall.HIGH.dp).graphicsLayer {
@@ -407,115 +388,3 @@ private fun BoxScope.CardFace(slot: Slot, still: Boolean, amount: () -> Float) {
     }
 }
 
-private val titleBottom = Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))
-
-/** 0 while a page is folded into the card it opened from, 1 once it fills the screen. It folds only when it is left with Back. */
-@Composable
-internal fun pageOpening(): State<Float> {
-    val scope = LocalPageScope.current ?: return remember { mutableFloatStateOf(1f) }
-    val popped = LocalPopped.current
-    // A page that was open before comes back open; only its first visit starts from the card.
-    val seen = rememberSaveable { booleanArrayOf(false) }
-    val start = remember { if (seen[0]) 1f else 0f }
-    SideEffect { seen[0] = true }
-    return scope.transition.animateFloat({ tween(500, easing = Settle) }, label = "opening") { state ->
-        when (state) {
-            EnterExitState.PreEnter -> start
-            EnterExitState.Visible -> 1f
-            EnterExitState.PostExit -> if (popped) 0f else 1f
-        }
-    }
-}
-
-/** A title for the remote: its card of the wall grown to the whole screen, the words and choices on the start side. */
-@Composable
-internal fun WallTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Unit) {
-    val scene = LocalScene.current
-    val shown = pageShown()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val people = if (com.medram.aurelplayer.player.television()) page.people else emptyList()
-    val actors = remember { FocusRequester() }
-    val buttons = remember { FocusRequester() }
-    val rows = page.rows().filterNot { people.isNotEmpty() && it.key == "cast" }
-    val places = rememberPlaces()
-    page.startAtNext(places)
-    var below by rememberSaveable { mutableStateOf(false) }
-    val under = below && rows.isNotEmpty()
-    BackHandler(enabled = under && shown) { below = false }
-    val wall = remember { FocusRequester() }
-    val opening = pageOpening()
-    val card = rememberSaveable { scene.takeCard() ?: FloatArray(0) }
-    val dim = animateFloatAsState(if (under) 0.86f else 0f, tween(420, easing = Settle), label = "dim")
-    WideFrame { height ->
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                val v = opening.value
-                // The last bit is a fade, so the words on the card come back softly.
-                alpha = (v / if (card.isEmpty()) 1f else 0.06f).coerceIn(0f, 1f)
-                if (card.isNotEmpty() && v < 1f) {
-                    val (start, top, wide) = card
-                    val scale = lerp(wide.dp.toPx() / size.width, 1f, v)
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    scaleX = scale; scaleY = scale
-                    translationX = lerp(if (rtl) size.width - (start + wide).dp.toPx() else start.dp.toPx(), 0f, v)
-                    translationY = lerp(top.dp.toPx(), 0f, v)
-                    shape = RoundedCornerShape(6.dp * (1f - v) / scale)
-                    clip = true
-                }
-            }.background(Color.Black),
-        ) {
-            Backdrop(page.item.picture, Modifier.fillMaxSize(), still = true, first = sized(page.item.picture, CARD_PIXELS))
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    drawRect(sideShade(Color.Black, size.width, rtl), alpha = opening.value)
-                    drawRect(titleBottom, alpha = opening.value)
-                    if (dim.value > 0f) drawRect(Color.Black, alpha = dim.value)
-                },
-            )
-        }
-        val side = with(LocalDensity.current) { 24.dp.roundToPx() } * if (rtl) 1 else -1
-        AnimatedVisibility(
-            !under, Modifier.align(Alignment.CenterStart),
-            enter = fadeIn(tween(300, 60)) + slideInVertically(tween(500, easing = Settle)) { -it / 8 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(420, easing = Settle)) { -it / 8 },
-        ) {
-            Column(
-                // The part is as wide as its margin, or the plate that reaches into it would be cut while it fades.
-                Modifier.part(fadeIn(tween(300, 120)) + slideInHorizontally(tween(500, easing = Settle)) { side }, fadeOut(tween(140)))
-                    .padding(start = 48.dp).width(400.dp),
-            ) {
-                TitleArt(page.item, 300.dp, 100.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.displaySmall)
-                Text(
-                    facts(page.item, timeWords()).wholeFacts(), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-                    color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                val many = page.resumable
-                Synopsis(page.item.overview, Modifier.padding(top = 6.dp).offset(x = (-8).dp).width(408.dp), TextAlign.Start, size = 17, inset = 8.dp, lines = if (many) 2 else 3)
-                val file = fileFacts(page.item, page.item.tech ?: page.target?.tech)
-                if (file.isNotEmpty()) Text(
-                    file, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp), color = Color.White.copy(alpha = 0.72f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                TitleChoices(
-                    page, actions, Modifier.focusRequester(buttons).then(if (people.isEmpty()) Modifier else Modifier.focusProperties { up = actors }).padding(top = 16.dp).offset(x = (-18).dp).width(318.dp), height = if (many) 44.dp else 48.dp,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                ) { if (rows.isNotEmpty()) { below = true; true } else false }
-            }
-        }
-        if (!under && people.isNotEmpty()) CastShelf(page, actions, actors, buttons)
-        if (!under && rows.isNotEmpty()) BelowHint(rows.first().name, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 26.dp)) { below = true }
-        AnimatedVisibility(
-            under, enter = fadeIn(tween(300)) + slideInVertically(tween(500, easing = Settle)) { it / 3 }, exit = fadeOut(tween(200)) + slideOutVertically(tween(420, easing = Settle)) { it / 3 },
-            modifier = Modifier.part(fadeIn(tween(200)), fadeOut(tween(140))),
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                val row = rememberWallRow(rows, places)
-                WallRows(rows, places, row, wall, FIRST, height, actions::openListed, onHold, actions::start, onUp = { below = false })
-                Text(
-                    page.item.name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 30.dp).graphicsLayer { translationY = -Wall.scroll(row.value, rows.size, FIRST, height.value).dp.toPx() },
-                )
-            }
-        }
-    }
-}

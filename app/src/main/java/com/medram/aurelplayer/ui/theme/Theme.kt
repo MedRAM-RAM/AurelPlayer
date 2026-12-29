@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.R
-import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.family
 import com.medram.aurelplayer.player.LocalLook
@@ -117,21 +116,17 @@ private val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
 private fun alexandriaWeight(w: FontWeight) = Font(R.font.alexandria, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
 private val alexandria = FontFamily(alexandriaWeight(FontWeight.Normal), alexandriaWeight(FontWeight.Medium), alexandriaWeight(FontWeight.SemiBold), alexandriaWeight(FontWeight.Bold))
 
-/** The index's large face, for a sketch of it drawn inside another look. */
-internal val indexFace = TextStyle(fontFamily = lalezar)
-
 /** Figures that must not jump while they count: clock times and end times. */
 val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
 
-private fun typography(family: FontFamily, look: Look, own: FontFamily?): Typography {
+private fun typography(family: FontFamily, look: Look): Typography {
     val base = Typography()
-    val body = own ?: family
-    fun TextStyle.f() = copy(fontFamily = body)
+    fun TextStyle.f() = copy(fontFamily = family)
     // Zain and Lalezar are drawn small on their em, so their sizes go up to match the text beside them.
-    fun TextStyle.title() = when (look.takeIf { own == null }) {
+    fun TextStyle.title() = when (look) {
         Look.WALL -> copy(fontFamily = zain, fontWeight = FontWeight.ExtraBold, fontSize = fontSize * 1.16f, letterSpacing = 0.sp)
         Look.INDEX -> copy(fontFamily = lalezar, fontWeight = FontWeight.Normal, fontSize = fontSize * 1.28f, lineHeight = lineHeight * 1.2f, letterSpacing = 0.sp)
-        else -> copy(fontFamily = body, fontWeight = FontWeight.SemiBold)
+        else -> copy(fontFamily = family, fontWeight = FontWeight.SemiBold)
     }
     return Typography(
         displayLarge = base.displayLarge.title(), displayMedium = base.displayMedium.title(), displaySmall = base.displaySmall.title(),
@@ -139,7 +134,7 @@ private fun typography(family: FontFamily, look: Look, own: FontFamily?): Typogr
         headlineMedium = base.headlineMedium.title(),
         headlineSmall = base.headlineSmall.title(),
         titleLarge = base.titleLarge.title(),
-        titleMedium = if (look == Look.INDEX && own == null) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
+        titleMedium = if (look == Look.INDEX) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
         titleSmall = base.titleSmall.f(),
         bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
         labelLarge = base.labelLarge.f().copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
@@ -155,11 +150,11 @@ private val shapes = Shapes(
     extraLarge = RoundedCornerShape(16.dp),
 )
 
-/** [face] is the viewer's own font; without one each design brings its own. */
+/** Each design brings its own fonts. */
 @Composable
-fun AurelTheme(look: Look = Look.CLASSIC, face: Face? = null, parts: AppParts = LocalAppParts.current, content: @Composable () -> Unit) {
+fun AurelTheme(look: Look = Look.CLASSIC, parts: AppParts = LocalAppParts.current, content: @Composable () -> Unit) {
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    val type = remember(arabic, look, face) { typography(if (arabic) plexArabic else inter, look, face?.family) }
+    val type = remember(arabic, look) { typography(if (arabic) plexArabic else inter, look) }
     val grounds = remember(parts.ground) { Grounds.of(parts.ground) }
     val colors = remember(grounds) { scheme(grounds) }
     CompositionLocalProvider(LocalLook provides look, LocalAppParts provides parts, LocalGrounds provides grounds) {

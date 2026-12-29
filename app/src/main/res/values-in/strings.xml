@@ -162,11 +162,8 @@
     <string name="login_qr">Kode QR Quick Connect</string>
     <string name="set_look">Antarmuka</string>
     <string name="look_wall">Tembok</string>
-    <string name="look_wall_hint">Poster berdekatan, detail terbuka di tempat</string>
     <string name="look_index">Indeks</string>
-    <string name="look_index_hint">Judul dalam bentuk besar, berwarna dengan film</string>
     <string name="look_classic">Klasik</string>
-    <string name="look_classic_hint">Antarmuka sebelum versi 2.3</string>
     <string name="time_hours_minutes">%1$s j %2$s mnt</string>
     <string name="time_hours">%1$s j</string>
     <string name="time_minutes">%1$s mnt</string>
@@ -186,7 +183,6 @@
     <string name="facts_rating">Berkat %1$s</string>
     <string name="facts_subtitles">Takarir: %1$s</string>
     <string name="list_separator">", "</string>
-    <string name="shelf_resume">Lanjutkan</string>
     <string name="resume_episode_at">Lanjutkan %1$s dari %2$s</string>
     <plurals name="titles_count">
         <item quantity="other">%1$s judul</item>
@@ -194,5 +190,4 @@
     <plurals name="episodes_count">
         <item quantity="other">%1$s episode</item>
     </plurals>
-    <string name="background_blur">Keburaman latar belakang</string>
 </resources>

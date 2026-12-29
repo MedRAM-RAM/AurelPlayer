@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">একসঙ্গে দেখুন</string>
-    <string name="together_short">একাধিক ডিভাইসে একই ফিল্ম</string>
     <string name="together_hint">একই সিনেমা একই সময়ে একাধিক ডিভাইসে। যে কেউ বিরতি দেয় বা সেখান থেকে চলে যায়, সে এটা সবার জন্য করে।</string>
     <string name="together_name">%1$s\'র গ্রুপ</string>
     <string name="together_new">নতুন গ্রুপ</string>

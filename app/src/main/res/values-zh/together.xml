@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">一起看</string>
-    <string name="together_short">几种设备上相同的膜</string>
     <string name="together_hint">无论谁停下来,还是跳下来都为大家做.</string>
     <string name="together_name">%1$s组</string>
     <string name="together_new">新组</string>

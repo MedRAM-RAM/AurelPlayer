@@ -18,12 +18,12 @@ internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerPart
 
 internal val LocalPlayerGlass = staticCompositionLocalOf { false }
 
-/** Keep the editor preview and playback in sync, including a separately selected player. */
+/** Keep the editor preview and playback in sync, glass included. */
 @Composable
 fun PlayerAppearance(ui: UiSettings, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalPlayerParts provides ui.player,
-        LocalPlayerGlass provides (ui.look == Look.CLASSIC && ui.inPlayer == Look.CLASSIC && ui.app.living),
+        LocalPlayerGlass provides ui.app.living,
         content = content,
     )
 }

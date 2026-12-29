@@ -163,11 +163,8 @@
     <string name="login_qr">Quick Connect क्यूआर कोड</string>
     <string name="set_look">इंटरफेस</string>
     <string name="look_wall">दीवार</string>
-    <string name="look_wall_hint">पोस्टर एक साथ, विवरण खुले में</string>
     <string name="look_index">सूचकांक</string>
-    <string name="look_index_hint">फिल्म द्वारा रंगित बड़े प्रकार के शीर्षक</string>
     <string name="look_classic">क्लासिक</string>
-    <string name="look_classic_hint">संस्करण 2.3 से पहले इंटरफ़ेस</string>
     <string name="time_hours_minutes">%1$s घं॰ %2$s मि॰</string>
     <string name="time_hours">%1$s घं॰</string>
     <string name="time_minutes">%1$s मि॰</string>
@@ -187,7 +184,6 @@
     <string name="facts_rating">%1$s श्रेणी</string>
     <string name="facts_subtitles">सबटाइटल: %1$s</string>
     <string name="list_separator">", "</string>
-    <string name="shelf_resume">जारी रखें</string>
     <string name="resume_episode_at">%1$s को %2$s से जारी रखें</string>
     <plurals name="titles_count">
         <item quantity="one">%1$s शीर्षक</item>
@@ -197,5 +193,4 @@
         <item quantity="one">%1$s एपिसोड</item>
         <item quantity="other">%1$s एपिसोड</item>
     </plurals>
-    <string name="background_blur">बैकग्राउंड का धुंधलापन</string>
 </resources>

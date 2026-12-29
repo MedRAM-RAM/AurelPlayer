@@ -3,11 +3,8 @@
     <string name="part_account">الحساب وسجل المشاهدة</string>
     <string name="part_look">المظهر</string>
     <string name="part_subtitles">الترجمة والصوت</string>
-    <string name="part_subtitles_hint">الشكل واللغات والصوت المحيطي</string>
     <string name="part_playback">التشغيل</string>
-    <string name="part_playback_hint">الحلقة التالية والمقدمات والجودة</string>
     <string name="part_controls">التحكم</string>
-    <string name="part_controls_hint">التقديم والإيماءات</string>
     <string name="part_downloads">التنزيلات</string>
     <string name="part_app">التحديثات وحول التطبيق</string>
     <string name="set_player_look">المشغّل</string>
@@ -35,17 +32,12 @@
         <item quantity="many">%1$s ثانية</item>
         <item quantity="other">%1$s ثانية</item>
     </plurals>
-    <string name="set_opening">الحركة الافتتاحية</string>
-    <string name="set_opening_hint">ينفتح الشعار عند تشغيل التطبيق</string>
     <string name="set_veil">إخفاء ما يحرق الأحداث</string>
-    <string name="set_veil_hint">الحلقات التي لم تشاهدها تظهر بصورة مموهة وبلا قصة</string>
     <string name="set_match_rate">مطابقة معدل إطارات الفيلم</string>
     <string name="set_match_rate_hint">حركة أسلس، وقد تظلم الشاشة لحظة عند بدء الفيلم</string>
-    <string name="set_font">الخط</string>
-    <string name="font_of_design">خط التصميم نفسه</string>
     <string name="set_sync">ضبط توقيت الترجمة تلقائيًا</string>
     <string name="set_sync_hint">يستمع إلى الكلام ويحرّك الترجمة المضافة إذا سبقته أو تأخرت عنه</string>
     <string name="set_find_intros">التعرّف على المقدمات والشارات</string>
     <string name="set_find_intros_hint">يقارن صوت الحلقات إن لم يحددها الخادم، على شبكة المنزل</string>
-    <string name="set_living">تصميم حيوي</string>
+    <string name="set_living">الحركة والزجاج</string>
 </resources>

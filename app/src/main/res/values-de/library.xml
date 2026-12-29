@@ -69,7 +69,6 @@
     <string name="trait_continuing">Stillstehend</string>
     <string name="trait_ended">Beendet</string>
     <string name="set_home_rows">Heimatreihen</string>
-    <string name="set_home_rows_hint">Wählen Sie aus, welche Zeilen in welcher Reihenfolge angezeigt werden</string>
     <string name="rows_reset">Übliche Bestellung</string>
     <string name="row_show">Schauspiel %1$s</string>
     <string name="row_hide">Versteckt %1$s</string>

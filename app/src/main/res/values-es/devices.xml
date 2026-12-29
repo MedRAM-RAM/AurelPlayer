@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">Dispositivos</string>
-    <string name="devices_hint">Reproducir en Chromecast, DLNA u otro teléfono</string>
     <string name="devices_none">No hay otro dispositivo encontrado</string>
     <string name="devices_none_hint">Encienda una pantalla con Chromecast o DLNA en la misma red, o abra Aurel Player o una aplicación Jellyfin en la TV u otro teléfono con la misma cuenta.</string>
     <string name="devices_old_server">Este Aurel Server cuenta todos los dispositivos en un enlace como el mismo dispositivo. Actualizar Aurel Server, y aparecen aquí.</string>

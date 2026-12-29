@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">Смотреть вместе</string>
-    <string name="together_short">Одна и та же пленка на нескольких устройствах</string>
     <string name="together_hint">Одна и та же пленка в один и тот же момент на нескольких устройствах. Тот, кто делает паузу или пропускает, делает это для всех.</string>
     <string name="together_name">Группа %1$s</string>
     <string name="together_new">Новая группа</string>

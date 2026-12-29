@@ -1,5 +1,18 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.heightIn
+import com.medram.aurelplayer.ui.LocalFootBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -23,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -35,7 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,13 +56,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -65,9 +72,7 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
-import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Person
-import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlaybackRules
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
@@ -90,16 +95,11 @@ import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
-import com.medram.aurelplayer.ui.looks.LocalBackdrop
-import com.medram.aurelplayer.ui.looks.LookTitle
 import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.looks.absent
-import com.medram.aurelplayer.ui.looks.glass
-import com.medram.aurelplayer.ui.looks.rememberBackdrop
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
-import dev.chrisbanes.haze.hazeSource
 import java.util.UUID
 
 @Composable
@@ -120,84 +120,43 @@ internal fun DetailContent(
     from: Sources = LocalContext.current.app.client.let { remember(it) { Sources(it) } },
     season: UUID? = null,
 ) {
-    val design = LocalAppParts.current.details
-    if (design != null && load.state == Load.Loading) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
-            TitleSkeleton(design.coverHeight(maxWidth, maxHeight - LocalFoot.current))
+    val layout = LocalAppParts.current.layout
+    when (val state = load.state) {
+        Load.Loading -> BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
+            TitleSkeleton(layout.coverHeight(maxWidth, maxHeight - LocalFoot.current))
             DetailBack(onBack)
         }
-        return
-    }
-    if (design != null && load.state is Load.Ok) {
-        val page = rememberTitlePage(load.state.value, load.reload, from, season)
-        DesignedTitle(page, design, actions, onBack)
-        if (page.menu.value) TitleMenu(page, actions, onBack)
-        return
-    }
-    if (LocalLook.current != Look.CLASSIC) {
-        LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, from, season) }
-        return
-    }
-    val living = LocalAppParts.current.living
-    BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
-        // Keep Play clear of the floating bar even in landscape or a short multi-window viewport.
-        val space = if (living) 150.dp + LocalFoot.current else 52.dp
-        val coverHeight = if (television()) maxHeight * 0.48f else minOf(
-            LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - space).coerceAtLeast(96.dp),
-        )
-        when (val state = load.state) {
-            Load.Loading -> {
-                if (living) TitleSkeleton(coverHeight)
-                else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Skeleton(Modifier.fillMaxWidth().height(coverHeight))
-                    Skeleton(Modifier.padding(top = 16.dp).width(156.dp).height(18.dp))
-                    Skeleton(Modifier.padding(top = 14.dp).width(220.dp).height(14.dp))
-                }
-                DetailBack(onBack)
-            }
-            is Load.Fail -> {
-                ErrorBox(state.message, load.reload, Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 60.dp))
-                DetailBack(onBack)
-            }
-            is Load.Ok -> {
-                val page = rememberTitlePage(state.value, load.reload, from, season)
-                val list = rememberLazyListState()
-                val entrance = if (living) rememberTitleEntrance(page.item.id) else null
-                // The capsule and the list are siblings. The outer source belongs to the bottom bar.
-                val source = rememberBackdrop()
-                val background = if (source == null) Modifier else Modifier.hazeSource(source)
-                LazyColumn(
-                    Modifier.fillMaxSize().then(background).revealSections(list, entrance), state = list,
-                    contentPadding = PaddingValues(bottom = 32.dp + LocalFoot.current),
-                ) {
-                    item(key = "title") {
-                        TitleHeader(page, coverHeight, actions, onBack, entrance)
-                        Synopsis(page.item, Modifier.reveal(entrance, TitleStage.Details))
-                    }
-                    titleSections(page, actions)
-                }
-                if (living) CompositionLocalProvider(LocalBackdrop provides source) {
-                    FloatingTitle(page.item, list, Modifier.align(Alignment.TopCenter))
-                }
-                if (page.menu.value) TitleMenu(page, actions, onBack)
-            }
+        is Load.Fail -> Box(Modifier.fillMaxSize().background(detailBackground)) {
+            ErrorBox(state.message, load.reload, Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 60.dp))
+            DetailBack(onBack)
+        }
+        is Load.Ok -> {
+            val page = rememberTitlePage(state.value, load.reload, from, season)
+            DesignedTitle(page, layout, actions, onBack)
+            if (page.menu.value) TitleMenu(page, actions, onBack)
         }
     }
 }
 
+/** Takes over from the title once that has left: its name on a strip across the page, so no row shows beside or through it. */
 @Composable
-internal fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
+internal fun FloatingTitle(item: Item, list: LazyListState, ground: Color, onBack: () -> Unit, modifier: Modifier) {
+    val line = Aurel.line
     val visible by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
-    AnimatedVisibility(
-        visible, modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp),
-        enter = fadeIn(), exit = fadeOut(),
-    ) {
-        Text(
-            item.name, color = Aurel.text, style = MaterialTheme.typography.titleSmall, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 40.dp).glass(CircleShape, Aurel.card2, opacity = 0.87f)
-                .testTag("floating-title").padding(horizontal = 18.dp, vertical = 9.dp),
-        )
+    AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut()) {
+        Box(Modifier.fillMaxWidth().background(ground).drawBehind { drawRect(line, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }
+            .pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(WindowInsets.statusBars).heightIn(min = 52.dp),
+            contentAlignment = Alignment.Center) {
+            Text(
+                item.name, color = Aurel.text, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 60.dp).testTag("floating-title"),
+            )
+            if (!LocalFootBack.current) Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(48.dp).clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center,
+            ) { Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Aurel.text, modifier = Modifier.size(25.dp)) }
+        }
     }
 }
 
@@ -341,40 +300,31 @@ private fun EpisodeName(ep: Item) {
 @Composable
 private fun EpisodeCards(episodes: List<Item>, next: Item?, onOpen: (Item) -> Unit) {
     val row = rememberLazyListState(episodes.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
-    val numbered = LocalAppParts.current.details?.cards == true
     val width = (if (television()) 242.dp else 204.dp) * cardScale()
     LazyRow(Modifier.padding(top = 8.dp), state = row, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(episodes, key = { it.id }, contentType = { "episode" }) { ep ->
-            if (!numbered) WideCard(ep, { onOpen(ep) })
-            else {
-                val current = ep.id == next?.id
-                Column(Modifier.width(width).clip(RoundedCornerShape(14.dp))
-                    .background(if (current) Aurel.line else Color.Transparent).tvFocus()
-                    .clickable(enabled = !ep.missing, role = Role.Button) { onOpen(ep) }.padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EpisodeStill(ep, current, Modifier.fillMaxWidth())
-                    EpisodeName(ep)
-                }
+            val current = ep.id == next?.id
+            Column(Modifier.width(width).clip(RoundedCornerShape(14.dp))
+                .background(if (current) Aurel.line else Color.Transparent).tvFocus()
+                // The remote may stand on a missing one, to read when it comes.
+                .clickable(role = Role.Button) { onOpen(ep) }.semantics { if (ep.missing) disabled() }.padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                EpisodeStill(ep, current, Modifier.fillMaxWidth())
+                EpisodeName(ep)
             }
         }
     }
 }
 
 @Composable
-internal fun CastRow(people: List<Person>, entry: FocusRequester? = null, buttons: FocusRequester? = null, onOpen: (Person) -> Unit) {
+internal fun CastRow(people: List<Person>, onOpen: (Person) -> Unit) {
     val tv = television()
     var focused by remember(people) { mutableStateOf<Person?>(null) }
     SectionTitle(stringResource(R.string.cast))
     LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(people, contentType = { "person" }) { person ->
             val touches = remember { MutableInteractionSource() }
-            val target = if (entry != null && person == (focused ?: people.first())) Modifier.focusRequester(entry) else Modifier
-            Column(target.width(if (tv) 86.dp else 80.dp).focusProperties {
-                if (buttons != null) {
-                    up = buttons
-                    down = buttons
-                }
-            }.onFocusChanged { if (it.isFocused) focused = person }.pressable({ onOpen(person) }, touches = touches), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(if (tv) 86.dp else 80.dp).onFocusChanged { if (it.isFocused) focused = person }.pressable({ onOpen(person) }, touches = touches), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).framed(touches, corner = 36.dp).clip(CircleShape).background(Aurel.line), contentAlignment = Alignment.Center) {
                     if (person.imageUrl == null) {
                         Text(person.name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }, style = MaterialTheme.typography.headlineSmall, color = Aurel.muted)
@@ -391,7 +341,9 @@ internal fun CastRow(people: List<Person>, entry: FocusRequester? = null, button
         val client = LocalContext.current.app.client
         val person = rememberLoad(actor.id, cacheKey = "item:${actor.id}") { client.item(actor.id) }
         (person.state as? Load.Ok)?.value?.overview?.takeIf { it.isNotBlank() }?.let {
-            Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            val view = remember { BringIntoViewRequester() }
+            LaunchedEffect(it) { withFrameNanos { }; view.bringIntoView() }
+            Text(it, Modifier.bringIntoViewRequester(view).padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
     }

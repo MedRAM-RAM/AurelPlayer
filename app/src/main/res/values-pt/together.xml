@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">Assistir juntos</string>
-    <string name="together_short">O mesmo filme em vários dispositivos</string>
     <string name="together_hint">O mesmo filme no mesmo momento em vários dispositivos. Quem pausa ou pula faz isso por todos.</string>
     <string name="together_name">Grupo de %1$s</string>
     <string name="together_new">Novo grupo</string>

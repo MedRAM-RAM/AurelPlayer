@@ -36,30 +36,21 @@ enum class Face { NASKH, AUREL, CAIRO, TAJAWAL, ALMARAI, KUFI, READEX, VAZIR, AM
 /** Choices about the app's own screens, kept on the device. */
 data class UiSettings(
     val look: Look = Look.CLASSIC,
-    /** A design the player alone was given before 2.14.01; its fonts and pieces are where [player] starts from. */
-    val playerLook: Look? = null,
     /** The home rows in the viewer's own order, by key; a hidden one has [HIDDEN] in front. Empty is the usual order. */
     val rows: List<String> = emptyList(),
     /** What was searched for, the newest first. */
     val searches: List<String> = emptyList(),
-    /** The logo unfolds when the app is started. */
-    val opening: Boolean = true,
     /** Episodes nobody has seen yet show a blurred picture and no story. */
     val veil: Boolean = false,
-    /** The font of the app's own words; null leaves it to the design. */
-    val face: Face? = null,
     /** The pieces chosen for the player; null as long as it goes along with the design. */
     val player: PlayerParts? = null,
-    /** The pieces of the pages, the bar and the libraries. */
+    /** The choices about the pages, the bar and the libraries. */
     val app: AppParts = AppParts(),
 ) {
-    /** The design the player takes its fonts from. */
-    val inPlayer: Look get() = playerLook ?: look
-
     /** Whether the player has left the design of the app. */
-    val ownPlayer: Boolean get() = player != null || playerLook != null && playerLook != look
+    val ownPlayer: Boolean get() = player != null
 
-    val parts: PlayerParts get() = player ?: PlayerParts.of(inPlayer)
+    val parts: PlayerParts get() = player ?: PlayerParts.of(look)
 
     companion object {
         const val HIDDEN = "-"
@@ -126,6 +117,11 @@ data class PlayerSettings(
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
+    private companion object {
+        /** Raised when everyone has to start from the usual design again. */
+        const val DESIGN = 2
+    }
+
     private object K {
         val signedOut = booleanPreferencesKey("signed_out")
         val accounts = stringPreferencesKey("accounts")
@@ -174,6 +170,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val rows = stringPreferencesKey("home_rows")
         val searches = stringPreferencesKey("searches")
         val opening = booleanPreferencesKey("opening")
+        val design = intPreferencesKey("design")
         val veil = booleanPreferencesKey("veil")
         val matchRate = booleanPreferencesKey("match_rate")
         val face = stringPreferencesKey("face")
@@ -237,24 +234,23 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     val ui: Flow<UiSettings> = store.data.onStart {
-        store.edit { preferences ->
-            for (key in listOf(K.look, K.playerLook)) {
-                val saved = preferences[key] ?: continue
-                if (look(saved) == null) preferences[key] = Look.CLASSIC.name
-            }
-        }
+        store.edit(::renewDesign)
     }.map(::readUi)
+
+    /** 3.0.2 made the designs one system with few choices: once, everyone starts from it afresh. Nothing else is touched. */
+    private fun renewDesign(p: MutablePreferences) {
+        if ((p[K.design] ?: 0) >= DESIGN) return
+        listOf(K.look, K.playerLook, K.playerParts, K.appParts, K.face, K.opening).forEach { p.remove(it) }
+        p[K.design] = DESIGN
+    }
 
     private fun readUi(p: Preferences): UiSettings {
         val d = UiSettings()
         return UiSettings(
             look = look(p[K.look]) ?: d.look,
-            playerLook = look(p[K.playerLook]),
             rows = p[K.rows].lines(),
             searches = p[K.searches].lines(),
-            opening = p[K.opening] ?: d.opening,
             veil = p[K.veil] ?: d.veil,
-            face = face(p[K.face]),
             player = p[K.playerParts]?.let(PlayerParts::decode),
             app = p[K.appParts]?.let(AppParts::decode) ?: d.app,
         )
@@ -314,15 +310,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     /** Reads and writes in one go, so of several quick changes none is lost. */
     suspend fun updateUi(change: (UiSettings) -> UiSettings) {
         store.edit { p ->
+            renewDesign(p)
             val current = readUi(p)
             val next = change(current)
             if (current.look != next.look) p[K.look] = next.look.name
-            if (current.playerLook != next.playerLook) next.playerLook.let { if (it == null) p.remove(K.playerLook) else p[K.playerLook] = it.name }
             if (current.rows != next.rows) p[K.rows] = next.rows.joinToString("\n")
             if (current.searches != next.searches) p[K.searches] = next.searches.joinToString("\n")
-            if (current.opening != next.opening) p[K.opening] = next.opening
             if (current.veil != next.veil) p[K.veil] = next.veil
-            if (current.face != next.face) next.face.let { if (it == null) p.remove(K.face) else p[K.face] = it.name }
             if (current.player != next.player) next.player.let { if (it == null) p.remove(K.playerParts) else p[K.playerParts] = it.encode() }
             if (current.app != next.app) p[K.appParts] = next.app.patch(p[K.appParts], current.app)
         }

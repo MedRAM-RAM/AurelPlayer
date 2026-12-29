@@ -3,11 +3,8 @@
     <string name="part_account">Akun dan histori tontonan</string>
     <string name="part_look">Tampilan</string>
     <string name="part_subtitles">Takarir dan suara</string>
-    <string name="part_subtitles_hint">Gaya, bahasa, suara sekitar</string>
     <string name="part_playback">Pemutaran</string>
-    <string name="part_playback_hint">Episode berikutnya, intros, kualitas</string>
     <string name="part_controls">Kontrol</string>
-    <string name="part_controls_hint">Mencari dan gerakan</string>
     <string name="part_downloads">Unduhan</string>
     <string name="part_app">Pembaruan dan info</string>
     <string name="set_player_look">Pemutar</string>
@@ -30,17 +27,12 @@
     <plurals name="seconds">
         <item quantity="other">%1$s detik</item>
     </plurals>
-    <string name="set_opening">Animasi pembukaan</string>
-    <string name="set_opening_hint">Logo akan terbuka saat Anda membuka aplikasi</string>
     <string name="set_veil">Sembunyikan bocoran</string>
-    <string name="set_veil_hint">Gambar episode yang belum ditonton diburamkan dan sinopsisnya disembunyikan.</string>
     <string name="set_match_rate">Sesuaikan laju penyegaran dengan video</string>
     <string name="set_match_rate_hint">Gerakan yang lebih halus. Layar mungkin menjadi gelap untuk saat film dimulai</string>
-    <string name="set_font">Fonta</string>
-    <string name="font_of_design">Desain sendiri</string>
     <string name="set_sync">Sinkronkan takarir</string>
     <string name="set_sync_hint">Mendengarkan suara dan menggerakkan subtitle yang datang terlalu awal atau terlalu lambat</string>
     <string name="set_find_intros">Mengenali intros dan kredit</string>
     <string name="set_find_intros_hint">Membandingkan suara episode ketika server tidak menandai mereka, di jaringan rumah Anda</string>
-    <string name="set_living">Desain dinamis</string>
+    <string name="set_living">Gerakan dan kaca</string>
 </resources>

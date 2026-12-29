@@ -69,7 +69,6 @@
     <string name="trait_continuing">এখনো চলছে</string>
     <string name="trait_ended">শেষ</string>
     <string name="set_home_rows">হোম রায়</string>
-    <string name="set_home_rows_hint">কোন সারি দেখানো হবে এবং কোন ক্রমে নির্বাচন করুন</string>
     <string name="rows_reset">সাধারণ আদেশ</string>
     <string name="row_show">প্রদর্শনী %1$s</string>
     <string name="row_hide">লুকিয়ে রাখো %1$s</string>

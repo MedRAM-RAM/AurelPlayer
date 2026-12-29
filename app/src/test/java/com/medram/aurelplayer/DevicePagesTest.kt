@@ -269,7 +269,7 @@ class ElsewhereBarTest : LookTest(Look.WALL) {
         ).on("POST /Sessions/tv/Playing")
         open()
         openPage(film)
-        rule.onNodeWithText("المزيد").performClick()
+        rule.onNodeWithContentDescription("المزيد").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("تشغيل على جهاز آخر").performScrollTo().performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithText("تلفاز الصالة").fetchSemanticsNodes().isNotEmpty() }

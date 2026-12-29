@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.15 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds three customizable layouts for movies, series and episodes. The Home tab now uses the Aurel Player mark.
+**Latest release** [3.0.2](https://github.com/MedRAM-RAM/AurelPlayer/releases) gives every title page the color of its artwork, unifies the three looks and shortens the appearance settings.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -43,12 +43,10 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 
 ## The look of the app
 
-In **Settings → Appearance → Movie and series pages**, select a preview and tap **Apply**. Cinema centers the title and playback controls. Glass puts the title and actions on a tinted panel. Panorama uses wide artwork and a row of circular shortcuts, with a trailer button when available.
-Choose the cover height, logo or text, and a list or a horizontal row for episodes. On touchscreens you can keep playback controls above the bottom bar while scrolling.
-The original layout stays in place until you apply a design. Reset this page to return to the layout of the current look.
+**Settings → Appearance → Interface** shows the app in small and changes it by picture: the look (Classic, Wall or Index), how libraries list their titles, the size of the cards,
+the navigation bar and the background. The first background takes its color from the artwork. The looks share every page and differ only in the home page, the font and the colors.
 
-Choose the size of posters and title cards in **Settings → Appearance → Interface**. Wall and Index share one size. Classic follows it until you choose a size in Classic.
-The same page controls the home layout, background, picture corners and font. **Bottom bar** and **Libraries** have separate previews for navigation and library tiles.
+**Settings → Appearance → Movie and series pages** has two layouts. Cinema lets the picture fill most of the screen. Panorama keeps it wide and puts Play and the shortcuts in one row.
 
 On an episode page, scroll down to browse other episodes. Select a season above the list or use **More → Seasons** on Wall TV and wide Index screens.
 The play button at the top continues to play the episode you opened.

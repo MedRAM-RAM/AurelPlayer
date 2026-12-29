@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">ডিভাইস</string>
-    <string name="devices_hint">Chromecast, DLNA বা অন্য ফোনে চালান</string>
     <string name="devices_none">অন্য কোন ডিভাইস পাওয়া যায়নি</string>
     <string name="devices_none_hint">একই নেটওয়ার্কে Chromecast বা DLNA এর স্ক্রিন চালু করুন, অথবা টিভিতে Aurel Player বা Jellyfin অ্যাপ খুলুন অথবা একই অ্যাকাউন্টের অন্য ফোন। এটি এখানে নিজেই উপস্থিত হয়।</string>
     <string name="devices_old_server">এই Aurel Server এক লিংক সব ডিভাইস একই ডিভাইসের হিসাবে গণনা। আপডেট Aurel Server, এবং তারা এখানে প্রদর্শিত হয়.</string>

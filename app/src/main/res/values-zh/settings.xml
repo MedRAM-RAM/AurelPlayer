@@ -3,11 +3,8 @@
     <string name="part_account">账号与观看记录</string>
     <string name="part_look">外观</string>
     <string name="part_subtitles">字幕与声音</string>
-    <string name="part_subtitles_hint">风格,语言,周围声音</string>
     <string name="part_playback">播放</string>
-    <string name="part_playback_hint">下一篇: 介绍,质量</string>
     <string name="part_controls">控制</string>
-    <string name="part_controls_hint">寻找和手势</string>
     <string name="part_downloads">下载</string>
     <string name="part_app">更新与关于</string>
     <string name="set_player_look">播放器</string>
@@ -30,17 +27,12 @@
     <plurals name="seconds">
         <item quantity="other">%1$s秒</item>
     </plurals>
-    <string name="set_opening">开放动画</string>
-    <string name="set_opening_hint">当你打开应用程序时,标志会展开</string>
     <string name="set_veil">隐藏剧透</string>
-    <string name="set_veil_hint">模糊未观看剧集的图片并隐藏剧情简介。</string>
     <string name="set_match_rate">匹配视频帧率</string>
     <string name="set_match_rate_hint">电影开始时,屏幕可能会暗暗</string>
-    <string name="set_font">字体</string>
-    <string name="font_of_design">设计的自行</string>
     <string name="set_sync">校正字幕时间</string>
     <string name="set_sync_hint">听到声音并移动添加过早或过晚的字幕</string>
     <string name="set_find_intros">识别入口和信用</string>
     <string name="set_find_intros_hint">在您的家庭网络上,服务器不标记节目的声音</string>
-    <string name="set_living">动态设计</string>
+    <string name="set_living">动效与玻璃</string>
 </resources>

@@ -139,7 +139,7 @@ class UpdateTopTest {
         open(Look.CLASSIC, UpdateState.Ready(release, File("none.apk")))
         rule.press("LDD")
         back()
-        rule.press("U")
+        rule.press("R")
         rule.onNodeWithTag("update").assertIsFocused().assert(hasText("تثبيت التحديث"))
         shoot("update-classic-tv")
         rule.press("O")

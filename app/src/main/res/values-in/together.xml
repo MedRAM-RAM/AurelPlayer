@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">Tonton bersama</string>
-    <string name="together_short">Film yang sama pada beberapa perangkat</string>
     <string name="together_hint">Film yang sama pada saat yang sama di beberapa perangkat. Siapa pun yang berhenti atau melompat melakukannya untuk semua orang.</string>
     <string name="together_name">Kelompok %1$s</string>
     <string name="together_new">Kelompok baru</string>

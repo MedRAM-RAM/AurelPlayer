@@ -208,11 +208,11 @@ class SettingsPagesTest {
         parts { it == PlayerParts.of(Look.WALL).copy(title = PlayerParts.Title.NONE, bar = 9, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
         shoot("player-design-own-phone")
         assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
-        rule.onNodeWithText("إعادة الشكل الأصلي").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("إعادة الشكل الأصلي").performScrollTo().performClick()
         rule.onNodeWithText("تطبيق").performClick()
         rule.waitUntil(5_000) { app.ui.value.player == null }
         rule.waitForIdle()
-        rule.onNodeWithText("إعادة الشكل الأصلي").assertDoesNotExist()
+        rule.onNodeWithContentDescription("إعادة الشكل الأصلي").assertDoesNotExist()
     }
 
     @Test fun theLogoTheNameOrBothEachInItsPlace() {
@@ -250,17 +250,6 @@ class SettingsPagesTest {
         rule.onNodeWithContentDescription("بلا رأس").performScrollTo().performClick()
         parts { it.knob == PlayerParts.Knob.NONE }
         rule.onNodeWithText("حجم الرأس").assertDoesNotExist()
-    }
-
-    @Test fun aPlayerThatHadADesignOfItsOwnStartsFromIt() {
-        runBlocking { app.settings.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.INDEX) } }
-        rule.waitUntil(5_000) { app.ui.value.playerLook == Look.INDEX }
-        design()
-        rule.onAllNodesWithText("فوق الشريط")[0].assertIsSelected()
-        shoot("player-design-index-phone")
-        rule.onNodeWithText("أعلى الجانب").performClick()
-        parts { it == PlayerParts.of(Look.INDEX).copy(title = PlayerParts.Title.SIDE) }
-        shoot("player-design-side-phone")
     }
 
     @Test

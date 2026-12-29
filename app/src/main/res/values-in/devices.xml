@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">Alat-alat</string>
-    <string name="devices_hint">Putar di Chromecast, DLNA, atau ponsel lain</string>
     <string name="devices_none">Tidak ada perangkat lain yang ditemukan</string>
     <string name="devices_none_hint">Buka layar dengan Chromecast atau DLNA di jaringan yang sama, atau buka aplikasi Aurel Player atau Jellyfin di TV atau telepon lain dengan akun yang sama.</string>
     <string name="devices_old_server">Aurel Server ini menghitung semua perangkat pada satu link sebagai perangkat yang sama. perbarui Aurel Server, dan mereka muncul di sini.</string>

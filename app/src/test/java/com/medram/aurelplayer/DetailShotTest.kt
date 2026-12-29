@@ -9,31 +9,28 @@ import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.AppParts
-import com.medram.aurelplayer.core.AppParts.TitleDesign
 import com.medram.aurelplayer.core.AppParts.TitleLayout
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
@@ -52,6 +49,7 @@ import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,9 +105,9 @@ class DetailShotTest {
     @Test fun wallEpisodePage() = episodePage(Look.WALL)
     @Test fun indexEpisodePage() = episodePage(Look.INDEX)
 
-    @Test fun customEpisodeCardsKeepPlayTarget() = episodePage(Look.CLASSIC, TitleDesign(TitleLayout.PANORAMA, cards = true))
+    @Test fun customEpisodeCardsKeepPlayTarget() = episodePage(Look.CLASSIC, TitleLayout.PANORAMA)
 
-    private fun episodePage(look: Look, design: TitleDesign? = null) {
+    private fun episodePage(look: Look, layout: TitleLayout = TitleLayout.CINEMA) {
         val series = UUID.randomUUID()
         val first = Item(UUID.randomUUID(), "الموسم الأول", ItemKind.SEASON, index = 1)
         val second = Item(UUID.randomUUID(), "الموسم الثاني", ItemKind.SEASON, index = 2)
@@ -122,7 +120,7 @@ class DetailShotTest {
         var played: UUID? = null
         val actions = Actions({ opened = it.id }, { it, _ -> played = it.id }, { _, _ -> })
         rule.setContent {
-            AurelTheme(look, parts = AppParts(details = design)) {
+            AurelTheme(look, parts = AppParts(layout = layout)) {
                 Surface {
                     DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources(
                         seasons = { assertEquals(series, it); listOf(first, second) },
@@ -138,7 +136,7 @@ class DetailShotTest {
         rule.onNodeWithText("2. العبور").assertDoesNotExist()
         rule.onNodeWithText("1. العودة").performScrollTo().assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(previous.id, opened) }
-        SampleLibrary.shoot(rule, if (design == null) "${look.name.lowercase()}-siblings" else "detail-siblings")
+        SampleLibrary.shoot(rule, "${look.name.lowercase()}-${layout.name.lowercase()}-siblings")
         rule.onNodeWithText(first.name).performClick()
         rule.onNodeWithText("1. الرسالة").assertIsDisplayed()
         rule.onNodeWithText("تشغيل").performScrollTo().performClick()
@@ -164,7 +162,7 @@ class DetailShotTest {
     }
 
     @Test fun titleReturnsOnScroll() = scrollTitle(true)
-    @Test fun plainClassicDoesNotFloat() = scrollTitle(false)
+    @Test fun titleReturnsWithoutGlassToo() = scrollTitle(false)
 
     private fun scrollTitle(living: Boolean) {
         val series = movie.copy(kind = ItemKind.SERIES)
@@ -180,29 +178,26 @@ class DetailShotTest {
         val capsule = rule.onNodeWithTag("floating-title")
         capsule.assertDoesNotExist()
         rule.onRoot().performTouchInput { swipeUp() }
-        if (living) {
-            capsule.assertIsDisplayed().assertTextEquals(series.name)
-            SampleLibrary.shoot(rule, "classic-floating-title")
-            repeat(3) { rule.onRoot().performTouchInput { swipeDown() } }
-        }
+        capsule.assertIsDisplayed().assertTextEquals(series.name)
+        SampleLibrary.shoot(rule, if (living) "classic-floating-title" else "plain-floating-title")
+        // From below the strip, which is not part of the page.
+        repeat(4) { rule.onRoot().performTouchInput { swipeDown(startY = height * 0.3f) } }
         capsule.assertDoesNotExist()
     }
 
     @Test fun customCinema() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)
-    @Test fun customGlass() = titleLayout(TitleLayout.GLASS, Look.INDEX)
     @Test fun customPanorama() = titleLayout(TitleLayout.PANORAMA, Look.WALL)
     @Test @Config(qualifiers = TV) fun customPanoramaTv() = titleLayout(TitleLayout.PANORAMA, Look.CLASSIC, tv = true)
     @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi", fontScale = 1.25f)
-    fun customGlassSmall() = titleLayout(TitleLayout.GLASS, Look.CLASSIC)
+    fun customCinemaSmall() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)
 
     private fun titleLayout(layout: TitleLayout, look: Look, tv: Boolean = false) {
-        val design = TitleDesign(layout, logo = layout != TitleLayout.GLASS)
         val name = if (dir != null) logo() else null
         val item = movie.copy(logoUrl = name)
         var played: UUID? = null
         val stack = BackStack(mutableStateListOf(Route.Home, Route.Detail(item.id.toString())))
         rule.setContent {
-            AurelTheme(look, parts = AppParts(details = design)) {
+            AurelTheme(look, parts = AppParts(layout = layout)) {
                 val ground = Aurel.bg
                 Surface {
                     Footed(stack, { ground }, bar = !tv) {
@@ -214,12 +209,9 @@ class DetailShotTest {
         }
         rule.onNodeWithTag("layout-${layout.name}").assertIsDisplayed()
         SampleLibrary.shoot(rule, "detail-${layout.name}-${look.name}" + if (tv) "-tv" else "")
-        if (!design.logo) rule.onNodeWithText(item.name).assertIsDisplayed()
-        val play = if (layout == TitleLayout.GLASS) rule.onNodeWithContentDescription("تشغيل") else rule.onNodeWithText("تشغيل")
+        val play = rule.onNodeWithText("تشغيل")
         if (tv) play.assertIsFocused()
-        play.assertIsDisplayed()
-        if (layout == TitleLayout.GLASS) play.performTouchInput { click(Offset(center.x, height * 0.24f)) }
-        else play.performClick()
+        play.assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(item.id, played) }
     }
 
@@ -227,14 +219,13 @@ class DetailShotTest {
     fun customCinemaLandscapeKeepsOnePlay() {
         val film = movie.copy(positionMs = 180_000)
         rule.setContent {
-            AurelTheme(parts = AppParts(details = TitleDesign(TitleLayout.CINEMA, pin = true))) {
+            AurelTheme(parts = AppParts()) {
                 Surface {
                     DetailContent(Loaded(Load.Ok(film)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources())
                 }
             }
         }
         rule.onNodeWithText("Resume from 3:00").assertIsDisplayed()
-        rule.onNodeWithTag("play-dock").assertIsDisplayed()
         SampleLibrary.shoot(rule, "cinema-landscape")
     }
 
@@ -242,7 +233,7 @@ class DetailShotTest {
         val preview = Trailer("مقدمة", "https://example.invalid/trailer")
         val film = movie.copy(trailers = listOf(preview))
         rule.setContent {
-            AurelTheme(parts = AppParts(details = TitleDesign(TitleLayout.PANORAMA))) {
+            AurelTheme(parts = AppParts(layout = TitleLayout.PANORAMA)) {
                 Surface {
                     DetailContent(Loaded(Load.Ok(film)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources())
                 }
@@ -252,33 +243,23 @@ class DetailShotTest {
         rule.onNodeWithText(preview.name).assertIsDisplayed()
     }
 
-    @Test fun customPinnedSeriesKeepsOnePlayAndRestartWhileScrolling() {
-        val series = movie.copy(kind = ItemKind.SERIES, runtimeMs = null, backdropUrl = art("series"))
-        val episodes = List(15) { Item(UUID.randomUUID(), "حلقة", ItemKind.EPISODE, parentIndex = 1,
-            positionMs = if (it == 0) 99_000 else 0, runtimeMs = 1_293_000, index = it + 1) }
-        val plays = mutableListOf<Pair<UUID, Boolean>>()
-        val stack = BackStack(mutableStateListOf(Route.Home, Route.Detail(series.id.toString())))
+    /** Every layout in every design keeps what the title is above what can be done with it. */
+    @Test fun factsStandAbovePlayEverywhere() {
+        val look = mutableStateOf(Look.CLASSIC)
+        val layout = mutableStateOf(TitleLayout.CINEMA)
         rule.setContent {
-            AurelTheme(parts = AppParts(details = TitleDesign(TitleLayout.GLASS, pin = true))) {
-                val ground = Aurel.bg
-                Surface {
-                    Footed(stack, { ground }) {
-                        DetailContent(Loaded(Load.Ok(series)) {}, Actions({}, { i, reset -> plays += i.id to reset }, { _, _ -> }), {},
-                            sources(episodes = { _, _ -> episodes }))
-                    }
-                }
+            AurelTheme(look.value, parts = AppParts(layout = layout.value)) {
+                Surface { DetailContent(Loaded(Load.Ok(movie)) {}, Actions({}, { _, _ -> }, { _, _ -> }), {}, sources()) }
             }
         }
-        SampleLibrary.shoot(rule, "detail-pinned")
-        val play = rule.onNodeWithText("متابعة", substring = true)
-        play.assertIsDisplayed()
-        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(8)
-        rule.onNodeWithText("7. حلقة").assertIsDisplayed()
-        rule.onNodeWithTag("play-dock").assertIsDisplayed()
-        play.assertIsDisplayed().performClick()
-        rule.onNodeWithContentDescription("التشغيل من البداية").assertIsDisplayed().performClick()
-        rule.runOnIdle { assertEquals(listOf(episodes[0].id to false, episodes[0].id to true), plays) }
-        SampleLibrary.shoot(rule, "detail-pinned-scrolled")
+        for (l in Look.entries) for (t in TitleLayout.entries) {
+            rule.runOnIdle { look.value = l; layout.value = t }
+            rule.waitForIdle()
+            val facts = rule.onNodeWithText("2026", substring = true).getUnclippedBoundsInRoot()
+            val play = rule.onNodeWithText("تشغيل").getUnclippedBoundsInRoot()
+            assertTrue("$l $t: $facts $play", facts.bottom <= play.top)
+            SampleLibrary.shoot(rule, "unified-${l.name}-${t.name}")
+        }
     }
 
     @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar")

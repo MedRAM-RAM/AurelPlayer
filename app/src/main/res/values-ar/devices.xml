@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">الأجهزة</string>
-    <string name="devices_hint">شغّل على Chromecast أو DLNA أو جهاز آخر</string>
     <string name="devices_none">لم يُعثر على جهاز آخر</string>
     <string name="devices_none_hint">شغّل شاشة تدعم Chromecast أو DLNA على الشبكة نفسها، أو افتح Aurel Player أو تطبيق Jellyfin على التلفاز أو على هاتف آخر بالحساب نفسه، وسيظهر هنا تلقائيًا.</string>
     <string name="devices_old_server">خادم Aurel Server هذا يعدّ كل الأجهزة على الرابط الواحد جهازًا واحدًا. حدّث Aurel Server فتظهر هنا.</string>

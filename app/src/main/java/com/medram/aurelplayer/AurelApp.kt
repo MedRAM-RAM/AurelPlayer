@@ -209,7 +209,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         if (opened) return false
         opened = true
         val still = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        return ui.value.opening && !still && intent.action == Intent.ACTION_MAIN && intent.extras?.isEmpty != false
+        return ui.value.app.living && !still && intent.action == Intent.ACTION_MAIN && intent.extras?.isEmpty != false
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
