@@ -122,33 +122,37 @@ class RemoteWaysTest {
         assertAt(SampleLibrary.laundromat.name)
     }
 
-    @Test
-    fun aBarAtTheFootLiesOverThePageAndNeverHidesWhereTheRemoteIs() {
-        open(AppParts(tvBar = AppParts.TvBar.FLOATING))
+    @Test fun wordsAtTheFootNeverHideWhereTheRemoteIs() = foot(AppParts.TvBar.WORDS)
+    @Test fun picturesAtTheFootNeverHideWhereTheRemoteIs() = foot(AppParts.TvBar.PICTURES)
+    @Test fun aPlateAtTheFootNeverHidesWhereTheRemoteIs() = foot(AppParts.TvBar.FLOATING)
+
+    private fun foot(style: AppParts.TvBar) {
+        open(AppParts(tvBar = style))
         assertAt("الرئيسية")
-        SampleLibrary.shoot(rule, "remote-foot-start")
+        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-start")
         rule.press("LL")
         assertAt("المكتبة")
         rule.press("U")
-        val bar = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
         repeat(8) {
             rule.waitForIdle()
+            // Its pictures rise while the remote is on them.
+            val bar = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
             val at = rule.onNode(isFocused()).getUnclippedBoundsInRoot()
             assertTrue("hidden behind the bar: $at under $bar", at.top >= bar.top || at.bottom <= bar.top && at.top >= 0.dp)
             rule.press("D")
         }
         // Down past the end of the page leads to the open place.
         assertAt("الرئيسية")
-        SampleLibrary.shoot(rule, "remote-foot-end")
+        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-end")
         rule.press("U")
-        SampleLibrary.shoot(rule, "remote-foot-page")
+        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-page")
         back()
         assertAt("الرئيسية")
     }
 
     @Test
     fun aBarAtTheTopIsReachedUpwards() {
-        open(AppParts())
+        open(AppParts(tvBar = AppParts.TvBar.TOP))
         assertAt("الرئيسية")
         rule.press("D")
         rule.onNode(isFocused()).assert(hasTestTag("hero"))

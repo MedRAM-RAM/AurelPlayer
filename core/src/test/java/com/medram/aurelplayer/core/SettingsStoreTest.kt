@@ -61,7 +61,7 @@ class SettingsStoreTest {
         val store = SettingsStore(data)
         store.currentUi()
         data.edit { it[key] = "future=1,bar=ISLAND" }
-        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.EDGE, AppParts.TvBar.SIDE, false, AppParts.TitleLayout.PANORAMA)
+        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.LIGHT, AppParts.TvBar.SIDE, false, AppParts.TitleLayout.PANORAMA)
         store.updateUi { it.copy(app = it.app.copy(cards = own.cards)) }
         assertTrue(data.data.first()[key]!!.contains("bar=ISLAND"))
         store.updateUi { it.copy(app = own) }
@@ -291,7 +291,7 @@ class SettingsStoreTest {
 
     @Test
     fun tvBarSelectionKeepsClassicAndPhonePreferences() {
-        val custom = AppParts(bar = AppParts.Bar.EDGE, cards = PlayerParts.Size.LARGE)
+        val custom = AppParts(bar = AppParts.Bar.LIGHT, cards = PlayerParts.Size.LARGE)
         for (style in AppParts.TvBar.entries) {
             val next = custom.copy(tvBar = style)
             assertEquals(next, AppParts.decode(next.patch(custom.encode(), custom)))

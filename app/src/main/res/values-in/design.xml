@@ -15,8 +15,6 @@
     <string name="size_small">Kecil</string>
     <string name="size_medium">Sedang</string>
     <string name="size_large">Besar</string>
-    <string name="bar_edge">Panjang penuh</string>
-    <string name="bar_float">Mengambang</string>
     <string name="lib_titles">Di dalam sebuah perpustakaan</string>
     <string name="lib_list">Daftar</string>
     <string name="lib_posters">Poster</string>
@@ -24,4 +22,12 @@
     <string name="set_title_design">Halaman film dan serial</string>
     <string name="detail_cinema">Sinema</string>
     <string name="detail_panorama">Panorama</string>
+    <string name="bar_words">Kata</string>
+    <string name="bar_light">Garis cahaya</string>
+    <string name="bar_now">Dengan yang sedang ditonton</string>
+    <string name="tv_bar_pictures">Gambar</string>
+    <string name="index_form">Judul indeks</string>
+    <string name="index_logos">Logo</string>
+    <string name="index_slices">Irisan</string>
+    <string name="index_reels">Dua gulungan</string>
 </resources>

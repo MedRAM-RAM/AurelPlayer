@@ -68,9 +68,11 @@ abstract class LookTest(private val look: Look) {
         wallClock = { at }
     }
 
-    internal fun open(parts: AppParts = AppParts()) = rule.setContent {
+    internal fun open(parts: AppParts = AppParts()) = open { parts }
+
+    internal fun open(parts: () -> AppParts) = rule.setContent {
         keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-        AurelTheme(look, parts) {
+        AurelTheme(look, parts()) {
             // As in MainActivity: the surface gives every text without a colour of its own the light one.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 stack = rememberBackStack()
@@ -92,35 +94,39 @@ abstract class LookTest(private val look: Look) {
         rule.waitForIdle()
     }
 
-    /** From deep in the page Back leads to the bar on top, whose last place is the settings, and Down from there into the page. */
+    /** From deep in the page Back leads to the bar at the foot, whose last place is the settings. */
     internal fun assertBackOpensTheBar(before: Int = 1) {
         open()
         press("DDDLL")
         repeat(before) { pressBack() }
-        rule.onNodeWithText("البحث").assertIsFocused().assertIsDisplayed()
-        press("LL")
+        rule.onNodeWithText("الرئيسية").assertIsFocused().assertIsDisplayed()
+        press("LLL")
         rule.onNodeWithText("الإعدادات").assertIsFocused()
         press("O")
         rule.runOnIdle { assertEquals(Route.Settings, stack.top) }
     }
 
-    internal fun persistentBar() {
-        open()
+    /** The bar stays in its place on every page; at the top it begins with the search, at the foot with the open place. */
+    internal fun persistentBar(style: AppParts.TvBar = AppParts.TvBar.WORDS) {
+        open(AppParts(tvBar = style))
+        val top = style == AppParts.TvBar.TOP
+        val first = if (top) "البحث" else "الرئيسية"
         val bar = rule.onNodeWithTag("top-bar")
         val bounds = bar.getUnclippedBoundsInRoot()
-        press("U")
-        rule.onNodeWithText("البحث").assertIsFocused()
-        press("D")
+        if (top) press("U") else pressBack()
+        rule.onNodeWithText(first).assertIsFocused()
+        press(if (top) "D" else "U")
         rule.onNodeWithTag("rows").assertIsFocused()
         for ((name, route) in listOf("home" to Route.Home, "search" to Route.Search, "library" to Route.Libraries,
             "settings" to Route.Settings, "title" to Route.Detail(SampleLibrary.sintel.id.toString()))) {
             rule.runOnIdle { if (route != Route.Home) stack.push(route) }
             rule.waitForIdle()
-            shoot("navigation-$look-$name")
+            shoot("navigation-$look-$style-$name")
             assertEquals(bounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
         }
         pressBack()
-        rule.onNodeWithText("البحث").assertIsFocused()
+        // A title is none of the places, so the first of them takes the remote.
+        rule.onNodeWithText(first).assertIsFocused()
     }
 
     /** Play has the remote, the episodes and the people wait below, and back up the whole head shows again. */

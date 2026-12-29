@@ -89,4 +89,15 @@
     <string name="design_light">浅色</string>
     <string name="design_strong">强大</string>
     <string name="design_requires">需要%1$s</string>
+    <string name="player_speed_normal">正常</string>
+    <string name="design_form">设计</string>
+    <string name="design_form_plain">仅控件</string>
+    <string name="design_form_posters">显示接下来的影片</string>
+    <string name="design_form_logos">显示徽标</string>
+    <string name="design_form_film">影片胶片条</string>
+    <string name="design_form_chapters">章节名称</string>
+    <string name="design_form_note">服务器上没有图片或章节的影片使用普通进度条。</string>
+    <string name="design_menu">播放时的设置</string>
+    <string name="design_menu_panel">影片旁的面板</string>
+    <string name="design_menu_reels">影片上的滚轮</string>
 </resources>

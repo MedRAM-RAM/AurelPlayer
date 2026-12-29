@@ -1,7 +1,9 @@
-What's new in 3.0.21
+What's new in 3.0.22
 
-- Wall on television is rebuilt: rows run from edge to edge with small names above them, posters are larger, and the first row is the tallest.
-- Rows on the television wall no longer stop with an empty space behind the last title, and posters no longer show through the places at the top.
-- The glass effect is gone from the whole app.
-- The player has its earlier controls back: plain icons on the picture, without circles or glass behind them.
-- Going from Home to Settings changes the background color together with the page instead of after it.
+- Index is redesigned: the picture of the title fills the screen, and large title logos move over it with your finger or the remote. Two more forms are in Settings, Appearance: strips of pictures, and turning reels.
+- Every look has its own playback page. Classic keeps the plain buttons, Wall shows the next titles as posters beside the picture, and Index follows the form of its home page: logos, a timeline made of pictures from the film, or chapter names.
+- Any playback page can be used with any look: Settings, Appearance, Player.
+- Subtitles, sound, quality and speed are now in one panel while playing. They can also be shown as reels over the film.
+- New navigation bars on the phone: the open place is written as a word, a line of light above the icons, or icons beside the title you were watching.
+- New navigation bars on television, at the bottom of the screen: words, or pictures from your library.
+- On television, posters no longer show through the words of the bar.

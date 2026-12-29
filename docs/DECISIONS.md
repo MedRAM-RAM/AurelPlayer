@@ -274,3 +274,15 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
   every shell gives its pages `LocalPageScope`, or `pageShown()` stays true until the leaving page is gone.
 - **Wall on television** (`Wall.kt`): the names stand small above their rows, never in a column beside them. Rows go from edge to edge, the first one is
   taller, a row never moves past its end, and what goes up under the places at the top is dark by then.
+
+## Index of logos, a playback page for each look, new bars (3.0.22)
+- **All designs the owner was shown are in the app** and are chosen by their drawing. The first of each is the usual one: Index `LOGOS` (then `SLICES`, `REELS`),
+  phone bar `WORDS` (then `LIGHT`, `NOW`), television bar `WORDS` (then `PICTURES`, and the older three), playing menu `PANEL` (then `REELS`).
+- **Index** (`Index.kt`, `IndexLeaves.kt`, `Reel.kt`): one number (`Reel.at`) moves everything, in the drawing phase only. The picture fills the whole screen,
+  and nothing stands on empty ground beside a small picture.
+- **The phone bar is no longer icons only.** In `WORDS` the open place is its word and the others stay icons. The older rule (icons only) holds for the other two.
+- **Television places at the foot** (`FootPlaces.kt`): an update stands before Home, one step from it. The page keeps only the closed bar's room; `PICTURES` rises over it.
+- **Playback pages** (`PlayerParts.Form`, `PlayerForms.kt`, `FilmLine.kt`): Classic `PLAIN`, Wall `POSTERS`, Index by its form: `LOGOS`, `FILM`, `CHAPTERS`.
+  A player the viewer has changed stays as it is. A film without preview pictures or chapters gets the ordinary timeline; nothing empty is ever shown.
+- **One menu while playing** (`PlayerMenu.kt`, `PlayerPanels.kt`): subtitles, sound, quality and speed are tabs of one panel in the colour of the picture, flush
+  with the edges. Quality and speed are not repeated in the options.

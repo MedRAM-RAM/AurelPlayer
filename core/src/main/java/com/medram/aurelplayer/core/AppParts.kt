@@ -11,18 +11,24 @@ data class AppParts(
     /** How the titles stand inside a library. */
     val titles: Titles = Titles.POSTERS,
     /** The bar at the foot of an upright screen. */
-    val bar: Bar = Bar.FLOAT,
+    val bar: Bar = Bar.WORDS,
     /** Where a television has the app's places. */
-    val tvBar: TvBar = TvBar.TOP,
+    val tvBar: TvBar = TvBar.WORDS,
     /** Movement; off is calmer and easier on a slow device. */
     val living: Boolean = true,
     /** How the pages of movies, series and episodes are arranged. */
     val layout: TitleLayout = TitleLayout.CINEMA,
+    /** How the index shows its titles on the home page. */
+    val index: Index = Index.LOGOS,
 ) {
-    /** Along the whole edge of the screen, or above it. */
-    enum class Bar { EDGE, FLOAT }
+    /** The open place written as its word over the page, a light that runs along the bar's edge, or the bar with what is being watched. */
+    enum class Bar { WORDS, LIGHT, NOW }
 
-    enum class TvBar { TOP, SIDE, FLOATING }
+    /** Words or pictures at the foot, or icons at the top, beside the page and floating at the foot. */
+    enum class TvBar { WORDS, PICTURES, TOP, SIDE, FLOATING }
+
+    /** A roll of logos over the picture, pictures that open one after the other, or two reels in one gear. */
+    enum class Index { LOGOS, SLICES, REELS }
 
     enum class Titles { POSTERS, STILLS, LIST }
 
@@ -39,7 +45,7 @@ data class AppParts(
     }
 
     fun encode(): String = listOf(
-        "ground" to ground, "cards" to cards, "titles" to titles, "bar" to bar, "tvBar" to tvBar, "living" to living, "layout" to layout,
+        "ground" to ground, "cards" to cards, "titles" to titles, "bar" to bar, "tvBar" to tvBar, "living" to living, "layout" to layout, "index" to index,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -51,10 +57,12 @@ data class AppParts(
                 ground = saved["ground"]?.toLongOrNull(),
                 cards = saved.one("cards") ?: d.cards,
                 titles = saved.one("titles") ?: d.titles,
-                bar = saved.one("bar") ?: d.bar,
+                // Until 3.0.21 the bar was a plate over the page or a plain one along the edge.
+                bar = saved.one("bar") ?: if (saved["bar"] == "EDGE") Bar.LIGHT else d.bar,
                 tvBar = saved.one("tvBar") ?: d.tvBar,
                 living = saved["living"]?.toBooleanStrictOrNull() ?: d.living,
                 layout = saved.one("layout") ?: d.layout,
+                index = saved.one("index") ?: d.index,
             )
         }
 

@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
@@ -89,7 +90,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The player's popups. Side panels list choices; the subtitle tools float at the top so the picture stays visible. */
-internal enum class Panel { AUDIO, SUBTITLES, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH, TOOLS, CHAPTERS, EPISODES, SLEEP, SOUND, PICTURE, BUTTONS }
+internal enum class Panel { AUDIO, SUBTITLES, QUALITY, SPEED, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH, TOOLS, CHAPTERS, EPISODES, SLEEP, SOUND, PICTURE, BUTTONS }
 
 internal val Panel.parent get() = when (this) {
     Panel.SUB_STYLE, Panel.SUB_SYNC, Panel.SUB_SEARCH -> Panel.SUBTITLES
@@ -107,21 +108,18 @@ internal enum class PanelEdge { END, BOTTOM, TOP }
 
 internal val LocalPanelEdge = staticCompositionLocalOf { PanelEdge.END }
 
-/** The ground of the panels: graphite, a little lighter at the top, with a thin rim. The film shows around it, never through it. */
-private val Sheet = Brush.verticalGradient(listOf(Color(0xFF212126), Color(0xFF17171A)))
-private val Rim = Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x12FFFFFF)))
 internal val Muted = Color(0xB3FFFFFF)
 
 /** The size of a line's name: smaller over a film than on a page of its own. */
 val LocalLineSize = staticCompositionLocalOf { 14.sp }
 
-private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+internal val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 /** Bitrate limit in Mbps (0 = original file) and its label. */
-private val qualities = listOf(0 to null, 20 to "1080p", 8 to "720p", 3 to "480p")
+internal val qualities = listOf(0 to null, 20 to "1080p", 8 to "720p", 3 to "480p")
 
 /** How far a panel stays from the edges of the screen. */
 @Composable
-internal fun panelGap(): Dp = if (television()) 24.dp else 10.dp
+internal fun panelGap(): Dp = if (television()) 24.dp else 0.dp
 
 /** The margin inside a panel. */
 internal val PanelSide = 12.dp
@@ -133,7 +131,7 @@ internal fun Modifier.toTheEdges(by: Dp): Modifier = layout { row, room ->
     layout(room.maxWidth, placed.height) { placed.place(-by.roundToPx(), 0) }
 }
 
-/** Every player panel has this one look: a card with round corners, a title row with an icon and a close button, a scrolling body and an optional footer. */
+/** Every player panel has this one look: one plain colour from edge to edge, a row with its pages or its title and a close button, a scrolling body and an optional footer. */
 @Composable
 internal fun PlayerPanel(
     title: String,
@@ -146,26 +144,25 @@ internal fun PlayerPanel(
 ) {
     val edge = LocalPanelEdge.current
     val gap = panelGap()
-    val around = when (edge) {
-        PanelEdge.END -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).padding(gap)
-        PanelEdge.TOP -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(gap)
-        // Reaches down to the lower edge, under the system's own bar.
-        PanelEdge.BOTTOM -> Modifier
+    // The colour goes on under a camera or the system's own bars; what is written keeps clear of them.
+    val clear = when (edge) {
+        PanelEdge.END -> WindowInsetsSides.Vertical + WindowInsetsSides.End
+        PanelEdge.TOP -> WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+        PanelEdge.BOTTOM -> WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
     }
-    val shape = if (edge == PanelEdge.BOTTOM) RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp) else RoundedCornerShape(24.dp)
+    val tabs = LocalTabs.current
     Column(
-        modifier.then(around).clip(shape)
-            .background(Sheet)
-            .border(1.dp, Rim, shape)
+        modifier.background(LocalPanelGround.current)
             // Taps inside the panel never reach the video underneath.
             .then(if (television()) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {})
-            .then(if (edge == PanelEdge.BOTTOM) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier)
-            .padding(top = 6.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(clear)).padding(horizontal = gap, vertical = gap / 2).padding(top = 6.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = if (tabs != null) 16.dp else 20.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tabs != null) TabRow(tabs) else {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         // A remote starts at the first line, a list of choices moves it on to the one in use, and an empty panel leaves it on close.
@@ -319,10 +316,7 @@ internal fun AudioPanel(
     ) {
         if (tracks.isEmpty()) PanelNote(stringResource(R.string.sound_none))
         tracks.forEach { t ->
-            PanelRow(t.name, t.detail, t.selected, onClick = { onPick(t) }, trailing = {
-                if (t.channels != null) Badge(t.channels)
-                if (t.selected) Icon(PlayerIcons.Check, null, tint = Color.White, modifier = Modifier.padding(start = 10.dp).size(20.dp))
-            })
+            BigRow(t.name, listOfNotNull(t.detail, t.channels).joinToString(" · "), t.selected, onClick = { onPick(t) })
         }
         val used = tracks.firstOrNull { it.selected }?.language
         val name = Languages.displayName(used)
@@ -330,12 +324,6 @@ internal fun AudioPanel(
         Stepper(stringResource(R.string.player_boost), "$boost%", { onBoost((boost - 10).coerceAtLeast(100)) }, { onBoost((boost + 10).coerceAtMost(300)) }, less = boost > 100, more = boost < 300, onReset = { onBoost(100) })
     }
 }
-
-@Composable
-private fun Badge(text: String) = Text(
-    text, Modifier.border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
-    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-)
 
 @OptIn(UnstableApi::class)
 internal fun Player.sounds(): List<Sound> = currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.flatMap { g ->
@@ -402,13 +390,11 @@ internal fun SubtitlesPanel(
     onAddFile: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
+    onStyle: (((PlayerSettings) -> PlayerSettings) -> Unit)? = null,
 ) {
     val preferred = state.subtitleLanguage
     val groups = remember(state.subtitles, preferred) { SubtitleChoice.groups(state.subtitles, preferred) }
-    val selected = state.subtitles.firstOrNull { it.key == state.subtitleKey }
-    var language by remember(state.subtitleKey) {
-        mutableStateOf(selected?.let { Languages.normalize(it.language) ?: UNKNOWN } ?: groups.firstOrNull()?.first ?: UNKNOWN)
-    }
+    val selected = groups.firstOrNull { (_, list) -> list.any { it.key == state.subtitleKey } }
     val other = stringResource(R.string.player_unknown_language)
     PlayerPanel(
         stringResource(R.string.player_subtitles), PlayerIcons.Captions, onClose, modifier,
@@ -419,36 +405,58 @@ internal fun SubtitlesPanel(
             ToolButton(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onClick = onAddFile)
         },
     ) {
-        // Languages first, then the subtitles of the chosen language.
-        Row(Modifier.toTheEdges(PanelSide).horizontalScroll(rememberScrollState()).padding(horizontal = PanelSide, vertical = 6.dp)) {
-            groups.forEach { (lang, list) ->
-                val key = lang ?: UNKNOWN
-                PanelChip(
-                    Languages.displayName(lang) ?: other,
-                    selected = language == key,
-                    onClick = { language = key },
-                    badge = list.size.toString(),
-                )
-            }
-        }
         if (groups.isEmpty()) PanelNote(stringResource(R.string.player_sub_none))
-        PanelRow(stringResource(R.string.player_off), null, state.subtitleKey == null, onClick = { onSelect(null) })
-        val shown = groups.firstOrNull { (it.first ?: UNKNOWN) == language }?.second.orEmpty()
-        shown.forEach { o ->
-            val isSelected = o.key == state.subtitleKey
-            PanelRow(
-                o.label,
-                subtitleTags(o),
-                isSelected,
-                onClick = { onSelect(o.key) },
-                trailing = if (isSelected && state.subtitleLoading) ({ CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary) }) else null,
+        BigRow(stringResource(R.string.player_off), null, state.subtitleKey == null, { onSelect(null) })
+        // A language stands for its first subtitles; the one in use shows which others there are.
+        groups.forEach { group ->
+            val (lang, list) = group
+            val on = group === selected
+            BigRow(
+                Languages.displayName(lang) ?: other, if (list.size > 1) list.size.toString() else subtitleTags(list.first()), on, { if (!on) onSelect(list.first().key) },
+                trailing = if (on && state.subtitleLoading) ({ CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary) }) else null,
             )
+            if (on && list.size > 1) list.forEach { o -> PanelRow(o.label, subtitleTags(o), o.key == state.subtitleKey, onClick = { onSelect(o.key) }, first = false) }
         }
+        if (onStyle != null && selected != null) QuickStyle(state.settings, onStyle)
         if (state.subtitleFailed) PanelNote(stringResource(R.string.player_sub_failed), MaterialTheme.colorScheme.error)
     }
 }
 
-private const val UNKNOWN = "?"
+/** The two things about subtitles that are changed most, without leaving the list. */
+@Composable
+private fun QuickStyle(s: PlayerSettings, onStyle: ((PlayerSettings) -> PlayerSettings) -> Unit) {
+    fun by(step: Int) = onStyle { it.copy(subtitleSize = (Math.round(it.subtitleSize * 10) + step).coerceIn(6, 20) / 10f) }
+    val size = stringResource(R.string.player_subtitle_size)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).padding(horizontal = 12.dp).ownRow(), verticalAlignment = Alignment.CenterVertically) {
+        Text(size, Modifier.weight(1f), color = Color.White, fontSize = LocalLineSize.current, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        for ((step, letters, said) in listOf(Triple(-1, 15, R.string.step_less), Triple(1, 25, R.string.step_more))) {
+            val name = stringResource(said, size)
+            Box(Modifier.size(48.dp).tvFocus().clickable(role = Role.Button) { by(step) }.semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.sub_preset_letters).take(1), color = Color.White, fontSize = letters.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clearAndSetSemantics {})
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        for ((color, name) in listOf(0xFFFFFFFF to R.string.color_white, 0xFFFFE26A to R.string.color_yellow)) {
+            val said = stringResource(name)
+            val on = s.subtitleColor == color
+            Box(
+                Modifier.size(48.dp).tvFocus().selectable(on, role = Role.RadioButton) { onStyle { it.copy(subtitleColor = color) } }.semantics { contentDescription = said }.padding(8.dp)
+                    .border(2.dp, if (on) Color.White else Color.Transparent).padding(5.dp).background(Color(color)),
+            )
+        }
+    }
+}
+
+/** How good the picture is at most. */
+@Composable
+internal fun QualityPanel(now: Int, onPick: (Int) -> Unit, onClose: () -> Unit, modifier: Modifier) = PlayerPanel(stringResource(R.string.player_quality), PlayerIcons.Options, onClose, modifier) {
+    qualities.forEach { (mbps, label) -> BigRow(label ?: stringResource(R.string.player_quality_original), if (mbps > 0) "\u2066$mbps Mbps\u2069" else null, now == mbps, { onPick(mbps) }) }
+}
+
+@Composable
+internal fun SpeedPanel(now: Float, onPick: (Float) -> Unit, onClose: () -> Unit, modifier: Modifier) = PlayerPanel(stringResource(R.string.player_speed), PlayerIcons.Options, onClose, modifier) {
+    speeds.forEach { v -> BigRow(speedName(v), null, now == v, { onPick(v) }) }
+}
 
 @Composable
 private fun subtitleTags(o: SubtitleOption): String = listOfNotNull(
@@ -621,19 +629,6 @@ internal fun OptionsPanel(
     PlayerPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
         PanelRow(stringResource(R.string.tools_tools), stringResource(R.string.player_engine_active, if (vm.mpv == null) "ExoPlayer" else "MPV"), false, onTools)
         if (onGather != null) PanelRow(stringResource(R.string.player_together), company?.name, false, onClick = onGather)
-        if (company == null) {
-            PanelSection(stringResource(R.string.player_speed))
-            Choices {
-                var speed by remember { mutableStateOf(player.playbackParameters.speed) }
-                speeds.forEach { v -> PanelChip("${v}×", speed == v, onClick = { player.setPlaybackSpeed(v); speed = v }) }
-            }
-        }
-        PanelSection(stringResource(R.string.player_quality))
-        Choices {
-            qualities.forEach { (mbps, label) ->
-                PanelChip(label ?: stringResource(R.string.player_quality_original), s.maxBitrateMbps == mbps, onClick = { vm.setQuality(mbps) })
-            }
-        }
         PanelSection(stringResource(R.string.player_display))
         Choices {
             PanelChip(stringResource(R.string.player_fit), resize == AspectRatioFrameLayout.RESIZE_MODE_FIT, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) })
@@ -655,7 +650,7 @@ internal fun OptionsPanel(
 @Composable
 internal fun PlayerDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, dismiss: String?, onDismiss: () -> Unit, modifier: Modifier) {
     Column(
-        modifier.widthIn(max = 388.dp).padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(Sheet).border(1.dp, Rim, RoundedCornerShape(24.dp)).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 16.dp),
+        modifier.widthIn(max = 388.dp).padding(horizontal = 24.dp).clip(RoundedCornerShape(14.dp)).background(LocalPanelGround.current).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 16.dp),
     ) {
         Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))

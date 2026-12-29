@@ -103,8 +103,22 @@ internal val largeSketch: Sketch.() -> Unit = { box(12f, 2f, 16f, 24f) }
 
 private fun Sketch.phone() = box(12f, 0.8f, 16f, 26.4f, 3f, 0.6f, line = true)
 private fun Sketch.television() = box(1f, 0.8f, 38f, 26.4f, 3f, 0.6f, line = true)
-internal val floatSketch: Sketch.() -> Unit = { phone(); box(14.5f, 20f, 11f, 4.5f, 2.2f) }
-internal val edgeSketch: Sketch.() -> Unit = { phone(); box(12f, 21.5f, 16f, 5.7f, 1f) }
+internal val wordsSketch: Sketch.() -> Unit = { phone(); box(14f, 21.5f, 6.5f, 2.6f, 1.3f); for (n in 0..1) box(22f + n * 2.8f, 21.8f, 2f, 2f, 1f, 0.6f) }
+internal val lightSketch: Sketch.() -> Unit = { phone(); box(12.8f, 19.5f, 14.4f, 0.9f, 0f, 0.6f); box(14.5f, 18.8f, 5f, 2.2f, 0f); for (n in 0..2) box(15.5f + n * 3.8f, 22.7f, 1.8f, 1.8f, 0.9f, 0.6f) }
+internal val nowSketch: Sketch.() -> Unit = { phone(); for (n in 0..1) box(14f + n * 2.8f, 21.4f, 2f, 2f, 1f, 0.6f); box(20f, 19.5f, 6.6f, 5.6f, 0.6f) }
+internal val tvWordsSketch: Sketch.() -> Unit = { television(); box(6f, 20f, 9f, 4.5f, 0.8f); for (n in 0..2) box(17f + n * 6f, 21.2f, 4f, 2f, 1f, 0.6f) }
+internal val tvPicturesSketch: Sketch.() -> Unit = { television(); box(3f, 15.5f, 13f, 10f, 0.4f); for (n in 0..2) box(17f + n * 6.7f, 18.5f, 6f, 7f, 0.4f, 0.6f) }
+internal val logosSketch: Sketch.() -> Unit = {
+    box(0f, 0f, 40f, 11f, alpha = 0.6f)
+    box(2f, 13f, 22f, 6f, 2f)
+    box(2f, 21f, 12f, 2.6f, 1.3f, 0.6f)
+    box(2f, 25.4f, 15f, 2.6f, 1.3f, 0.6f)
+}
+internal val slicesSketch: Sketch.() -> Unit = { box(0f, 0f, 40f, 4.5f, 0f, 0.6f); box(0f, 5.5f, 40f, 12f, 0f); for (n in 0..1) box(0f, 18.5f + n * 5.5f, 40f, 4.5f, 0f, 0.6f) }
+internal val reelsSketch: Sketch.() -> Unit = {
+    box(24f, 0f, 16f, 4f, 0f, 0.6f); box(24f, 5f, 16f, 18f, 0f); box(24f, 24f, 16f, 4f, 0f, 0.6f)
+    box(2f, 11f, 18f, 5f, 2f); for (y in listOf(4f, 19.5f, 25f)) box(2f, y, 13f, 2.8f, 1.4f, 0.6f)
+}
 internal val tvTopSketch: Sketch.() -> Unit = { television(); box(4f, 4f, 32f, 4f, 2f) }
 internal val tvSideSketch: Sketch.() -> Unit = { television(); box(4f, 5f, 5f, 18f, 2.5f) }
 internal val tvFloatSketch: Sketch.() -> Unit = { television(); box(12f, 19.5f, 16f, 4.5f, 2.2f) }

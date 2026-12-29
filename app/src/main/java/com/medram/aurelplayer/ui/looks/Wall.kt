@@ -241,6 +241,12 @@ internal fun WallRows(
                     val reach = 28.dp.toPx()
                     drawRect(Brush.verticalGradient(0.55f to stage, 1f to stage.copy(alpha = 0f), startY = -up, endY = reach), Offset(0f, -up), Size(size.width, up + reach), alpha = gone)
                 }
+                // Nor do the posters below run through the words at the foot.
+                if (menu?.direction == Move.DOWN) {
+                    val reach = 26.dp.toPx()
+                    val under = 80.dp.toPx()
+                    drawRect(Brush.verticalGradient(0f to stage.copy(alpha = 0f), 0.3f to stage, startY = size.height - reach, endY = size.height + under), Offset(0f, size.height - reach), Size(size.width, reach + under))
+                }
             },
     ) {
         val ring = animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "ring")

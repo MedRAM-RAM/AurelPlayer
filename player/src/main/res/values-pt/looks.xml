@@ -89,4 +89,15 @@
     <string name="design_light">Claro</string>
     <string name="design_strong">Forte</string>
     <string name="design_requires">Requer %1$s</string>
+    <string name="player_speed_normal">Normal</string>
+    <string name="design_form">Design</string>
+    <string name="design_form_plain">Só os controles</string>
+    <string name="design_form_posters">Com os próximos títulos</string>
+    <string name="design_form_logos">Com logotipos</string>
+    <string name="design_form_film">Uma tira do filme</string>
+    <string name="design_form_chapters">Nomes dos capítulos</string>
+    <string name="design_form_note">Sem imagens ou capítulos no servidor, o filme usa uma barra simples.</string>
+    <string name="design_menu">Ajustes durante a reprodução</string>
+    <string name="design_menu_panel">Um painel ao lado do filme</string>
+    <string name="design_menu_reels">Rolos sobre o filme</string>
 </resources>

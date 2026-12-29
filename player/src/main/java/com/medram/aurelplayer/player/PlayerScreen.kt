@@ -12,6 +12,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -286,6 +290,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             delay(250)
         }
     }
+    val form = playerParts().form
+    val coming = remember(form, state.stream?.item?.id, state.episodes, state.nextEpisode) { state.upcoming() }
+    if (form == PlayerParts.Form.POSTERS && !tv) LaunchedEffect(state.stream?.item?.id) { vm.loadEpisodes() }
     LaunchedEffect(controls, panel, playing, state.stream) { sound = player?.currentSound() }
     // The app draws text subtitles itself, at the playback position moved by the chosen offset.
     val styling = panel == Panel.SUB_STYLE && !state.mpv
@@ -388,7 +395,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     val transportVisible = controls && !locked && !inPip
     val (width, height) = with(LocalDensity.current) { screen.width.toDp() to screen.height.toDp() }
     val lift = buttonLift(tv, width, height, state)
-    val besides = panel.besides(width, height)
+    val besides = panel.besides(width, height, playerParts().menu == PlayerParts.Menu.REELS)
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { screen = it }.then(remote)) {
         val native = vm.mpv
         if (native != null) androidx.compose.runtime.key(native) {
@@ -583,6 +590,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     onLock = { locked = true; controls = false; info = null },
                     onPip = host::enterPip,
                     onNext = { vm.playNext() },
+                    next = coming, onTitle = { vm.playNext(item = it) }, onSpeed = { openPanel(Panel.SPEED) }, onQuality = { openPanel(Panel.QUALITY) },
                     onFit = {
                         resize = when (resize) {
                             AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -609,7 +617,16 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
         }
 
         if (!inPip && !(tv && modal)) {
-            val raised = if (transportVisible) (if (tv) 190.dp else 150.dp) else 96.dp
+            val raised = when {
+                !transportVisible -> 96.dp
+                tv -> if (form == PlayerParts.Form.FILM) 220.dp else 190.dp
+                screen.height > screen.width -> 150.dp
+                form == PlayerParts.Form.FILM -> 190.dp
+                // The buttons stand on this side then, and the timeline has the time beside its tools.
+                form == PlayerParts.Form.CHAPTERS -> 100.dp
+                else -> 150.dp
+            }
+            val aside = if (transportVisible && !tv && form == PlayerParts.Form.POSTERS && coming.isNotEmpty() && screen.width > screen.height) SHELF + 24.dp else 24.dp
             state.activeSegment?.takeIf { (!state.settings.autoSkipSegments || state.company != null) && panel == null }?.let { seg ->
                 SkipButton(
                     stringResource(
@@ -621,12 +638,12 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                         },
                     ),
                     onClick = vm::skipSegment, armed = tv && !controls,
-                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = raised),
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = aside, bottom = raised),
                 )
             }
             if (state.before && !state.loading && panel == null) SkipButton(
                 stringResource(R.string.player_skip_intro), onClick = vm::skipIntros, armed = tv && !controls,
-                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = raised),
+                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = aside, bottom = raised),
             )
             state.countdown?.takeIf { panel == null }?.let { sec ->
                 NextCard(
@@ -634,7 +651,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     seconds = sec,
                     onPlay = { vm.playNext() },
                     onCancel = vm::cancelNext, armed = tv && !controls,
-                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = raised),
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = aside, bottom = raised),
                 )
             }
         }
@@ -699,7 +716,7 @@ private fun Scrim(content: @Composable androidx.compose.foundation.layout.BoxSco
     )
 }
 
-private fun sideWidth(screen: Dp): Dp = (screen * 0.44f).coerceIn(320.dp, 440.dp)
+private fun sideWidth(screen: Dp): Dp = (screen * 0.44f).coerceIn(320.dp, 420.dp)
 
 /** How large a panel is at each edge of the screen. */
 internal fun BoxWithConstraintsScope.panelPlace(edge: PanelEdge): Modifier = when (edge) {
@@ -711,8 +728,8 @@ internal fun BoxWithConstraintsScope.panelPlace(edge: PanelEdge): Modifier = whe
 private fun besidesStyle(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 
 /** How much of the width the open panel takes, so that the subtitles go on beside it. */
-private fun Panel?.besides(width: Dp, height: Dp): Dp = when {
-    this == null || width <= height || this == Panel.SUB_SYNC || this == Panel.SUB_STYLE && !besidesStyle(width, height) -> 0.dp
+private fun Panel?.besides(width: Dp, height: Dp, reels: Boolean): Dp = when {
+    this == null || reels && MENU.any { it.first == this } || width <= height || this == Panel.SUB_SYNC || this == Panel.SUB_STYLE && !besidesStyle(width, height) -> 0.dp
     else -> sideWidth(width)
 }
 
@@ -760,26 +777,60 @@ private fun PanelHost(
                 }
             }
         }
-        AnimatedVisibility(panel == Panel.AUDIO, modifier = side, enter = sideIn, exit = sideOut) {
-            var picked by remember { mutableIntStateOf(0) }
-            val engine = vm.mpv
-            val tracks = remember(engine, picked) { engine?.sounds() ?: player.sounds() }
-            AudioPanel(
-                tracks, state.settings.audioLanguage, state.boost, onPick = { it.pick(); picked++ }, onPrefer = { v -> vm.savePlayer { it.copy(audioLanguage = v) } },
-                onBoost = vm::boost, onSound = { onPanel(Panel.SOUND) }, onClose = { onPanel(null) }, modifier = Modifier,
-            )
+        val menu = MENU.any { it.first == panel }
+        val reels = playerParts().menu == PlayerParts.Menu.REELS
+        // The page that was open last stays while the panel leaves.
+        var page by remember { mutableStateOf(Panel.SUBTITLES) }
+        if (menu || panel == Panel.OPTIONS) page = panel!!
+        var picked by remember { mutableIntStateOf(0) }
+        var speed by remember(panel) { mutableFloatStateOf(player.playbackParameters.speed) }
+        val engine = vm.mpv
+        val close = { onPanel(null) }
+        fun pace(v: Float) { player.setPlaybackSpeed(v); speed = v }
+        AnimatedVisibility(if (reels) panel == Panel.OPTIONS else menu || panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
+            // A group watches at one speed.
+            val shown = MENU.map { it.first }.filter { it != Panel.SPEED || state.company == null }
+            CompositionLocalProvider(LocalTabs provides if (reels) null else Tabs(page, shown, onPanel)) {
+                androidx.compose.runtime.key(page) {
+                    when (page) {
+                        Panel.AUDIO -> AudioPanel(
+                            remember(engine, picked) { engine?.sounds() ?: player.sounds() }, state.settings.audioLanguage, state.boost, onPick = { it.pick(); picked++ },
+                            onPrefer = { v -> vm.savePlayer { it.copy(audioLanguage = v) } }, onBoost = vm::boost, onSound = { onPanel(Panel.SOUND) }, onClose = close, modifier = Modifier,
+                        )
+                        Panel.QUALITY -> QualityPanel(state.settings.maxBitrateMbps, vm::setQuality, close, Modifier)
+                        Panel.SPEED -> SpeedPanel(speed, ::pace, close, Modifier)
+                        Panel.OPTIONS -> OptionsPanel(
+                            player, vm, state.settings, resize, showStats, externalUrl.takeIf { state.company == null }, onResize, onStats, onExternal, onHandOver, onGather, state.company, { onPanel(Panel.TOOLS) }, onClose = close, modifier = Modifier,
+                        )
+                        else -> SubtitlesPanel(state, onSelect = vm::selectSubtitle, onTool = onPanel, onAddFile = onAddFile, onClose = close, modifier = Modifier, onStyle = vm::savePlayer)
+                    }
+                }
+            }
         }
-        AnimatedVisibility(panel == Panel.SUBTITLES, modifier = side, enter = sideIn, exit = sideOut) {
-            SubtitlesPanel(state, onSelect = vm::selectSubtitle, onTool = onPanel, onAddFile = onAddFile, onClose = { onPanel(null) }, modifier = Modifier)
+        if (reels) AnimatedVisibility(menu, enter = fadeIn(), exit = fadeOut()) {
+            val sounds = remember(engine, picked) { engine?.sounds() ?: player.sounds() }
+            val original = stringResource(R.string.player_quality_original)
+            val wheels = listOfNotNull(
+                Panel.SUBTITLES to subtitleWheel(state, vm::selectSubtitle),
+                (Panel.AUDIO to Wheel(stringResource(R.string.player_audio), sounds.map { s -> Choice(listOfNotNull(s.name, s.channels).joinToString(" ")) { s.pick(); picked++ } }, sounds.indexOfFirst { it.selected }.coerceAtLeast(0))).takeIf { sounds.isNotEmpty() },
+                (Panel.SPEED to Wheel(stringResource(R.string.player_speed), speeds.map { v -> Choice(speedName(v)) { pace(v) } }, speeds.indexOf(speed).takeIf { it >= 0 } ?: speeds.indexOf(1f))).takeIf { state.company == null },
+                Panel.QUALITY to Wheel(stringResource(R.string.player_quality), qualities.map { (mbps, name) -> Choice(name ?: original) { vm.setQuality(mbps) } }, qualities.indexOfFirst { it.first == state.settings.maxBitrateMbps }.coerceAtLeast(0)),
+            )
+            Wheels(
+                wheels.map { it.second }, wheels.indexOfFirst { it.first == page }.coerceAtLeast(0),
+                listOf(
+                    Triple(PlayerIcons.Style, stringResource(R.string.sub_tool_style)) { onPanel(Panel.SUB_STYLE) }, Triple(PlayerIcons.Timing, stringResource(R.string.sub_tool_sync)) { onPanel(Panel.SUB_SYNC) },
+                    Triple(PlayerIcons.Search, stringResource(R.string.sub_tool_search)) { onPanel(Panel.SUB_SEARCH) }, Triple(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onAddFile),
+                    Triple(PlayerIcons.Options, stringResource(R.string.player_options)) { onPanel(Panel.OPTIONS) },
+                ),
+                close,
+            )
         }
         AnimatedVisibility(panel == Panel.SUB_SEARCH, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
         }
         if (beside) AnimatedVisibility(panel == Panel.SUB_STYLE, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitleStylePanel(state.settings, onChange = vm::savePlayer, onBack = back, modifier = Modifier)
-        }
-        AnimatedVisibility(panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
-            OptionsPanel(player, vm, state.settings, resize, showStats, externalUrl.takeIf { state.company == null }, onResize, onStats, onExternal, onHandOver, onGather, state.company, { onPanel(Panel.TOOLS) }, onClose = { onPanel(null) }, modifier = Modifier)
         }
         }
         val topIn = slideInVertically { -it / 2 } + fadeIn()
@@ -924,6 +975,10 @@ internal fun Controls(
     shade: Boolean = true,
     onCast: (() -> Unit)? = null,
     castConnected: Boolean = false,
+    next: List<Item> = emptyList(),
+    onTitle: (Item) -> Unit = {},
+    onSpeed: () -> Unit = {},
+    onQuality: () -> Unit = {},
 ) {
     if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -939,6 +994,7 @@ internal fun Controls(
         if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onClick = onPip))
     }
     val chosen = if (state.subtitles.isEmpty()) null else state.subtitles.find { it.key == state.subtitleKey }?.let { Languages.displayName(it.language) ?: it.label } ?: stringResource(R.string.player_off)
+    val parts = playerParts()
     val actions = Shortcut.resolve(state.settings.buttons).mapNotNull { action ->
         val label = stringResource(if (action == Shortcut.NEXT && state.nextEpisode?.kind != ItemKind.EPISODE) R.string.player_next_title else action.label)
         when (action) {
@@ -955,10 +1011,18 @@ internal fun Controls(
             Shortcut.MINI -> Ctl(PlayerIcons.Chevron, label) { onAction(action) }
         }
     }
+    // Written out beside the languages; where the tools are icons they are in the panel only.
+    val written = if (parts.form != PlayerParts.Form.LOGOS || !parts.words || upright()) emptyList() else listOfNotNull(
+        Ctl(PlayerIcons.Options, stringResource(R.string.player_speed), speedName(speed), onClick = onSpeed).takeIf { state.company == null },
+        Ctl(PlayerIcons.Options, stringResource(R.string.player_quality), qualities.firstOrNull { it.first == state.settings.maxBitrateMbps }?.second ?: stringResource(R.string.player_quality_original), onClick = onQuality),
+    )
+    val (said, drawn) = actions.partition { it.value != null }
+    val marks = item?.chapters.orEmpty().filter { it.startMs < duration }.mapIndexed { n, c -> Mark(c.name.ifBlank { stringResource(R.string.player_chapter_n, n + 1) }, c.startMs) }
     val target = dragging?.let { shown } ?: previewAt
     val film = state.stream?.trickplay
     val sight = target?.takeIf { film != null || onJump != null }?.let { Aim(it, film, preview, onJump.takeIf { dragging == null }, onSeek) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val line = rememberFilmLine(film.takeIf { parts.form == PlayerParts.Form.FILM }, duration, shown, preview)
     val bar = @Composable { style: BarStyle, lit: Boolean, modifier: Modifier ->
         SeekBar(
             fraction = fraction,
@@ -971,6 +1035,7 @@ internal fun Controls(
             modifier = modifier,
             style = style,
             lit = lit,
+            film = line,
         )
     }
     val details = if (item == null) emptyList() else listOfNotNull(
@@ -979,8 +1044,8 @@ internal fun Controls(
     )
     LookControls(
         Transport(
-            state, playing, shown, duration, fraction, speed, chapter, top, actions + details, info, sight,
-            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) },
+            state, playing, shown, duration, fraction, speed, chapter, top, (if (written.isEmpty()) actions else said + written + drawn) + details, info, sight,
+            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, line, marks, next, onTitle, onSeek,
         ),
         drawingInsets,
     )
@@ -1147,6 +1212,7 @@ private fun SeekBar(
     modifier: Modifier,
     style: BarStyle,
     lit: Boolean = false,
+    film: FilmLine? = null,
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
@@ -1167,18 +1233,26 @@ private fun SeekBar(
         },
         label = "knob",
     )
+    val tall = upright()
+    val strip = if (tv) 90.dp else if (tall) 56.dp else 78.dp
+    // A jump is seen as a run of the strip; under the finger it stays with the finger.
+    val run by animateFloatAsState(fraction, if (dragging || film == null) snap() else spring(Spring.DampingRatioNoBouncy, 300f, 0.0002f), label = "strip")
+    val here by rememberUpdatedState(fraction)
     Box(modifier) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (tv) 48.dp else 32.dp).trackBoundary(barHeight)
+                .height(if (film != null) strip + 10.dp else if (tv) 48.dp else 32.dp).trackBoundary(if (film != null) strip else barHeight)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label
                     progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                     setProgress { v -> change(v.coerceIn(0f, 1f)); done(); true }
                 }
-                .pointerInput(Unit) { detectTapGestures { o -> change((o.x / width).coerceIn(0f, 1f)); done() } }
+                .pointerInput(film) {
+                    // On the strip a tap means the picture under it.
+                    detectTapGestures { o -> (o.x / width).coerceIn(0f, 1f).let { change(if (film != null) Lens.moment(it, here) else it) }; done() }
+                }
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(onDragEnd = { done() }, onDragCancel = { done() }) { c, _ ->
                         c.consume()
@@ -1186,6 +1260,7 @@ private fun SeekBar(
                     }
                 }
                 .drawBehind {
+                    if (film != null) return@drawBehind drawFilm(film, run, segments, strip.toPx(), style.color)
                     val h = barHeight.toPx()
                     val y = size.height / 2
                     val r = CornerRadius(if (style.round) h / 2 else 0f)

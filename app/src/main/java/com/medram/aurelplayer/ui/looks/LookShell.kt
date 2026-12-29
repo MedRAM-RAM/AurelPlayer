@@ -57,13 +57,11 @@ import com.medram.aurelplayer.update.UpdatePrompts
 internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateHolder, openUpdate: Boolean, onUpdateOpened: () -> Unit) {
     val updater = LocalContext.current.app.updater
     val look = LocalLook.current
-    val wide = wideLook()
     val scene = remember { Scene() }
-    val tv = television()
-    // The stage's picture and the index's window belong to no page: going from home to a title moves them.
-    val staged = wide && look == Look.INDEX
+    // The index's home lies on what the scene draws, which goes on behind the places of a television.
+    val staged = look == Look.INDEX
     LaunchedEffect(Unit) { updater.checkIfDue() }
-    LookFrame(stack, scene, strips = {
+    CompositionLocalProvider(com.medram.aurelplayer.ui.LocalStart provides actions::start) { LookFrame(stack, scene, strips = {
         AwayBar()
         MiniPlayer()
         ElsewhereBar(stack.top, stack::push)
@@ -71,7 +69,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     }) {
         Pages(stack, actions, saved, bare = { staged && it == Route.Home })
         UpdatePrompts(updater, openUpdate, onUpdateOpened)
-    }
+    } }
 }
 
 /** The editor supplies sample data and omits live playback and update prompts. */
@@ -79,20 +77,17 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
 internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val look = LocalLook.current
     val tv = television()
-    val staged = wideLook() && look == Look.INDEX
     val stage = look.ground
     val plain = Aurel.bg
-    val ground = { if (!stack.top.own) plain else if (look == Look.INDEX) scene.ground.value else stage }
+    val ground = { if (!stack.top.own) plain else if (look == Look.INDEX) scene.color() else stage }
     Box(Modifier.fillMaxSize().background(stage)) {
         if (look == Look.INDEX) SceneGround(scene)
         Footed(stack, ground, bar = !tv, strips = strips) {
             UpdateTop(LocalContext.current.app.updater, shown = !tv && !LocalSample.current && stack.entries.size == 1,
                 ground = ground, modifier = Modifier.fillMaxSize()) {
-                WithNavigation(stack) {
-                    CompositionLocalProvider(LocalScene provides scene) {
-                        if (staged) IndexScene(scene)
-                        content()
-                    }
+                CompositionLocalProvider(LocalScene provides scene) {
+                    scene.behind?.takeIf { look == Look.INDEX && stack.top == Route.Home }?.invoke()
+                    WithNavigation(stack, content)
                 }
                 if (look != Look.WALL) HomeCast(stack)
             }
@@ -160,7 +155,7 @@ internal fun TvNavigation(
     val side = style == TvBar.SIDE
     val top = style == TvBar.TOP
     val height = 34.dp
-    val lift = if (style == TvBar.FLOATING) 10.dp else 0.dp
+    val foot = when (style) { TvBar.FLOATING -> height + 24.dp; TvBar.WORDS -> FOOT_WORDS + 10.dp; TvBar.PICTURES -> FOOT_PICTURES + 4.dp; else -> null }
     val gutter = if (classic) 16.dp else 0.dp
     BackHandler(!classic && !sample && !menu.open) { enter.requestFocus() }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent {
@@ -170,15 +165,17 @@ internal fun TvNavigation(
             start = if (side) height + 22.dp else gutter,
             end = gutter,
             top = if (top) height + 10.dp else gutter,
-            bottom = if (style == TvBar.FLOATING) height + lift + 14.dp else gutter,
+            bottom = foot ?: gutter,
         ).focusRequester(menu.below).focusGroup()) {
             CompositionLocalProvider(LocalNavigation provides menu, content = content)
         }
         val position = when (style) {
             TvBar.TOP -> Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp)
             TvBar.SIDE -> Modifier.align(Alignment.CenterStart).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
-            TvBar.FLOATING -> Modifier.align(Alignment.BottomCenter).padding(bottom = lift)
+            TvBar.FLOATING -> Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
+            TvBar.WORDS -> Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+            TvBar.PICTURES -> Modifier.align(Alignment.BottomCenter)
         }
-        NavigationBar(stack, menu, style, position, onOpen)
+        if (style == TvBar.WORDS || style == TvBar.PICTURES) FootPlaces(stack, menu, style, position, onOpen) else NavigationBar(stack, menu, style, position, onOpen)
     }
 }

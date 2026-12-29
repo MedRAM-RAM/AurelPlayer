@@ -196,7 +196,7 @@ class SettingsPagesTest {
         shoot("player-design-phone")
         val top = sample.getUnclippedBoundsInRoot().top
         val before = picture()
-        rule.onAllNodesWithText("مخفي")[0].performClick()
+        rule.onAllNodesWithText("مخفي")[0].performScrollTo().performClick()
         parts { it == PlayerParts.of(Look.WALL).copy(title = PlayerParts.Title.NONE) }
         rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
         assertFalse("the sample did not follow", before.sameAs(picture()))
@@ -221,7 +221,7 @@ class SettingsPagesTest {
         wallDesign()
         rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
         val logo = picture()
-        rule.onNodeWithText("كلاهما").performClick()
+        rule.onNodeWithText("كلاهما").performScrollTo().performClick()
         parts { it == PlayerParts.of(Look.WALL).copy(sign = PlayerParts.Sign.BOTH) }
         rule.onNodeWithText("تحت الشعار").performScrollTo().assertIsSelected()
         val both = picture()
@@ -233,6 +233,23 @@ class SettingsPagesTest {
         assertFalse("the name did not move", picture().sameAs(both))
         rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
         parts { !it.episode }
+    }
+
+    @Test fun aWholeFormOfThePlayerIsChosenByItsDrawing() {
+        wallDesign()
+        val seen = mutableListOf(picture())
+        for ((name, form) in listOf("شريط من الفيلم" to PlayerParts.Form.FILM, "أسماء الفصول" to PlayerParts.Form.CHAPTERS, "مع الشعارات" to PlayerParts.Form.LOGOS, "الأزرار وحدها" to PlayerParts.Form.PLAIN)) {
+            rule.onNodeWithContentDescription(name).performScrollTo().performClick().assertIsSelected()
+            parts { it == PlayerParts.of(form) }
+            shoot("player-design-${form.name.lowercase()}-phone")
+            seen += picture()
+        }
+        for (a in seen.indices) for (b in 0 until a) assertFalse("two forms look alike", seen[a].sameAs(seen[b]))
+        rule.onNodeWithContentDescription("بكرات فوق الفيلم").performScrollTo().performClick()
+        parts { it.menu == PlayerParts.Menu.REELS }
+        // Another form leaves the menu where it is.
+        rule.onNodeWithContentDescription("مع الشعارات").performScrollTo().performClick()
+        parts { it == PlayerParts.of(PlayerParts.Form.LOGOS).copy(menu = PlayerParts.Menu.REELS) }
     }
 
     @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
@@ -256,6 +273,8 @@ class SettingsPagesTest {
     @Config(qualifiers = TV)
     fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
         wallDesign()
+        rule.onNodeWithContentDescription("مع العناوين التالية").assertIsFocused()
+        rule.press("DDRDL")
         rule.onNodeWithText("الاسم").assertIsFocused()
         shoot("player-design-tv")
         rule.press("RO")

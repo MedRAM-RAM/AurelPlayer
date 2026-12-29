@@ -15,8 +15,6 @@
     <string name="size_small">ছোট</string>
     <string name="size_medium">মাঝারি</string>
     <string name="size_large">বড়</string>
-    <string name="bar_edge">পূর্ণ প্রস্থ</string>
-    <string name="bar_float">ভাসমান</string>
     <string name="lib_titles">একটি গ্রন্থাগারের ভিতরে</string>
     <string name="lib_list">তালিকা</string>
     <string name="lib_posters">পোস্টার</string>
@@ -24,4 +22,12 @@
     <string name="set_title_design">সিনেমা ও সিরিজের পাতা</string>
     <string name="detail_cinema">সিনেমা</string>
     <string name="detail_panorama">প্যানোরামা</string>
+    <string name="bar_words">শব্দ</string>
+    <string name="bar_light">আলোর রেখা</string>
+    <string name="bar_now">যা দেখা হচ্ছে তার সঙ্গে</string>
+    <string name="tv_bar_pictures">ছবি</string>
+    <string name="index_form">সূচির শিরোনাম</string>
+    <string name="index_logos">লোগো</string>
+    <string name="index_slices">ফালি</string>
+    <string name="index_reels">দুটি রিল</string>
 </resources>

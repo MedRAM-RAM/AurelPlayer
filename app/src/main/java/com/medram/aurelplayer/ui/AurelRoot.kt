@@ -1,8 +1,8 @@
 package com.medram.aurelplayer.ui
 
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import com.medram.aurelplayer.player.LocalSample
+import com.medram.aurelplayer.ui.looks.start
 import com.medram.aurelplayer.ui.looks.LocalPageScope
 import com.medram.aurelplayer.ui.looks.TvNavigation
 import com.medram.aurelplayer.ui.theme.LocalAppParts
@@ -239,7 +239,7 @@ fun AurelRoot(
 internal fun androidx.compose.foundation.layout.BoxScope.HomeCast(stack: BackStack) {
     if (stack.top != Route.Home || television() || LocalSample.current || LocalAppParts.current.floats()) return
     CastButton(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)
-        .padding(horizontal = 10.dp, vertical = 6.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape))
+        .padding(horizontal = 10.dp, vertical = 6.dp))
 }
 
 @Composable
@@ -270,7 +270,7 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
     BackHandler(enabled = tv && stack.entries.size == 1 && !onRail) { rail.requestFocus() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val page = Aurel.bg
-        Footed(stack, { page }, bar = !tv, strips = {
+        CompositionLocalProvider(LocalStart provides actions::start) { Footed(stack, { page }, bar = !tv, strips = {
             AwayBar()
             com.medram.aurelplayer.MiniPlayer()
             ElsewhereBar(stack.top, stack::push)
@@ -304,7 +304,7 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
             }
                 HomeCast(stack)
             }
-        }
+        } }
     }
 }
 

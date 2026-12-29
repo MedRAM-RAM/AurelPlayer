@@ -64,6 +64,14 @@ internal class Scene {
     /** The colour behind the index's pages. Read it while drawing: it changes on every frame between two titles. */
     val ground = Animatable(Color(0xFF101012))
 
+    /** The colour while a list of the index turns, title by title; null where nothing leads. */
+    var lead by mutableStateOf<(() -> Color)?>(null)
+
+    /** What a page draws behind itself and behind the television's places, on the whole screen. */
+    var behind by mutableStateOf<(@Composable () -> Unit)?>(null)
+
+    fun color(): Color = lead?.invoke() ?: ground.value
+
     fun show(item: Item?, facts: String, raised: Boolean = false, name: String? = null, picture: String? = item?.picture) {
         this.item = item
         this.picture = picture

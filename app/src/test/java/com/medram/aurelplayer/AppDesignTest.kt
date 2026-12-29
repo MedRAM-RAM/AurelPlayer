@@ -178,10 +178,10 @@ class AppDesignTest {
 
     @Test @Config(qualifiers = TV) fun televisionBarStylesCanBePreviewedAndApplied() {
         show { PagesDesignScreen(null) }
-        rule.onNodeWithContentDescription("بعرض الشاشة").assertDoesNotExist()
+        rule.onNodeWithContentDescription("خط ضوء").assertDoesNotExist()
         val preview = "الصفحات كما ستظهر"
         var before = picture(preview)
-        for ((name, style) in listOf("جانبي متوسّع" to AppParts.TvBar.SIDE, "سفلي عائم" to AppParts.TvBar.FLOATING, "علوي مصغّر" to AppParts.TvBar.TOP)) {
+        for ((name, style) in listOf("جانبي متوسّع" to AppParts.TvBar.SIDE, "سفلي عائم" to AppParts.TvBar.FLOATING, "صور" to AppParts.TvBar.PICTURES, "علوي مصغّر" to AppParts.TvBar.TOP)) {
             pick(name) { it.app.tvBar == style }
             val after = picture(preview)
             assertFalse(name, before.sameAs(after))
@@ -195,7 +195,7 @@ class AppDesignTest {
         show { PagesDesignScreen(null) }
         var last = picture(words)
         fun seen(what: String) = picture(words).let { assertFalse("$what is not seen", last.sameAs(it)); last = it }
-        pick("بعرض الشاشة") { it.app.bar == AppParts.Bar.EDGE }
+        pick("خط ضوء") { it.app.bar == AppParts.Bar.LIGHT }
         seen("the edge bar")
         pick("صور عريضة") { it.app.titles == AppParts.Titles.STILLS }
         seen("the wide pictures")

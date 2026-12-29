@@ -15,8 +15,6 @@
     <string name="size_small">Маленький</string>
     <string name="size_medium">Средний</string>
     <string name="size_large">Крупный</string>
-    <string name="bar_edge">Полная ширина</string>
-    <string name="bar_float">Плавающая</string>
     <string name="lib_titles">Внутри библиотеки</string>
     <string name="lib_list">Список</string>
     <string name="lib_posters">Плакаты</string>
@@ -24,4 +22,12 @@
     <string name="set_title_design">Страницы фильмов и сериалов</string>
     <string name="detail_cinema">Кино</string>
     <string name="detail_panorama">Панорама</string>
+    <string name="bar_words">Слова</string>
+    <string name="bar_light">Линия света</string>
+    <string name="bar_now">С тем, что вы смотрите</string>
+    <string name="tv_bar_pictures">Картинки</string>
+    <string name="index_form">Названия указателя</string>
+    <string name="index_logos">Логотипы</string>
+    <string name="index_slices">Полосы</string>
+    <string name="index_reels">Две катушки</string>
 </resources>
