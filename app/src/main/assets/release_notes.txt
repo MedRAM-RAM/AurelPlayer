@@ -1,8 +1,8 @@
-What's new in 3.0.24
+What's new in 3.0.25
 
-- Movie and series pages have two new designs, Cover and Poster. They replace Cinema and Panorama; choose in Settings, Appearance.
-- Cover: the title is printed large across the picture, over a colour taken from it, with the rating, length, year and quality as large numbers.
-- Poster: the picture fills the page, with the logo and the names of the cast and crew. A name opens that person's page.
-- Play is no longer a wide white bar. It is now the word and its triangle, with a thin line showing how far you got.
-- On television the picture of a title reaches the top of the screen, behind the navigation.
-- The trailer has its own button on the page of a title.
+- Movie and series pages are arranged anew. Both designs show the title as its logo.
+- Under the title are the ratings, each with the mark of its site: TMDB and Rotten Tomatoes from your server, and IMDb on Aurel Server if you may ask for titles.
+- Play is now just its triangle, a little larger than the buttons beside it.
+- Cover: the ratings are large numbers, Play leads the row of buttons, and the year is in the corner of the picture.
+- Poster: the year is above the logo, Play is in the middle of the buttons, and the cast is below them.
+- The quality, sound, file size and subtitles are lower down, with the other details.

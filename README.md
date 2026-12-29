@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.24 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) gives movie and series pages two new designs, Cover and Poster, with a smaller Play and the picture reaching the top of the television screen.
+**Latest release** [3.0.25 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) shows each title as its logo with the ratings of several sites under it, and makes Play a plain triangle.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -47,7 +47,7 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 the navigation bar and the background. The first background takes its color from the artwork. The looks share every page and differ only in the home page, the playback page, the font and the colors.
 Stage puts the picture of a title across the screen with the posters below it. On a television the navigation stands at the top, on the right or on the left.
 
-**Settings → Appearance → Movie and series pages** has two layouts. Cover looks like a magazine: the title is printed large across the picture, over a solid colour taken from it. Poster looks like a cinema poster: the picture, the logo and the names of the cast and crew, each of which opens that person's page.
+**Settings → Appearance → Movie and series pages** has two layouts. Cover looks like a magazine: the title's logo lies across the edge of the picture, over a solid colour taken from it, with the ratings as large numbers. Poster looks like a cinema poster: the year, the logo, the ratings, Play, and the names of the cast and crew, each of which opens that person's page. Both show the ratings of TMDB and Rotten Tomatoes from your server, and IMDb's too on Aurel Server.
 
 On an episode page, scroll down to browse other episodes. Select a season above the list or use **More → Seasons** on Stage television and wide screens.
 The play button at the top continues to play the episode you opened.

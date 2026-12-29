@@ -92,7 +92,7 @@ internal fun TitleSkeleton(coverHeight: Dp) {
         Skeleton(Modifier.padding(top = 8.dp).widthIn(max = 180.dp).fillMaxWidth(0.55f).height(12.dp))
         Spacer(Modifier.height(12.dp))
         if (!television()) {
-            Skeleton(Modifier.width(150.dp).height(40.dp).clip(RoundedCornerShape(10.dp)))
+            Skeleton(Modifier.size(48.dp).clip(CircleShape))
         }
         Row {
             repeat(if (television()) 5 else 4) {

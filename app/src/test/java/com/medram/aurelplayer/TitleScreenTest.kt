@@ -51,12 +51,12 @@ class TitleScreenTest {
                 )
             }
         }
-        rule.onNodeWithText("Play S1:E1").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play S1:E1").assertIsDisplayed()
         rule.onNodeWithText("Summer").performClick().assertIsSelected()
-        rule.onNodeWithText("Play").assertIsNotEnabled()
-        rule.onNodeWithText("Play S1:E1").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Play").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Play S1:E1").assertDoesNotExist()
         rule.runOnIdle { request.complete(listOf(next)) }
-        rule.onNodeWithText("Play S2:E1").performClick()
+        rule.onNodeWithContentDescription("Play S2:E1").performClick()
         rule.runOnIdle { assertEquals(listOf(next.id to false), plays) }
     }
 
@@ -79,7 +79,7 @@ class TitleScreenTest {
             }
         }
         rule.onNodeWithText("Retry").performScrollTo().performClick()
-        rule.onNodeWithText("Play S1:E2").performClick()
+        rule.onNodeWithContentDescription("Play S1:E2").performClick()
         rule.runOnIdle { assertEquals(listOf(second.id to false), plays) }
     }
 
@@ -100,7 +100,7 @@ class TitleScreenTest {
                 DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources())
             }
         }
-        rule.onNodeWithText("Play").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(listOf(episode.id to false), plays) }
     }
 
@@ -112,7 +112,7 @@ class TitleScreenTest {
         rule.setContent {
             AurelTheme { DetailContent(Loaded(Load.Ok(Item(UUID.randomUUID(), "The saga", ItemKind.COLLECTION))) {}, all, {}, sources(inside = { films })) }
         }
-        rule.onNodeWithText("Play all").performClick()
+        rule.onNodeWithContentDescription("Play all").performClick()
         rule.runOnIdle { assertEquals(listOf(films to films[1]), played) }
     }
 
@@ -130,10 +130,10 @@ class TitleScreenTest {
                 }
             }
         }
-        rule.onNodeWithText("1920×1080").assertIsDisplayed()
+        rule.onNodeWithText("1920×1080", substring = true).assertIsDisplayed()
         rule.onNodeWithText("التشغيل من البداية").assertDoesNotExist()
         rule.onNodeWithContentDescription("المفضلة").assertIsOn()
-        rule.onNodeWithText("متابعة من 1:01:01").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("متابعة من 1:01:01").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("التشغيل من البداية").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(listOf(movie.id to false, movie.id to true), plays) }
     }

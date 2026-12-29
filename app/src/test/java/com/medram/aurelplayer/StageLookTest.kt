@@ -93,7 +93,7 @@ class StageLookTest : LookTest(Look.STAGE) {
         assertOn("سينتل")
         shoot("stage-tv-second")
         press("O")
-        rule.onNodeWithText("متابعة من 41:18").assertIsDisplayed().assertIsFocused()
+        rule.onNodeWithContentDescription("متابعة من 41:18").assertIsDisplayed().assertIsFocused()
         shoot("stage-tv-title")
         press("O")
         assertEquals(listOf("سينتل"), played)
@@ -136,7 +136,7 @@ class StageLookTest : LookTest(Look.STAGE) {
         press("O")
         rule.onNodeWithText(second.name).assertIsSelected()
         press("UU")
-        rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
+        rule.onNodeWithContentDescription("من 14:00", substring = true).assertIsFocused()
         press("O")
         assertEquals(listOf(Sample.episodes[1].name), played)
     }
@@ -174,7 +174,7 @@ class StageLookTest : LookTest(Look.STAGE) {
     fun aTitleOnAPhone() {
         open()
         openPage(Sample.sintel)
-        rule.onNodeWithText("متابعة من 41:18").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("متابعة من 41:18").assertIsDisplayed().performClick()
         assertEquals(listOf("سينتل"), played)
         shoot("stage-phone-title")
         rule.runOnIdle { stack.push(Route.Detail(Sample.llama.id.toString())) }

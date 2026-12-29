@@ -63,7 +63,7 @@ internal object SampleLibrary {
 
     private fun film(key: String, name: String, year: Int, minutes: Int, genre: String, story: String, seen: Float = 0f, kind: ItemKind = ItemKind.MOVIE) = Item(
         UUID.nameUUIDFromBytes(key.toByteArray()), name, kind, overview = story, year = year, runtimeMs = if (kind == ItemKind.SERIES) null else minutes * 60_000L,
-        rating = 7.9f, officialRating = "PG-13", genres = listOf(genre), positionMs = (minutes * 60_000L * seen).toLong(),
+        rating = 7.9f, critics = 92f, officialRating = "PG-13", genres = listOf(genre), positionMs = (minutes * 60_000L * seen).toLong(),
         posterUrl = art("poster-$key.jpg"), backdropUrl = art("bg-$key.jpg"), logoUrl = art("logo-$key.png"),
         tech = MediaTech("4K", "HDR10", "5.1", listOf("ara", "eng")), hash = hashes[key],
         people = listOf("Colin Levy", "Hjalti Hjálmarsson", "Beau Gerbrands", "Pablo Vazquez").mapIndexed { i, n -> Person(UUID(7, i.toLong()), n, listOf("إخراج", "تحريك", "إضاءة", "صوت")[i], null) },

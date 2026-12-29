@@ -177,8 +177,8 @@ class LibraryScreenTest {
             AurelTheme { DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}) }
         }
         rule.onNodeWithText("Moonrise").assertIsDisplayed()
-        rule.onNodeWithText("8.7").assertIsDisplayed()
-        rule.onNodeWithText("Play").performClick()
+        rule.onNodeWithContentDescription("TMDB 8.7").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play").performClick()
         rule.runOnIdle { assertEquals(episode, played) }
     }
 }
