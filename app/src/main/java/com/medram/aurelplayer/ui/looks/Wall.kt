@@ -3,6 +3,8 @@ package com.medram.aurelplayer.ui.looks
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,82 +85,44 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * Geometry of the wall in dp, counted from the start edge. The rows go from one edge of the screen to the other with their
- * names above them, and the first one is taller. The focused poster opens to the width of a still and pushes the ones after
- * it aside. The focus is a fraction while it moves on, and `on` says how far its row is the current one.
+ * Geometry of the stage's rows in dp, counted from the start edge. The current row stands at the upper edge of its box with
+ * its name above it; the rows it has passed fade, the next one waits below. The focus is a fraction while it moves on.
  */
 internal object Wall {
     const val START = 48f
     const val NAME = 40f
-    private const val GAP = 4f
+    const val HIGH = 176f
+    private const val GAP = 12f
+    private const val BETWEEN = 4f
 
     /** Posters that stay whole before the focused one. */
-    private const val BEFORE = 2
+    private const val BEFORE = 1
 
-    /** Where the name of the current row rests once the wall has left its first row. */
-    private const val REST = 150f
+    fun poster(high: Float = HIGH): Float = high * 2 / 3
 
-    fun high(row: Int): Float = if (row == 0) 230f else 192f
+    private fun step() = poster() + GAP
 
-    fun poster(high: Float): Float = high * 2 / 3
-
-    fun open(high: Float): Float = high * 16 / 9
-
-    private fun step(high: Float) = poster(high) + GAP
-
-    /** How far a row of [count] has moved on in a wall as wide as [width]: never past its end, so no row leaves an empty place behind it. */
-    fun shift(focus: Float, on: Float, high: Float, count: Int, width: Float): Float {
-        val long = count * step(high) - GAP + (open(high) - poster(high)) * on
-        return ((focus - BEFORE) * step(high)).coerceAtMost(long - (width - 2 * START)).coerceAtLeast(0f)
+    /** How far a row of [count] has moved on in a box as wide as [width]: never past its end, so no row leaves an empty place behind it. */
+    fun shift(focus: Float, count: Int, width: Float): Float {
+        val long = count * step() - GAP
+        return ((focus - BEFORE) * step()).coerceAtMost(long - (width - 2 * START)).coerceAtLeast(0f)
     }
 
-    fun x(n: Int, focus: Float, on: Float, high: Float, count: Int, width: Float): Float =
-        n * step(high) - shift(focus, on, high, count, width) + (open(high) - poster(high)) * on * (n - focus).coerceIn(0f, 1f)
+    fun x(n: Int, focus: Float, count: Int, width: Float): Float = n * step() - shift(focus, count, width)
 
     /** The first poster of which something is in sight. */
-    fun from(focus: Float, on: Float, high: Float, count: Int, width: Float): Int = ((shift(focus, on, high, count, width) - START) / step(high)).toInt().coerceAtLeast(0)
-
-    fun amount(n: Int, focus: Float, on: Float): Float = on * (1f - abs(n - focus)).coerceAtLeast(0f)
+    fun from(focus: Float, count: Int, width: Float): Int = ((shift(focus, count, width) - START) / step()).toInt().coerceAtLeast(0)
 
     /** The top of a row, its name, counted from the top of the first one. */
-    fun top(row: Int): Float = if (row == 0) 0f else NAME + high(0) + (row - 1) * (NAME + high(1))
+    fun top(row: Int): Float = row * (NAME + HIGH + BETWEEN)
 
-    /** The row at [y], counted like [top]. */
-    fun rowAt(y: Float): Int = if (y < top(1)) 0 else 1 + ((y - top(1)) / (NAME + high(1))).toInt()
-
-    /** How far the wall has moved up when [row] is current. */
-    fun scroll(row: Float, rows: Int, first: Float, height: Float): Float {
-        val end = (first + top(rows) + 24f - height).coerceAtLeast(0f)
-        fun rest(r: Int) = (first + top(r) - REST).coerceIn(0f, end)
-        val r = floor(row).toInt()
-        return lerp(rest(r), rest(r + 1), row - r)
-    }
-}
-
-/** A card as wide as it is open, measured from the start edge; its layout never changes, so opening it costs no relayout. */
-private class CardShape(private val width: Float, private val corner: Float, private val rtl: Boolean) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val left = if (rtl) size.width - width else 0f
-        return Outline.Rounded(RoundRect(left, 0f, left + width, size.height, CornerRadius(corner)))
-    }
+    /** How far the rows have moved up when [row] is current. */
+    fun scroll(row: Float): Float = lerp(top(floor(row).toInt()), top(floor(row).toInt() + 1), row - floor(row))
 }
 
 internal val cardGround = Color(0xFF1B1B1E)
-private val cardShade = Brush.verticalGradient(0.28f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.5f), 1f to Color.Black.copy(alpha = 0.9f))
 
-/** Home as a wall of posters for the remote. */
-@Composable
-internal fun WallHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit) {
-    val places = rememberPlaces()
-    val wall = remember { FocusRequester() }
-    val menu = LocalNavigation.current
-    val row = rememberWallRow(rows, places)
-    WideFrame { height ->
-        BoxWithConstraints { WallRows(rows, places, row, wall, 0f, maxWidth, height, actions::openSlot, onHold, actions::start, menu = menu) }
-    }
-}
-
-/** The current row as a number that moves while the wall does. */
+/** The current row as a number that moves while the rows do. */
 @Composable
 internal fun rememberWallRow(rows: List<Shelf>, places: Places): Animatable<Float, AnimationVector1D> {
     val index = rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0)
@@ -168,16 +132,15 @@ internal fun rememberWallRow(rows: List<Shelf>, places: Places): Animatable<Floa
 }
 
 /**
- * Rows of posters side by side. The whole wall holds the focus: arrows move it from poster to poster, and only the rows on
- * screen, with one more waiting below, exist. Movement changes transforms and clips, never the layout.
+ * Rows of posters side by side. All of them hold the focus together: arrows move it from poster to poster, and only the
+ * current row, the one it left and the next two exist. Movement changes transforms only, never the layout.
  */
 @Composable
 internal fun WallRows(
-    rows: List<Shelf>, places: Places, row: Animatable<Float, AnimationVector1D>, focus: FocusRequester, first: Float, width: Dp, height: Dp, onOpen: (Slot) -> Unit,
-    onHold: ((Item) -> Unit)? = null, onPlay: ((Item) -> Unit)? = null, menu: TvMenu? = null, onUp: (() -> Unit)? = null, modifier: Modifier = Modifier,
+    rows: List<Shelf>, places: Places, row: Animatable<Float, AnimationVector1D>, focus: FocusRequester, width: Dp, onOpen: (Slot) -> Unit,
+    onHold: ((Item) -> Unit)? = null, onPlay: ((Item) -> Unit)? = null, menu: TvMenu? = null, modifier: Modifier = Modifier,
 ) {
     if (rows.isEmpty()) return
-    val stage = LocalLook.current.ground
     val words = timeWords()
     var focused by remember { mutableStateOf(false) }
     val index = rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0)
@@ -187,7 +150,6 @@ internal fun WallRows(
     val at = places.index(shelf.key, ids)
     val slot = slots.getOrNull(at)
     val title = (slot as? Slot.Title)?.item
-    Prefetch(listOf(at + 1, at - 1).mapNotNull { (slots.getOrNull(it) as? Slot.Title)?.item }, width = CARD_PIXELS)
     fun walk(by: Int): Boolean {
         if (slots.isNotEmpty()) places.put(shelf.key, ids, (at + by).coerceIn(0, slots.lastIndex))
         return true
@@ -197,10 +159,6 @@ internal fun WallRows(
         places.row = next.key
         return true
     }
-    fun open() {
-        val chosen = slot ?: return
-        onOpen(chosen)
-    }
     val name = when (slot) {
         is Slot.All -> stringResource(R.string.library_all, slot.library.name)
         is Slot.Who -> listOfNotNull(slot.person.name, slot.person.role).joinToString(", ")
@@ -208,76 +166,51 @@ internal fun WallRows(
         null -> ""
     }
     val ahead = rememberSettled(index, 260)
-    val sight by remember(rows.size, first, height) {
-        derivedStateOf {
-            val top = Wall.scroll(row.value, rows.size, first, height.value) - first
-            Wall.rowAt(top - BEHIND)..Wall.rowAt(top + height.value).coerceAtMost(rows.lastIndex)
-        }
-    }
+    val sight by remember(rows.size) { derivedStateOf { floor(row.value).toInt() - 1..floor(row.value).toInt() + 2 } }
     Box(
         modifier.fillMaxSize().testTag("rows").focusRequester(focus).tvFocus(initial = true, ring = false).onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = "${shelf.name}, $name"; role = Role.Button }
             .remote(
                 onMove = { move ->
-                    if (menu != null && menu.atEdge(move, at == 0, index == 0, index >= rows.lastIndex)) menu.enter.requestFocus()
+                    if (menu != null && menu.atEdge(move, at == 0, index == 0, index >= rows.lastIndex, at >= slots.lastIndex)) menu.enter.requestFocus()
                     else when (move) {
                         Move.NEXT -> walk(1)
                         Move.BACK -> walk(-1)
                         Move.DOWN -> { turn(1); true }
-                        Move.UP -> turn(-1) || run { onUp?.invoke(); true }
+                        Move.UP -> { turn(-1); true }
                     }
                 },
-                onOk = { open() },
+                onOk = { slot?.let(onOpen) },
                 onHold = onHold?.let { hold -> { title?.let(hold) } },
                 onPlay = onPlay?.let { play -> { title?.let(play) } },
-            ).focusable().drawWithContent {
-                // Posters that went up pass under the places at the top and are dark by then; beside the places they stop.
-                val rtl = layoutDirection == LayoutDirection.Rtl
-                if (menu?.direction == Move.BACK) clipRect(if (rtl) -size.width else 0f, -size.height, if (rtl) size.width else 2 * size.width, 2 * size.height) { this@drawWithContent.drawContent() }
-                else drawContent()
-                val gone = (Wall.scroll(row.value, rows.size, first, height.value) / 40f).coerceIn(0f, 1f)
-                if (menu?.direction == Move.UP && gone > 0f) {
-                    val up = BEHIND.dp.toPx()
-                    val reach = 28.dp.toPx()
-                    drawRect(Brush.verticalGradient(0.55f to stage, 1f to stage.copy(alpha = 0f), startY = -up, endY = reach), Offset(0f, -up), Size(size.width, up + reach), alpha = gone)
-                }
-                // Nor do the posters below run through the words at the foot.
-                if (menu?.direction == Move.DOWN) {
-                    val reach = 26.dp.toPx()
-                    val under = 80.dp.toPx()
-                    drawRect(Brush.verticalGradient(0f to stage.copy(alpha = 0f), 0.3f to stage, startY = size.height - reach, endY = size.height + under), Offset(0f, size.height - reach), Size(size.width, reach + under))
-                }
-            },
+            ).focusable(),
     ) {
         val ring = animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "ring")
         for (n in rows.indices) if (n in sight || n == ahead + 2 || n == ahead - 2) key(rows[n].key) {
             WallRow(
-                rows[n], places, Wall.high(n), width.value, current = n == index, on = { (1f - abs(row.value - n)).coerceAtLeast(0f) }, ring = { ring.value },
-                modifier = Modifier.graphicsLayer { translationY = (first + Wall.top(n) - Wall.scroll(row.value, rows.size, first, height.value)).dp.toPx() },
+                rows[n], places, width.value, current = n == index, on = { (1f - abs(row.value - n)).coerceAtLeast(0f) },
+                passed = { (row.value - n).coerceIn(0f, 1f) }, ring = { ring.value },
+                modifier = Modifier.graphicsLayer { translationY = (Wall.top(n) - Wall.scroll(row.value)).dp.toPx() },
             ) { to ->
                 val own = rows[n].slots()
-                if (n == index && to == at) open() else { places.row = rows[n].key; places.put(rows[n].key, own.map { it.id }, to) }
+                if (n == index && to == at) slot?.let(onOpen) else { places.row = rows[n].key; places.put(rows[n].key, own.map { it.id }, to) }
             }
         }
     }
 }
 
-/** Width in pixels the open card's picture is fetched at; the page that grows out of it starts with the same one. */
+/** Width in pixels the large pictures of the stage are fetched at. */
 internal const val CARD_PIXELS = 800
 
-/** What of the wall lies behind the places at the top. */
-private const val BEHIND = 48f
-
 @Composable
-private fun WallRow(shelf: Shelf, places: Places, high: Float, width: Float, current: Boolean, on: () -> Float, ring: () -> Float, modifier: Modifier, onTap: (Int) -> Unit) {
+private fun WallRow(shelf: Shelf, places: Places, width: Float, current: Boolean, on: () -> Float, passed: () -> Float, ring: () -> Float, modifier: Modifier, onTap: (Int) -> Unit) {
     val slots = shelf.slots()
     val ids = slots.map { it.id }
     val at = places.index(shelf.key, ids)
     val focus = remember { Animatable(at.toFloat()) }
     LaunchedEffect(at) { focus.animateTo(at.toFloat(), tween(420, easing = Settle)) }
-    val rest = rememberSettled(at)
-    val from by remember { derivedStateOf { Wall.from(focus.value, on(), high, slots.size, width) } }
-    Column(modifier.fillMaxWidth()) {
+    val from by remember { derivedStateOf { Wall.from(focus.value, slots.size, width) } }
+    Column(modifier.fillMaxWidth().graphicsLayer { alpha = 1f - passed() }) {
         Row(Modifier.padding(horizontal = Wall.START.dp).height(Wall.NAME.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // Solid greys: the joined letters of this face overlap, and transparency would show it.
             BasicText(
@@ -289,9 +222,9 @@ private fun WallRow(shelf: Shelf, places: Places, high: Float, width: Float, cur
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 28.sp), color = { grey(0.55f + 0.13f * on()) }, maxLines = 1,
             )
         }
-        Box(Modifier.fillMaxWidth().height(high.dp).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = 0.84f + 0.16f * on() }) {
+        Box(Modifier.fillMaxWidth().height(Wall.HIGH.dp).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = 0.72f + 0.28f * on() }) {
             for (n in from..(from + 10).coerceAtMost(slots.lastIndex)) key(n) {
-                WallCard(slots[n], n, slots.size, high, width, { focus.value }, on, ring, open = current && n == rest, still = shelf.key == "episodes") { onTap(n) }
+                WallCard(slots[n], n, slots.size, width, { focus.value }, on, ring, chosen = current && n == at, still = shelf.key == "episodes") { onTap(n) }
             }
         }
     }
@@ -299,59 +232,32 @@ private fun WallRow(shelf: Shelf, places: Places, high: Float, width: Float, cur
 
 private fun grey(light: Float) = Color(light, light, light + 0.02f * (1f - light))
 
-/** A poster that opens into a card. What the open card says is added only once the focus rests on it. */
+/** A poster that lifts and gets a white frame when it is the focused one; the large picture behind is its own. */
 @Composable
-private fun BoxScope.WallCard(slot: Slot, n: Int, count: Int, high: Float, width: Float, focus: () -> Float, on: () -> Float, ring: () -> Float, open: Boolean, still: Boolean, onTap: () -> Unit) {
+private fun BoxScope.WallCard(slot: Slot, n: Int, count: Int, width: Float, focus: () -> Float, on: () -> Float, ring: () -> Float, chosen: Boolean, still: Boolean, onTap: () -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val item = (slot as? Slot.Title)?.item
-    val live by remember(n) { derivedStateOf { Wall.amount(n, focus(), on()) > 0.02f } }
-    val dressed = remember { booleanArrayOf(false) }
-    val dress = open || (dressed[0] && live)
-    SideEffect { dressed[0] = dress }
-    val corner = 0.dp
-    val line = Color.White
-    val poster = Wall.poster(high)
-    val full = Wall.open(high)
-    fun wide() = poster + (full - poster) * Wall.amount(n, focus(), on())
+    val poster = Wall.poster()
+    val grown by animateFloatAsState(if (chosen) 1f else 0f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow), label = "grown")
     Box(
-        Modifier.align(Alignment.TopStart).padding(start = Wall.START.dp).size(full.dp, high.dp).graphicsLayer {
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-            val x = Wall.x(n, focus(), on(), high, count, width).dp.toPx()
+        Modifier.align(Alignment.TopStart).padding(start = Wall.START.dp).size(poster.dp, Wall.HIGH.dp).graphicsLayer {
+            val x = Wall.x(n, focus(), count, width).dp.toPx()
             translationX = if (rtl) -x else x
+            val grow = 1f + 0.06f * grown * ring()
+            scaleX = grow; scaleY = grow
         }.drawBehind {
-            val seen = Wall.amount(n, focus(), on()) * ring()
+            val seen = grown * ring() * on()
             if (seen > 0f) {
-                val w = wide().dp.toPx()
-                val gap = 1.5.dp.toPx()
-                drawRoundRect(
-                    Color.White, Offset((if (rtl) size.width - w else 0f) - gap, -gap), Size(w + 2 * gap, size.height + 2 * gap),
-                    CornerRadius((corner + 1.5.dp).toPx()), Stroke(3.dp.toPx()), alpha = seen,
-                )
+                val gap = 2.dp.toPx()
+                drawRoundRect(Color.White, Offset(-gap, -gap), Size(size.width + 2 * gap, size.height + 2 * gap), CornerRadius(3.dp.toPx()), Stroke(3.dp.toPx()), alpha = seen)
             }
         },
     ) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer { clip = true; shape = CardShape(wide().dp.toPx(), corner.toPx(), rtl) }.background(cardGround)
-                .focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap),
+            Modifier.fillMaxSize().background(cardGround).focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap),
         ) {
-            // The words of a card without a picture give way to the ones the open card says.
-            val bare = slot.picture(still) == null
-            Box(
-                Modifier.size(poster.dp, high.dp).graphicsLayer {
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                    if (bare) alpha = (1f - 2f * Wall.amount(n, focus(), on())).coerceIn(0f, 1f)
-                },
-            ) { PosterFace(slot, still) }
-            if (dress) CardFace(slot, still, high) { Wall.amount(n, focus(), on()) }
-            item?.progress?.let { seen ->
-                Box(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).drawBehind {
-                        val w = wide().dp.toPx()
-                        drawRect(Color.Black.copy(alpha = 0.45f))
-                        drawRect(line, Offset(if (rtl) size.width - w * seen else 0f, 0f), Size(w * seen, size.height))
-                    },
-                )
-            }
+            PosterFace(slot, still)
+            item?.progress?.let { seen -> Watched(seen, Modifier.align(Alignment.BottomStart), height = 5.dp) }
         }
     }
 }
@@ -386,46 +292,3 @@ private fun PosterName(name: String, modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
     )
 }
-
-/** What the open card adds: the wide picture, whose it is and the facts. */
-@Composable
-private fun BoxScope.CardFace(slot: Slot, still: Boolean, high: Float, amount: () -> Float) {
-    val words = timeWords()
-    val item = (slot as? Slot.Title)?.item
-    val wide = when (slot) {
-        is Slot.Title -> if (still) slot.item.thumbUrl ?: slot.item.backdropUrl else slot.item.backdropUrl ?: slot.item.thumbUrl
-        is Slot.All -> slot.library.imageUrl
-        is Slot.Who -> null
-    }
-    if (wide != null) {
-        AsyncImage(
-            rememberPicture(wide, CARD_PIXELS), null, contentScale = ContentScale.Crop, alignment = PhotoTop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = amount() }.absent(item),
-        )
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(cardShade, alpha = amount()) })
-    }
-    // Without a wide picture the poster stays, and the words stand beside it.
-    val beside = if (wide == null && slot.picture(still) != null) Wall.poster(high).dp else 0.dp
-    Column(
-        Modifier.align(Alignment.BottomStart).padding(start = beside).width(Wall.open(high).dp - beside).padding(16.dp).graphicsLayer {
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-            alpha = ((amount() - 0.3f) / 0.7f).coerceIn(0f, 1f)
-        },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val name = when (slot) {
-            is Slot.Title -> if (still) slot.item.name else null
-            is Slot.Who -> slot.person.name
-            is Slot.All -> stringResource(R.string.library_all, slot.library.name)
-        }
-        if (name != null) Text(name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        else if (item != null) TitleArt(item, 184.dp, 62.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.titleLarge)
-        val line = when (slot) {
-            is Slot.Title -> if (slot.item.missing) words.airing(slot.item) else if (still) slot.item.leftMs?.takeIf { slot.item.positionMs > 0 }?.let(words::left) ?: slot.item.runtimeMs?.takeIf { it > 0 }?.let(words::duration).orEmpty() else facts(slot.item, words)
-            is Slot.Who -> slot.person.role.orEmpty()
-            is Slot.All -> stringResource(R.string.library_all_hint)
-        }
-        if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-

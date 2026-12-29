@@ -24,10 +24,9 @@
     <string name="detail_panorama">全景</string>
     <string name="bar_words">文字</string>
     <string name="bar_light">光线</string>
-    <string name="bar_now">显示正在观看的内容</string>
-    <string name="tv_bar_pictures">图片</string>
-    <string name="index_form">索引中的标题</string>
-    <string name="index_logos">标志</string>
-    <string name="index_slices">切片</string>
-    <string name="index_reels">双卷轴</string>
+    <string name="look_stage">舞台</string>
+    <string name="tv_bar_style">导航样式</string>
+    <string name="tv_bar_top">顶部</string>
+    <string name="tv_bar_right">右侧</string>
+    <string name="tv_bar_left">左侧</string>
 </resources>

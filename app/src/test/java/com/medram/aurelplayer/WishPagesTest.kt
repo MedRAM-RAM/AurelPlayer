@@ -128,7 +128,7 @@ class WishPagesTest {
 
     @After fun freeClock() { wallClock = System::currentTimeMillis }
 
-    private fun show(look: Look = Look.WALL, own: Boolean = false, content: @Composable () -> Unit) {
+    private fun show(look: Look = Look.STAGE, own: Boolean = false, content: @Composable () -> Unit) {
         rule.setContent {
             AurelTheme(look) {
                 Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
@@ -139,7 +139,7 @@ class WishPagesTest {
         rule.waitForIdle()
     }
 
-    private fun page(shown: WishDetails, host: Host = owner, look: Look = Look.WALL, whole: Boolean = true, failure: String? = null, stay: Boolean = false) {
+    private fun page(shown: WishDetails, host: Host = owner, look: Look = Look.STAGE, whole: Boolean = true, failure: String? = null, stay: Boolean = false) {
         details = shown
         show(look, own = true) { WishContent(details, whole, failure, coming, host, stay, edits, actions, { asked += "reload" }) {} }
     }
@@ -381,7 +381,7 @@ class WishPagesTest {
     }
 
     @Test @Config(qualifiers = LANDSCAPE) fun aLongNameAndStoryFitAPhoneOnItsSide() {
-        page(foreign, look = Look.WALL)
+        page(foreign, look = Look.STAGE)
         shoot("wish-long-landscape")
         rule.onNodeWithText("طلب الفيلم").assertIsDisplayed()
         rule.onNodeWithText("الإعلان").assertIsDisplayed()
@@ -395,11 +395,11 @@ class WishPagesTest {
 
     @Test
     fun everyLookSetsThePageItsOwnWay() {
-        var look by mutableStateOf(Look.WALL)
+        var look by mutableStateOf(Look.STAGE)
         rule.setContent {
             AurelTheme(look) { Surface { WishContent(series, true, null, emptyList(), owner, false, edits, actions, {}) {} } }
         }
-        for (each in listOf(Look.WALL, Look.INDEX, Look.CLASSIC)) {
+        for (each in listOf(Look.STAGE, Look.STAGE, Look.CLASSIC)) {
             rule.runOnIdle { look = each }
             rule.waitForIdle()
             shoot("wish-${each.name.lowercase()}-phone")

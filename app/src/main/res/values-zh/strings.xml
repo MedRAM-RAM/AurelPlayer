@@ -161,8 +161,6 @@
     <string name="login_advanced">高级选项</string>
     <string name="login_qr">Quick Connect  QR 码</string>
     <string name="set_look">接口</string>
-    <string name="look_wall">墙壁</string>
-    <string name="look_index">索引</string>
     <string name="look_classic">经典</string>
     <string name="time_hours_minutes">%1$s小时%2$s分钟</string>
     <string name="time_hours">%1$s小时</string>

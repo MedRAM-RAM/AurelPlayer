@@ -24,10 +24,9 @@
     <string name="detail_panorama">প্যানোরামা</string>
     <string name="bar_words">শব্দ</string>
     <string name="bar_light">আলোর রেখা</string>
-    <string name="bar_now">যা দেখা হচ্ছে তার সঙ্গে</string>
-    <string name="tv_bar_pictures">ছবি</string>
-    <string name="index_form">সূচির শিরোনাম</string>
-    <string name="index_logos">লোগো</string>
-    <string name="index_slices">ফালি</string>
-    <string name="index_reels">দুটি রিল</string>
+    <string name="look_stage">মঞ্চ</string>
+    <string name="tv_bar_style">নেভিগেশনের ধরন</string>
+    <string name="tv_bar_top">উপরে</string>
+    <string name="tv_bar_right">ডানে</string>
+    <string name="tv_bar_left">বামে</string>
 </resources>

@@ -167,8 +167,6 @@
     <string name="login_advanced">الخيارات المتقدمة</string>
     <string name="login_qr">رمز QR للاتصال السريع</string>
     <string name="set_look">الواجهة</string>
-    <string name="look_wall">الجدار</string>
-    <string name="look_index">الفهرس</string>
     <string name="look_classic">الكلاسيكية</string>
     <string name="time_hours_minutes">%1$s س %2$s د</string>
     <string name="time_hours">%1$s س</string>

@@ -92,11 +92,7 @@
     <string name="player_speed_normal">सामान्य</string>
     <string name="design_form">डिज़ाइन</string>
     <string name="design_form_plain">केवल बटन</string>
-    <string name="design_form_posters">अगले शीर्षकों के साथ</string>
     <string name="design_form_logos">लोगो के साथ</string>
-    <string name="design_form_film">फ़िल्म की पट्टी</string>
-    <string name="design_form_chapters">अध्यायों के नाम</string>
-    <string name="design_form_note">जिस फ़िल्म के चित्र या अध्याय सर्वर पर नहीं हैं, उसमें साधारण पट्टी दिखती है।</string>
     <string name="design_menu">चलते समय सेटिंग</string>
     <string name="design_menu_panel">फ़िल्म के बगल में पैनल</string>
     <string name="design_menu_reels">फ़िल्म के ऊपर रील</string>

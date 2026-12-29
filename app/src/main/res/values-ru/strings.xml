@@ -164,8 +164,6 @@
     <string name="login_advanced">Дополнительные параметры</string>
     <string name="login_qr">Quick Connect QR-код</string>
     <string name="set_look">Интерфейс</string>
-    <string name="look_wall">Стена</string>
-    <string name="look_index">Индекс</string>
     <string name="look_classic">Классика</string>
     <string name="time_hours_minutes">%1$s ч %2$s мин</string>
     <string name="time_hours">%1$s ч</string>

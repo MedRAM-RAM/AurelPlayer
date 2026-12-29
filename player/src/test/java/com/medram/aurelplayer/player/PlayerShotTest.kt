@@ -167,7 +167,7 @@ class PlayerShotTest {
         rule.setContent { Frame(ui.value) { controls(null)() } }
         fun picture() = rule.onRoot().captureToImage().asAndroidBitmap()
         // No plate lies behind a button, whatever the switch for movement says.
-        for (look in listOf(Look.CLASSIC, Look.WALL, Look.INDEX)) {
+        for (look in listOf(Look.CLASSIC, Look.STAGE, Look.STAGE)) {
             ui.value = UiSettings(look = look)
             val moving = picture()
             ui.value = ui.value.copy(app = AppParts(living = false))

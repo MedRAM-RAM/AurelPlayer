@@ -88,15 +88,14 @@ import com.medram.aurelplayer.ui.theme.LocalAppParts
 
 internal val Look.title: Int
     get() = when (this) {
-        Look.WALL -> R.string.look_wall
-        Look.INDEX -> R.string.look_index
+        Look.STAGE -> R.string.look_stage
         Look.CLASSIC -> R.string.look_classic
     }
 
 
 /** The arrangements of the home page, the usual one first. */
 private val looks = listOf(
-    Glyph(Look.CLASSIC, R.string.look_classic, classicSketch), Glyph(Look.WALL, R.string.look_wall, wallSketch), Glyph(Look.INDEX, R.string.look_index, indexSketch),
+    Glyph(Look.CLASSIC, R.string.look_classic, classicSketch), Glyph(Look.STAGE, R.string.look_stage, stageSketch),
 )
 private val titleForms = listOf(
     Glyph(Titles.POSTERS, R.string.lib_posters, postersSketch), Glyph(Titles.STILLS, R.string.lib_stills, stillsSketch), Glyph(Titles.LIST, R.string.lib_list, listSketch),
@@ -104,13 +103,9 @@ private val titleForms = listOf(
 private val cardSizes = listOf(
     Glyph(Size.SMALL, R.string.size_small, smallSketch), Glyph(Size.MEDIUM, R.string.size_medium, mediumSketch), Glyph(Size.LARGE, R.string.size_large, largeSketch),
 )
-private val bars = listOf(Glyph(Bar.WORDS, R.string.bar_words, wordsSketch), Glyph(Bar.LIGHT, R.string.bar_light, lightSketch), Glyph(Bar.NOW, R.string.bar_now, nowSketch))
-private val indexes = listOf(
-    Glyph(AppParts.Index.LOGOS, R.string.index_logos, logosSketch), Glyph(AppParts.Index.SLICES, R.string.index_slices, slicesSketch), Glyph(AppParts.Index.REELS, R.string.index_reels, reelsSketch),
-)
+private val bars = listOf(Glyph(Bar.WORDS, R.string.bar_words, wordsSketch), Glyph(Bar.LIGHT, R.string.bar_light, lightSketch))
 private val tvBars = listOf(
-    Glyph(TvBar.WORDS, R.string.bar_words, tvWordsSketch), Glyph(TvBar.PICTURES, R.string.tv_bar_pictures, tvPicturesSketch),
-    Glyph(TvBar.TOP, R.string.tv_bar_top, tvTopSketch), Glyph(TvBar.SIDE, R.string.tv_bar_side, tvSideSketch), Glyph(TvBar.FLOATING, R.string.tv_bar_floating, tvFloatSketch),
+    Glyph(TvBar.TOP, R.string.tv_bar_top, tvTopSketch), Glyph(TvBar.RIGHT, R.string.tv_bar_right, tvRightSketch), Glyph(TvBar.LEFT, R.string.tv_bar_left, tvLeftSketch),
 )
 
 internal fun Home.pictures(): List<Item> = (unfinished(resume, nextUp) + featured).filter { it.backdropUrl != null }.distinctBy { it.seriesId ?: it.id }.take(12)
@@ -121,7 +116,7 @@ private val grounds = listOf<Pair<Long?, Int>>(
     0xFF1B0F22 to R.string.ground_plum, 0xFF211018 to R.string.ground_wine, 0xFF1D140C to R.string.ground_brown,
 )
 
-/** The design of the app and the few choices that hold in all three of them, on one page. */
+/** The design of the app and the few choices that hold in both of them, on one page. */
 @Composable
 internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: BackStack? = null) = DesignDraft(R.string.set_look, onBack, stack) { ui, change ->
     val parts = ui.app
@@ -132,7 +127,6 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: BackStack? = null) 
         AurelTheme(ui.look, parts) { Screens(modifier, stringResource(R.string.sample_pages), { HomeSample() }, { InsideSample() }) }
     }) {
         GlyphRow(R.string.pages_order, ui.look, looks, first = true) { v -> change { it.copy(look = v) } }
-        DesignOption(ui.look == Look.INDEX, stringResource(R.string.look_index)) { GlyphRow(R.string.index_form, parts.index, indexes) { v -> set { it.copy(index = v) } } }
         GlyphRow(R.string.lib_titles, parts.titles, titleForms) { v -> set { it.copy(titles = v) } }
         GlyphRow(R.string.pages_card_size, parts.cards, cardSizes) { v -> set { it.copy(cards = v) } }
         if (tv) GlyphRow(R.string.tv_bar_style, parts.tvBar, tvBars) { v -> set { it.copy(tvBar = v) } }

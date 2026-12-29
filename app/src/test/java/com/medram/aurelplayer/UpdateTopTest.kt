@@ -95,12 +95,12 @@ class UpdateTopTest {
         rule.onNodeWithTag("update").assertDoesNotExist()
     }
 
-    @Test fun onTopOfTheWall() = assertOnTopOfThePhone(Look.WALL)
-    @Test fun onTopOfTheIndex() = assertOnTopOfThePhone(Look.INDEX)
+    @Test fun onTopOfTheWall() = assertOnTopOfThePhone(Look.STAGE)
+    @Test fun onTopOfTheIndex() = assertOnTopOfThePhone(Look.STAGE)
     @Test fun onTopOfTheClassicHome() = assertOnTopOfThePhone(Look.CLASSIC)
 
     @Test @Config(qualifiers = "ar-w320dp-h640dp-port-xhdpi") fun aReadyUpdateTellsWhatIsNewAndCanBeHidden() {
-        open(Look.WALL, UpdateState.Ready(release, File("none.apk")))
+        open(Look.STAGE, UpdateState.Ready(release, File("none.apk")))
         val cast = rule.onNodeWithContentDescription(app.getString(com.medram.aurelplayer.R.string.devices))
         val close = rule.onNodeWithContentDescription("إخفاء")
         assertTrue(cast.assertIsDisplayed().getUnclippedBoundsInRoot().top >= close.getUnclippedBoundsInRoot().bottom)
@@ -132,8 +132,7 @@ class UpdateTopTest {
         rule.runOnIdle { assertEquals(Route.Home, stack.top) }
     }
 
-    @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheWall() = assertOneStepFromTheBar(Look.WALL)
-    @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheIndex() = assertOneStepFromTheBar(Look.INDEX)
+    @Test @Config(qualifiers = TV) fun oneStepFromTheBarOfTheStage() = assertOneStepFromTheBar(Look.STAGE)
 
     @Test @Config(qualifiers = TV) fun onTopOfTheFourPlaces() {
         open(Look.CLASSIC, UpdateState.Ready(release, File("none.apk")))

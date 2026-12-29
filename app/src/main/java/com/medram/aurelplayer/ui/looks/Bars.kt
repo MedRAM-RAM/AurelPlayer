@@ -69,19 +69,20 @@ import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.theme.figures
 
-internal class TvMenu(val enter: FocusRequester, style: TvBar) {
+internal class TvMenu(val enter: FocusRequester, style: TvBar, rtl: Boolean) {
+    /** The way out of the page to the places. The edges are the screen's own, so the way to them turns with the language. */
     val direction = when (style) {
         TvBar.TOP -> Move.UP
-        TvBar.SIDE -> Move.BACK
-        TvBar.FLOATING, TvBar.WORDS, TvBar.PICTURES -> Move.DOWN
+        TvBar.RIGHT -> if (rtl) Move.BACK else Move.NEXT
+        TvBar.LEFT -> if (rtl) Move.NEXT else Move.BACK
     }
-    fun atEdge(move: Move, firstColumn: Boolean, firstRow: Boolean, lastRow: Boolean): Boolean {
+    fun atEdge(move: Move, firstColumn: Boolean, firstRow: Boolean, lastRow: Boolean, lastColumn: Boolean = false): Boolean {
         if (move != direction) return false
         return when (move) {
             Move.UP -> firstRow
             Move.BACK -> firstColumn
             Move.DOWN -> lastRow
-            Move.NEXT -> false
+            Move.NEXT -> lastColumn
         }
     }
     val below = FocusRequester()
@@ -95,27 +96,27 @@ internal val LocalNavigation = androidx.compose.runtime.compositionLocalOf<TvMen
 internal fun NavigationBar(stack: BackStack, menu: TvMenu, style: TvBar, modifier: Modifier, onOpen: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     val classic = LocalLook.current == Look.CLASSIC
-    val top = style == TvBar.TOP
-    val side = style == TvBar.SIDE
+    val side = style != TvBar.TOP
     val extent = 34.dp
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val start = remember { classic && !stack.returning && stack.entries.size == 1 }
-    val shape = RoundedCornerShape(if (side) 16.dp else 32.dp)
+    val here = if (classic) stack.tab else stack.top
+    val routes = listOf(Route.Home, Route.Search, Route.Libraries) + listOfNotNull(Route.Favorites.takeIf { stack.tab == Route.Favorites }) + Route.Settings
+    // Inside a title or a list none of them is open; the first one then takes the focus.
+    val entry = routes.find { it == here } ?: Route.Home
     val group = modifier.testTag(if (classic) "rail" else "top-bar")
         .onFocusChanged { menu.open = it.hasFocus; onOpen(it.hasFocus) }
-        // Beside a page the open place is one step away, from any height of it.
-        .focusProperties { if (side) onEnter = { menu.enter.requestFocus() } }
+        // However the places are reached, the remote lands on the open one.
+        .focusProperties { onEnter = { menu.enter.requestFocus() } }
         .focusGroup()
-        .then(if (top) Modifier else Modifier.background(Color(0xED101923), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.17f), shape).padding(5.dp))
 
     @Composable
     fun places(item: Modifier) {
         val target = item.focusProperties {
             when (style) {
                 TvBar.TOP -> down = menu.below
-                TvBar.FLOATING, TvBar.WORDS, TvBar.PICTURES -> up = menu.below
-                TvBar.SIDE -> if (rtl) left = menu.below else right = menu.below
+                TvBar.RIGHT -> left = menu.below
+                TvBar.LEFT -> right = menu.below
             }
         }
         UpdateEntry(ctx.app.updater) { notice, open ->
@@ -129,13 +130,12 @@ internal fun NavigationBar(stack: BackStack, menu: TvMenu, style: TvBar, modifie
         }
         @Composable
         fun place(route: Route, label: Int, icon: ImageVector) {
-            val active = (if (classic) stack.tab else stack.top) == route
-            val entry = if (classic) active else route == Route.Search
-            NavButton(stringResource(label), icon, if (entry) target.focusRequester(menu.enter) else target,
-                active, start && entry, style, menu.open) {
+            val active = here == route
+            NavButton(stringResource(label), icon, if (route == entry) target.focusRequester(menu.enter) else target,
+                active, start && route == entry, style, menu.open) {
                 when {
                     active -> menu.below.requestFocus()
-                    classic -> stack.selectTab(route)
+                    classic || route == Route.Home -> stack.selectTab(route)
                     else -> {
                         val open = { stack.push(route) }
                         stack.beforeTab?.invoke(open) ?: open()
@@ -143,7 +143,7 @@ internal fun NavigationBar(stack: BackStack, menu: TvMenu, style: TvBar, modifie
                 }
             }
         }
-        if (classic) place(Route.Home, R.string.tab_home, PlayerIcons.Home)
+        place(Route.Home, R.string.tab_home, PlayerIcons.Home)
         place(Route.Search, R.string.tab_search, PlayerIcons.Search)
         place(Route.Libraries, R.string.tab_library, PlayerIcons.Shelves)
         if (stack.tab == Route.Favorites)
@@ -156,12 +156,11 @@ internal fun NavigationBar(stack: BackStack, menu: TvMenu, style: TvBar, modifie
         }
     } else {
         Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (top) Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White, maxLines = 1)
+            Text("Aurel", Modifier.weight(1f), style = figures.copy(fontSize = 17.sp, fontFeatureSettings = null), color = Color.White, maxLines = 1)
             places(Modifier.height(extent).widthIn(max = 126.dp))
-            if (top) {
-                val now by rememberNow()
-                Text(clock(ctx, now), style = figures.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    color = Color.White, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
+            val now by rememberNow()
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Text(clock(ctx, now), style = figures.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1)
             }
         }
     }
@@ -174,24 +173,28 @@ private fun NavButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val side = style == TvBar.SIDE
-    val label = when (style) {
-        TvBar.SIDE -> expanded
-        else -> focused
-    }
-    val ink = if (focused) Ink else Color.White.copy(alpha = if (active) 1f else 0.78f)
+    val side = style != TvBar.TOP
+    val label = !side || expanded
+    val ink = if (focused) Ink else Color.White.copy(alpha = if (active) 1f else 0.7f)
     Row(
-        modifier.clip(RoundedCornerShape(if (style == TvBar.FLOATING) 24.dp else 10.dp))
-            .background(if (focused) Color.White else if (active) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+        modifier.clip(RoundedCornerShape(17.dp))
+            .background(if (focused) Color.White else Color.Transparent)
+            // The open place has a short line under it; the one under the remote is white all over.
+            .drawBehind {
+                if (!active || focused) return@drawBehind
+                val long = 16.dp.toPx()
+                val x = if (side) (if (layoutDirection == LayoutDirection.Rtl) size.width - 8.dp.toPx() - long else 8.dp.toPx()) else (size.width - long) / 2
+                drawRect(Color.White, Offset(x, size.height - 3.dp.toPx()), Size(long, 3.dp.toPx()))
+            }
             .tvFocus(initial = initial, ring = false)
             .selectable(active, interaction, indication = null, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = (if (label) 10.dp else 7.dp)),
+            .padding(horizontal = (if (label) 12.dp else 7.dp)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp, if (side && expanded) Alignment.Start else Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, if (side && expanded) Alignment.Start else Alignment.CenterHorizontally),
     ) {
-        Icon(icon, if (label) null else name, Modifier.size(20.dp), tint = ink)
-        if (label) Text(name, color = ink, fontSize = 14.sp, lineHeight = 18.sp,
-            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (side) Icon(icon, if (label) null else name, Modifier.size(20.dp), tint = ink)
+        if (label) Text(name, color = ink, fontSize = 15.sp, lineHeight = 20.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

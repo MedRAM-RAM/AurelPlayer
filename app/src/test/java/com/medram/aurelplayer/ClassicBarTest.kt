@@ -79,16 +79,15 @@ class ClassicBarTest {
         rule.onNodeWithTag("bar-back").assertDoesNotExist()
     }
 
-    /** The three bars hold the same places, and each opens them. */
+    /** Both bars hold the same places, and each opens them. */
     @Test fun everyBarOpensEveryPlace() {
         SampleLibrary.seed()
         val stack = BackStack(mutableStateListOf(Route.Home))
         val parts = mutableStateOf(AppParts())
-        val started = mutableListOf<String>()
         rule.setContent {
             AurelTheme(Look.CLASSIC, parts = parts.value) {
                 val page = Aurel.bg
-                androidx.compose.runtime.CompositionLocalProvider(com.medram.aurelplayer.ui.LocalStart provides { started += it.name }) { Footed(stack, { page }) {} }
+                Footed(stack, { page }) {}
             }
         }
         for (bar in AppParts.Bar.entries) {
@@ -99,9 +98,8 @@ class ClassicBarTest {
                 SampleLibrary.shoot(rule, "bar-${bar.name.lowercase()}-${route.toString().substringAfterLast('.').substringBefore('@').lowercase()}")
             }
         }
-        // Beside the places is the title that was left, and one tap goes on with it.
-        rule.onNodeWithContentDescription(SampleLibrary.charge.name, substring = true).performClick()
-        rule.runOnIdle { assertEquals(listOf(SampleLibrary.charge.name), started) }
+        // The places are all the bar holds: the devices have their button at the top.
+        rule.onNodeWithContentDescription("الأجهزة").assertDoesNotExist()
     }
 
     @Test fun onlyOneBackButtonWhenSwitchingBetweenFloatingAndEdge() {

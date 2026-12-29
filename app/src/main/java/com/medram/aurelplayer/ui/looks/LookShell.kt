@@ -1,5 +1,14 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
@@ -25,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -58,10 +68,10 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     val updater = LocalContext.current.app.updater
     val look = LocalLook.current
     val scene = remember { Scene() }
-    // The index's home lies on what the scene draws, which goes on behind the places of a television.
-    val staged = look == Look.INDEX
+    // The stage's home lies on what the scene draws, which goes on behind the places of a television.
+    val staged = look == Look.STAGE
     LaunchedEffect(Unit) { updater.checkIfDue() }
-    CompositionLocalProvider(com.medram.aurelplayer.ui.LocalStart provides actions::start) { LookFrame(stack, scene, strips = {
+    LookFrame(stack, scene, strips = {
         AwayBar()
         MiniPlayer()
         ElsewhereBar(stack.top, stack::push)
@@ -69,7 +79,7 @@ internal fun LookShell(stack: BackStack, actions: Actions, saved: SaveableStateH
     }) {
         Pages(stack, actions, saved, bare = { staged && it == Route.Home })
         UpdatePrompts(updater, openUpdate, onUpdateOpened)
-    } }
+    }
 }
 
 /** The editor supplies sample data and omits live playback and update prompts. */
@@ -79,17 +89,17 @@ internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () ->
     val tv = television()
     val stage = look.ground
     val plain = Aurel.bg
-    val ground = { if (!stack.top.own) plain else if (look == Look.INDEX) scene.color() else stage }
+    val ground = { if (!stack.top.own) plain else if (look == Look.STAGE) scene.color() else stage }
     Box(Modifier.fillMaxSize().background(stage)) {
-        if (look == Look.INDEX) SceneGround(scene)
+        if (look == Look.STAGE) SceneGround(scene)
         Footed(stack, ground, bar = !tv, strips = strips) {
             UpdateTop(LocalContext.current.app.updater, shown = !tv && !LocalSample.current && stack.entries.size == 1,
                 ground = ground, modifier = Modifier.fillMaxSize()) {
                 CompositionLocalProvider(LocalScene provides scene) {
-                    scene.behind?.takeIf { look == Look.INDEX && stack.top == Route.Home }?.invoke()
+                    scene.behind?.takeIf { look == Look.STAGE && stack.top == Route.Home }?.invoke()
                     WithNavigation(stack, content)
                 }
-                if (look != Look.WALL) HomeCast(stack)
+                HomeCast(stack)
             }
         }
     }
@@ -149,33 +159,48 @@ internal fun TvNavigation(
     stack: BackStack, style: TvBar, enter: FocusRequester = remember { FocusRequester() },
     onOpen: (Boolean) -> Unit = {}, content: @Composable () -> Unit,
 ) {
-    val menu = remember(enter, style) { TvMenu(enter, style) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val menu = remember(enter, style, rtl) { TvMenu(enter, style, rtl) }
     val sample = LocalSample.current
     val classic = LocalLook.current == Look.CLASSIC
-    val side = style == TvBar.SIDE
-    val top = style == TvBar.TOP
     val height = 34.dp
-    val foot = when (style) { TvBar.FLOATING -> height + 24.dp; TvBar.WORDS -> FOOT_WORDS + 10.dp; TvBar.PICTURES -> FOOT_PICTURES + 4.dp; else -> null }
     val gutter = if (classic) 16.dp else 0.dp
+    val scene = LocalScene.current
+    val plain = Aurel.bg
     BackHandler(!classic && !sample && !menu.open) { enter.requestFocus() }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent {
         !sample && it.type == KeyEventType.KeyDown && it.key == Key.Menu && enter.requestFocus()
     }) {
-        Box(Modifier.fillMaxSize().padding(
-            start = if (side) height + 22.dp else gutter,
-            end = gutter,
-            top = if (top) height + 10.dp else gutter,
-            bottom = foot ?: gutter,
+        Box(Modifier.fillMaxSize().absolutePadding(
+            left = if (style == TvBar.LEFT) height + 22.dp else gutter,
+            right = if (style == TvBar.RIGHT) height + 22.dp else gutter,
+            top = if (style == TvBar.TOP) height + 10.dp else gutter,
+            bottom = gutter,
         ).focusRequester(menu.below).focusGroup()) {
             CompositionLocalProvider(LocalNavigation provides menu, content = content)
         }
+        // The places have no plate of their own: the page's colour comes up softly behind them from the edge they stand on.
+        val opened = menu.open && style != TvBar.TOP
+        val wide by animateDpAsState(if (opened) 300.dp else 80.dp, label = "shade")
+        Box(Modifier.align(if (style == TvBar.TOP) Alignment.TopCenter else if (style == TvBar.RIGHT) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft)
+            .then(if (style == TvBar.TOP) Modifier.fillMaxWidth().height(76.dp) else Modifier.fillMaxHeight().width(wide))
+            .drawBehind {
+                val g = if (classic || !stack.top.own) plain else scene.color()
+                // Open, the names lie over the page, which steps further back.
+                val shade = listOf(g.copy(alpha = if (opened) 0.98f else 0.94f), g.copy(alpha = if (opened) 0.93f else 0.72f), g.copy(alpha = 0f))
+                drawRect(
+                    when (style) {
+                        TvBar.TOP -> Brush.verticalGradient(shade)
+                        TvBar.LEFT -> Brush.horizontalGradient(shade)
+                        TvBar.RIGHT -> Brush.horizontalGradient(shade.reversed())
+                    },
+                )
+            })
         val position = when (style) {
-            TvBar.TOP -> Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp)
-            TvBar.SIDE -> Modifier.align(Alignment.CenterStart).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
-            TvBar.FLOATING -> Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
-            TvBar.WORDS -> Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
-            TvBar.PICTURES -> Modifier.align(Alignment.BottomCenter)
+            TvBar.TOP -> Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
+            TvBar.RIGHT -> Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 10.dp, top = 8.dp, bottom = 8.dp)
+            TvBar.LEFT -> Modifier.align(AbsoluteAlignment.CenterLeft).absolutePadding(left = 10.dp, top = 8.dp, bottom = 8.dp)
         }
-        if (style == TvBar.WORDS || style == TvBar.PICTURES) FootPlaces(stack, menu, style, position, onOpen) else NavigationBar(stack, menu, style, position, onOpen)
+        NavigationBar(stack, menu, style, position, onOpen)
     }
 }

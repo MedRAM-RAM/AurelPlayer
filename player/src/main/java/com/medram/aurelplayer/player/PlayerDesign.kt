@@ -59,16 +59,11 @@ import com.medram.aurelplayer.core.PlayerParts.Ends
 import com.medram.aurelplayer.core.PlayerParts.Form
 import com.medram.aurelplayer.core.PlayerParts.Knob
 import com.medram.aurelplayer.core.PlayerParts.Menu
-import com.medram.aurelplayer.core.Chapter
-import com.medram.aurelplayer.core.Trickplay
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import coil3.toBitmap
 import com.medram.aurelplayer.core.PlayerParts.Shade
 import com.medram.aurelplayer.core.PlayerParts.Sign
 import com.medram.aurelplayer.core.PlayerParts.Size
@@ -94,10 +89,7 @@ fun PlayerSample(item: Item?, settings: PlayerSettings, parts: PlayerParts, modi
     LaunchedEffect(item?.id) { while (true) { delay(1000); at = if (at + 1000 < length) at + 1000 else 0 } }
     // Without a library to show there is still a title to place.
     val name = item?.let { it.seriesName ?: it.name } ?: stringResource(R.string.design_title)
-    // A sample shows what a form is about, even over a title that has neither chapters nor pictures of its own.
-    val names = (1..7).map { Chapter(stringResource(R.string.player_chapter_n, it), (it - 1) * length / 7) }
-    val state = remember(item, settings, name) { sampleState(item, name, settings, names, length) }
-    val context = LocalContext.current
+    val state = remember(item, settings, name) { sampleState(item, name, settings) }
     BoxWithConstraints(modifier.aspectRatio(wide).background(Color(0xFF26262B)).clearAndSetSemantics { contentDescription = words }) {
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density * (maxWidth.value / long), density.fontScale), LocalPlayerParts provides parts, LocalSample provides true) {
@@ -107,10 +99,6 @@ fun PlayerSample(item: Item?, settings: PlayerSettings, parts: PlayerParts, modi
                     state = state, playing = true, position = at, buffered = at + length / 12, duration = length, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
                     onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
                     drawingInsets = WindowInsets(0), audio = (Languages.displayName(settings.audioLanguage.ifEmpty { "eng" }) ?: "") + " 5.1", next = next.filter { it.id != item?.id }.take(3),
-                    preview = {
-                        val picture = item?.backdropUrl?.let { url -> SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url).size(480, 270).allowHardware(false).build()) }
-                        picture?.image?.toBitmap()
-                    },
                 )
             }
         }
@@ -119,12 +107,12 @@ fun PlayerSample(item: Item?, settings: PlayerSettings, parts: PlayerParts, modi
     }
 }
 
-private fun sampleState(item: Item?, name: String, settings: PlayerSettings, names: List<Chapter>, length: Long): PlayerUiState {
+private fun sampleState(item: Item?, name: String, settings: PlayerSettings): PlayerUiState {
     val episode = item?.kind == ItemKind.EPISODE
     return PlayerUiState(
         title = name, subtitle = if (episode) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item?.year?.toString(),
         logoUrl = item?.logoUrl, loading = false, settings = settings, nextEpisode = item.takeIf { episode },
-        stream = item?.let { StreamInfo(if (it.chapters.isEmpty()) it.copy(chapters = names) else it, "", PlayMethod.DIRECT_PLAY, "", null, null, null, null, null, null, null, emptyList(), emptyList(), emptyList(), SourceSupport(true, true, null), trickplay = Trickplay(320, 180, 1, 1, 100, length / 100)) },
+        stream = item?.let { StreamInfo(it, "", PlayMethod.DIRECT_PLAY, "", null, null, null, null, null, null, null, emptyList(), emptyList(), emptyList(), SourceSupport(true, true, null)) },
         // A picture subtitle by its number: it is named beside its button and asks for no room of its own.
         subtitles = listOf(SubtitleOption("s", "", settings.subtitleLanguage.ifEmpty { "ara" }, codec = "", imageOrdinal = 0)), subtitleKey = "s",
     )
@@ -139,7 +127,6 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
     group(stringResource(R.string.design_form)) {
         // Each form brings the pieces that suit it. What does not belong to it stays as the viewer has it.
         Drawn(forms, p.form, first = true) { form -> onChange { PlayerParts.of(form).copy(menu = it.menu, barColor = it.barColor, titleFace = it.titleFace, shade = it.shade) } }
-        PanelNote(stringResource(R.string.design_form_note))
     }
     group(stringResource(R.string.design_menu)) { Drawn(menus, p.menu) { menu -> onChange { it.copy(menu = menu) } } }
     group(stringResource(R.string.design_title)) {
@@ -232,8 +219,7 @@ private fun KnobTile(knob: Knob, name: String, chosen: Boolean, color: Color, on
 }
 
 private val forms = listOf(
-    Form.PLAIN to R.string.design_form_plain, Form.POSTERS to R.string.design_form_posters, Form.LOGOS to R.string.design_form_logos,
-    Form.FILM to R.string.design_form_film, Form.CHAPTERS to R.string.design_form_chapters,
+    Form.PLAIN to R.string.design_form_plain, Form.LOGOS to R.string.design_form_logos,
 )
 private val menus = listOf(Menu.PANEL to R.string.design_menu_panel, Menu.REELS to R.string.design_menu_reels)
 
@@ -269,10 +255,7 @@ private fun DrawScope.sketch(what: Any, ink: Color, rtl: Boolean) {
     fun line(y: Float, h: Float, w: Float = 80f) { box(8f, y, w, h, 0.35f); box(if (rtl) 8f + w * 0.6f else 8f, y, w * 0.4f, h) }
     when (what) {
         Form.PLAIN -> { box(8f, 8f, 26f, 4f); pause(43f); line(44f, 2.4f) }
-        Form.POSTERS -> { for (n in 0..2) box(76f, 5f + n * 16f, 14f, 14f, 0.55f); pause(34f); box(8f, 34f, 28f, 6f); line(44f, 2.4f, 62f) }
         Form.LOGOS -> { pause(43f); box(8f, 33f, 34f, 7f); box(72f, 35f, 16f, 4f, 0.45f); line(44f, 2f) }
-        Form.FILM -> { box(8f, 8f, 26f, 4f); pause(43f); listOf(8f to 9f, 18f to 11f, 30f to 30f, 61f to 14f, 76f to 12f).forEach { (x, w) -> box(x, 37f, w, 13f, if (w == 30f) 1f else 0.4f) } }
-        Form.CHAPTERS -> { pause(70f); box(8f, 12f, 20f, 4f, 0.45f); box(8f, 21f, 36f, 8f); box(8f, 34f, 24f, 4f, 0.45f); for (n in 0..3) box(8f + n * 20.5f, 45f, 18.5f, 4f, if (n == (if (rtl) 3 else 0)) 1f else 0.4f) }
         Menu.PANEL -> { box(58f, 5f, 33f, 46f, 0.25f, 0f); box(63f, 15f, 14f, 3f, 0.5f); box(63f, 23f, 22f, 6f); box(63f, 34f, 14f, 3f, 0.5f) }
         Menu.REELS -> for (n in 0..3) { val x = 8f + n * 21f; box(x, 20f, 10f, 3f, 0.45f); box(x, 28f, 16f, 6f); box(x, 39f, 10f, 3f, 0.45f) }
     }

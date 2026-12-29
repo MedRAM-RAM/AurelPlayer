@@ -162,8 +162,6 @@
     <string name="login_advanced">উন্নত বিকল্প</string>
     <string name="login_qr">Quick Connect QR কোড</string>
     <string name="set_look">ইন্টারফেস</string>
-    <string name="look_wall">দেয়াল</string>
-    <string name="look_index">সূচক</string>
     <string name="look_classic">ক্লাসিক</string>
     <string name="time_hours_minutes">%1$s ঘণ্টা %2$s মিনিট</string>
     <string name="time_hours">%1$s ঘণ্টা</string>

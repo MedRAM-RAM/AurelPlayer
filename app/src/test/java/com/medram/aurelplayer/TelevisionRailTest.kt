@@ -31,7 +31,7 @@ class TelevisionRailTest {
     private val app get() = ApplicationProvider.getApplicationContext<AurelApp>()
 
     @Test fun arrowMovesFocusAndSelectChangesTab() {
-        rule.setContent { AurelTheme { val stack = rememberBackStack(); TvNavigation(stack, AppParts.TvBar.SIDE) {} } }
+        rule.setContent { AurelTheme { val stack = rememberBackStack(); TvNavigation(stack, AppParts.TvBar.RIGHT) {} } }
         // A television follows the device's language by default (English in this test environment).
         rule.onNodeWithText("Home").assertIsSelected().assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }

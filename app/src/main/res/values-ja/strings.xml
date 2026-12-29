@@ -161,8 +161,6 @@
     <string name="login_advanced">詳細オプション</string>
     <string name="login_qr">Quick Connect QRコード</string>
     <string name="set_look">インターフェイス</string>
-    <string name="look_wall">壁</string>
-    <string name="look_index">指標</string>
     <string name="look_classic">クラシック</string>
     <string name="time_hours_minutes">%1$s時間%2$s分</string>
     <string name="time_hours">%1$s時間</string>

@@ -15,10 +15,6 @@
     <string name="size_small">صغير</string>
     <string name="size_medium">متوسط</string>
     <string name="size_large">كبير</string>
-    <string name="tv_bar_style">نمط التنقّل</string>
-    <string name="tv_bar_top">علوي مصغّر</string>
-    <string name="tv_bar_side">جانبي متوسّع</string>
-    <string name="tv_bar_floating">سفلي عائم</string>
     <string name="lib_titles">داخل المكتبة</string>
     <string name="lib_list">قائمة</string>
     <string name="lib_posters">ملصقات</string>
@@ -28,10 +24,9 @@
     <string name="detail_panorama">بانوراما</string>
     <string name="bar_words">كلمات</string>
     <string name="bar_light">خط ضوء</string>
-    <string name="bar_now">مع ما تشاهده الآن</string>
-    <string name="tv_bar_pictures">صور</string>
-    <string name="index_form">عناوين الفهرس</string>
-    <string name="index_logos">الشعارات</string>
-    <string name="index_slices">الشرائح</string>
-    <string name="index_reels">البكرتان</string>
+    <string name="look_stage">المسرح</string>
+    <string name="tv_bar_style">نمط التنقّل</string>
+    <string name="tv_bar_top">في الأعلى</string>
+    <string name="tv_bar_right">على اليمين</string>
+    <string name="tv_bar_left">على اليسار</string>
 </resources>

@@ -162,8 +162,6 @@
     <string name="login_advanced">Erweiterte Optionen</string>
     <string name="login_qr">Quick Connect QR-Code</string>
     <string name="set_look">Schnittstelle</string>
-    <string name="look_wall">Wandwand</string>
-    <string name="look_index">Index</string>
     <string name="look_classic">Klassisch</string>
     <string name="time_hours_minutes">%1$s Std. %2$s Min.</string>
     <string name="time_hours">%1$s Std.</string>

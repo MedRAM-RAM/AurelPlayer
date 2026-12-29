@@ -162,8 +162,6 @@
     <string name="login_advanced">उन्नत विकल्प</string>
     <string name="login_qr">Quick Connect क्यूआर कोड</string>
     <string name="set_look">इंटरफेस</string>
-    <string name="look_wall">दीवार</string>
-    <string name="look_index">सूचकांक</string>
     <string name="look_classic">क्लासिक</string>
     <string name="time_hours_minutes">%1$s घं॰ %2$s मि॰</string>
     <string name="time_hours">%1$s घं॰</string>

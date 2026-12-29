@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class OfflineTest : LookTest(Look.WALL) {
+class OfflineTest : LookTest(Look.STAGE) {
     private val app get() = ApplicationProvider.getApplicationContext<AurelApp>()
     private val server = FakeServer()
     private val film = UUID(0, 2)

@@ -49,7 +49,6 @@ internal val Look.ground: Color
 /** The home of the chosen look, with its waiting, failed and empty states. */
 @Composable
 internal fun LookHome(load: Loaded<Home>, go: Actions) {
-    val look = LocalLook.current
     val actions = go
     val tv = television()
     val wide = wideLook()
@@ -59,7 +58,7 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
         is Load.Fail -> Notice(stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
         is Load.Ok -> {
             // Where the rows' names stand side by side they are the short ones on every screen.
-            val long = wide && look != Look.INDEX && (tv || look != Look.WALL)
+            val long = wide && tv
             val names = ShelfNames(
                 resume = stringResource(if (long) R.string.home_continue else R.string.shelf_resume_short),
                 recent = stringResource(if (long) R.string.home_recent else R.string.shelf_recent_short),
@@ -71,9 +70,8 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
             val rows = remember(state.value, more, ui.rows, names.resume) { arrange(shelves(state.value, names, more), ui.rows) { it.key } }
             when {
                 rows.isEmpty() -> Notice(stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
-                look == Look.WALL && tv -> WallHome(rows, actions, onHold = { held = it })
-                look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
-                look == Look.INDEX -> IndexHome(rows, actions, onHold = { held = it }, onRefresh = load.reload)
+                tv -> StageHome(rows, actions, onHold = { held = it })
+                else -> StageTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
             }
         }
     }

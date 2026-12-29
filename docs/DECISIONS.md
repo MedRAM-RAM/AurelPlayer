@@ -27,8 +27,8 @@
 - **Signing:** the owner's release key from GitHub secrets (`docs/SIGNING.md`), 2.11.0 on. Builds before it used a public
   debug key, so moving to it needs one uninstall.
 - **Colours** follow the Aurel site (`Aurel-Dashboard/src/styles.css`): background `#07081a`, accent `#9d88ff`.
-  Fonts bundled: Inter and IBM Plex Sans Arabic for text; Zain, Lalezar and Alexandria for the titles of the Wall, Index
-  and Tonight designs (OFL, see `licenses/`). Player controls stay left-to-right.
+  Fonts bundled: Inter and IBM Plex Sans Arabic for text; Lalezar for the titles of the Stage design (Alexandria is bundled
+  too; OFL, see `licenses/`). Player controls stay left-to-right.
 - **Fonts to choose from** (2.13.0, `Face`, `Faces.kt`): nine and the device's own. Each is one file for Arabic and for every language in Latin
   letters, made by `tools/fonts/build_faces.py`. The two halves of a file are brought to the same size and all files share one line height, so a font can be
   changed without anything moving. Subtitles start with Noto Naskh on every device: a television's own Arabic font is often
@@ -41,13 +41,18 @@
 - **Designs** (2.3.0, `ui/looks`, `core/Look`): one setting, `LocalLook`, decides how home, title pages and the player are laid
   out; the data (`Home`, `TitlePage`, `Actions`) is the same for all, so a feature is written once. The other pages (library,
   search, settings) are shared. `CLASSIC` is the interface before 2.3 and keeps its own code path.
-- **Wall** (`Wall.kt`, `WallTouch.kt`): the focused poster opens into a wide card. The posters after it are pushed aside with a
-  transform and the card is cut out of a surface that always has its full width, so opening one never lays anything out again.
-  The title page grows out of the card (`Scene.openFrom`, `LocalGrown`).
-- **Index** (`Index.kt`): names in a snapping list, the page takes the colour of the title. `core/Ground` works it out from the
-  picture's BlurHash, which every item already carries, so no picture is analysed on the device and the colour is there
-  before the picture. Dimmed names are mixed with the ground instead of made transparent, because the joined letters of
-  Lalezar and Zain overlap and transparency shows it.
+- **Stage** (3.0.23, `Stage.kt`, `Wall.kt`, `WallTouch.kt`; the owner's word: Wall and Index are one, and there are two looks,
+  Classic and Stage). Television: the focused title's picture, logo and story fill the screen (`Scene.behind`), and `WallRows`
+  runs along the foot, the current row at its upper edge. Posters only lift and get a white frame: the picture is behind them.
+  Upright: a pager of large pictures on top, then the posters. The page takes the colour of the title: `core/Ground` works it
+  out from the picture's BlurHash, so no picture is analysed on the device and the colour is there before the picture.
+  Saved "WALL" and "INDEX" become Stage.
+- **Two player forms** (3.0.23, the owner's word): plain and logos. Posters, film strip and chapter names are gone; saved
+  ones become logos. Do not bring them back.
+- **Navigation** (3.0.23, the owner's word): television places stand at the top, on the right or on the left (screen edges,
+  not reading direction), without a plate, over a shade of the page's colour; the remote entering them lands on the open one.
+  The bars at the foot of the television and the phone bar with the watched picture are gone. The cast button is at the top
+  of the home page, never in a bar.
 - **Tonight** (`Evening.kt`, `Tonight.kt`, `TonightPhone.kt`): titles against the clock. Everything counts in whole minutes, so the
   time now, a length and an end always add up on screen. `core/Bedtime` holds the rules: a time moved in the evening becomes the
   usual bedtime, one set for the afternoon counts once, and after it has passed there is none until five in the morning. `Plans` keeps
@@ -255,7 +260,7 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - Direct and HLS playback seek on the renderer. Progressive streams use a single server origin. For a local Aurel relay, convert complete SRT/VTT tracks to that timeline and clip overlapping cues. DLNA renderers without live text track selection still require a new URI. Keep the existing UPnP stack and add the Samsung SubtitleUri convention described by [UPnPCast](https://github.com/yinnho/UPnPCast), alongside CaptionInfo.sec.
 - Verify resume at 48:35, switching devices, keyboard focus and subtitle changes on physical receivers in addition to simulated tests.
 
-## One design, three looks (3.0.2)
+## One design, two looks (3.0.2, two since 3.0.23)
 
 - **The looks differ in the home page, the font and the colours, and in nothing else.** Title pages (`DesignedTitle`), navigation (`BottomBar`, `NavigationBar`), libraries and
   settings are one implementation. Do not give a look a page of its own again: that is how the facts, the back button and the cast button came to stand in different places.
@@ -272,17 +277,11 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
   bring them back. The player's controls stand on the picture as plain icons, without discs behind them.
 - **The colour behind the pages** goes over to the next page's in 220 ms, from what was last drawn (`Footed`). A page on its way out no longer decides it:
   every shell gives its pages `LocalPageScope`, or `pageShown()` stays true until the leaving page is gone.
-- **Wall on television** (`Wall.kt`): the names stand small above their rows, never in a column beside them. Rows go from edge to edge, the first one is
-  taller, a row never moves past its end, and what goes up under the places at the top is dark by then.
 
-## Index of logos, a playback page for each look, new bars (3.0.22)
-- **All designs the owner was shown are in the app** and are chosen by their drawing. The first of each is the usual one: Index `LOGOS` (then `SLICES`, `REELS`),
-  phone bar `WORDS` (then `LIGHT`, `NOW`), television bar `WORDS` (then `PICTURES`, and the older three), playing menu `PANEL` (then `REELS`).
-- **Index** (`Index.kt`, `IndexLeaves.kt`, `Reel.kt`): one number (`Reel.at`) moves everything, in the drawing phase only. The picture fills the whole screen,
-  and nothing stands on empty ground beside a small picture.
-- **The phone bar is no longer icons only.** In `WORDS` the open place is its word and the others stay icons. The older rule (icons only) holds for the other two.
-- **Television places at the foot** (`FootPlaces.kt`): an update stands before Home, one step from it. The page keeps only the closed bar's room; `PICTURES` rises over it.
-- **Playback pages** (`PlayerParts.Form`, `PlayerForms.kt`, `FilmLine.kt`): Classic `PLAIN`, Wall `POSTERS`, Index by its form: `LOGOS`, `FILM`, `CHAPTERS`.
-  A player the viewer has changed stays as it is. A film without preview pictures or chapters gets the ordinary timeline; nothing empty is ever shown.
-- **One menu while playing** (`PlayerMenu.kt`, `PlayerPanels.kt`): subtitles, sound, quality and speed are tabs of one panel in the colour of the picture, flush
-  with the edges. Quality and speed are not repeated in the options.
+## The Stage, two players, new television places (3.0.23)
+- **All of this is the owner's word.** It replaces the Index of logos, its two other forms, the posters, film strip and chapter
+  players, and the bars with pictures of 3.0.22. Do not bring them back.
+- **Phone bar:** `WORDS` (the open place is its word in a white pill) or `LIGHT`. **Television:** `TOP` (the usual one), `RIGHT`
+  or `LEFT`. **Playing menu:** `PANEL` or `REELS`.
+- **One menu while playing** (`PlayerMenu.kt`, `PlayerPanels.kt`): subtitles, sound, quality and speed are tabs of one panel in the
+  colour of the picture, flush with the edges. Quality and speed are not repeated in the options.

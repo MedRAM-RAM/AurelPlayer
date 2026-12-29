@@ -24,10 +24,9 @@
     <string name="detail_panorama">パノラマ</string>
     <string name="bar_words">文字</string>
     <string name="bar_light">光の線</string>
-    <string name="bar_now">視聴中の作品つき</string>
-    <string name="tv_bar_pictures">画像</string>
-    <string name="index_form">インデックスの作品</string>
-    <string name="index_logos">ロゴ</string>
-    <string name="index_slices">スライス</string>
-    <string name="index_reels">二つのリール</string>
+    <string name="look_stage">ステージ</string>
+    <string name="tv_bar_style">ナビゲーションの形</string>
+    <string name="tv_bar_top">上部</string>
+    <string name="tv_bar_right">右側</string>
+    <string name="tv_bar_left">左側</string>
 </resources>

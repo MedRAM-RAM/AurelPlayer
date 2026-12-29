@@ -162,8 +162,6 @@
     <string name="login_advanced">Options avancées</string>
     <string name="login_qr">Quick Connect Code QR</string>
     <string name="set_look">Interface</string>
-    <string name="look_wall">Mur</string>
-    <string name="look_index">Sommaire</string>
     <string name="look_classic">Classique</string>
     <string name="time_hours_minutes">%1$s h %2$s min</string>
     <string name="time_hours">%1$s h</string>

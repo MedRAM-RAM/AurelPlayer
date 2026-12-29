@@ -15,10 +15,6 @@
     <string name="size_small">Small</string>
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
-    <string name="tv_bar_style">Navigation style</string>
-    <string name="tv_bar_top">Slim top bar</string>
-    <string name="tv_bar_side">Expandable sidebar</string>
-    <string name="tv_bar_floating">Floating dock</string>
     <string name="lib_titles">Inside a library</string>
     <string name="lib_list">List</string>
     <string name="lib_posters">Posters</string>
@@ -28,10 +24,9 @@
     <string name="detail_panorama">Panorama</string>
     <string name="bar_words">Words</string>
     <string name="bar_light">Line of light</string>
-    <string name="bar_now">With what is being watched</string>
-    <string name="tv_bar_pictures">Pictures</string>
-    <string name="index_form">Titles of the index</string>
-    <string name="index_logos">Logos</string>
-    <string name="index_slices">Slices</string>
-    <string name="index_reels">Two reels</string>
+    <string name="look_stage">Stage</string>
+    <string name="tv_bar_style">Navigation style</string>
+    <string name="tv_bar_top">Top</string>
+    <string name="tv_bar_right">Right side</string>
+    <string name="tv_bar_left">Left side</string>
 </resources>

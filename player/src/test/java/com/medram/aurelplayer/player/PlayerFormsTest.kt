@@ -33,7 +33,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -104,7 +103,7 @@ class PlayerFormsTest {
     @Composable
     private fun Theme(look: Look, parts: PlayerParts, content: @Composable () -> Unit) {
         val plex = FontFamily(Font(File("../app/src/main/res/font/plex_arabic_medium.ttf")))
-        val title = when (look) { Look.WALL -> FontFamily(Font(File("../app/src/main/res/font/zain_extrabold.ttf"))); Look.INDEX -> FontFamily(Font(File("../app/src/main/res/font/lalezar.ttf"))); else -> plex }
+        val title = if (look == Look.STAGE) FontFamily(Font(File("../app/src/main/res/font/lalezar.ttf"))) else plex
         val t = Typography()
         val type = t.copy(headlineMedium = t.headlineMedium.copy(fontFamily = title), titleMedium = t.titleMedium.copy(fontFamily = plex), bodyLarge = t.bodyLarge.copy(fontFamily = plex), bodyMedium = t.bodyMedium.copy(fontFamily = plex))
         CompositionLocalProvider(LocalLook provides look, LocalPlayerParts provides parts, LocalLayoutDirection provides LayoutDirection.Rtl, LocalPanelGround provides Color(0xFF4A2210)) {
@@ -123,7 +122,7 @@ class PlayerFormsTest {
     private fun frame(ms: Long): Bitmap = art?.resolve("bg-${frames[(ms * 14 / LENGTH).toInt() % frames.size]}.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 4 }) }
         ?: Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888).apply { eraseColor((0xFF shl 24) or (ms * 255 / LENGTH).toInt()) }
 
-    private fun open(form: Form, state: PlayerUiState = state(), look: Look = if (form == Form.PLAIN) Look.CLASSIC else if (form == Form.POSTERS) Look.WALL else Look.INDEX) = rule.setContent {
+    private fun open(form: Form, state: PlayerUiState = state(), look: Look = if (form == Form.PLAIN) Look.CLASSIC else Look.STAGE) = rule.setContent {
         Theme(look, PlayerParts.of(form)) {
             Controls(
                 state = state, playing = true, position = at, buffered = 3_000_000, duration = LENGTH, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 },
@@ -153,77 +152,9 @@ class PlayerFormsTest {
     }
 
     @Test
-    fun theStripStandsWhereTheTimelineWas() {
-        open(Form.FILM)
-        shoot("form-film")
-        val strip = rule.onNodeWithContentDescription("موضع التشغيل")
-        val bounds = strip.getUnclippedBoundsInRoot()
-        assertEquals("from edge to edge", 844f, (bounds.right - bounds.left).value, 1f)
-        val time = rule.onNodeWithText("42:17").getUnclippedBoundsInRoot()
-        assertEquals("the time stands over its own place", 844f * 2_537_000 / LENGTH, (time.left + time.right).value / 2, 2f)
-        // A picture that is tapped is the one that plays, wherever the strip has bent it to.
-        val now = at.toFloat() / LENGTH
-        val goal = Lens.place(0.9f, now)
-        strip.performTouchInput { click(Offset(goal * width, centerY)) }
-        rule.runOnIdle { assertEquals(0.9f, at.toFloat() / LENGTH, 0.004f) }
-    }
-
-    @Test
-    fun withoutPicturesTheStripIsATimeline() {
-        open(Form.FILM, state(pictures = false))
-        shoot("form-film-bare")
-        assertTrue(rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot().let { it.bottom - it.top } < 40.dp)
-        rule.onNodeWithText("42:17").assertIsDisplayed()
-        rule.onNodeWithText("−1:02:07").assertIsDisplayed()
-    }
-
-    @Test
-    fun theChaptersTurnWithTheFilm() {
-        open(Form.CHAPTERS)
-        shoot("form-chapters")
-        fun top(name: String) = rule.onNodeWithText(name).getUnclippedBoundsInRoot().top
-        assertTrue(top("سكالز") < top("فوق السطوح") && top("فوق السطوح") < top("السماء"))
-        val pause = rule.onNodeWithContentDescription("إيقاف مؤقت").getUnclippedBoundsInRoot()
-        assertTrue("the buttons make way for the names", pause.right < 422.dp)
-        rule.onNodeWithText("السماء").performClick()
-        rule.runOnIdle { assertEquals(3_600_000, at) }
-        rule.onNodeWithText("الكهف").assertIsDisplayed()
-    }
-
-    @Test
-    fun withoutChaptersTheNameTakesTheirPlace() {
-        open(Form.CHAPTERS, state(sintel.copy(chapters = emptyList())))
-        shoot("form-chapters-bare")
-        assertTrue(rule.onNodeWithText("سينتل").getUnclippedBoundsInRoot().top > 195.dp)
-        val pause = rule.onNodeWithContentDescription("إيقاف مؤقت").getUnclippedBoundsInRoot()
-        assertEquals(422f, (pause.left + pause.right).value / 2, 1f)
-    }
-
-    @Test
-    fun whatFollowsIsPlayedByItsPicture() {
-        open(Form.POSTERS)
-        shoot("form-posters")
-        rule.onNodeWithContentDescription("شحنة").assertDoesNotExist()
-        rule.onNodeWithContentDescription("ربيع").performClick()
-        assertEquals(listOf("ربيع"), told)
-        val line = rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot()
-        assertTrue("the timeline ends beside them", line.left >= 124.dp)
-    }
-
-    @Test
-    fun aFilmAloneHasTheWholeWidth() {
-        open(Form.POSTERS, state().copy(nextEpisode = null, episodes = null))
-        shoot("form-posters-alone")
-        assertTrue(rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot().left < 60.dp)
-    }
-
-    @Test
     fun theClassicPage() { open(Form.PLAIN); shoot("form-plain") }
 
     @Test @Config(qualifiers = UPRIGHT) fun logosUpright() = upright(Form.LOGOS)
-    @Test @Config(qualifiers = UPRIGHT) fun filmUpright() = upright(Form.FILM)
-    @Test @Config(qualifiers = UPRIGHT) fun chaptersUpright() = upright(Form.CHAPTERS)
-    @Test @Config(qualifiers = UPRIGHT) fun postersUpright() = upright(Form.POSTERS)
 
     private fun upright(form: Form) {
         open(form)
@@ -233,9 +164,6 @@ class PlayerFormsTest {
     }
 
     @Test @Config(qualifiers = SCREEN) fun logosOnATelevision() = remote(Form.LOGOS)
-    @Test @Config(qualifiers = SCREEN) fun filmOnATelevision() = remote(Form.FILM)
-    @Test @Config(qualifiers = SCREEN) fun chaptersOnATelevision() = remote(Form.CHAPTERS)
-    @Test @Config(qualifiers = SCREEN) fun postersOnATelevision() = remote(Form.POSTERS)
 
     /** Whatever the page looks like, the remote starts on the timeline, seeks with it and finds the tools below. */
     private fun remote(form: Form) {
@@ -250,20 +178,6 @@ class PlayerFormsTest {
         assertTrue(tool.top > line.getUnclippedBoundsInRoot().top)
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         line.assertIsFocused()
-    }
-
-    @Test
-    fun theLensKeepsItsPlaceAndItsOrder() {
-        for (now in listOf(0f, 0.13f, 0.5f, 0.97f, 1f)) {
-            val places = (0..100).map { Lens.place(it / 100f, now) }
-            assertTrue("in order around $now", places.zipWithNext().all { (a, b) -> a < b })
-            assertEquals(0f, places.first(), 1e-5f)
-            assertEquals(1f, places.last(), 1e-5f)
-            assertEquals("what plays stands where it is", now, Lens.place(now, now), 1e-5f)
-            for (n in 0..100) assertTrue(abs(Lens.moment(places[n], now) - n / 100f) < 1e-3f)
-        }
-        // Around the moment that plays there is more room than at the ends.
-        assertTrue(Lens.place(0.55f, 0.5f) - 0.5f > 2 * (1f - Lens.place(0.95f, 0.5f)))
     }
 
     private val many = state().copy(
@@ -292,7 +206,7 @@ class PlayerFormsTest {
     private fun menu(name: String) {
         var page by mutableStateOf(Panel.SUBTITLES)
         var key by mutableStateOf<String?>("s:1")
-        rule.setContent { Theme(Look.INDEX, PlayerParts.of(Form.LOGOS)) { Menu(page, { page = it }, many.copy(subtitleKey = key)) { key = it } } }
+        rule.setContent { Theme(Look.STAGE, PlayerParts.of(Form.LOGOS)) { Menu(page, { page = it }, many.copy(subtitleKey = key)) { key = it } } }
         shoot("menu-$name-subtitles")
         rule.onNodeWithText("الإنجليزية").performClick()
         rule.runOnIdle { assertEquals("s:3", key) }
@@ -316,7 +230,7 @@ class PlayerFormsTest {
         var sound by mutableIntStateOf(0)
         var key by mutableStateOf<String?>("s:1")
         rule.setContent {
-            Theme(Look.INDEX, PlayerParts.of(Form.LOGOS)) {
+            Theme(Look.STAGE, PlayerParts.of(Form.LOGOS)) {
                 Wheels(
                     listOf(
                         subtitleWheel(many.copy(subtitleKey = key)) { key = it },

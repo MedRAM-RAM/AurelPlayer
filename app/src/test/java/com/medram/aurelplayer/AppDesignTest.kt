@@ -123,17 +123,17 @@ class AppDesignTest {
         show { PagesDesignScreen(null, stack) }
         val apply = rule.onNodeWithText("تطبيق")
         apply.assertIsNotEnabled()
-        rule.onNodeWithContentDescription("الفهرس").performClick()
+        rule.onNodeWithContentDescription("المسرح").performClick()
         rule.waitForIdle()
         assertEquals(Look.CLASSIC, runBlocking { app.settings.currentUi().look })
         apply.performClick()
-        rule.waitUntil(5000) { app.ui.value.look == Look.INDEX }
+        rule.waitUntil(5000) { app.ui.value.look == Look.STAGE }
         apply.assertIsNotEnabled()
-        rule.onNodeWithContentDescription("الجدار").performClick()
+        rule.onNodeWithContentDescription("الكلاسيكية").performClick()
         rule.runOnIdle { stack.selectTab(Route.Home) }
         rule.onNodeWithText("تجاهل").performClick()
         rule.runOnIdle { assertEquals(Route.Home, stack.top) }
-        assertEquals(Look.INDEX, runBlocking { app.settings.currentUi().look })
+        assertEquals(Look.STAGE, runBlocking { app.settings.currentUi().look })
     }
 
     @Test fun previewAndApplyTitlePages() {
@@ -181,7 +181,7 @@ class AppDesignTest {
         rule.onNodeWithContentDescription("خط ضوء").assertDoesNotExist()
         val preview = "الصفحات كما ستظهر"
         var before = picture(preview)
-        for ((name, style) in listOf("جانبي متوسّع" to AppParts.TvBar.SIDE, "سفلي عائم" to AppParts.TvBar.FLOATING, "صور" to AppParts.TvBar.PICTURES, "علوي مصغّر" to AppParts.TvBar.TOP)) {
+        for ((name, style) in listOf("على اليمين" to AppParts.TvBar.RIGHT, "على اليسار" to AppParts.TvBar.LEFT, "في الأعلى" to AppParts.TvBar.TOP)) {
             pick(name) { it.app.tvBar == style }
             val after = picture(preview)
             assertFalse(name, before.sameAs(after))
@@ -207,22 +207,23 @@ class AppDesignTest {
     @Test fun thePagesChangeInSightAndGoBack() {
         val words = "الصفحات كما ستظهر"
         show { PagesDesignScreen(null) }
-        pick("الفهرس") { it.look == Look.INDEX }
+        pick("المسرح") { it.look == Look.STAGE }
         val top = sample(words).getUnclippedBoundsInRoot().top
         val before = picture(words)
-        pick("الجدار") { it.look == Look.WALL }
-        shoot("app-pages-wall-phone")
+        pick("الكلاسيكية") { it.look == Look.CLASSIC }
         assertFalse("the arrangement is not seen", before.sameAs(picture(words)))
-        val wall = picture(words)
+        pick("المسرح") { it.look == Look.STAGE }
+        shoot("app-pages-stage-phone")
+        val stage = picture(words)
         rule.onNodeWithContentDescription("أزرق ليلي").performScrollTo().performClick()
         rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
         rule.waitUntil(5_000) { app.ui.value.app.ground == 0xFF0B1424 }
         rule.waitForIdle()
-        assertFalse("the colour is not seen", wall.sameAs(picture(words)))
+        assertFalse("the colour is not seen", stage.sameAs(picture(words)))
         assertEquals("the sample moved away", top, sample(words).getUnclippedBoundsInRoot().top)
         shoot("app-pages-blue-phone")
         pick("إعادة الشكل الأصلي") { it.app == AppParts() }
-        assertEquals("the arrangement is no piece to take back", Look.WALL, app.ui.value.look)
+        assertEquals("the arrangement is no piece to take back", Look.STAGE, app.ui.value.look)
     }
 
     @Test fun posterAndWideCardSizeInTheInterfaceEditor() {
@@ -239,9 +240,9 @@ class AppDesignTest {
 
     @Test fun everyArrangementIsDrawnSmall() {
         show { PagesDesignScreen(null) }
-        for ((name, look) in listOf("الفهرس" to Look.INDEX, "الكلاسيكية" to Look.CLASSIC)) {
+        for ((name, look) in listOf("المسرح" to Look.STAGE, "الكلاسيكية" to Look.CLASSIC)) {
             pick(name) { it.look == look }
-            // The names of the index run out of its page on purpose.
+            // The rows of posters run out of the page on purpose.
             SampleLibrary.shoot(rule, "app-pages-${look.name.lowercase()}-phone", false)
             assertTrue(sample("الصفحات كما ستظهر").getUnclippedBoundsInRoot().let { it.bottom > it.top })
         }
@@ -253,17 +254,16 @@ class AppDesignTest {
 
 
     @Test @Config(qualifiers = TV) fun theRemoteChoosesPagesAndNeverEntersTheSample() {
-        runBlocking { app.settings.updateUi { UiSettings(look = Look.WALL) } }
-        rule.waitUntil(5_000) { app.ui.value.look == Look.WALL }
+        runBlocking { app.settings.updateUi { UiSettings(look = Look.STAGE) } }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.STAGE }
         show { PagesDesignScreen(null) }
-        rule.onNodeWithContentDescription("الجدار").assertIsFocused()
+        rule.onNodeWithContentDescription("المسرح").assertIsFocused()
         shoot("app-pages-tv")
-        rule.press("LO")
+        rule.press("RO")
         rule.onNodeWithText(app.getString(R.string.design_apply)).performClick()
-        rule.waitUntil(5_000) { app.ui.value.look == Look.INDEX }
+        rule.waitUntil(5_000) { app.ui.value.look == Look.CLASSIC }
         rule.waitForIdle()
-        // Index intentionally scrolls names beyond the sample viewport.
-        SampleLibrary.shoot(rule, "app-pages-index-tv", false)
+        SampleLibrary.shoot(rule, "app-pages-classic-tv", false)
         rule.press("LLLLLLLRRRRRRRR")
         assertEquals("the remote left the choices", 1, rule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
         rule.onNodeWithContentDescription("الكلاسيكية").assertIsFocused()
@@ -282,7 +282,7 @@ class AppDesignTest {
 
     // The pieces on the pages themselves.
 
-    private fun bar(parts: AppParts, look: Look = Look.WALL, open: Route = Route.Home): BackStack {
+    private fun bar(parts: AppParts, look: Look = Look.STAGE, open: Route = Route.Home): BackStack {
         val stack = BackStack(mutableStateListOf(open))
         rule.setContent { AurelTheme(look, parts) { Box { Aurel.bg.let { page -> BottomBar(stack) { page } } } } }
         rule.waitForIdle()
@@ -304,13 +304,13 @@ class AppDesignTest {
     }
 
     @Test fun staleDraftDoesNotOverwriteOtherEditors() = runBlocking {
-        val draft = UiSettings(look = Look.WALL, app = AppParts(ground = 0xFF000000))
-        app.settings.updateUi { it.copy(player = PlayerParts.of(Look.INDEX), app = it.app.copy(layout = TitleLayout.PANORAMA, living = false)) }
+        val draft = UiSettings(look = Look.STAGE, app = AppParts(ground = 0xFF000000))
+        app.settings.updateUi { it.copy(player = PlayerParts.of(Look.STAGE), app = it.app.copy(layout = TitleLayout.PANORAMA, living = false)) }
         app.saveDesign { it.applyDesign(R.string.set_look, draft) }.await()
         val stored = app.settings.currentUi()
-        assertEquals(Look.WALL, stored.look)
+        assertEquals(Look.STAGE, stored.look)
         assertEquals(AppParts(ground = 0xFF000000, layout = TitleLayout.PANORAMA, living = false), stored.app)
-        assertEquals(PlayerParts.of(Look.INDEX), stored.player)
+        assertEquals(PlayerParts.of(Look.STAGE), stored.player)
     }
 
     @Test fun floatingWithPlayback() {
@@ -318,7 +318,7 @@ class AppDesignTest {
         val playing = androidx.compose.runtime.mutableStateOf(false)
         var foot = 0.dp
         rule.setContent {
-            AurelTheme(Look.WALL, AppParts()) {
+            AurelTheme(Look.STAGE, AppParts()) {
                 val page = Aurel.bg
                 Surface(Modifier.fillMaxSize(), color = page) {
                     Footed(stack, { page }, strips = {
@@ -374,8 +374,7 @@ class AppDesignTest {
         assertEquals("the colour stays: $seen", plain, seen.last())
     }
 
-    @Test fun theWallIsClearOfAFloatingBar() { shell(Look.WALL); SampleLibrary.shoot(rule, "foot-wall", false) }
-    @Test fun theIndexIsClearOfAFloatingBar() { shell(Look.INDEX); SampleLibrary.shoot(rule, "foot-index", false) }
+    @Test fun theStageIsClearOfAFloatingBar() { shell(Look.STAGE); SampleLibrary.shoot(rule, "foot-stage", false) }
 
     @Test fun libraryReplacesFavoritesInTheBar() {
         val stack = bar(AppParts())
@@ -423,7 +422,7 @@ class AppDesignTest {
             }
         }
         val cases = listOf(
-            Triple("pages", "الفهرس", listOf("تحدده الواجهة", "ملصقات")),
+            Triple("pages", "المسرح", listOf("تحدده الواجهة", "ملصقات")),
             Triple("titles", "بانوراما", listOf("سينما")),
             Triple("player", "مخفي", listOf("شريط التقدّم", "الوقت", "الأزرار")),
         )

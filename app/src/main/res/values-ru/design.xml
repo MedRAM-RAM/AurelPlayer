@@ -24,10 +24,9 @@
     <string name="detail_panorama">Панорама</string>
     <string name="bar_words">Слова</string>
     <string name="bar_light">Линия света</string>
-    <string name="bar_now">С тем, что вы смотрите</string>
-    <string name="tv_bar_pictures">Картинки</string>
-    <string name="index_form">Названия указателя</string>
-    <string name="index_logos">Логотипы</string>
-    <string name="index_slices">Полосы</string>
-    <string name="index_reels">Две катушки</string>
+    <string name="look_stage">Сцена</string>
+    <string name="tv_bar_style">Вид навигации</string>
+    <string name="tv_bar_top">Сверху</string>
+    <string name="tv_bar_right">Справа</string>
+    <string name="tv_bar_left">Слева</string>
 </resources>

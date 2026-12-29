@@ -92,11 +92,7 @@
     <string name="player_speed_normal">Normal</string>
     <string name="design_form">Gestaltung</string>
     <string name="design_form_plain">Nur Bedienelemente</string>
-    <string name="design_form_posters">Mit den nächsten Titeln</string>
     <string name="design_form_logos">Mit Logos</string>
-    <string name="design_form_film">Ein Filmstreifen</string>
-    <string name="design_form_chapters">Namen der Kapitel</string>
-    <string name="design_form_note">Ohne Bilder oder Kapitel auf dem Server bekommt ein Film eine einfache Leiste.</string>
     <string name="design_menu">Einstellungen beim Abspielen</string>
     <string name="design_menu_panel">Eine Fläche neben dem Film</string>
     <string name="design_menu_reels">Rollen über dem Film</string>
