@@ -121,7 +121,7 @@ class OfflineTest : LookTest(Look.WALL) {
         open()
         settled("التنزيلات")
         rule.runOnIdle { stack.push(com.medram.aurelplayer.ui.Route.Detail(film.toString())) }
-        rule.waitForIdle()
+        settled("على الجهاز")
         shoot("offline-title-phone")
         rule.onNodeWithContentDescription("على الجهاز").performClick()
         rule.waitForIdle()
@@ -139,6 +139,7 @@ class OfflineTest : LookTest(Look.WALL) {
     fun aServerThatRefusesIsReported() {
         open()
         openPage(SampleLibrary.sintel)
+        settled("تنزيل")
         rule.onNodeWithContentDescription("تنزيل").performClick()
         settled("لم يجب الخادم، أو رفض ذلك.")
         shoot("keep-refused-phone", dialog = true)
