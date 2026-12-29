@@ -94,11 +94,7 @@
     <string name="player_speed_normal">عادية</string>
     <string name="design_form">التصميم</string>
     <string name="design_form_plain">الأزرار وحدها</string>
-    <string name="design_form_posters">مع العناوين التالية</string>
     <string name="design_form_logos">مع الشعارات</string>
-    <string name="design_form_film">شريط من الفيلم</string>
-    <string name="design_form_chapters">أسماء الفصول</string>
-    <string name="design_form_note">إذا لم تكن للفيلم صور أو فصول على الخادم يظهر شريط عادي.</string>
     <string name="design_menu">الإعدادات أثناء التشغيل</string>
     <string name="design_menu_panel">لوحة بجانب الفيلم</string>
     <string name="design_menu_reels">بكرات فوق الفيلم</string>

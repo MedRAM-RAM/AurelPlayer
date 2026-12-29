@@ -102,8 +102,8 @@ class DetailShotTest {
     }
 
     @Test fun episodeOpensItsSeasonAndKeepsItsPlayTarget() = episodePage(Look.CLASSIC)
-    @Test fun wallEpisodePage() = episodePage(Look.WALL)
-    @Test fun indexEpisodePage() = episodePage(Look.INDEX)
+    @Test fun wallEpisodePage() = episodePage(Look.STAGE)
+    @Test fun indexEpisodePage() = episodePage(Look.STAGE)
 
     @Test fun customEpisodeCardsKeepPlayTarget() = episodePage(Look.CLASSIC, TitleLayout.PANORAMA)
 
@@ -186,7 +186,7 @@ class DetailShotTest {
     }
 
     @Test fun customCinema() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)
-    @Test fun customPanorama() = titleLayout(TitleLayout.PANORAMA, Look.WALL)
+    @Test fun customPanorama() = titleLayout(TitleLayout.PANORAMA, Look.STAGE)
     @Test @Config(qualifiers = TV) fun customPanoramaTv() = titleLayout(TitleLayout.PANORAMA, Look.CLASSIC, tv = true)
     @Test @Config(qualifiers = "ar-w320dp-h620dp-xhdpi", fontScale = 1.25f)
     fun customCinemaSmall() = titleLayout(TitleLayout.CINEMA, Look.CLASSIC)

@@ -92,11 +92,7 @@
     <string name="player_speed_normal">標準</string>
     <string name="design_form">デザイン</string>
     <string name="design_form_plain">ボタンのみ</string>
-    <string name="design_form_posters">次の作品と一緒に</string>
     <string name="design_form_logos">ロゴと一緒に</string>
-    <string name="design_form_film">フィルムの帯</string>
-    <string name="design_form_chapters">チャプター名</string>
-    <string name="design_form_note">サーバーに画像やチャプターがない作品では普通のバーになります。</string>
     <string name="design_menu">再生中の設定</string>
     <string name="design_menu_panel">映像の横のパネル</string>
     <string name="design_menu_reels">映像の上のリール</string>

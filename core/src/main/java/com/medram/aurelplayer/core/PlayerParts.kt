@@ -37,10 +37,9 @@ data class PlayerParts(
     val menu: Menu = Menu.PANEL,
 ) {
     /**
-     * PLAIN has the controls alone. POSTERS adds the titles that follow, LOGOS the logo of the next one, FILM turns the
-     * timeline into a strip of the film, and CHAPTERS turns through the names of the chapters.
+     * PLAIN has the controls alone. LOGOS writes the tools out and shows the next title's logo beside the own one.
      */
-    enum class Form { PLAIN, POSTERS, LOGOS, FILM, CHAPTERS }
+    enum class Form { PLAIN, LOGOS }
 
     /** PANEL stands beside the film; REELS turn over its foot. */
     enum class Menu { PANEL, REELS }
@@ -76,6 +75,11 @@ data class PlayerParts(
             val saved = text.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
             val d = PlayerParts()
             fun flag(key: String, usual: Boolean) = saved[key]?.toBooleanStrictOrNull() ?: usual
+            // Until 3.0.22 there were also posters, a strip of the film and names of chapters. Their pieces suited only them.
+            if (saved["form"] in listOf("POSTERS", "FILM", "CHAPTERS")) return of(Form.LOGOS).copy(
+                menu = saved.one("menu", d.menu), barColor = saved["barColor"]?.toLongOrNull() ?: d.barColor,
+                titleFace = Face.entries.firstOrNull { it.name == saved["titleFace"] }, shade = saved.one("shade", d.shade),
+            )
             return PlayerParts(
                 saved.one("title", d.title), saved.one("titleSize", d.titleSize),
                 // 2.14.01 knew only the logo in place of the name, or not.
@@ -91,27 +95,14 @@ data class PlayerParts(
         private inline fun <reified T : Enum<T>> Map<String, String>.one(key: String, usual: T): T = enumValues<T>().firstOrNull { it.name == this[key] } ?: usual
 
         /** The player that goes with a design of the app, until a piece of it is chosen. */
-        fun of(look: Look, index: AppParts.Index = AppParts.Index.LOGOS): PlayerParts = of(
-            when (look) {
-                Look.CLASSIC -> Form.PLAIN
-                Look.WALL -> Form.POSTERS
-                Look.INDEX -> when (index) {
-                    AppParts.Index.LOGOS -> Form.LOGOS
-                    AppParts.Index.SLICES -> Form.FILM
-                    AppParts.Index.REELS -> Form.CHAPTERS
-                }
-            },
-        )
+        fun of(look: Look): PlayerParts = of(if (look == Look.CLASSIC) Form.PLAIN else Form.LOGOS)
 
         /** Every form with the pieces that suit it. */
         fun of(form: Form): PlayerParts = when (form) {
             Form.PLAIN -> PlayerParts(
                 title = Title.SIDE, bar = 5, time = Time.LEFT, timeAbove = false, largeButtons = false, tvButtons = true, toolsAbove = true, words = false,
             )
-            Form.POSTERS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, sign = Sign.NAME, round = false, timeAbove = false)
             Form.LOGOS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, bar = 4, round = false, knob = Knob.LINE, time = Time.LEFT, timeAbove = false)
-            Form.FILM -> PlayerParts(title = Title.SIDE, bar = 8, round = false, knob = Knob.LINE, time = Time.LEFT, words = false)
-            Form.CHAPTERS -> PlayerParts(title = Title.SIDE, sign = Sign.NAME, bar = 8, round = false, knob = Knob.NONE, time = Time.LEFT, timeAbove = false, words = false)
         }.copy(form = form)
     }
 }

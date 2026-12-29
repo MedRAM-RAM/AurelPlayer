@@ -79,7 +79,7 @@ class DevicePagesTest {
     @Before fun seed() = SampleLibrary.seed()
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {
-        AurelTheme(Look.WALL) {
+        AurelTheme(Look.STAGE) {
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 Box(if (television()) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier) { content() }
             }
@@ -228,7 +228,7 @@ class DevicePagesTest {
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ElsewhereBarTest : LookTest(Look.WALL) {
+class ElsewhereBarTest : LookTest(Look.STAGE) {
     private val app = ApplicationProvider.getApplicationContext<AurelApp>()
     private val server = FakeServer()
     private val user = UUID(0, 1)

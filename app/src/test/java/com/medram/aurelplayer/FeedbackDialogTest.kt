@@ -36,7 +36,7 @@ class FeedbackDialogTest {
         val label = app.getString(R.string.feedback_title)
         app.getSharedPreferences("updates", 0).edit().remove("intro_version").commit()
         rule.setContent {
-            AurelTheme(Look.WALL) {
+            AurelTheme(Look.STAGE) {
                 androidx.compose.runtime.key(key.value) {
                     Startup(over.value, true) {
                         if (LocalUpdatesAllowed.current) androidx.compose.material3.Text("update")
@@ -58,7 +58,7 @@ class FeedbackDialogTest {
     }
 
     @Test fun shortReportStaysLocalAndReopensWithTheSelectedCategory() {
-        rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsScreen(Actions({}, { _, _ -> }, { _, _ -> })) } } }
+        rule.setContent { AurelTheme(Look.STAGE) { Surface { SettingsScreen(Actions({}, { _, _ -> }, { _, _ -> })) } } }
         fun open() = rule.onNodeWithContentDescription(app.getString(R.string.feedback_title)).performClick()
         open()
         rule.onNodeWithText(app.getString(R.string.feedback_bug)).performClick()

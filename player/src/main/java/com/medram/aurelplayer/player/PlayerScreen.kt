@@ -12,10 +12,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -290,9 +287,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             delay(250)
         }
     }
-    val form = playerParts().form
-    val coming = remember(form, state.stream?.item?.id, state.episodes, state.nextEpisode) { state.upcoming() }
-    if (form == PlayerParts.Form.POSTERS && !tv) LaunchedEffect(state.stream?.item?.id) { vm.loadEpisodes() }
+    val coming = remember(state.stream?.item?.id, state.episodes, state.nextEpisode) { state.upcoming() }
     LaunchedEffect(controls, panel, playing, state.stream) { sound = player?.currentSound() }
     // The app draws text subtitles itself, at the playback position moved by the chosen offset.
     val styling = panel == Panel.SUB_STYLE && !state.mpv
@@ -619,14 +614,10 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
         if (!inPip && !(tv && modal)) {
             val raised = when {
                 !transportVisible -> 96.dp
-                tv -> if (form == PlayerParts.Form.FILM) 220.dp else 190.dp
-                screen.height > screen.width -> 150.dp
-                form == PlayerParts.Form.FILM -> 190.dp
-                // The buttons stand on this side then, and the timeline has the time beside its tools.
-                form == PlayerParts.Form.CHAPTERS -> 100.dp
+                tv -> 190.dp
                 else -> 150.dp
             }
-            val aside = if (transportVisible && !tv && form == PlayerParts.Form.POSTERS && coming.isNotEmpty() && screen.width > screen.height) SHELF + 24.dp else 24.dp
+            val aside = 24.dp
             state.activeSegment?.takeIf { (!state.settings.autoSkipSegments || state.company != null) && panel == null }?.let { seg ->
                 SkipButton(
                     stringResource(
@@ -1017,12 +1008,10 @@ internal fun Controls(
         Ctl(PlayerIcons.Options, stringResource(R.string.player_quality), qualities.firstOrNull { it.first == state.settings.maxBitrateMbps }?.second ?: stringResource(R.string.player_quality_original), onClick = onQuality),
     )
     val (said, drawn) = actions.partition { it.value != null }
-    val marks = item?.chapters.orEmpty().filter { it.startMs < duration }.mapIndexed { n, c -> Mark(c.name.ifBlank { stringResource(R.string.player_chapter_n, n + 1) }, c.startMs) }
     val target = dragging?.let { shown } ?: previewAt
     val film = state.stream?.trickplay
     val sight = target?.takeIf { film != null || onJump != null }?.let { Aim(it, film, preview, onJump.takeIf { dragging == null }, onSeek) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val line = rememberFilmLine(film.takeIf { parts.form == PlayerParts.Form.FILM }, duration, shown, preview)
     val bar = @Composable { style: BarStyle, lit: Boolean, modifier: Modifier ->
         SeekBar(
             fraction = fraction,
@@ -1035,7 +1024,6 @@ internal fun Controls(
             modifier = modifier,
             style = style,
             lit = lit,
-            film = line,
         )
     }
     val details = if (item == null) emptyList() else listOfNotNull(
@@ -1045,7 +1033,7 @@ internal fun Controls(
     LookControls(
         Transport(
             state, playing, shown, duration, fraction, speed, chapter, top, (if (written.isEmpty()) actions else said + written + drawn) + details, info, sight,
-            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, line, marks, next, onTitle, onSeek,
+            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, next, onTitle,
         ),
         drawingInsets,
     )
@@ -1212,7 +1200,6 @@ private fun SeekBar(
     modifier: Modifier,
     style: BarStyle,
     lit: Boolean = false,
-    film: FilmLine? = null,
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
@@ -1233,25 +1220,19 @@ private fun SeekBar(
         },
         label = "knob",
     )
-    val tall = upright()
-    val strip = if (tv) 90.dp else if (tall) 56.dp else 78.dp
-    // A jump is seen as a run of the strip; under the finger it stays with the finger.
-    val run by animateFloatAsState(fraction, if (dragging || film == null) snap() else spring(Spring.DampingRatioNoBouncy, 300f, 0.0002f), label = "strip")
-    val here by rememberUpdatedState(fraction)
     Box(modifier) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (film != null) strip + 10.dp else if (tv) 48.dp else 32.dp).trackBoundary(if (film != null) strip else barHeight)
+                .height(if (tv) 48.dp else 32.dp).trackBoundary(barHeight)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label
                     progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                     setProgress { v -> change(v.coerceIn(0f, 1f)); done(); true }
                 }
-                .pointerInput(film) {
-                    // On the strip a tap means the picture under it.
-                    detectTapGestures { o -> (o.x / width).coerceIn(0f, 1f).let { change(if (film != null) Lens.moment(it, here) else it) }; done() }
+                .pointerInput(Unit) {
+                    detectTapGestures { o -> change((o.x / width).coerceIn(0f, 1f)); done() }
                 }
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(onDragEnd = { done() }, onDragCancel = { done() }) { c, _ ->
@@ -1260,7 +1241,6 @@ private fun SeekBar(
                     }
                 }
                 .drawBehind {
-                    if (film != null) return@drawBehind drawFilm(film, run, segments, strip.toPx(), style.color)
                     val h = barHeight.toPx()
                     val y = size.height / 2
                     val r = CornerRadius(if (style.round) h / 2 else 0f)

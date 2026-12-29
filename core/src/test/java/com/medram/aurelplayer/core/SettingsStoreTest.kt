@@ -40,7 +40,7 @@ class SettingsStoreTest {
         val kept = UiSettings(rows = listOf("resume", "-next"), searches = listOf("sintel"), veil = true)
         assertEquals(kept, SettingsStore(data).currentUi())
         assertEquals(1.4f, SettingsStore(data).currentPlayer().subtitleSize)
-        val own = kept.copy(look = Look.WALL, player = PlayerParts.of(Look.INDEX), app = AppParts(cards = PlayerParts.Size.LARGE))
+        val own = kept.copy(look = Look.STAGE, player = PlayerParts.of(Look.STAGE), app = AppParts(cards = PlayerParts.Size.LARGE))
         SettingsStore(data).updateUi { own }
         assertEquals("what is chosen from now on stays", own, SettingsStore(data).currentUi())
     }
@@ -61,7 +61,7 @@ class SettingsStoreTest {
         val store = SettingsStore(data)
         store.currentUi()
         data.edit { it[key] = "future=1,bar=ISLAND" }
-        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.LIGHT, AppParts.TvBar.SIDE, false, AppParts.TitleLayout.PANORAMA)
+        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.LIGHT, AppParts.TvBar.RIGHT, false, AppParts.TitleLayout.PANORAMA)
         store.updateUi { it.copy(app = it.app.copy(cards = own.cards)) }
         assertTrue(data.data.first()[key]!!.contains("bar=ISLAND"))
         store.updateUi { it.copy(app = own) }
@@ -129,12 +129,31 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun whatIsGoneBecomesWhatIsNearest() = runTest(UnconfinedTestDispatcher()) {
+        val file = File.createTempFile("gone", ".preferences_pb").also { it.delete() }
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val settings = SettingsStore(data)
+        settings.currentUi()
+        for (old in listOf("WALL", "INDEX")) {
+            data.edit { it[stringPreferencesKey("look")] = old }
+            assertEquals(old, Look.STAGE, settings.currentUi().look)
+        }
+        for (form in listOf("POSTERS", "FILM", "CHAPTERS")) {
+            val own = PlayerParts.decode("form=$form,bar=9,menu=REELS,barColor=4286571519,shade=DARK,largeButtons=true")
+            assertEquals(form, PlayerParts.of(PlayerParts.Form.LOGOS).copy(menu = PlayerParts.Menu.REELS, barColor = 4286571519, shade = PlayerParts.Shade.DARK), own)
+        }
+        assertEquals(AppParts.Bar.WORDS, AppParts.decode("bar=NOW,index=REELS").bar)
+        assertEquals("the side bar stood on the right in Arabic", AppParts.TvBar.RIGHT, AppParts.decode("tvBar=SIDE").tvBar)
+        for (old in listOf("WORDS", "PICTURES", "FLOATING")) assertEquals(old, AppParts.TvBar.TOP, AppParts.decode("tvBar=$old").tvBar)
+    }
+
+    @Test
     fun theChosenLookIsKept() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         assertEquals(UiSettings(Look.CLASSIC), s.currentUi())
         assertTrue(s.currentUi().app.living)
-        s.updateUi { it.copy(look = Look.WALL) }
-        assertEquals(UiSettings(Look.WALL), s.currentUi())
+        s.updateUi { it.copy(look = Look.STAGE) }
+        assertEquals(UiSettings(Look.STAGE), s.currentUi())
         s.updateUi { it.copy(look = Look.CLASSIC) }
         assertEquals(UiSettings(Look.CLASSIC), s.currentUi())
     }
@@ -142,8 +161,8 @@ class SettingsStoreTest {
     @Test
     fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
-        s.updateUi { it.copy(look = Look.WALL) }
-        assertEquals("until a piece is chosen the player follows the interface", PlayerParts.of(Look.WALL), s.currentUi().parts)
+        s.updateUi { it.copy(look = Look.STAGE) }
+        assertEquals("until a piece is chosen the player follows the interface", PlayerParts.of(Look.STAGE), s.currentUi().parts)
         val own = PlayerParts(
             PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, false,
             PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
@@ -151,7 +170,7 @@ class SettingsStoreTest {
         s.updateUi { it.copy(player = own) }
         assertEquals(own, s.currentUi().parts)
         s.updateUi { it.copy(player = null) }
-        assertEquals(PlayerParts.of(Look.WALL), s.currentUi().parts)
+        assertEquals(PlayerParts.of(Look.STAGE), s.currentUi().parts)
     }
 
     @Test

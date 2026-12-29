@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -44,8 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -53,11 +48,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -73,24 +66,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.AppParts.Bar
-import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.components.calmSpring
-import com.medram.aurelplayer.ui.looks.PhotoTop
+import com.medram.aurelplayer.ui.looks.Ink
 import com.medram.aurelplayer.ui.looks.pageShown
-import com.medram.aurelplayer.ui.looks.picture
-import com.medram.aurelplayer.ui.looks.playLabel
-import com.medram.aurelplayer.ui.looks.rememberPicture
-import com.medram.aurelplayer.ui.looks.unfinished
-import com.medram.aurelplayer.ui.screens.Home
-import com.medram.aurelplayer.ui.screens.ScreenCache
-import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import kotlin.math.roundToInt
 
@@ -173,9 +157,6 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
     }
 }
 
-/** What starts a title from the bar itself; null in a sample, where nothing can be pressed. */
-internal val LocalStart = staticCompositionLocalOf<((Item) -> Unit)?> { null }
-
 /** The app's places at the foot of an upright screen. [page] is the colour of the page above it. */
 @Composable
 internal fun BottomBar(stack: BackStack, page: () -> Color) {
@@ -197,16 +178,12 @@ internal fun BottomBar(stack: BackStack, page: () -> Color) {
                 Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(26.dp))
             }
         }
-        val watching = if (style == Bar.NOW) rememberWatching() else null
-        Box(if (watching == null) Modifier.weight(1f).height(tall).testTag("bar") else Modifier.width(208.dp).height(tall).testTag("bar")) {
+        Box(Modifier.weight(1f).height(tall).testTag("bar")) {
             when (style) {
                 Bar.WORDS -> WordPlaces(stack)
                 Bar.LIGHT -> LightPlaces(stack)
-                Bar.NOW -> Row(Modifier.fillMaxSize()) { destinations.forEach { IconPlace(stack, it, Modifier.weight(1f)) } }
             }
         }
-        if (watching != null) WatchingTile(watching, Modifier.weight(1f).height(tall))
-        if (floats && stack.top == Route.Home) CastButton(Modifier.size(48.dp, tall))
     }
 }
 
@@ -240,6 +217,11 @@ private fun WordPlaces(stack: BackStack) {
     Layout(content = {
         destinations.forEachIndexed { i, place ->
             Box(Modifier.fillMaxHeight().place(stack, place), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).height(40.dp).graphicsLayer {
+                    val on = open[i].value.coerceIn(0f, 1f)
+                    alpha = on
+                    scaleX = 0.6f + 0.4f * on
+                }.background(Color.White, CircleShape))
                 PlaceIcon(place, Modifier.graphicsLayer {
                     val on = open[i].value
                     alpha = 0.74f * (1f - on).coerceIn(0f, 1f)
@@ -247,12 +229,12 @@ private fun WordPlaces(stack: BackStack) {
                     scaleX = z; scaleY = z
                 })
                 Text(
-                    stringResource(place.label), Modifier.padding(horizontal = 12.dp).graphicsLayer {
+                    stringResource(place.label), Modifier.padding(horizontal = 18.dp).graphicsLayer {
                         val on = open[i].value
                         alpha = (on * 1.6f - 0.6f).coerceIn(0f, 1f)
                         translationY = 10.dp.toPx() * (1f - on)
                     }.clearAndSetSemantics {},
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -287,24 +269,4 @@ private fun LightPlaces(stack: BackStack) {
         val x = (if (layoutDirection == LayoutDirection.Rtl) destinations.lastIndex - at else at) * room
         drawRect(Color.White, Offset(x + (room - 44.dp.toPx()) / 2, 0f), Size(44.dp.toPx(), 4.dp.toPx()))
     }) { destinations.forEach { IconPlace(stack, it, Modifier.weight(1f)) } }
-}
-
-/** The title that was left last, or the next episode to see. */
-@Composable
-private fun rememberWatching(): Item? = (ScreenCache.get("home")?.value as? Home)?.let { unfinished(it.resume, it.nextUp).firstOrNull() }
-
-@Composable
-private fun WatchingTile(item: Item, modifier: Modifier) {
-    val start = LocalStart.current
-    val name = item.seriesName ?: item.name
-    val label = playLabel(item, item)
-    Box(modifier.clipToBounds().clickable(enabled = start != null, role = Role.Button) { start?.invoke(item) }.semantics { contentDescription = "$name, $label" }) {
-        AsyncImage(rememberPicture(item.thumbUrl ?: item.picture, 480), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = PhotoTop)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
-        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            Text(name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        item.progress?.let { done -> Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(done).height(3.dp).background(Color.White)) }
-    }
 }

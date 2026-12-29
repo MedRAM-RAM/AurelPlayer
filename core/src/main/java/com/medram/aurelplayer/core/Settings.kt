@@ -24,8 +24,9 @@ enum class PlaybackMode { AUTO, DIRECT, TRANSCODE }
 /** Which player engine decodes the video. AUTO starts with ExoPlayer and moves to libmpv when it fails or cannot do something. */
 enum class EngineChoice { AUTO, EXO, MPV }
 
-/** Which design the home, title and player screens follow. CLASSIC is the interface the app had before 2.3.0. */
-enum class Look { WALL, INDEX, CLASSIC }
+/** Which design the home, title and player screens follow. CLASSIC is the interface the app had before 2.3.0; STAGE puts the
+ * title's picture across the screen with the posters below it. */
+enum class Look { STAGE, CLASSIC }
 
 /** What keeps a subtitle readable on a bright picture. */
 enum class SubtitleEdge { OUTLINE, SHADOW, NONE }
@@ -50,7 +51,7 @@ data class UiSettings(
     /** Whether the player has left the design of the app. */
     val ownPlayer: Boolean get() = player != null
 
-    val parts: PlayerParts get() = player ?: PlayerParts.of(look, app.index)
+    val parts: PlayerParts get() = player ?: PlayerParts.of(look)
 
     companion object {
         const val HIDDEN = "-"
@@ -258,7 +259,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private fun face(name: String?): Face? = Face.entries.firstOrNull { it.name == name }
 
-    private fun look(name: String?): Look? = name?.let { runCatching { Look.valueOf(it) }.getOrNull() }
+    // Until 3.0.22 the stage was two designs, the wall and the index.
+    private fun look(name: String?): Look? = if (name == "WALL" || name == "INDEX") Look.STAGE else Look.entries.firstOrNull { it.name == name }
 
     val keep: Flow<KeepSettings> = store.data.map { p ->
         val d = KeepSettings()

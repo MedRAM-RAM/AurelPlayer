@@ -111,7 +111,6 @@ private val plexArabic = FontFamily(
     Font(R.font.plex_arabic_bold, FontWeight.Bold),
 )
 
-private val zain = FontFamily(Font(R.font.zain_bold, FontWeight.Bold), Font(R.font.zain_extrabold, FontWeight.ExtraBold))
 private val lalezar = FontFamily(Font(R.font.lalezar, FontWeight.Normal))
 private fun alexandriaWeight(w: FontWeight) = Font(R.font.alexandria, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
 private val alexandria = FontFamily(alexandriaWeight(FontWeight.Normal), alexandriaWeight(FontWeight.Medium), alexandriaWeight(FontWeight.SemiBold), alexandriaWeight(FontWeight.Bold))
@@ -122,10 +121,9 @@ val figures = TextStyle(fontFamily = inter, fontFeatureSettings = "tnum", fontWe
 private fun typography(family: FontFamily, look: Look): Typography {
     val base = Typography()
     fun TextStyle.f() = copy(fontFamily = family)
-    // Zain and Lalezar are drawn small on their em, so their sizes go up to match the text beside them.
+    // Lalezar is drawn small on its em, so its sizes go up to match the text beside it.
     fun TextStyle.title() = when (look) {
-        Look.WALL -> copy(fontFamily = zain, fontWeight = FontWeight.ExtraBold, fontSize = fontSize * 1.16f, letterSpacing = 0.sp)
-        Look.INDEX -> copy(fontFamily = lalezar, fontWeight = FontWeight.Normal, fontSize = fontSize * 1.28f, lineHeight = lineHeight * 1.2f, letterSpacing = 0.sp)
+        Look.STAGE -> copy(fontFamily = lalezar, fontWeight = FontWeight.Normal, fontSize = fontSize * 1.28f, lineHeight = lineHeight * 1.2f, letterSpacing = 0.sp)
         else -> copy(fontFamily = family, fontWeight = FontWeight.SemiBold)
     }
     return Typography(
@@ -134,7 +132,7 @@ private fun typography(family: FontFamily, look: Look): Typography {
         headlineMedium = base.headlineMedium.title(),
         headlineSmall = base.headlineSmall.title(),
         titleLarge = base.titleLarge.title(),
-        titleMedium = if (look == Look.INDEX) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
+        titleMedium = if (look == Look.STAGE) base.titleMedium.f().copy(fontWeight = FontWeight.SemiBold) else base.titleMedium.title(),
         titleSmall = base.titleSmall.f(),
         bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
         labelLarge = base.labelLarge.f().copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),

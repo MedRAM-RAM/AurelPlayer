@@ -265,22 +265,22 @@ class SubtitlePlaceTest {
     }
 
     @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
-    fun hiddenRtl() { open(Look.WALL, false); rows("hidden-rtl") }
+    fun hiddenRtl() { open(Look.STAGE, false); rows("hidden-rtl") }
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
-    fun hiddenLtr() { open(Look.WALL, false, rtl = false); rows("hidden-ltr") }
+    fun hiddenLtr() { open(Look.STAGE, false, rtl = false); rows("hidden-ltr") }
     @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
     fun logoRtl() { open(Look.CLASSIC, true, logo = true); rows("logo-rtl") }
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
     fun logoLtr() { open(Look.CLASSIC, true, rtl = false, logo = true); rows("logo-ltr") }
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
-    fun shownLtr() { open(Look.WALL, true, rtl = false); rows("shown-ltr") }
-    @Test fun sidewaysInWall() = betweenButtonAndTimes(Look.WALL, "place-side-wall")
-    @Test fun sidewaysInIndex() = betweenButtonAndTimes(Look.INDEX, "place-side-index")
+    fun shownLtr() { open(Look.STAGE, true, rtl = false); rows("shown-ltr") }
+    @Test fun sidewaysInWall() = betweenButtonAndTimes(Look.STAGE, "place-side-wall")
+    @Test fun sidewaysInIndex() = betweenButtonAndTimes(Look.STAGE, "place-side-index")
     @Test fun sidewaysInTheClassicLook() = betweenButtonAndTimes(Look.CLASSIC, "place-side-classic")
 
     @Test
     fun sidewaysWithoutControlsTheyStandLow() {
-        open(Look.WALL, controls = false)
+        open(Look.STAGE, controls = false)
         val ink = rows("place-side-clean")
         assertTrue("$ink", ink.last > px(390.dp) * 0.8f)
     }
@@ -288,7 +288,7 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w390dp-h844dp-xhdpi")
     fun uprightInTheBlack() {
-        open(Look.WALL, controls = false)
+        open(Look.STAGE, controls = false)
         val ink = rows("place-up-clean")
         val edge = px(844.dp) / 2 + px(390.dp) / WIDE / 2
         val middle = (edge + px(844.dp)) / 2
@@ -298,7 +298,7 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w390dp-h844dp-xhdpi")
     fun uprightWithTheControls() {
-        for (look in listOf(Look.WALL)) {
+        for (look in listOf(Look.STAGE)) {
             open(look, controls = true)
             val ink = rows("place-up-controls")
             val times = band.bottom
@@ -310,7 +310,7 @@ class SubtitlePlaceTest {
     @Test
     @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
     fun onATelevisionTheyRise() {
-        open(Look.WALL, controls = true)
+        open(Look.STAGE, controls = true)
         val ink = rows("shown-rtl")
         val times = band.bottom
         assertTrue("$ink over the times at $times", ink.last < times)

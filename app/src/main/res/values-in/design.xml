@@ -24,10 +24,9 @@
     <string name="detail_panorama">Panorama</string>
     <string name="bar_words">Kata</string>
     <string name="bar_light">Garis cahaya</string>
-    <string name="bar_now">Dengan yang sedang ditonton</string>
-    <string name="tv_bar_pictures">Gambar</string>
-    <string name="index_form">Judul indeks</string>
-    <string name="index_logos">Logo</string>
-    <string name="index_slices">Irisan</string>
-    <string name="index_reels">Dua gulungan</string>
+    <string name="look_stage">Panggung</string>
+    <string name="tv_bar_style">Gaya navigasi</string>
+    <string name="tv_bar_top">Di atas</string>
+    <string name="tv_bar_right">Di kanan</string>
+    <string name="tv_bar_left">Di kiri</string>
 </resources>

@@ -1,14 +1,20 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.clickable
-import com.medram.aurelplayer.ui.theme.LocalAppParts
 import com.medram.aurelplayer.ui.floats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
 import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.player.R as PlayerR
-import com.medram.aurelplayer.ui.CastButton
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.update.LocalTopTaken
@@ -85,6 +91,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -93,7 +100,6 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
-import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
@@ -103,12 +109,12 @@ import kotlin.math.roundToInt
 private val GAP = 3.dp
 
 /**
- * Home as a wall of posters for fingers: what to go on with fills the top, then posters without a gap in as many columns as
- * the screen has room for. A tapped poster opens a panel under its own row; the rest of the wall stays where it is.
+ * Home on an upright screen: the titles to go on with fill the top, one at a time, each a whole picture with its logo. Below
+ * them the posters without a gap, in as many columns as the screen has room for. The page takes the colour of the picture.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-internal fun WallTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit, onRefresh: () -> Unit) {
+internal fun StageTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Unit, onRefresh: () -> Unit) {
     val resume = rows.find { it.key == "resume" }?.items.orEmpty()
     val tabs = rows.filter { it.key != "resume" }.ifEmpty { rows }
     var key by rememberSaveable { mutableStateOf(tabs.first().key) }
@@ -117,16 +123,19 @@ internal fun WallTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
     val list = rememberLazyListState()
     if (!LocalSample.current) BackHandler(enabled = open != null && pageShown()) { open = null }
     val scale = cardScale()
-    BoxWithConstraints(Modifier.fillMaxSize().background(Look.WALL.ground)) {
+    val scene = LocalScene.current
+    val leads = remember(resume, shelf) { (resume + shelf.items.filter { new -> resume.none { it.id == new.id } }).take(LEADS) }
+    BoxWithConstraints(Modifier.fillMaxSize().drawBehind { drawRect(scene.color()) }) {
         val usual = (maxWidth / 132.dp).roundToInt().coerceAtLeast(3)
         val columns = (usual / scale).roundToInt().coerceAtLeast(2)
         val cell = DpSize((maxWidth - GAP * (columns - 1)) / columns, (maxWidth - GAP * (columns - 1)) / columns * 1.5f)
-        // Two rows of posters tall, or one where the screen itself is hardly taller than that.
-        val deep = if (maxHeight < cell.height * 2.4f) 1 else 2
+        // The picture leaves the names and a little of the posters in sight below it.
+        // On its side a screen is low: the posters need their half.
+        val tall = if (maxWidth > maxHeight) (maxHeight * 0.52f).coerceAtLeast(170.dp) else (maxHeight * 0.64f).coerceAtMost(maxHeight - 130.dp).coerceAtLeast(180.dp)
         val lines = remember(shelf, columns) { shelf.slots().chunked(columns) }
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp + LocalFoot.current)) {
-                item(key = "top") { WallTop(resume, shelf.items, columns, deep, cell, actions, onHold) }
+                if (leads.isNotEmpty()) item(key = "top") { StageHero(leads, tall, actions, onHold) }
                 stickyHeader(key = "tabs") { WallTabs(tabs, shelf.key, list) { key = it } }
                 items(lines, key = { shelf.key + it.first().id }, contentType = { "line" }) { line ->
                     WallLine(line, cell, open, { slot -> if (slot is Slot.Title) open = slot.id.takeIf { it != open } else actions.openSlot(slot) }, onHold, actions)
@@ -136,47 +145,58 @@ internal fun WallTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
     }
 }
 
-/** The unfinished title large, others beside it; new titles fill the places that are left. */
+/** How many titles take turns at the top. */
+private const val LEADS = 6
+
+/** The titles at the top, one screen wide each: swiped through, the picture moving slower than the words over it. */
 @Composable
-private fun WallTop(resume: List<Item>, fresh: List<Item>, columns: Int, deep: Int, cell: DpSize, actions: Actions, onHold: (Item) -> Unit) {
-    val lead = resume.firstOrNull() ?: fresh.firstOrNull() ?: return
-    val across = when {
-        deep == 1 -> 3
-        columns >= 6 -> 5
-        columns == 3 -> 2
-        else -> 3
-    }.coerceAtMost(columns)
-    val beside = remember(resume, fresh, columns, deep) { (resume.drop(1) + fresh.filter { f -> resume.none { it.id == f.id } }).filter { it.id != lead.id }.take((columns - across) * deep) }
-    val height = cell.height * deep + GAP * (deep - 1)
-    Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        val going = lead.positionMs > 0 && !lead.played
-        Box(Modifier.weight(1f).fillMaxHeight().background(cardGround).combined({ actions.open(lead) }) { onHold(lead) }) {
-            AsyncImage(sized(lead.picture, 1280), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(leadShade))
-            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TitleArt(lead, 190.dp, 76.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium)
-                val words = timeWords()
-                val line = lead.leftMs?.takeIf { going }?.let(words::left)?.let { left -> listOfNotNull(lead.episodeLabel?.let(words::name), left).joinToString(" · ") } ?: facts(lead, words)
-                Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun StageHero(leads: List<Item>, height: Dp, actions: Actions, onHold: (Item) -> Unit) {
+    val scene = LocalScene.current
+    val pager = rememberPagerState { leads.size }
+    val words = timeWords()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shown = pageShown()
+    val current = leads[pager.currentPage.coerceAtMost(leads.lastIndex)]
+    if (shown) SideEffect { scene.show(current, facts(current, words)) }
+    Box(Modifier.fillMaxWidth().height(height)) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { leads[it].id }) { n ->
+            val item = leads[n]
+            val going = item.positionMs > 0 && !item.played
+            Box(Modifier.fillMaxSize().clipToBounds().combined({ actions.open(item) }) { onHold(item) }.semantics(mergeDescendants = true) { contentDescription = item.seriesName ?: item.name }) {
+                AsyncImage(
+                    sized(item.picture, 1280), null, Modifier.fillMaxSize().absent(item).graphicsLayer {
+                        val off = (pager.currentPage - n) + pager.currentPageOffsetFraction
+                        translationX = off * size.width * 0.45f * if (rtl) -1 else 1
+                    },
+                    contentScale = ContentScale.Crop, alignment = PhotoTop,
+                )
+                Box(Modifier.fillMaxSize().drawBehind {
+                    val g = scene.color()
+                    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.2f to Color.Transparent, 0.42f to g.copy(alpha = 0f), 0.78f to g.copy(alpha = 0.82f), 1f to g))
+                })
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TitleArt(item, 280.dp, 108.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineLarge)
+                    val line = item.leftMs?.takeIf { going }?.let(words::left)?.let { left -> listOfNotNull(item.episodeLabel?.let(words::name), left).joinToString(" · ") } ?: facts(item, words)
+                    Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    item.progress?.let { Watched(it, Modifier.width(180.dp), height = 4.dp) }
+                }
             }
-            lead.progress?.let { Watched(it, Modifier.align(Alignment.BottomStart), height = 5.dp) }
         }
-        beside.chunked(deep).forEach { pair ->
-            Column(Modifier.width(cell.width), verticalArrangement = Arrangement.spacedBy(GAP)) {
-                pair.forEach { item -> WallPoster(Slot.Title(item), cell, onHold = { onHold(item) }) { actions.open(item) } }
+        if (leads.size > 1) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(leads.size) { n ->
+                val on by animateFloatAsState(if (n == pager.currentPage) 1f else 0f, tween(200), label = "dot")
+                Box(Modifier.size(width = (6 + 10 * on).dp, height = 4.dp).background(Color.White.copy(alpha = 0.34f + 0.66f * on)))
             }
         }
     }
 }
-
-private val leadShade = Brush.verticalGradient(0.38f to Color.Transparent, 0.66f to Color.Black.copy(alpha = 0.5f), 1f to Color.Black.copy(alpha = 0.92f))
 
 /** The rows' names. They stay at the top while the wall scrolls, below the status bar and with the wall's colour behind it. */
 @Composable
 private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, onPick: (String) -> Unit) {
     // Below an update, and in a sample, the page has no status bar above it.
     val bar = if (LocalTopTaken.current) 0f else WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-    val ground = Look.WALL.ground
+    val scene = LocalScene.current
     val names = rememberLazyListState()
     val index = tabs.indexOfFirst { it.key == current }.coerceAtLeast(0)
     LaunchedEffect(index) { names.animateScrollToItem(index, if (index > 0) -160 else 0) }
@@ -186,11 +206,11 @@ private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, on
     }
     Row(
         Modifier.fillMaxWidth().height(58.dp).graphicsLayer { translationY = inset() }
-            .drawBehind { val up = inset(); drawRect(ground, Offset(0f, -up), Size(size.width, size.height + up)) },
+            .drawBehind { val up = inset(); drawRect(scene.color(), Offset(0f, -up), Size(size.width, size.height + up)) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LazyRow(
-            Modifier.weight(1f), state = names, contentPadding = PaddingValues(horizontal = 10.dp),
+            Modifier.weight(1f).padding(end = if (LocalSample.current) 0.dp else 56.dp), state = names, contentPadding = PaddingValues(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items(tabs, key = { it.key }) { tab ->
@@ -202,8 +222,6 @@ private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, on
                 ) { Text(tab.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = tint, maxLines = 1) }
             }
         }
-        // A floating bar has it beside the places.
-        if (!LocalAppParts.current.floats()) CastButton(Modifier.size(48.dp))
     }
 }
 
@@ -233,8 +251,12 @@ private fun WallPoster(slot: Slot, cell: DpSize, chosen: Boolean? = null, onHold
     val shown by animateFloatAsState(if (chosen == false) 0.45f else 1f, tween(250), label = "poster")
     // The wall has no gaps and no corners unless they are asked for.
     val corner = 0.dp
+    val touches = remember { MutableInteractionSource() }
+    val pressed by touches.collectIsPressedAsState()
+    val sunk by animateFloatAsState(if (pressed) 0.95f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
     Box(
-        Modifier.size(cell).clip(RoundedCornerShape(corner)).background(cardGround).tvFocus(frame = true, corner = corner).combined(onClick, onHold)
+        Modifier.size(cell).graphicsLayer { scaleX = sunk; scaleY = sunk }.clip(RoundedCornerShape(corner)).background(cardGround).tvFocus(frame = true, corner = corner)
+            .combinedClickable(touches, indication = null, role = Role.Button, onLongClick = onHold, onClick = onClick)
             .semantics { contentDescription = item?.name ?: (slot as? Slot.All)?.library?.name.orEmpty(); if (chosen == true) selected = true },
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) { PosterFace(slot, still = false) }

@@ -24,10 +24,9 @@
     <string name="detail_panorama">Panorama</string>
     <string name="bar_words">Palavras</string>
     <string name="bar_light">Linha de luz</string>
-    <string name="bar_now">Com o que está a ver</string>
-    <string name="tv_bar_pictures">Imagens</string>
-    <string name="index_form">Títulos do índice</string>
-    <string name="index_logos">Logótipos</string>
-    <string name="index_slices">Fatias</string>
-    <string name="index_reels">Duas bobinas</string>
+    <string name="look_stage">Palco</string>
+    <string name="tv_bar_style">Estilo de navegação</string>
+    <string name="tv_bar_top">No topo</string>
+    <string name="tv_bar_right">À direita</string>
+    <string name="tv_bar_left">À esquerda</string>
 </resources>

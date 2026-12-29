@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assert
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.SampleLibrary as Sample
@@ -28,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = TV)
-class WallLookTest : LookTest(Look.WALL) {
+class StageLookTest : LookTest(Look.STAGE) {
     @Test fun actorsRtl() = actors("rtl")
     @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
     fun actorsLtr() = actors("ltr")
@@ -48,42 +49,51 @@ class WallLookTest : LookTest(Look.WALL) {
         press("D")
     }
 
-    private fun wall() = rule.onNodeWithTag("rows")
-    private fun assertOn(name: String) = wall().assertIsFocused().assert(hasContentDescription(name, substring = true))
+    private fun rows() = rule.onNodeWithTag("rows")
+    private fun assertOn(name: String) = rows().assertIsFocused().assert(hasContentDescription(name, substring = true))
 
     @Test
     @Config(qualifiers = TV)
     fun backOpensTheBar() = assertBackOpensTheBar()
 
-    @Test fun sideBarOpensAtTheStartOfAnArabicRow() {
-        open(parts = AppParts(tvBar = AppParts.TvBar.SIDE))
+    /** The edges are the screen's: the right one is where an Arabic row starts, the left one where it ends. */
+    @Test fun aBarOnTheRightIsReachedFromTheStartOfAnArabicRow() {
+        open(AppParts(tvBar = AppParts.TvBar.RIGHT))
         press("R")
-        rule.onNodeWithText("البحث").assertIsFocused()
+        rule.onNodeWithText("الرئيسية").assertIsFocused()
+        shoot("stage-tv-bar-right")
         press("L")
         rule.onNodeWithTag("rows").assertIsFocused()
     }
 
-    @Test fun floatingBarReturnsToContentWithUp() {
-        open(parts = AppParts(tvBar = AppParts.TvBar.FLOATING))
-        pressBack()
-        rule.onNodeWithText("البحث").assertIsFocused()
-        press("U")
-        rule.onNodeWithTag("rows").assertIsFocused()
+    @Test fun aBarOnTheLeftIsReachedFromTheEndOfAnArabicRow() {
+        open(AppParts(tvBar = AppParts.TvBar.LEFT))
+        press("LLLL")
+        assertOn("كامينانديس")
+        press("L")
+        rule.onNodeWithText("الرئيسية").assertIsFocused()
+        shoot("stage-tv-bar-left")
+        press("R")
+        assertOn("كامينانديس")
     }
 
     @Test fun fixedAcrossPages() = persistentBar()
 
+    @Test fun fixedOnTheRightToo() = persistentBar(AppParts.TvBar.RIGHT)
+
+    @Test fun fixedOnTheLeftToo() = persistentBar(AppParts.TvBar.LEFT)
+
     @Test
-    fun theFocusedPosterOpensInPlaceAndGrowsIntoItsPage() {
+    fun theFocusedPostersPictureFillsTheScreenAndGrowsIntoItsPage() {
         open()
         assertOn("متابعة المشاهدة, شحنة")
-        shoot("wall-tv-home")
+        shoot("stage-tv-home")
         press("L")
         assertOn("سينتل")
-        shoot("wall-tv-second")
+        shoot("stage-tv-second")
         press("O")
         rule.onNodeWithText("متابعة من 41:18").assertIsDisplayed().assertIsFocused()
-        shoot("wall-tv-title")
+        shoot("stage-tv-title")
         press("O")
         assertEquals(listOf("سينتل"), played)
         back()
@@ -97,17 +107,17 @@ class WallLookTest : LookTest(Look.WALL) {
         assertOn("شحنة")
         press("LLLLLLLL")
         assertOn("كامينانديس")
-        shoot("wall-tv-row-end")
+        shoot("stage-tv-row-end")
         press("D")
         assertOn("أُضيف حديثًا")
         press("LLL")
-        shoot("wall-tv-second-row")
+        shoot("stage-tv-second-row")
         press("DD")
-        shoot("wall-tv-lower")
+        shoot("stage-tv-lower")
         press("DDDD")
-        shoot("wall-tv-last-row")
+        shoot("stage-tv-last-row")
         press("UUUUUUU")
-        rule.onNodeWithText("البحث").assertIsFocused()
+        rule.onNodeWithText("الرئيسية").assertIsFocused()
         press("D")
         assertOn("كامينانديس")
     }
@@ -131,18 +141,19 @@ class WallLookTest : LookTest(Look.WALL) {
     }
 
     @Test
-    fun aSeriesOpensItsEpisodesBelow() = assertSeriesPage("wall")
+    fun aSeriesOpensItsEpisodesBelow() = assertSeriesPage("stage")
 
     @Test
     @Config(qualifiers = PHONE)
     fun aTappedPosterOpensAPanelUnderItsRow() {
         open()
         rule.onNodeWithText("متابعة").assertDoesNotExist()
-        shoot("wall-phone-home")
+        shoot("stage-phone-home")
         rule.onNodeWithText("الأفلام").performClick()
-        rule.onNodeWithContentDescription("العميل 327").performClick()
+        // Below the large picture the lower rows are reached by scrolling.
+        rule.onNodeWithContentDescription("العميل 327").performScrollTo().performClick()
         rule.onNodeWithText("عميل سري", substring = true).assertExists()
-        shoot("wall-phone-panel")
+        shoot("stage-phone-panel")
         // The poster, not the panel below it, which carries the same name.
         rule.onNode(hasContentDescription("العميل 327") and isSelected()).performClick()
         rule.waitForIdle()
@@ -156,20 +167,19 @@ class WallLookTest : LookTest(Look.WALL) {
         openPage(Sample.sintel)
         rule.onNodeWithText("متابعة من 41:18").assertIsDisplayed().performClick()
         assertEquals(listOf("سينتل"), played)
-        shoot("wall-phone-title")
+        shoot("stage-phone-title")
         rule.runOnIdle { stack.push(Route.Detail(Sample.llama.id.toString())) }
-        shoot("wall-phone-series")
+        shoot("stage-phone-series")
     }
 
     @Test
     @Config(qualifiers = "ar-w1280dp-h800dp-land-xhdpi")
     fun aTabletGetsMoreColumns() {
         open()
-        // The first one is on top, among the new titles beside the lead.
-        rule.onAllNodesWithContentDescription("ارتجال")[1].performClick()
-        shoot("wall-tablet-home")
+        rule.onNodeWithContentDescription("ارتجال").performClick()
+        shoot("stage-tablet-home")
         openPage(Sample.llama)
-        shoot("wall-tablet-title")
+        shoot("stage-tablet-title")
     }
 
     @Test
@@ -177,6 +187,6 @@ class WallLookTest : LookTest(Look.WALL) {
     fun aPhoneOnItsSideHasOneRowOnTop() {
         open()
         rule.onNodeWithText("New").assertExists()
-        shoot("wall-phone-side")
+        shoot("stage-phone-side")
     }
 }

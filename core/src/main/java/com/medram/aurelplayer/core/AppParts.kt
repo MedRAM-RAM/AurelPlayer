@@ -13,22 +13,17 @@ data class AppParts(
     /** The bar at the foot of an upright screen. */
     val bar: Bar = Bar.WORDS,
     /** Where a television has the app's places. */
-    val tvBar: TvBar = TvBar.WORDS,
+    val tvBar: TvBar = TvBar.TOP,
     /** Movement; off is calmer and easier on a slow device. */
     val living: Boolean = true,
     /** How the pages of movies, series and episodes are arranged. */
     val layout: TitleLayout = TitleLayout.CINEMA,
-    /** How the index shows its titles on the home page. */
-    val index: Index = Index.LOGOS,
 ) {
-    /** The open place written as its word over the page, a light that runs along the bar's edge, or the bar with what is being watched. */
-    enum class Bar { WORDS, LIGHT, NOW }
+    /** The open place written as its word in a white pill, or a light that runs along the bar's edge. */
+    enum class Bar { WORDS, LIGHT }
 
-    /** Words or pictures at the foot, or icons at the top, beside the page and floating at the foot. */
-    enum class TvBar { WORDS, PICTURES, TOP, SIDE, FLOATING }
-
-    /** A roll of logos over the picture, pictures that open one after the other, or two reels in one gear. */
-    enum class Index { LOGOS, SLICES, REELS }
+    /** Words across the top, or icons down the left or the right edge of the screen. */
+    enum class TvBar { TOP, RIGHT, LEFT }
 
     enum class Titles { POSTERS, STILLS, LIST }
 
@@ -45,7 +40,7 @@ data class AppParts(
     }
 
     fun encode(): String = listOf(
-        "ground" to ground, "cards" to cards, "titles" to titles, "bar" to bar, "tvBar" to tvBar, "living" to living, "layout" to layout, "index" to index,
+        "ground" to ground, "cards" to cards, "titles" to titles, "bar" to bar, "tvBar" to tvBar, "living" to living, "layout" to layout,
     ).filter { it.second != null }.joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -59,10 +54,10 @@ data class AppParts(
                 titles = saved.one("titles") ?: d.titles,
                 // Until 3.0.21 the bar was a plate over the page or a plain one along the edge.
                 bar = saved.one("bar") ?: if (saved["bar"] == "EDGE") Bar.LIGHT else d.bar,
-                tvBar = saved.one("tvBar") ?: d.tvBar,
+                // Until 3.0.22 the side bar stood at the start of the reading direction; the right is that in Arabic.
+                tvBar = saved.one("tvBar") ?: if (saved["tvBar"] == "SIDE") TvBar.RIGHT else d.tvBar,
                 living = saved["living"]?.toBooleanStrictOrNull() ?: d.living,
                 layout = saved.one("layout") ?: d.layout,
-                index = saved.one("index") ?: d.index,
             )
         }
 

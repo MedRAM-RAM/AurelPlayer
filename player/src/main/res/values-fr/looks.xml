@@ -92,11 +92,7 @@
     <string name="player_speed_normal">Normale</string>
     <string name="design_form">Design</string>
     <string name="design_form_plain">Commandes seules</string>
-    <string name="design_form_posters">Avec les titres suivants</string>
     <string name="design_form_logos">Avec les logos</string>
-    <string name="design_form_film">Une bande du film</string>
-    <string name="design_form_chapters">Noms des chapitres</string>
-    <string name="design_form_note">Sans images ni chapitres sur le serveur, le film garde une barre simple.</string>
     <string name="design_menu">Réglages pendant la lecture</string>
     <string name="design_menu_panel">Un panneau à côté du film</string>
     <string name="design_menu_reels">Des rouleaux sur le film</string>

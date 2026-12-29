@@ -92,11 +92,7 @@
     <string name="player_speed_normal">Normal</string>
     <string name="design_form">Desain</string>
     <string name="design_form_plain">Hanya tombol</string>
-    <string name="design_form_posters">Dengan judul berikutnya</string>
     <string name="design_form_logos">Dengan logo</string>
-    <string name="design_form_film">Pita film</string>
-    <string name="design_form_chapters">Nama bab</string>
-    <string name="design_form_note">Film tanpa gambar atau bab di server memakai garis waktu biasa.</string>
     <string name="design_menu">Pengaturan saat memutar</string>
     <string name="design_menu_panel">Panel di samping film</string>
     <string name="design_menu_reels">Gulungan di atas film</string>

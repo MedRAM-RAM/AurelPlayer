@@ -109,7 +109,7 @@ class LookControlsTest {
     private fun type(look: Look): Typography {
         fun face(name: String) = FontFamily(Font(File("../app/src/main/res/font/$name.ttf")))
         val plex = face("plex_arabic_medium")
-        val title = when (look) { Look.WALL -> face("zain_extrabold"); Look.INDEX -> face("lalezar"); else -> plex }
+        val title = if (look == Look.STAGE) face("lalezar") else plex
         val t = Typography()
         fun TextStyle.f() = copy(fontFamily = plex)
         return t.copy(headlineMedium = t.headlineMedium.copy(fontFamily = title), headlineSmall = t.headlineSmall.copy(fontFamily = title), titleMedium = t.titleMedium.f(), bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f())
@@ -126,7 +126,7 @@ class LookControlsTest {
     @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi") fun phoneLtr() = phoneTools(false)
 
     private fun phoneTools(rtl: Boolean) {
-        open(Look.WALL, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
+        open(Look.STAGE, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
         val labels = if (rtl) listOf("الصوت", "الترجمة", "الممثلون") else listOf("Audio", "Subtitles", "Cast")
         for (label in labels) {
             val node = rule.onNodeWithContentDescription(label, substring = true)
@@ -138,7 +138,7 @@ class LookControlsTest {
     }
 
     @Test fun timelineWithCenterButtons() {
-        open(Look.WALL, parts = PlayerParts.of(Look.WALL).copy(tvButtons = true))
+        open(Look.STAGE, parts = PlayerParts.of(Look.STAGE).copy(tvButtons = true))
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         shoot("tv-timeline-buttons")
         assertEquals(listOf(1, 2, 4), listOf(0, 11, 25).map(::seekMultiplier))
@@ -152,7 +152,7 @@ class LookControlsTest {
 
     private fun castTrip(rtl: Boolean) {
         val suffix = if (rtl) "rtl" else "ltr"
-        open(Look.WALL, cast = { pressed += "cast" }, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
+        open(Look.STAGE, cast = { pressed += "cast" }, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
         press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
         shoot("first-$suffix")
         val focus = rule.onNode(androidx.compose.ui.test.isFocused())
@@ -180,14 +180,14 @@ class LookControlsTest {
 
     @Test
     fun aGroupIsNamedUnderTheTitle() {
-        open(Look.WALL, state().copy(company = Company("مجموعة سلمى", listOf("سلمى", "Omar"), waiting = false)))
+        open(Look.STAGE, state().copy(company = Company("مجموعة سلمى", listOf("سلمى", "Omar"), waiting = false)))
         rule.onNodeWithText("مع \u2068سلمى\u2069، \u2068Omar\u2069", substring = true).assertIsDisplayed()
         shoot("controls-group-stage")
     }
 
     @Test
     fun aFilmWithAGroupNamesOnlyTheGroup() {
-        open(Look.INDEX, state(ItemKind.MOVIE).copy(company = Company("مجموعة سلمى", emptyList(), waiting = false)))
+        open(Look.STAGE, state(ItemKind.MOVIE).copy(company = Company("مجموعة سلمى", emptyList(), waiting = false)))
         rule.onNodeWithText("\u2068مجموعة سلمى\u2069").assertIsDisplayed()
     }
 
@@ -210,7 +210,7 @@ class LookControlsTest {
 
     @Test
     fun theRemoteStartsOnTheTimelineAndFindsTheToolsBelow() {
-        open(Look.WALL)
+        open(Look.STAGE, parts = PlayerParts.of(Look.STAGE).copy(time = PlayerParts.Time.TOTAL, words = false))
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         rule.onNodeWithText("1:04:29 / 1:44:00").assertIsDisplayed()
         press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -225,7 +225,7 @@ class LookControlsTest {
         assertEquals(listOf("play", "subtitles"), pressed)
         press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
         rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
-        shoot("player-wall-tools")
+        shoot("player-stage-tools")
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithContentDescription("موضع التشغيل").assertIsFocused()
         // Down again finds the tool it left, not the first one.
@@ -239,7 +239,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun thePiecesStandWhereTheyWereChosen() {
-        open(Look.WALL, clear, parts = PlayerParts(title = PlayerParts.Title.FOOT, bar = 12, round = false, barColor = 0xFFFFE26A, knob = PlayerParts.Knob.LINE, time = PlayerParts.Time.LEFT, timeAbove = false, toolsAbove = true, largeButtons = false))
+        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.FOOT, bar = 12, round = false, barColor = 0xFFFFE26A, knob = PlayerParts.Knob.LINE, time = PlayerParts.Time.LEFT, timeAbove = false, toolsAbove = true, largeButtons = false))
         fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
         val order = listOf(rule.onNodeWithText("شحنة"), rule.onNodeWithContentDescription("خيارات المشغّل"), rule.onNodeWithContentDescription("موضع التشغيل"), rule.onNodeWithText("−39:31")).map(::top)
         assertEquals("title, tools, timeline, time", order.sorted(), order)
@@ -252,7 +252,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun theNameStandsApartFromTheLogo() {
-        open(Look.WALL, state().copy(subtitleKey = null, logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.FOOT, nameSize = PlayerParts.Size.MEDIUM))
+        open(Look.STAGE, state().copy(subtitleKey = null, logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.FOOT, nameSize = PlayerParts.Size.MEDIUM))
         val timeline = rule.onNodeWithContentDescription("موضع التشغيل").getUnclippedBoundsInRoot().top
         val name = rule.onNodeWithText("كامينانديس").getUnclippedBoundsInRoot()
         assertTrue(rule.onNodeWithTag("logo").getUnclippedBoundsInRoot().bottom < timeline / 2)
@@ -263,7 +263,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun theLogoInTheMiddleAndTheNameBesideItDoNotTouch() {
-        open(Look.WALL, state().copy(title = "اسم طويل جدًا لعمل لا ينتهي اسمه إلا بعد كلمات كثيرة", logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE, episode = false))
+        open(Look.STAGE, state().copy(title = "اسم طويل جدًا لعمل لا ينتهي اسمه إلا بعد كلمات كثيرة", logoUrl = logo), parts = PlayerParts(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE, episode = false))
         val name = rule.onNodeWithText("اسم طويل", substring = true).getUnclippedBoundsInRoot()
         val sign = rule.onNodeWithTag("logo").getUnclippedBoundsInRoot()
         assertTrue("$sign $name", sign.right <= name.left)
@@ -273,7 +273,7 @@ class LookControlsTest {
 
     @Test
     fun uprightAndWithoutALogoNothingIsLost() {
-        open(Look.WALL, state().copy(logoUrl = null), parts = PlayerParts(sign = PlayerParts.Sign.LOGO))
+        open(Look.STAGE, state().copy(logoUrl = null), parts = PlayerParts(sign = PlayerParts.Sign.LOGO))
         rule.onNodeWithText("كامينانديس").assertIsDisplayed()
         rule.onNodeWithTag("logo").assertDoesNotExist()
     }
@@ -281,7 +281,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun whatIsHiddenIsNotThere() {
-        open(Look.WALL, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
+        open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
         rule.onNodeWithText("شحنة").assertDoesNotExist()
         rule.onNodeWithText("ينتهي", substring = true).assertDoesNotExist()
         rule.onNodeWithText("1:44:00", substring = true).assertDoesNotExist()
@@ -293,7 +293,7 @@ class LookControlsTest {
     @Test
     @Config(qualifiers = SIDE)
     fun aTitleAtTheFootMakesWayForSubtitles() {
-        open(Look.WALL, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, toolsAbove = true))
+        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, toolsAbove = true))
         fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
         assertTrue(top(rule.onNodeWithText("كامينانديس")) < top(rule.onNodeWithContentDescription("إيقاف مؤقت")))
         assertTrue(top(rule.onNodeWithContentDescription("موضع التشغيل")) < top(rule.onNodeWithContentDescription("خيارات المشغّل")))
@@ -323,25 +323,22 @@ class LookControlsTest {
     @Test @Config(qualifiers = SIDE) fun classicOnAPhoneSideways() { open(Look.CLASSIC, clear); shoot("player-classic-side") }
     @Test @Config(qualifiers = UPRIGHT) fun classicUpright() { open(Look.CLASSIC); shoot("player-classic-phone") }
     @Test @Config(qualifiers = UPRIGHT) fun theLargestPiecesUpright() {
-        open(Look.WALL, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, bar = 14, time = PlayerParts.Time.TOTAL, toolsAbove = true, shade = PlayerParts.Shade.DARK))
+        open(Look.STAGE, parts = PlayerParts(title = PlayerParts.Title.FOOT, titleSize = PlayerParts.Size.LARGE, bar = 14, time = PlayerParts.Time.TOTAL, toolsAbove = true, shade = PlayerParts.Shade.DARK))
         shoot("player-parts-large-phone")
     }
 
-    @Test fun wallPreview() { open(Look.WALL, frame = true); shoot("player-wall") }
-    @Test fun wallPaused() { open(Look.WALL, state(ItemKind.MOVIE), playing = false); shoot("player-wall-paused") }
-    @Test fun wallDetails() { open(Look.WALL, tab = InfoTab.DETAILS); shoot("player-wall-details") }
-    @Test fun wall() { open(Look.WALL); shoot("player-wall") }
-    @Test fun index() { open(Look.INDEX); shoot("player-index") }
-    @Test @Config(qualifiers = SIDE) fun wallOnAPhoneSideways() { open(Look.WALL); shoot("player-wall-side") }
-    @Test @Config(qualifiers = SIDE) fun indexOnAPhoneSideways() { open(Look.INDEX); shoot("player-index-side") }
-    @Test @Config(qualifiers = UPRIGHT) fun wallUpright() { open(Look.WALL); shoot("player-wall-phone") }
-    @Test @Config(qualifiers = UPRIGHT) fun indexUpright() { open(Look.INDEX); shoot("player-index-phone") }
+    @Test fun stagePreview() { open(Look.STAGE, frame = true); shoot("player-stage-frame") }
+    @Test fun stagePaused() { open(Look.STAGE, state(ItemKind.MOVIE), playing = false); shoot("player-stage-paused") }
+    @Test fun stageDetails() { open(Look.STAGE, tab = InfoTab.DETAILS); shoot("player-stage-details") }
+    @Test fun stage() { open(Look.STAGE); shoot("player-stage") }
+    @Test @Config(qualifiers = SIDE) fun stageOnAPhoneSideways() { open(Look.STAGE); shoot("player-stage-side") }
+    @Test @Config(qualifiers = UPRIGHT) fun stageUpright() { open(Look.STAGE); shoot("player-stage-phone") }
 
     @Test
     @Config(qualifiers = UPRIGHT)
-    fun wallUprightKeepsEveryToolInReach() {
-        open(Look.WALL)
-        shoot("player-wall-phone")
+    fun stageUprightKeepsEveryToolInReach() {
+        open(Look.STAGE)
+        shoot("player-stage-upright")
         rule.onNodeWithContentDescription("إيقاف مؤقت").performClick()
         rule.onNodeWithContentDescription("الترجمة: العربية").performClick()
         rule.onNodeWithContentDescription("رجوع").performClick()

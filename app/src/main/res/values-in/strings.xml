@@ -161,8 +161,6 @@
     <string name="login_advanced">Opsi lanjutan</string>
     <string name="login_qr">Kode QR Quick Connect</string>
     <string name="set_look">Antarmuka</string>
-    <string name="look_wall">Tembok</string>
-    <string name="look_index">Indeks</string>
     <string name="look_classic">Klasik</string>
     <string name="time_hours_minutes">%1$s j %2$s mnt</string>
     <string name="time_hours">%1$s j</string>

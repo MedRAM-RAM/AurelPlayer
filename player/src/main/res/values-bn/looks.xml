@@ -92,11 +92,7 @@
     <string name="player_speed_normal">স্বাভাবিক</string>
     <string name="design_form">ডিজাইন</string>
     <string name="design_form_plain">শুধু বোতাম</string>
-    <string name="design_form_posters">পরের শিরোনামসহ</string>
     <string name="design_form_logos">লোগোসহ</string>
-    <string name="design_form_film">চলচ্চিত্রের ফিতা</string>
-    <string name="design_form_chapters">অধ্যায়ের নাম</string>
-    <string name="design_form_note">সার্ভারে ছবি বা অধ্যায় না থাকলে সাধারণ টাইমলাইন দেখা যায়।</string>
     <string name="design_menu">চলার সময় সেটিংস</string>
     <string name="design_menu_panel">চলচ্চিত্রের পাশে প্যানেল</string>
     <string name="design_menu_reels">চলচ্চিত্রের ওপর রিল</string>

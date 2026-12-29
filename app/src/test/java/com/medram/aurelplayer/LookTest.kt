@@ -106,16 +106,17 @@ abstract class LookTest(private val look: Look) {
         rule.runOnIdle { assertEquals(Route.Settings, stack.top) }
     }
 
-    /** The bar stays in its place on every page; at the top it begins with the search, at the foot with the open place. */
-    internal fun persistentBar(style: AppParts.TvBar = AppParts.TvBar.WORDS) {
+    /** The bar stays in its place on every page. */
+    internal fun persistentBar(style: AppParts.TvBar = AppParts.TvBar.TOP) {
         open(AppParts(tvBar = style))
         val top = style == AppParts.TvBar.TOP
-        val first = if (top) "البحث" else "الرئيسية"
+        val first = "الرئيسية"
         val bar = rule.onNodeWithTag("top-bar")
         val bounds = bar.getUnclippedBoundsInRoot()
         if (top) press("U") else pressBack()
         rule.onNodeWithText(first).assertIsFocused()
-        press(if (top) "D" else "U")
+        // Back into the page: down from the top, and away from the edge the places stand on.
+        press(if (top) "D" else if (style == AppParts.TvBar.RIGHT) "L" else "R")
         rule.onNodeWithTag("rows").assertIsFocused()
         for ((name, route) in listOf("home" to Route.Home, "search" to Route.Search, "library" to Route.Libraries,
             "settings" to Route.Settings, "title" to Route.Detail(SampleLibrary.sintel.id.toString()))) {

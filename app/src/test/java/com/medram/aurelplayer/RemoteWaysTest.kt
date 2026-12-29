@@ -50,7 +50,7 @@ class RemoteWaysTest {
         ScreenCache.put("home", home.copy(latest = home.latest.map { (l, items) -> l to items.map { it.copy(backdropUrl = it.backdropUrl ?: "file:///none") } }))
     }
 
-    private fun open(parts: AppParts = AppParts(tvBar = AppParts.TvBar.SIDE)) {
+    private fun open(parts: AppParts = AppParts(tvBar = AppParts.TvBar.RIGHT)) {
         rule.setContent {
             keys = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             AurelTheme(Look.CLASSIC, parts) {
@@ -122,32 +122,14 @@ class RemoteWaysTest {
         assertAt(SampleLibrary.laundromat.name)
     }
 
-    @Test fun wordsAtTheFootNeverHideWhereTheRemoteIs() = foot(AppParts.TvBar.WORDS)
-    @Test fun picturesAtTheFootNeverHideWhereTheRemoteIs() = foot(AppParts.TvBar.PICTURES)
-    @Test fun aPlateAtTheFootNeverHidesWhereTheRemoteIs() = foot(AppParts.TvBar.FLOATING)
-
-    private fun foot(style: AppParts.TvBar) {
-        open(AppParts(tvBar = style))
+    @Test
+    fun aBarOnTheLeftIsReachedFromTheEndOfARow() {
+        open(AppParts(tvBar = AppParts.TvBar.LEFT))
         assertAt("الرئيسية")
-        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-start")
-        rule.press("LL")
-        assertAt("المكتبة")
-        rule.press("U")
-        repeat(8) {
-            rule.waitForIdle()
-            // Its pictures rise while the remote is on them.
-            val bar = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
-            val at = rule.onNode(isFocused()).getUnclippedBoundsInRoot()
-            assertTrue("hidden behind the bar: $at under $bar", at.top >= bar.top || at.bottom <= bar.top && at.top >= 0.dp)
-            rule.press("D")
-        }
-        // Down past the end of the page leads to the open place.
+        rule.press("R")
+        rule.press("LLLLLLLLLLLL")
         assertAt("الرئيسية")
-        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-end")
-        rule.press("U")
-        SampleLibrary.shoot(rule, "remote-${style.name.lowercase()}-page")
-        back()
-        assertAt("الرئيسية")
+        SampleLibrary.shoot(rule, "remote-left-bar")
     }
 
     @Test
