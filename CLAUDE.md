@@ -17,3 +17,9 @@ Every release is exactly **one step** above the release before it, however big t
   `1.2.01`, `1.2.02`, ...; after `1.2.1` come `1.2.11`, `1.2.12`, ...
 - The stable after some betas is one step above the last **stable**: `1.2.0`, `1.2.01`, `1.2.02`, then `1.2.1` (not `1.3.0`).
 - Before you choose a number, look up the newest release and the newest stable, and count from them.
+
+## Design skills
+- `impeccable` leads any UI change (design, critique, polish). `genjutsu` adds craft on top: `cast` for one motion or
+  effect (its Compose modules), `paint` for a whole new visual direction, `bunshin` and `kai` are for websites only.
+- The app's own rules win over every skill: one design for the three looks (`docs/DECISIONS.md`, 3.0.2), selected is
+  white, no new libraries or downloads without the owner's yes.
