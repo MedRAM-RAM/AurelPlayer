@@ -52,6 +52,7 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.BarDesignScreen
 import com.medram.aurelplayer.ui.looks.LibraryDesignScreen
 import com.medram.aurelplayer.ui.looks.PagesDesignScreen
+import com.medram.aurelplayer.ui.looks.TitleDesignScreen
 import com.medram.aurelplayer.ui.screens.LibrariesContent
 import com.medram.aurelplayer.ui.screens.LibraryGrid
 import com.medram.aurelplayer.ui.screens.LibraryResults
@@ -139,10 +140,39 @@ class AppDesignTest {
         assertEquals(Look.INDEX, runBlocking { app.settings.currentUi().look })
     }
 
+    @Test fun previewAndApplyTitlePages() {
+        show { TitleDesignScreen(null) }
+        rule.onNodeWithText("تطبيق").assertIsNotEnabled()
+        rule.onNodeWithText("بانوراما").performClick().assertIsSelected()
+        rule.onNodeWithText("زجاج").performClick().assertIsSelected()
+        rule.onNodeWithText(app.getString(R.string.size_large)).performScrollTo().performClick()
+        for (option in listOf(R.string.detail_logo, R.string.detail_cards, R.string.detail_pin)) {
+            rule.onNodeWithText(app.getString(option)).performScrollTo().performClick()
+        }
+        assertEquals(null, runBlocking { app.settings.currentUi() }.app.details)
+        SampleLibrary.shoot(rule, "title-editor")
+        rule.onNodeWithText("تطبيق").performClick()
+        val expected = AppParts.TitleDesign(AppParts.TitleLayout.GLASS, PlayerParts.Size.LARGE, logo = false, pin = true, cards = true)
+        rule.waitUntil(5000) { app.ui.value.app.details == expected }
+        assertEquals(expected, runBlocking { app.settings.currentUi() }.app.details)
+        rule.onNodeWithText(app.getString(R.string.player_look_reset)).performScrollTo().performClick()
+        rule.onNodeWithText("تطبيق").performClick()
+        rule.waitUntil(5000) { app.ui.value.app.details == null }
+    }
+
+    @Test @Config(qualifiers = TV) fun titlePagesWithRemote() {
+        show { TitleDesignScreen(null) }
+        rule.onNodeWithText("سينما").assertIsFocused()
+        rule.press("LO")
+        rule.onNodeWithText("زجاج").assertIsSelected()
+        rule.onNodeWithText(app.getString(R.string.detail_pin)).assertDoesNotExist()
+        SampleLibrary.shoot(rule, "title-editor-tv")
+    }
+
     @Test fun everySubjectHasItsPage() {
         show { SettingsPartScreen("LOOK", actions) {} }
-        for (name in listOf("الواجهة", "الشريط السفلي", "المكتبات")) rule.onNodeWithText(name).performClick()
-        assertEquals(listOf(Route.Looks, Route.BarLooks, Route.LibraryLooks), gone)
+        for (name in listOf("الواجهة", "صفحة العرض", "الشريط السفلي", "المكتبات")) rule.onNodeWithText(name).performClick()
+        assertEquals(listOf(Route.Looks, Route.TitleLooks, Route.BarLooks, Route.LibraryLooks), gone)
     }
 
     @Test @Config(qualifiers = TV) fun aTelevisionHasItsBarUnderAnotherName() {

@@ -68,4 +68,13 @@
     <string name="bar_lift">距离边缘</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">在页面旁边</string>
+    <string name="set_title_design">电影和剧集页面</string>
+    <string name="detail_cinema">影院</string>
+    <string name="detail_glass">玻璃</string>
+    <string name="detail_panorama">全景</string>
+    <string name="detail_pick">选择要自定义的布局</string>
+    <string name="detail_cover">封面高度</string>
+    <string name="detail_logo">有作品标志时优先显示</string>
+    <string name="detail_pin">将播放按钮固定在底部</string>
+    <string name="detail_cards">横向排列剧集</string>
 </resources>

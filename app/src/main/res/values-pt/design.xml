@@ -68,4 +68,13 @@
     <string name="bar_lift">Distância da borda</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Ao lado da página</string>
+    <string name="set_title_design">Páginas de filmes e séries</string>
+    <string name="detail_cinema">Cinema</string>
+    <string name="detail_glass">Vidro</string>
+    <string name="detail_panorama">Panorama</string>
+    <string name="detail_pick">Escolha um layout para personalizar</string>
+    <string name="detail_cover">Altura da capa</string>
+    <string name="detail_logo">Mostrar o logotipo do título se disponível</string>
+    <string name="detail_pin">Fixar o botão de reprodução embaixo</string>
+    <string name="detail_cards">Exibir episódios em uma linha horizontal</string>
 </resources>

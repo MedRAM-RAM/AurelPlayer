@@ -208,12 +208,12 @@ private fun About(face: TitleFace, style: TitleStyle) {
 
 /** The primary action keeps the reading edge. Starting over belongs beside Resume. */
 @Composable
-internal fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modifier: Modifier) {
+internal fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modifier: Modifier, pinned: Boolean = false) {
     val target = page.target
-    val resume = target?.takeIf { page.resumable }
+    val resume = target?.takeIf { !pinned && page.resumable }
     val shape = RoundedCornerShape(if (start) 12.dp else 18.dp)
     Column(modifier, horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
-        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES || page.inside != null) {
+        if (!pinned && (page.item.isPlayable || page.item.kind == ItemKind.SERIES || page.inside != null)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextAction(
                     playLabel(page.item, target), { page.play(actions) }, Modifier.weight(1f),

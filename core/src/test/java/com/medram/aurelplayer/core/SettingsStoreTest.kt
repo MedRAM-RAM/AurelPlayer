@@ -24,6 +24,22 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SettingsStoreTest {
+    @Test fun titlePagePreferencesRoundTripAndStayIndependent() {
+        val base = AppParts(corner = 14, barScale = 80, living = false)
+        for (layout in AppParts.TitleLayout.entries) {
+            val style = AppParts.TitleDesign(layout, PlayerParts.Size.LARGE, logo = false, pin = true, cards = true)
+            val next = base.copy(details = style)
+            val patched = next.patch(base.encode() + ",unknown=kept", base)
+            assertTrue(patched.contains("unknown=kept"))
+            assertEquals(next, AppParts.decode(patched))
+            assertEquals(style, next.plainPages().plainBar().plainLibraries().details)
+            assertEquals(base, AppParts.decode(base.patch(patched, next)))
+        }
+        assertNull(AppParts.decode("detailLayout=FUTURE,detailCover=BIG").details)
+        assertEquals(AppParts.TitleDesign(AppParts.TitleLayout.GLASS),
+            AppParts.decode("detailLayout=GLASS,detailLogo=bad,detailPin=bad,detailCover=bad").details)
+    }
+
     @Test fun retiredAndUnknownLooksAreRewrittenOnce() = runTest(UnconfinedTestDispatcher()) {
         val file = File.createTempFile("migration", ".preferences_pb").also { it.delete() }
         val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }

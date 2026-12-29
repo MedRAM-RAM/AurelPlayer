@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.14 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) brings quicker playback, clearer navigation and removable library filters to Classic, Wall and Index.
+**Latest release** [3.0.15 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds three customizable layouts for movies, series and episodes. The Home tab now uses the Aurel Player mark.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -42,6 +42,10 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 - On a television, Back leads from anywhere on a page to the menu with Home, Search, Favorites and Settings, and from there out of the app.
 
 ## The look of the app
+
+In **Settings → Appearance → Movie and series pages**, select a preview and tap **Apply**. Cinema centers the title and playback controls. Glass puts the title and actions on a tinted panel. Panorama uses wide artwork and a row of circular shortcuts, with a trailer button when available.
+Choose the cover height, logo or text, and a list or a horizontal row for episodes. On touchscreens you can keep playback controls above the bottom bar while scrolling.
+The original layout stays in place until you apply a design. Reset this page to return to the layout of the current look.
 
 Choose the size of posters and title cards in **Settings → Appearance → Interface**. Wall and Index share one size. Classic follows it until you choose a size in Classic.
 The same page controls the home layout, background, picture corners and font. **Bottom bar** and **Libraries** have separate previews for navigation and library tiles.

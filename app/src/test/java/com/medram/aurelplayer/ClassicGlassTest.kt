@@ -53,6 +53,8 @@ class ClassicGlassTest {
             }
         }
         rule.onNodeWithTag("bar-back").assertDoesNotExist()
+        rule.onNodeWithTag("home-mark", useUnmergedTree = true).assertIsDisplayed()
+        SampleLibrary.shoot(rule, "launcher-home")
         rule.onNodeWithText("المكتبة").performClick()
         rule.onNodeWithText("المكتبة").assertIsSelected()
         rule.runOnIdle {

@@ -86,6 +86,7 @@ import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.WideCard
 import com.medram.aurelplayer.ui.components.artworkShape
+import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.ui.components.framed
 import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
@@ -119,6 +120,20 @@ internal fun DetailContent(
     from: Sources = LocalContext.current.app.client.let { remember(it) { Sources(it) } },
     season: UUID? = null,
 ) {
+    val design = LocalAppParts.current.details
+    if (design != null && load.state == Load.Loading) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
+            TitleSkeleton(design.coverHeight(maxWidth, maxHeight - LocalFoot.current))
+            DetailBack(onBack)
+        }
+        return
+    }
+    if (design != null && load.state is Load.Ok) {
+        val page = rememberTitlePage(load.state.value, load.reload, from, season)
+        DesignedTitle(page, design, actions, onBack)
+        if (page.menu.value) TitleMenu(page, actions, onBack)
+        return
+    }
     if (LocalLook.current != Look.CLASSIC) {
         LookTitle(load, actions, onBack) { rememberTitlePage(it, load.reload, from, season) }
         return
@@ -171,7 +186,7 @@ internal fun DetailContent(
 }
 
 @Composable
-private fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
+internal fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
     val visible by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     AnimatedVisibility(
         visible, modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp),
@@ -187,7 +202,7 @@ private fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
 }
 
 /** What follows the header of a title page, down to the people and similar titles. On a [wide] page the episodes stand side by side. */
-internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false) {
+internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false, castFirst: Boolean = false) {
     val item = page.item
     val siblings = item.kind == ItemKind.EPISODE && page.seasons != null
     val episodesToShow = page.episodeList
@@ -223,6 +238,12 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
             }
         }
     }
+    fun cast() {
+        if (page.people.isNotEmpty()) item(key = "cast") {
+            CastRow(page.people) { actions.go(Route.Person(it.id.toString(), it.name)) }
+        }
+    }
+    if (castFirst) cast()
     page.inside?.let { inside ->
         when (val state = inside.state) {
             is Load.Fail -> item { ErrorBox(state.message, inside.reload) }
@@ -233,7 +254,7 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
     if (page.extras.isNotEmpty()) item(key = "extras") {
         CardRow(stringResource(R.string.extras), page.extras, key = { it.id }) { WideCard(it, { actions.play(it, false) }) }
     }
-    if (page.people.isNotEmpty()) item(key = "cast") { CastRow(page.people) { actions.go(Route.Person(it.id.toString(), it.name)) } }
+    if (!castFirst) cast()
     if (page.similar.isNotEmpty()) item(key = "similar") {
         CardRow(stringResource(R.string.similar), page.similar, key = { it.id }) { Poster(it, { actions.open(it) }) }
     }
@@ -247,7 +268,7 @@ private fun TitleRow(name: String, titles: List<Item>, actions: Actions, at: Ite
 }
 
 @Composable
-private fun Synopsis(item: Item, modifier: Modifier) {
+internal fun Synopsis(item: Item, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
         item.overview?.takeIf { it.isNotBlank() }?.let { text ->
             var open by rememberSaveable(item.id) { mutableStateOf(false) }
@@ -279,39 +300,63 @@ private fun EpisodeRow(ep: Item, next: Boolean, onClick: () -> Unit) {
             .clickable(enabled = !ep.missing, role = Role.Button, onClick = onClick).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape)) {
-            val still = ep.thumbUrl ?: ep.backdropUrl
-            if (next && still == null) Box(Modifier.matchParentSize().background(Aurel.card))
-            else Artwork(still, Modifier.matchParentSize().absent(ep))
-            Box(Modifier.matchParentSize().background(photoShade))
-            if (next) Box(
-                Modifier.align(Alignment.Center).size(32.dp).background(Color.Black.copy(alpha = 0.62f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Icon(PlayerIcons.Play, stringResource(R.string.home_next_up), tint = Color.White, modifier = Modifier.size(17.dp)) }
-            Row(
-                Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (ep.played) Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Aurel.text, modifier = Modifier.size(16.dp))
-                ep.runtimeMs?.let {
-                    Text(remember(it) { PlaybackRules.formatTime(it) }, style = MaterialTheme.typography.labelMedium, color = Aurel.text)
-                }
-            }
-            ep.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
-        }
+        EpisodeStill(ep, next, Modifier.fillMaxWidth(0.4f))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(listOfNotNull(ep.index?.let { "$it." }, ep.name).joinToString(" "), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (ep.missing) Text(timeWords().airing(ep), style = MaterialTheme.typography.bodySmall, color = Aurel.text)
+            EpisodeName(ep)
             ep.overview?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
 
 @Composable
+private fun EpisodeStill(ep: Item, next: Boolean, modifier: Modifier) {
+    Box(modifier.aspectRatio(16f / 9f).clip(artworkShape)) {
+        val still = ep.thumbUrl ?: ep.backdropUrl
+        if (next && still == null) Box(Modifier.matchParentSize().background(Aurel.card))
+        else Artwork(still, Modifier.matchParentSize().absent(ep))
+        Box(Modifier.matchParentSize().background(photoShade))
+        if (next) Box(
+            Modifier.align(Alignment.Center).size(32.dp).background(Color.Black.copy(alpha = 0.62f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(PlayerIcons.Play, stringResource(R.string.home_next_up), tint = Color.White, modifier = Modifier.size(17.dp)) }
+        Row(
+            Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (ep.played) Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Aurel.text, modifier = Modifier.size(16.dp))
+            ep.runtimeMs?.let {
+                Text(remember(it) { PlaybackRules.formatTime(it) }, style = MaterialTheme.typography.labelMedium, color = Aurel.text)
+            }
+        }
+        ep.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter)) }
+    }
+}
+
+@Composable
+private fun EpisodeName(ep: Item) {
+    Text(listOfNotNull(ep.index?.let { "$it." }, ep.name).joinToString(" "), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (ep.missing) Text(timeWords().airing(ep), style = MaterialTheme.typography.bodySmall, color = Aurel.text)
+}
+
+@Composable
 private fun EpisodeCards(episodes: List<Item>, next: Item?, onOpen: (Item) -> Unit) {
     val row = rememberLazyListState(episodes.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
+    val numbered = LocalAppParts.current.details?.cards == true
+    val width = (if (television()) 242.dp else 204.dp) * cardScale()
     LazyRow(Modifier.padding(top = 8.dp), state = row, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(episodes, key = { it.id }, contentType = { "episode" }) { WideCard(it, { onOpen(it) }) }
+        items(episodes, key = { it.id }, contentType = { "episode" }) { ep ->
+            if (!numbered) WideCard(ep, { onOpen(ep) })
+            else {
+                val current = ep.id == next?.id
+                Column(Modifier.width(width).clip(RoundedCornerShape(14.dp))
+                    .background(if (current) Aurel.line else Color.Transparent).tvFocus()
+                    .clickable(enabled = !ep.missing, role = Role.Button) { onOpen(ep) }.padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EpisodeStill(ep, current, Modifier.fillMaxWidth())
+                    EpisodeName(ep)
+                }
+            }
+        }
     }
 }
 

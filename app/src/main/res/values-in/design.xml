@@ -68,4 +68,13 @@
     <string name="bar_lift">Jarak dari tepi</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Di samping halaman</string>
+    <string name="set_title_design">Halaman film dan serial</string>
+    <string name="detail_cinema">Sinema</string>
+    <string name="detail_glass">Kaca</string>
+    <string name="detail_panorama">Panorama</string>
+    <string name="detail_pick">Pilih tata letak untuk disesuaikan</string>
+    <string name="detail_cover">Tinggi sampul</string>
+    <string name="detail_logo">Tampilkan logo judul jika tersedia</string>
+    <string name="detail_pin">Sematkan tombol putar di bawah</string>
+    <string name="detail_cards">Tampilkan episode dalam baris horizontal</string>
 </resources>

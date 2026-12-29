@@ -68,4 +68,13 @@
     <string name="bar_lift">Abstand von der Kante</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Neben der Seite</string>
+    <string name="set_title_design">Filme und Serien</string>
+    <string name="detail_cinema">Kino</string>
+    <string name="detail_glass">Glas</string>
+    <string name="detail_panorama">Panorama</string>
+    <string name="detail_pick">Layout zum Anpassen auswählen</string>
+    <string name="detail_cover">Bildhöhe</string>
+    <string name="detail_logo">Titellogo anzeigen, falls vorhanden</string>
+    <string name="detail_pin">Wiedergabetaste unten fixieren</string>
+    <string name="detail_cards">Folgen in einer Reihe anzeigen</string>
 </resources>

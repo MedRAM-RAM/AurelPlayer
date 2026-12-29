@@ -73,4 +73,13 @@
     <string name="bar_lift">البعد عن الحافة</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">بجانب الصفحة</string>
+    <string name="set_title_design">صفحة العرض</string>
+    <string name="detail_cinema">سينما</string>
+    <string name="detail_glass">زجاج</string>
+    <string name="detail_panorama">بانوراما</string>
+    <string name="detail_pick">اختر تصميمًا لتخصيصه</string>
+    <string name="detail_cover">ارتفاع الغلاف</string>
+    <string name="detail_logo">عرض شعار العمل عند توفّره</string>
+    <string name="detail_pin">تثبيت زر التشغيل أسفل الشاشة</string>
+    <string name="detail_cards">عرض الحلقات في صف أفقي</string>
 </resources>

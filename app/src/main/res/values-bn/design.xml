@@ -68,4 +68,13 @@
     <string name="bar_lift">প্রান্ত থেকে দূরত্ব</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">পাতার পাশে</string>
+    <string name="set_title_design">সিনেমা ও সিরিজের পাতা</string>
+    <string name="detail_cinema">সিনেমা</string>
+    <string name="detail_glass">কাচ</string>
+    <string name="detail_panorama">প্যানোরামা</string>
+    <string name="detail_pick">পরিবর্তন করতে একটি নকশা বাছুন</string>
+    <string name="detail_cover">প্রচ্ছদের উচ্চতা</string>
+    <string name="detail_logo">লোগো থাকলে দেখান</string>
+    <string name="detail_pin">প্লে বোতামটি নিচে স্থির রাখুন</string>
+    <string name="detail_cards">পর্বগুলো এক সারিতে দেখান</string>
 </resources>

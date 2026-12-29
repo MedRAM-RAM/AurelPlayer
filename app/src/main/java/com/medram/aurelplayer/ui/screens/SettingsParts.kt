@@ -88,6 +88,7 @@ import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.looks.TextAction
 import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.looks.bytes
+import com.medram.aurelplayer.ui.looks.label
 import com.medram.aurelplayer.ui.looks.pictures
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.looks.title
@@ -242,6 +243,9 @@ private fun Desk.Appearance() {
     val tv = television()
     SetGroup {
         SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), LibraryIcons.Layers, leads = true) { actions.go(Route.Looks) }
+        SetRow(stringResource(R.string.set_title_design),
+            stringResource(ui.app.details?.layout?.label ?: R.string.design_as_it_is),
+            LibraryIcons.Film, leads = true) { actions.go(Route.TitleLooks) }
         if (ui.look != Look.CLASSIC) {
             SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), LibraryIcons.List, leads = true) { actions.go(Route.HomeRows) }
         }

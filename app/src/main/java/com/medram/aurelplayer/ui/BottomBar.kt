@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import com.medram.aurelplayer.ui.components.calmSpring
 import com.medram.aurelplayer.ui.looks.LocalBackdrop
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -172,10 +174,10 @@ internal fun BottomBar(stack: BackStack, page: () -> Color) {
     }
 }
 
-private class Destination(val route: Route, val icon: ImageVector, val classic: ImageVector, val label: Int)
+private class Destination(val route: Route, val icon: ImageVector?, val classic: ImageVector?, val label: Int)
 
 private val destinations = listOf(
-    Destination(Route.Home, PlayerIcons.Home, AurelIcons.Home, R.string.tab_home),
+    Destination(Route.Home, null, null, R.string.tab_home),
     Destination(Route.Search, PlayerIcons.Search, AurelIcons.Search, R.string.tab_search),
     Destination(Route.Libraries, PlayerIcons.Shelves, AurelIcons.Library, R.string.tab_library),
     Destination(Route.Settings, PlayerIcons.Options, AurelIcons.Settings, R.string.tab_settings),
@@ -240,7 +242,7 @@ private fun RowScope.Places(stack: BackStack, parts: AppParts, look: Look, dark:
 
 /** One place. Tapping the open one goes back to its top. */
 @Composable
-private fun Place(stack: BackStack, route: Route, icon: ImageVector, label: Int, parts: AppParts, look: Look, dark: Boolean, glass: Boolean, modifier: Modifier) {
+private fun Place(stack: BackStack, route: Route, icon: ImageVector?, label: Int, parts: AppParts, look: Look, dark: Boolean, glass: Boolean, modifier: Modifier) {
     val open = stack.tab == route
     val ink = if (dark) Color.Black else Color.White
     val tint by animateColorAsState(if (open) ink else ink.copy(alpha = if (glass) 0.82f else if (dark) 0.6f else 0.62f), tween(200), label = "place")
@@ -257,7 +259,17 @@ private fun Place(stack: BackStack, route: Route, icon: ImageVector, label: Int,
         Column(
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, if (named) null else name, tint = tint, modifier = Modifier.size(25.dp * (parts.barScale / 100f)))
+            val size = Modifier.size(25.dp * (parts.barScale / 100f))
+            val description = if (named) null else name
+            if (icon == null) {
+                // The launcher artwork occupies the central 48 units of its 108-unit adaptive canvas.
+                val color = open && !dark
+                Icon(
+                    painterResource(if (color) R.drawable.ic_launcher_foreground else R.drawable.ic_launcher_monochrome),
+                    description, tint = if (color) Color.Unspecified else tint,
+                    modifier = size.scale(1.94f).testTag("home-mark"),
+                )
+            } else Icon(icon, description, tint = tint, modifier = size)
             if (named) Text(
                 name, Modifier.padding(top = 2.dp), color = tint, style = letters,
                 fontWeight = if (open) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,

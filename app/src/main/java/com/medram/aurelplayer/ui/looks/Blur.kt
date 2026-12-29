@@ -61,8 +61,8 @@ internal val LocalBackdrop = compositionLocalOf<HazeState?> { null }
 internal fun livingPhone() = LocalLook.current == Look.CLASSIC && LocalAppParts.current.living && !television()
 
 @Composable
-internal fun rememberBackdrop(): HazeState? =
-    if (livingPhone() && Build.VERSION.SDK_INT >= 31 && !LocalSample.current && LocalView.current.isHardwareAccelerated)
+internal fun rememberBackdrop(enabled: Boolean = livingPhone()): HazeState? =
+    if (enabled && !television() && Build.VERSION.SDK_INT >= 31 && !LocalSample.current && LocalView.current.isHardwareAccelerated)
         rememberHazeState()
     else null
 

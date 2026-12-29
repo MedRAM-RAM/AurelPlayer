@@ -126,7 +126,7 @@ private val grounds = listOf(
     0xFF000000 to R.string.ground_black, 0xFF17181B to R.string.ground_graphite, 0xFF0B1424 to R.string.ground_blue, 0xFF0A1B16 to R.string.ground_green,
     0xFF1B0F22 to R.string.ground_plum, 0xFF211018 to R.string.ground_wine, 0xFF1D140C to R.string.ground_brown,
 )
-private val sizes = listOf(Size.SMALL to R.string.size_small, Size.MEDIUM to R.string.size_medium, Size.LARGE to R.string.size_large)
+internal val sizes = listOf(Size.SMALL to R.string.size_small, Size.MEDIUM to R.string.size_medium, Size.LARGE to R.string.size_large)
 
 /** The pages of the app: how the home page is arranged, the colours, the corners of pictures and the font. */
 @Composable
@@ -312,7 +312,7 @@ private fun Screens(modifier: Modifier, words: String, first: @Composable () -> 
 
 /** A page laid out for the whole screen and made as small as the place for it. Nothing here can be pressed or reached. */
 @Composable
-private fun Screen(modifier: Modifier, upright: Boolean = false, content: @Composable () -> Unit) {
+internal fun Screen(modifier: Modifier, upright: Boolean = false, onPreviewTap: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val real = LocalConfiguration.current
     val screen = remember(real, upright) {
         if (!upright || real.screenHeightDp >= real.screenWidthDp) real
@@ -328,7 +328,7 @@ private fun Screen(modifier: Modifier, upright: Boolean = false, content: @Compo
             Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.systemBars).focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) { content() }
         }
         // Lies over the page and takes every touch.
-        Box(Modifier.fillMaxSize().border(1.dp, Aurel.line2, shape).pointerInput(Unit) { detectTapGestures { } })
+        Box(Modifier.fillMaxSize().border(1.dp, Aurel.line2, shape).pointerInput(onPreviewTap) { detectTapGestures { onPreviewTap?.invoke() } })
     }
 }
 
