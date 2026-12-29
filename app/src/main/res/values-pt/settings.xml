@@ -35,5 +35,5 @@
     <string name="set_sync_hint">Escuta as vozes e move legendas adicionadas que vêm muito cedo ou tarde demais</string>
     <string name="set_find_intros">Reconhecer as intros e os créditos</string>
     <string name="set_find_intros_hint">Compara o som dos episódios quando o servidor não os marca, na sua rede doméstica</string>
-    <string name="set_living">Movimento e vidro</string>
+    <string name="set_living">Movimento</string>
 </resources>

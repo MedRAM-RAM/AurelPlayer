@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.2](https://github.com/MedRAM-RAM/AurelPlayer/releases) gives every title page the color of its artwork, unifies the three looks and shortens the appearance settings.
+**Latest release** [3.0.21 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) rebuilds the television wall with larger posters from edge to edge, removes the glass effect and brings the plain player controls back.
 
 Stable Downloader addresses starting with 2.14.3
 

@@ -664,7 +664,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
 
         if (state.stillWatching) {
             Scrim {
-                GlassDialog(
+                PlayerDialog(
                     title = stringResource(R.string.player_still_watching),
                     text = stringResource(R.string.player_still_watching_text),
                     confirm = stringResource(R.string.player_continue),
@@ -677,7 +677,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
         }
         state.error?.let { err ->
             Scrim {
-                GlassDialog(
+                PlayerDialog(
                     title = stringResource(R.string.player_error),
                     text = err,
                     confirm = stringResource(if (state.canRetryTranscode) R.string.player_retry_transcode else R.string.player_close),
@@ -985,7 +985,7 @@ internal fun Controls(
         drawingInsets,
     )
     if (!tv && info == null && sight == null && Shortcut.LOCK in Shortcut.resolve(state.settings.buttons)) LockPlace {
-        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK).controlGlass()) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
+        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK)) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
     }
 }
 
@@ -1123,7 +1123,7 @@ internal fun CastPane(item: Item) {
 @Composable
 fun SeekButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.player_seek_forward else R.string.player_seek_back, seconds)
-    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).controlEmphasis().tvFocus(ring = false).controlGlass(1.dp).semantics { contentDescription = label }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(60.dp).controlEmphasis().tvFocus(ring = false).semantics { contentDescription = label }) {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.SeekBack, null, tint = Color.White, modifier = Modifier.size(42.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
             Text(seconds.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
@@ -1214,7 +1214,7 @@ private fun SeekBar(
     }
 }
 
-/** Brightness or volume while dragging: a figure, a thin bar and an icon on a small glass pill. */
+/** Brightness or volume while dragging: a figure, a thin bar and an icon beside the picture. */
 @Composable
 private fun LevelIndicator(volume: Boolean, value: Float) {
     val pct = (value * 100).roundToInt()
@@ -1245,7 +1245,7 @@ private fun SkipButton(text: String, onClick: () -> Unit, armed: Boolean, modifi
     val ink = if (armed) Color(0xFF111113) else Color.White
     Row(
         modifier.height(48.dp).controlEmphasis().tvFocus(ring = false).clip(RoundedCornerShape(8.dp))
-            .then(if (armed) Modifier.background(Color.White) else Modifier.controlGlass(1.dp)).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
+            .then(if (armed) Modifier.background(Color.White) else Modifier).clickable(onClick = onClick).padding(horizontal = if (armed) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = if (armed) TextStyle.Default else TextStyle(shadow = TextShadow))

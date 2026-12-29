@@ -11,7 +11,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import android.content.res.Configuration
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
@@ -22,11 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import com.medram.aurelplayer.ui.components.calmSpring
-import com.medram.aurelplayer.ui.looks.LocalBackdrop
-import com.medram.aurelplayer.ui.looks.glass
 import com.medram.aurelplayer.player.television
-import com.medram.aurelplayer.ui.looks.rememberBackdrop
-import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,7 +76,7 @@ import com.medram.aurelplayer.ui.theme.LocalAppParts
 internal fun AppParts.floats(): Boolean = bar == Bar.FLOAT && !television() &&
     LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
-/** Only a visible glass Back button replaces the page's own arrow. */
+/** Only a visible Back button of the bar replaces the page's own arrow. */
 internal val LocalFootBack = compositionLocalOf { false }
 
 /** Space occupied by the bottom overlay, including the active playback strips. */
@@ -110,20 +109,25 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
     val parts = LocalAppParts.current
     val floats = bar && parts.floats()
     val backAtFoot = floats && stack.entries.size > 1
-    val backdrop = rememberBackdrop()
     val open = remember { PageGround() }
-    val base = { open.color?.invoke() ?: ground() }
-    val source = if (backdrop == null) Modifier else Modifier.hazeSource(backdrop)
+    // Another page, another colour: it changes while the pages change places, starting from what was last drawn.
+    val drawn = remember { arrayOfNulls<Color>(1) }
+    val from = remember(stack.top) { drawn[0] }
+    val turn = remember(stack.top) { Animatable(if (from == null) 1f else 0f) }
+    LaunchedEffect(turn) { turn.animateTo(1f, tween(220)) }
+    val base = {
+        val to = open.color?.invoke() ?: ground()
+        if (from == null || turn.value >= 1f) to else lerp(from, to, turn.value)
+    }
     var height by remember { mutableIntStateOf(0) }
     val room = with(androidx.compose.ui.platform.LocalDensity.current) { height.toDp() }
     // What the page leaves free, beside the places of a television, has its colour too.
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(base()) }) {
+    Box(Modifier.fillMaxSize().drawBehind { base().let { drawn[0] = it; drawRect(it) } }) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().then(source)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 CompositionLocalProvider(
                     LocalFoot provides if (floats) room else 0.dp,
                     LocalFootBack provides backAtFoot,
-                    LocalBackdrop provides backdrop,
                     LocalPageGround provides open,
                     content = page,
                 )
@@ -140,7 +144,7 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
         })
         if (floats) Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { height = it.height }) {
             strips()
-            CompositionLocalProvider(LocalBackdrop provides backdrop) { BottomBar(stack, base) }
+            BottomBar(stack, base)
         }
     }
 }

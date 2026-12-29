@@ -129,7 +129,7 @@ internal fun TitleSheet(item: Item, note: String?, onDismiss: () -> Unit, choice
         dragHandle = null, scrimColor = Color.Black.copy(alpha = 0.45f),
     ) {
         Column(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.92f)
-            .glass(shape, Aurel.card2, opacity = 0.82f).navigationBarsPadding().testTag("title-sheet")) {
+            .background(Aurel.card2, shape).navigationBarsPadding().testTag("title-sheet")) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp)
                 .size(38.dp, 4.dp).background(Color.White.copy(alpha = 0.42f), RoundedCornerShape(2.dp)))
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {

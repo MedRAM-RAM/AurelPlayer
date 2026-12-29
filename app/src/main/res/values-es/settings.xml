@@ -35,5 +35,5 @@
     <string name="set_sync_hint">Escucha las voces y movimientos añadidos subtítulos que llegan demasiado temprano o demasiado tarde</string>
     <string name="set_find_intros">Reconocer las intromisiones y créditos</string>
     <string name="set_find_intros_hint">Compara el sonido de los episodios cuando el servidor no los marca, en su red de inicio</string>
-    <string name="set_living">Movimiento y cristal</string>
+    <string name="set_living">Movimiento</string>
 </resources>

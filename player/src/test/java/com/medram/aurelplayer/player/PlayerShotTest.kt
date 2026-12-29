@@ -162,20 +162,16 @@ class PlayerShotTest {
     }
 
     @Test
-    fun glassFollowsBothLooksAndTheLivingSwitch() {
+    fun theControlsStandOnTheFilmInEveryLook() {
         val ui = mutableStateOf(UiSettings())
         rule.setContent { Frame(ui.value) { controls(null)() } }
         fun picture() = rule.onRoot().captureToImage().asAndroidBitmap()
-        val glass = picture()
-        ui.value = UiSettings(app = AppParts(living = false))
-        val classic = picture()
-        assertTrue(!glass.sameAs(classic))
-        // One switch means the same in every design.
-        for (look in listOf(Look.WALL, Look.INDEX)) {
+        // No plate lies behind a button, whatever the switch for movement says.
+        for (look in listOf(Look.CLASSIC, Look.WALL, Look.INDEX)) {
             ui.value = UiSettings(look = look)
-            val living = picture()
+            val moving = picture()
             ui.value = ui.value.copy(app = AppParts(living = false))
-            assertTrue(!living.sameAs(picture()))
+            assertTrue(moving.sameAs(picture()))
         }
     }
 

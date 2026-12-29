@@ -16,16 +16,10 @@ val LocalPlayerParts = staticCompositionLocalOf<PlayerParts?> { null }
 @Composable
 internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerParts.of(LocalLook.current)
 
-internal val LocalPlayerGlass = staticCompositionLocalOf { false }
-
-/** Keep the editor preview and playback in sync, glass included. */
+/** Keep the editor preview and playback in sync. */
 @Composable
 fun PlayerAppearance(ui: UiSettings, content: @Composable () -> Unit) {
-    CompositionLocalProvider(
-        LocalPlayerParts provides ui.player,
-        LocalPlayerGlass provides ui.app.living,
-        content = content,
-    )
+    CompositionLocalProvider(LocalPlayerParts provides ui.player, content = content)
 }
 
 /** Whether the controls are only shown as they would be, in the settings: nothing there takes the remote. */

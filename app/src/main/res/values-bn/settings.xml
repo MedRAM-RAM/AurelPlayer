@@ -35,5 +35,5 @@
     <string name="set_sync_hint">ভয়েস শুনতে এবং অতিরিক্ত সাবটাইটেল সরানো যে খুব তাড়াতাড়ি বা খুব দেরী আসে</string>
     <string name="set_find_intros">ইনট্রো এবং ক্রেডিটগুলি চিনতে</string>
     <string name="set_find_intros_hint">আপনার হোম নেটওয়ার্কে সার্ভার যখন সেগুলি চিহ্নিত করে না তখন পর্বগুলির শব্দ তুলনা করে</string>
-    <string name="set_living">গতি ও কাচ</string>
+    <string name="set_living">গতি</string>
 </resources>

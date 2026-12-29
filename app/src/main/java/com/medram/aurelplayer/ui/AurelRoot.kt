@@ -3,6 +3,7 @@ package com.medram.aurelplayer.ui
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import com.medram.aurelplayer.player.LocalSample
+import com.medram.aurelplayer.ui.looks.LocalPageScope
 import com.medram.aurelplayer.ui.looks.TvNavigation
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.runtime.CompositionLocalProvider
@@ -290,9 +291,12 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
                     label = "nav",
                 ) { (d, route) ->
                     saved.SaveableStateProvider("${d - 1}:$route") {
-                        RemotePage(stack, d, route) {
-                            if (tv) PageOf(route, stack, actions)
-                            else ClassicCardMenu(actions) { PageOf(route, stack, actions) }
+                        // Tells a page that it is on its way out, or it keeps its colour behind the next one until it is gone.
+                        CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
+                            RemotePage(stack, d, route) {
+                                if (tv) PageOf(route, stack, actions)
+                                else ClassicCardMenu(actions) { PageOf(route, stack, actions) }
+                            }
                         }
                     }
                 }

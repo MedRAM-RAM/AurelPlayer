@@ -37,5 +37,5 @@
     <string name="set_sync_hint">Прослушивает голоса и движения, добавляет субтитры, которые приходят слишком рано или слишком поздно</string>
     <string name="set_find_intros">Признать интро и кредиты</string>
     <string name="set_find_intros_hint">Сравнивает звук эпизодов, когда сервер не помечает их, в домашней сети</string>
-    <string name="set_living">Движение и стекло</string>
+    <string name="set_living">Движение</string>
 </resources>

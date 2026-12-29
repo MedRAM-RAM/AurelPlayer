@@ -99,7 +99,7 @@
 - **The remote** (2.14.02, the owner's word: no violet boxes). `tvFocus` lights a button from behind, `frame` puts a white frame around what
   would hide the light. Back leads to the menu first (`ClassicShell`, `rememberTopMenu`), the rail beside a page is entered sideways only, and
   `RemotePage` puts the focus back on what was opened; the looks' own pages keep their place themselves. Keep `RemoteWaysTest` green.
-- **Player screen.** All popups share `GlassPanel` (`PlayerPanels.kt`). The default buttons are audio, subtitles, options, lock and next. Brightness and
+- **Player screen.** All popups share `PlayerPanel` (`PlayerPanels.kt`). The default buttons are audio, subtitles, options, lock and next. Brightness and
   volume follow the whole drag: 70 % of the screen height is the full range, the volume changes only when a whole step
   is reached, and a 12 dp slop comes before the axis is chosen.
 - **Versions only go up.** After every merge to `main`, bump `versionCode` and `versionName` in `app/build.gradle.kts` above
@@ -266,3 +266,11 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **`AppParts` holds only what is really chosen**: ground, card size, title form, bar, television bar, motion, title layout. `Settings.renewDesign` clears the choices of older versions once
   (key `design`); raise `DESIGN` only when the owner wants everyone to start over.
 - Glass was drawn as a third title layout and dropped: a panel over the picture hid the picture and repeated the other two.
+
+## No glass, and a wall without a side column (3.0.21)
+- **No glass anywhere.** The owner finds that it does not suit Aurel. The Haze library, the blurred bar and the glass panels of the player are gone; do not
+  bring them back. The player's controls stand on the picture as plain icons, without discs behind them.
+- **The colour behind the pages** goes over to the next page's in 220 ms, from what was last drawn (`Footed`). A page on its way out no longer decides it:
+  every shell gives its pages `LocalPageScope`, or `pageShown()` stays true until the leaving page is gone.
+- **Wall on television** (`Wall.kt`): the names stand small above their rows, never in a column beside them. Rows go from edge to edge, the first one is
+  taller, a row never moves past its end, and what goes up under the places at the top is dark by then.
