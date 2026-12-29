@@ -88,6 +88,21 @@ class PagesTest {
     private fun library() = show { LibraryBrowser("الأفلام", actions, {}, choices = { SampleLibrary.choices }, shuffle = { films }) { _, _ -> Page(films, films.size) } }
 
     @Test
+    fun removeIndividualFiltersFromTheResults() {
+        library()
+        rule.onNodeWithContentDescription("تصفية").performClick()
+        rule.onNodeWithText("خيال علمي").performClick()
+        rule.onNodeWithText("2020–2029").performClick()
+        rule.onNodeWithText("عرض النتائج").performClick()
+        shoot("page-library-filters")
+        rule.onNodeWithText("خيال علمي").performClick()
+        rule.onNodeWithText("خيال علمي").assertDoesNotExist()
+        rule.onNodeWithText("2020–2029").assertIsDisplayed().performClick()
+        rule.onNodeWithText("2020–2029").assertDoesNotExist()
+        rule.onNodeWithContentDescription("تصفية").assertIsDisplayed()
+    }
+
+    @Test
     fun libraryOnThePhone() {
         library()
         shoot("page-library-phone")

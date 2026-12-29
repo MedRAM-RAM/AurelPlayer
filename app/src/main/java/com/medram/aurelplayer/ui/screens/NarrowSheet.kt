@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -54,6 +56,7 @@ import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Choices
 import com.medram.aurelplayer.core.Narrow
 import com.medram.aurelplayer.core.Trait
+import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.components.Chip
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.rememberLanding
@@ -110,6 +113,35 @@ internal fun SideSheet(chosen: Boolean, onClear: () -> Unit, show: String, onDon
                 }
             }
         }
+    }
+}
+
+/** A filter can be removed without opening the sheet or disturbing sort and watched status. */
+@Composable
+internal fun AppliedFilters(value: Narrow, change: (Narrow) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val audio = stringResource(R.string.narrow_audio)
+    val subs = stringResource(R.string.narrow_subtitles)
+    LazyRow(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        fun filter(key: String, label: @Composable () -> String, remove: () -> Narrow) {
+            item(key = key) {
+                Chip(label(), on = false, role = Role.Button, end = PlayerIcons.Close,
+                    modifier = Modifier.background(Aurel.card2, CircleShape)) { change(remove()) }
+            }
+        }
+        if (value.count > 1) item(key = "clear") {
+            Chip(stringResource(R.string.narrow_clear), on = false, role = Role.Button) { change(Narrow()) }
+        }
+        value.letter?.let { filter("letter", { it }) { value.copy(letter = null) } }
+        value.genres.forEach { filter("genre:$it", { it }) { value.copy(genres = value.genres - it) } }
+        value.decades.forEach { filter("decade:$it", { "$it–${it + 9}" }) { value.copy(decades = value.decades - it) } }
+        value.traits.forEach { filter("trait:$it", { stringResource(it.label) }) { value.copy(traits = value.traits - it) } }
+        value.ratings.forEach { filter("rating:$it", { it }) { value.copy(ratings = value.ratings - it) } }
+        value.audio.forEach { filter("audio:$it", { "$audio · ${languageName(it, locale)}" }) { value.copy(audio = value.audio - it) } }
+        value.subtitles.forEach { filter("subs:$it", { "$subs · ${languageName(it, locale)}" }) { value.copy(subtitles = value.subtitles - it) } }
     }
 }
 

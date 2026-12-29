@@ -81,7 +81,7 @@ import com.medram.aurelplayer.ui.theme.LocalAppParts
 internal fun AppParts.names(look: Look): Names = barNames ?: if (look == Look.CLASSIC) Names.ALL else Names.NONE
 
 @Composable
-private fun AppParts.glassBar(look: Look) = look == Look.CLASSIC && living && !television() &&
+internal fun AppParts.glassBar(look: Look) = look == Look.CLASSIC && living && bar != Bar.EDGE && !television() &&
     LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
 @Composable
@@ -90,7 +90,10 @@ internal fun AppParts.barKind(look: Look): Bar = bar ?: if (glassBar(look)) Bar.
 internal fun AppParts.under(kind: Bar = bar ?: Bar.EDGE): BarGround =
     barGround ?: if (kind == Bar.FLOAT) BarGround.RAISED else BarGround.PAGE
 
-/** The room a floating bar takes at the end of the page it lies over: what scrolls there ends that much earlier. */
+/** Only a visible glass Back button replaces the page's own arrow. */
+internal val LocalFootBack = compositionLocalOf { false }
+
+/** Space occupied by the bottom overlay, including the active playback strips. */
 internal val LocalFoot = compositionLocalOf { 0.dp }
 
 private val AppParts.tall: Dp get() = (60.dp * (barScale / 100f)).coerceAtLeast(48.dp)
@@ -103,6 +106,7 @@ private val AppParts.tall: Dp get() = (60.dp * (barScale / 100f)).coerceAtLeast(
 internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, strips: @Composable () -> Unit = {}, page: @Composable () -> Unit) {
     val parts = LocalAppParts.current
     val floats = bar && parts.barKind(LocalLook.current) == Bar.FLOAT
+    val backAtFoot = floats && parts.glassBar(LocalLook.current) && stack.entries.size > 1
     val backdrop = rememberBackdrop()
     val source = if (backdrop == null) Modifier else Modifier.hazeSource(backdrop)
     var height by remember { mutableIntStateOf(0) }
@@ -110,7 +114,12 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth().then(source)) {
-                CompositionLocalProvider(LocalFoot provides if (floats) room else 0.dp, LocalBackdrop provides backdrop, content = page)
+                CompositionLocalProvider(
+                    LocalFoot provides if (floats) room else 0.dp,
+                    LocalFootBack provides backAtFoot,
+                    LocalBackdrop provides backdrop,
+                    content = page,
+                )
             }
             if (!floats) {
                 strips()
@@ -214,6 +223,9 @@ private fun GlassBar(stack: BackStack, parts: AppParts) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Places(stack, parts, Look.CLASSIC, dark, glass = true)
+        }
+        if (stack.top == Route.Home) {
+            CastButton(Modifier.size(parts.tall.coerceAtMost(64.dp)).glass(CircleShape, tint), ink)
         }
     }
 }

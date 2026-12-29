@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -94,7 +93,6 @@ import com.medram.aurelplayer.ui.components.CardRow
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Poster
-import com.medram.aurelplayer.ui.components.SectionTitle
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.components.SkeletonRow
 import com.medram.aurelplayer.ui.components.WideCard
@@ -103,6 +101,7 @@ import com.medram.aurelplayer.ui.components.photoShade
 import com.medram.aurelplayer.ui.components.pressable
 import com.medram.aurelplayer.ui.looks.DOT
 import com.medram.aurelplayer.ui.looks.LookHome
+import com.medram.aurelplayer.ui.looks.QuickPlay
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
@@ -323,6 +322,7 @@ private fun Spotlight(titles: List<Item>, actions: Actions, list: LazyListState,
                         )
                     }
                     HeroFacts(item, living)
+                    if (living && !tv) QuickPlay(item) { actions.play(item, false) }
                 }
             }
         }

@@ -78,7 +78,8 @@ internal fun DesignDraft(
         Box(Modifier.weight(1f)) { content(draft) { if (leaving == null) draft = it(draft) } }
         Button(
             onClick = ::apply, enabled = dirty && !writing,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).tvFocus(),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(max = 480.dp)
+                .fillMaxWidth().align(androidx.compose.ui.Alignment.CenterHorizontally).heightIn(min = 48.dp).tvFocus(),
         ) { Text(stringResource(R.string.design_apply)) }
     }
     leaving?.let { action ->
@@ -99,7 +100,7 @@ internal fun DesignDraft(
 internal fun UiSettings.applyDesign(title: Int, next: UiSettings): UiSettings = when (title) {
     R.string.set_player_look -> copy(player = next.player, playerLook = next.playerLook)
     R.string.set_bar, R.string.set_places -> copy(app = app.withBar(next.app))
-    R.string.set_libraries -> copy(app = app.withLibraries(next.app, next.look))
-    R.string.set_look -> copy(app = app.withPages(next.app, next.look), look = next.look, face = next.face)
+    R.string.set_libraries -> copy(app = app.withLibraries(next.app))
+    R.string.set_look -> copy(app = app.withPages(next.app), look = next.look, face = next.face)
     else -> error("Unknown design editor $title")
 }

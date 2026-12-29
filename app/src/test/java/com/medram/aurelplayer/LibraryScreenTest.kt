@@ -178,7 +178,7 @@ class LibraryScreenTest {
         }
         rule.onNodeWithText("Moonrise").assertIsDisplayed()
         rule.onNodeWithText("8.7").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Play").performClick()
+        rule.onNodeWithText("Play").performClick()
         rule.runOnIdle { assertEquals(episode, played) }
     }
 }

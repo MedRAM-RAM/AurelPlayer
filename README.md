@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.13 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) adds poster and card sizing, season browsing on episode pages, a floating title and translucent player controls to Classic.
+**Latest release** [3.0.14 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) brings quicker playback, clearer navigation and removable library filters to Classic, Wall and Index.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -21,7 +21,7 @@ The globe on the sign-in page and Settings → Appearance → App language offer
 Choose the device language, English, العربية, Deutsch, Español, Français, हिन्दी, বাংলা, Bahasa Indonesia, 日本語, Português, Русский or 简体中文.
 On both phones and televisions, the app follows the device language by default and falls back to English when that language is not supported. The new translations use the Server vocabulary and machine-assisted translations of Player-specific text.
 
-Use **Share feedback** on the sign-in page or in Settings → Updates and about to suggest a change or report a problem.
+Use **Share feedback** on the sign-in page or at the top of Settings to suggest a change or report a problem.
 The draft stays on this device until sent. The form shows the device and app information included with the message.
 Do not paste credentials, private links or API keys. Feedback is independent of usage statistics.
 
@@ -43,8 +43,11 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 
 ## The look of the app
 
-Settings → Appearance → Interface, Bottom bar and Libraries show the app's own pages in small and change them piece by piece: the arrangement of the home page,
-the background, the corners of pictures and the font; the shape, color, size, names and buttons of the bottom bar; and how libraries and the titles inside them stand.
+Choose the size of posters and title cards in **Settings → Appearance → Interface**. Wall and Index share one size. Classic follows it until you choose a size in Classic.
+The same page controls the home layout, background, picture corners and font. **Bottom bar** and **Libraries** have separate previews for navigation and library tiles.
+
+On an episode page, scroll down to browse other episodes. Select a season above the list or use **More → Seasons** on Wall TV and wide Index screens.
+The play button at the top continues to play the episode you opened.
 
 ## The player's look
 

@@ -113,7 +113,7 @@ internal fun Plate(title: String, detail: String? = null, foot: (@Composable () 
     }
 }
 
-/** The first page of the Classic menu scrolls as one sheet, even on a short screen. */
+/** The first page of the phone menu scrolls as one sheet, even on a short screen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TitleSheet(item: Item, note: String?, onDismiss: () -> Unit, choices: @Composable () -> Unit) {

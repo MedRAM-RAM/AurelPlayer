@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -28,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Person
 import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.screens.DetailContent
@@ -88,7 +90,11 @@ class DetailShotTest {
         }
     }
 
-    @Test fun episodeOpensItsSeasonAndKeepsItsPlayTarget() {
+    @Test fun episodeOpensItsSeasonAndKeepsItsPlayTarget() = episodePage(Look.CLASSIC)
+    @Test fun wallEpisodePage() = episodePage(Look.WALL)
+    @Test fun indexEpisodePage() = episodePage(Look.INDEX)
+
+    private fun episodePage(look: Look) {
         val series = UUID.randomUUID()
         val first = Item(UUID.randomUUID(), "الموسم الأول", ItemKind.SEASON, index = 1)
         val second = Item(UUID.randomUUID(), "الموسم الثاني", ItemKind.SEASON, index = 2)
@@ -100,13 +106,13 @@ class DetailShotTest {
         var played: UUID? = null
         val actions = Actions({ opened = it.id }, { it, _ -> played = it.id }, { _, _ -> })
         rule.setContent {
-            AurelTheme {
+            AurelTheme(look) {
                 Surface {
                     DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources(
                         seasons = { assertEquals(series, it); listOf(first, second) },
                         episodes = { id, season ->
                             assertEquals(series, id)
-                            if (season == second.id) listOf(previous, episode) else listOf(another)
+                            if (season == second.id) listOf(previous, episode, previous) else listOf(another)
                         },
                     ))
                 }
@@ -114,12 +120,12 @@ class DetailShotTest {
         }
         rule.onNodeWithText(second.name).assertIsSelected()
         rule.onNodeWithText("2. العبور").assertDoesNotExist()
-        rule.onNodeWithText("1. العودة").assertIsDisplayed().performClick()
+        rule.onNodeWithText("1. العودة").performScrollTo().assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(previous.id, opened) }
-        SampleLibrary.shoot(rule, "classic-siblings")
+        SampleLibrary.shoot(rule, "${look.name.lowercase()}-siblings")
         rule.onNodeWithText(first.name).performClick()
         rule.onNodeWithText("1. الرسالة").assertIsDisplayed()
-        rule.onNodeWithContentDescription("تشغيل").performClick()
+        rule.onNodeWithText("تشغيل").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(episode.id, played) }
     }
 
@@ -168,7 +174,7 @@ class DetailShotTest {
 
     @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar")
 
-    @Test fun series() = render(movie.copy(kind = ItemKind.SERIES, runtimeMs = null), "تشغيل S1:E1", "series-ar")
+    @Test fun series() = render(movie.copy(kind = ItemKind.SERIES, runtimeMs = null), "تشغيل \u2068S1:E1\u2069", "series-ar")
 
     @Test
     @Config(qualifiers = "w840dp-h420dp-land-mdpi")
@@ -189,7 +195,7 @@ class DetailShotTest {
                 }
             }
         }
-        rule.onNodeWithContentDescription(label).assertIsDisplayed()
+        rule.onNodeWithText(label).assertIsDisplayed()
         if (item.logoUrl != null) {
             rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(item.name).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText(item.name).assertDoesNotExist()

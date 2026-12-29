@@ -62,7 +62,10 @@ import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
+import com.medram.aurelplayer.ui.LocalFootBack
+import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Skeleton
+import com.medram.aurelplayer.ui.looks.TouchChoices
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.Locale
 import java.util.UUID
@@ -78,6 +81,7 @@ private fun coverShade(ground: Color) = Brush.verticalGradient(
 
 @Composable
 internal fun DetailBack(onBack: () -> Unit) {
+    if (LocalFootBack.current || television()) return
     Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
         ActionIcon(PlayerIcons.Back, stringResource(R.string.back), size = 28.dp, onClick = onBack)
     }
@@ -92,8 +96,12 @@ internal fun TitleSkeleton(coverHeight: Dp) {
             Box(Modifier.matchParentSize().background(coverShade(detailBackground)))
             Skeleton(Modifier.padding(bottom = 14.dp).fillMaxWidth(0.5f).height((coverHeight * 0.13f).coerceIn(32.dp, 64.dp)))
         }
+        if (!television()) {
+            Skeleton(Modifier.padding(horizontal = 16.dp).widthIn(max = 420.dp).fillMaxWidth()
+                .height(52.dp).clip(RoundedCornerShape(18.dp)))
+        }
         Row {
-            repeat(5) {
+            repeat(if (television()) 5 else 4) {
                 Box(Modifier.size(actionSize), contentAlignment = Alignment.Center) {
                     Skeleton(Modifier.size(if (it == 0) 32.dp else 24.dp).clip(CircleShape))
                 }
@@ -137,7 +145,10 @@ internal fun TitleHeader(page: TitlePage, coverHeight: Dp, actions: Actions, onB
         DetailBack(onBack)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        TitleActions(page, actions, Modifier.reveal(entrance, TitleStage.Actions))
+        val buttons = Modifier.reveal(entrance, TitleStage.Actions)
+        if (entrance != null && !television()) {
+            TouchChoices(page, actions, start = false, modifier = buttons.widthIn(max = 420.dp).fillMaxWidth())
+        } else TitleActions(page, actions, buttons)
         val details = Modifier.reveal(entrance, TitleStage.Details)
         TitleFacts(item, details)
         if (item.genres.isNotEmpty()) {
@@ -154,7 +165,7 @@ private fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions) {
     val logo = item.logoUrl?.takeIf { it.isNotBlank() }
     var showLogo by remember(logo) { mutableStateOf(false) }
     val seriesLink = item.seriesId?.let { id ->
-        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.open(item.copy(id = id)) }
+        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.go(Route.Detail(id.toString(), item.seasonId?.toString())) }
     } ?: Modifier
     Box(contentAlignment = Alignment.BottomCenter) {
         if (logo != null) {

@@ -310,16 +310,16 @@ class SettingsStoreTest {
         val old = AppParts.decode("cards=SMALL")
         val large = old.withCardSize(Look.CLASSIC, PlayerParts.Size.LARGE)
         assertEquals(PlayerParts.Size.SMALL, old.cardsFor(Look.CLASSIC))
-        assertEquals(large, old.withPages(large, Look.CLASSIC))
-        assertEquals(large, old.withLibraries(large, Look.CLASSIC))
+        assertEquals(large, old.withPages(large))
+        assertEquals(old, old.withLibraries(large))
         assertEquals(old, large.plainPages(Look.CLASSIC))
-        assertEquals(old, large.plainLibraries(Look.CLASSIC))
+        assertEquals(large, large.plainLibraries())
         val s = store(this)
         s.updateUi { it.copy(app = large) }
         assertEquals(large, s.currentUi().app)
         for (look in listOf(Look.WALL, Look.INDEX)) {
             assertEquals(PlayerParts.Size.SMALL, large.cardsFor(look))
-            assertEquals(large, large.plainPages(look))
+            assertEquals(large.copy(cards = PlayerParts.Size.MEDIUM), large.plainPages(look))
         }
     }
 

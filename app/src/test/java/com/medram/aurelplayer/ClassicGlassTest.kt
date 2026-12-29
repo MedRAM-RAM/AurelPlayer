@@ -3,10 +3,12 @@ package com.medram.aurelplayer
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +23,7 @@ import com.medram.aurelplayer.ui.BackStack
 import com.medram.aurelplayer.ui.Footed
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.looks.PageHeading
 import com.medram.aurelplayer.ui.looks.TitleMenu
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.AurelTheme
@@ -69,6 +72,25 @@ class ClassicGlassTest {
             parts.value = AppParts(living = false)
         }
         rule.runOnIdle { assertEquals(0.dp, foot) }
+    }
+
+    @Test fun onlyOneBackButtonWhenSwitchingBetweenGlassAndEdge() {
+        val stack = BackStack(mutableStateListOf(Route.Home, Route.Settings))
+        val parts = mutableStateOf(AppParts())
+        rule.setContent {
+            AurelTheme(parts = parts.value) {
+                val page = Aurel.bg
+                Footed(stack, { page }) { PageHeading("Settings", { stack.pop() }) }
+            }
+        }
+        val back = rule.onAllNodesWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<AurelApp>().getString(R.string.back))
+        rule.onNodeWithTag("bar-back").assertIsDisplayed()
+        back.assertCountEquals(1)
+        rule.runOnIdle { parts.value = parts.value.copy(bar = AppParts.Bar.EDGE) }
+        rule.onNodeWithTag("bar-back").assertDoesNotExist()
+        back.assertCountEquals(1)
+        back[0].performClick()
+        rule.runOnIdle { assertEquals(Route.Home, stack.top) }
     }
 
     private fun menu(living: Boolean = true) {

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -30,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -59,7 +57,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,6 +77,7 @@ import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Artwork
 import com.medram.aurelplayer.ui.components.CardRow
+import com.medram.aurelplayer.ui.components.Chip
 import com.medram.aurelplayer.ui.components.EmptyBox
 import com.medram.aurelplayer.ui.components.ErrorBox
 import com.medram.aurelplayer.ui.components.Poster
@@ -127,8 +125,11 @@ internal fun DetailContent(
     }
     val living = LocalAppParts.current.living
     BoxWithConstraints(Modifier.fillMaxSize().background(detailBackground)) {
-        // Keep the icon row visible even in a short landscape or multi-window viewport.
-        val coverHeight = if (television()) maxHeight * 0.48f else minOf(LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - 52.dp).coerceAtLeast(96.dp))
+        // Keep Play clear of the floating bar even in landscape or a short multi-window viewport.
+        val space = if (living) 150.dp + LocalFoot.current else 52.dp
+        val coverHeight = if (television()) maxHeight * 0.48f else minOf(
+            LocalConfiguration.current.screenHeightDp.dp * (2f / 3f), (maxHeight - space).coerceAtLeast(96.dp),
+        )
         when (val state = load.state) {
             Load.Loading -> {
                 if (living) TitleSkeleton(coverHeight)
@@ -144,7 +145,7 @@ internal fun DetailContent(
                 DetailBack(onBack)
             }
             is Load.Ok -> {
-                val page = rememberTitlePage(state.value, load.reload, from, season, showSiblings = true)
+                val page = rememberTitlePage(state.value, load.reload, from, season)
                 val list = rememberLazyListState()
                 val entrance = if (living) rememberTitleEntrance(page.item.id) else null
                 // The capsule and the list are siblings. The outer source belongs to the bottom bar.
@@ -189,13 +190,13 @@ private fun FloatingTitle(item: Item, list: LazyListState, modifier: Modifier) {
 internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false) {
     val item = page.item
     val siblings = item.kind == ItemKind.EPISODE && page.seasons != null
-    val episodesToShow = if (siblings) page.episodeList.filterNot { it.id == item.id } else page.episodeList
+    val episodesToShow = page.episodeList
     val showPicker = page.seasonList.size > 1
     val showSiblings = siblings && (showPicker || episodesToShow.isNotEmpty() || page.episodes?.state !is Load.Ok)
     if (item.kind == ItemKind.SERIES || showSiblings) {
         item(key = "seasons") {
             SectionTitle(stringResource(R.string.set_episodes))
-            if (showPicker) SeasonPicker(page.seasonList, page.browsingSeason?.id, page.pickSeason, siblings)
+            if (showPicker) SeasonPicker(page.seasonList, page.browsingSeason?.id, page.pickSeason)
         }
         val seasons = page.seasons
         val episodes = page.episodes
@@ -205,12 +206,20 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
             failure != null -> item { ErrorBox(failure.message, seasons.reload) }
             episodeFailure != null -> item { ErrorBox(episodeFailure.message, episodes.reload) }
             episodes?.state !is Load.Ok -> items(3, contentType = { "loading" }) {
-                Skeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(0.4f).aspectRatio(16f / 9f))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Skeleton(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Skeleton(Modifier.fillMaxWidth(0.58f).height(14.dp))
+                        Skeleton(Modifier.fillMaxWidth().height(10.dp))
+                        Skeleton(Modifier.fillMaxWidth(0.8f).height(10.dp))
+                    }
+                }
             }
             episodesToShow.isEmpty() -> item { EmptyBox(stringResource(R.string.empty)) }
-            wide -> item(key = "episodes:${page.season?.id}") { EpisodeCards(episodesToShow, page.target) { if (!it.missing) actions.open(it) } }
+            wide -> item(key = "episodes:${page.browsingSeason?.id}") { EpisodeCards(episodesToShow, page.target) { if (!it.missing) actions.open(it) } }
             else -> items(episodesToShow, key = { it.id }, contentType = { "episode" }) { ep ->
-                EpisodeRow(ep) { if (!ep.missing) actions.open(ep) }
+                EpisodeRow(ep, next = ep.id == page.target?.id) { actions.open(ep) }
             }
         }
     }
@@ -252,33 +261,33 @@ private fun Synopsis(item: Item, modifier: Modifier) {
 }
 
 @Composable
-private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID) -> Unit, startAtSelection: Boolean) {
-    val start = if (startAtSelection) seasons.indexOfFirst { it.id == selectedId }.coerceAtLeast(0) else 0
-    LazyRow(state = rememberLazyListState(start), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun SeasonPicker(seasons: List<Item>, selectedId: UUID?, onSelect: (UUID) -> Unit) {
+    val start = seasons.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
+    LazyRow(state = rememberLazyListState(start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(seasons, key = { it.id }) { season ->
-            val selected = season.id == selectedId
-            Box(
-                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) Color.White else Color.Transparent)
-                    .selectable(selected, role = Role.Tab) { onSelect(season.id) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(season.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (selected) Color.Black else Aurel.muted)
-            }
+            Chip(season.name, season.id == selectedId, role = Role.Tab) { onSelect(season.id) }
         }
     }
 }
 
 @Composable
-private fun EpisodeRow(ep: Item, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Item, next: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (next) Aurel.line else Color.Transparent).tvFocus()
+            .clickable(enabled = !ep.missing, role = Role.Button, onClick = onClick).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth(0.4f).aspectRatio(16f / 9f).clip(artworkShape)) {
-            Artwork(ep.thumbUrl ?: ep.backdropUrl, Modifier.matchParentSize().absent(ep))
+            val still = ep.thumbUrl ?: ep.backdropUrl
+            if (next && still == null) Box(Modifier.matchParentSize().background(Aurel.card))
+            else Artwork(still, Modifier.matchParentSize().absent(ep))
             Box(Modifier.matchParentSize().background(photoShade))
+            if (next) Box(
+                Modifier.align(Alignment.Center).size(32.dp).background(Color.Black.copy(alpha = 0.62f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(PlayerIcons.Play, stringResource(R.string.home_next_up), tint = Color.White, modifier = Modifier.size(17.dp)) }
             Row(
                 Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
