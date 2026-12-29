@@ -20,8 +20,13 @@
     <string name="lib_posters">পোস্টার</string>
     <string name="lib_stills">বড় ছবি</string>
     <string name="set_title_design">সিনেমা ও সিরিজের পাতা</string>
-    <string name="detail_cinema">সিনেমা</string>
-    <string name="detail_panorama">প্যানোরামা</string>
+    <string name="detail_cover">প্রচ্ছদ</string>
+    <string name="detail_sheet">পোস্টার</string>
+    <string name="fig_minutes">মিনিট</string>
+    <string name="fig_year">সাল</string>
+    <string name="fig_quality">মান</string>
+    <string name="billing_cast">অভিনয়ে</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">শব্দ</string>
     <string name="bar_light">আলোর রেখা</string>
     <string name="look_stage">মঞ্চ</string>

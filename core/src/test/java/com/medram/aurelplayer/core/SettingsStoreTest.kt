@@ -61,7 +61,7 @@ class SettingsStoreTest {
         val store = SettingsStore(data)
         store.currentUi()
         data.edit { it[key] = "future=1,bar=ISLAND" }
-        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.LIGHT, AppParts.TvBar.RIGHT, false, AppParts.TitleLayout.PANORAMA)
+        val own = AppParts(0xFF0B1424, PlayerParts.Size.LARGE, AppParts.Titles.STILLS, AppParts.Bar.LIGHT, AppParts.TvBar.RIGHT, false, AppParts.TitleLayout.SHEET)
         store.updateUi { it.copy(app = it.app.copy(cards = own.cards)) }
         assertTrue(data.data.first()[key]!!.contains("bar=ISLAND"))
         store.updateUi { it.copy(app = own) }

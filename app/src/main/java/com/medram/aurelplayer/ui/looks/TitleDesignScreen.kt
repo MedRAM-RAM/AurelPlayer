@@ -31,11 +31,11 @@ import com.medram.aurelplayer.ui.theme.AurelTheme
 import java.util.UUID
 
 internal val TitleLayout.label get() = when (this) {
-    TitleLayout.CINEMA -> R.string.detail_cinema
-    TitleLayout.PANORAMA -> R.string.detail_panorama
+    TitleLayout.COVER -> R.string.detail_cover
+    TitleLayout.SHEET -> R.string.detail_sheet
 }
 
-/** The three layouts beside each other, as large as the page allows; there is nothing to set but which one. */
+/** The two layouts beside each other, as large as the page allows; there is nothing to set but which one. */
 @Composable
 internal fun TitleDesignScreen(back: (() -> Unit)?, stack: BackStack? = null) {
     DesignDraft(R.string.set_title_design, back, stack) { ui, change ->

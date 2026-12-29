@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -134,10 +135,18 @@ class StageLookTest : LookTest(Look.STAGE) {
         standOn(second.name)
         press("O")
         rule.onNodeWithText(second.name).assertIsSelected()
-        press("UUU")
+        press("UU")
         rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
         press("O")
         assertEquals(listOf(Sample.episodes[1].name), played)
+    }
+
+    /** The places at the top lie over the picture; the page itself begins at the screen's edge. */
+    @Test
+    fun aTitlesPictureReachesTheTopOfTheScreen() {
+        open(AppParts(tvBar = AppParts.TvBar.TOP))
+        openPage(Sample.sintel)
+        assertEquals(0f, rule.onNodeWithTag("layout-COVER").getUnclippedBoundsInRoot().top.value, 0.5f)
     }
 
     @Test

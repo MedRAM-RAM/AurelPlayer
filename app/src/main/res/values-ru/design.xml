@@ -20,8 +20,13 @@
     <string name="lib_posters">Плакаты</string>
     <string name="lib_stills">Широкие картинки</string>
     <string name="set_title_design">Страницы фильмов и сериалов</string>
-    <string name="detail_cinema">Кино</string>
-    <string name="detail_panorama">Панорама</string>
+    <string name="detail_cover">Обложка</string>
+    <string name="detail_sheet">Афиша</string>
+    <string name="fig_minutes">мин</string>
+    <string name="fig_year">Год</string>
+    <string name="fig_quality">Качество</string>
+    <string name="billing_cast">В ролях</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Слова</string>
     <string name="bar_light">Линия света</string>
     <string name="look_stage">Сцена</string>

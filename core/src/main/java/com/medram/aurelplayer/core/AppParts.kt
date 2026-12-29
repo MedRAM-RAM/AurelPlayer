@@ -17,7 +17,7 @@ data class AppParts(
     /** Movement; off is calmer and easier on a slow device. */
     val living: Boolean = true,
     /** How the pages of movies, series and episodes are arranged. */
-    val layout: TitleLayout = TitleLayout.CINEMA,
+    val layout: TitleLayout = TitleLayout.COVER,
 ) {
     /** The open place written as its word in a white pill, or a light that runs along the bar's edge. */
     enum class Bar { WORDS, LIGHT }
@@ -27,7 +27,8 @@ data class AppParts(
 
     enum class Titles { POSTERS, STILLS, LIST }
 
-    enum class TitleLayout { CINEMA, PANORAMA }
+    /** A magazine cover on the colour of the picture, or a cinema one-sheet. */
+    enum class TitleLayout { COVER, SHEET }
 
     /** Leave future fields and unfamiliar values intact when another field changes. */
     internal fun patch(raw: String?, old: AppParts): String {
@@ -57,7 +58,8 @@ data class AppParts(
                 // Until 3.0.22 the side bar stood at the start of the reading direction; the right is that in Arabic.
                 tvBar = saved.one("tvBar") ?: if (saved["tvBar"] == "SIDE") TvBar.RIGHT else d.tvBar,
                 living = saved["living"]?.toBooleanStrictOrNull() ?: d.living,
-                layout = saved.one("layout") ?: d.layout,
+                // Until 3.0.23 the pages were Cinema and Panorama.
+                layout = saved.one("layout") ?: if (saved["layout"] == "PANORAMA") TitleLayout.SHEET else d.layout,
             )
         }
 

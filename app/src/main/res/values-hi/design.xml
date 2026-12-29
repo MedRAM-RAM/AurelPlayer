@@ -20,8 +20,13 @@
     <string name="lib_posters">पोस्टर</string>
     <string name="lib_stills">चौड़ी तस्वीरें</string>
     <string name="set_title_design">फ़िल्म और सीरीज़ के पेज</string>
-    <string name="detail_cinema">सिनेमा</string>
-    <string name="detail_panorama">पैनोरमा</string>
+    <string name="detail_cover">कवर</string>
+    <string name="detail_sheet">पोस्टर</string>
+    <string name="fig_minutes">मिनट</string>
+    <string name="fig_year">वर्ष</string>
+    <string name="fig_quality">गुणवत्ता</string>
+    <string name="billing_cast">कलाकार</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">शब्द</string>
     <string name="bar_light">रोशनी की रेखा</string>
     <string name="look_stage">मंच</string>

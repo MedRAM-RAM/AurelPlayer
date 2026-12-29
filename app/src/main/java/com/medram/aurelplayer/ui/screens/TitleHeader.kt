@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -38,23 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
-import com.medram.aurelplayer.core.Item
-import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
-import com.medram.aurelplayer.player.tvFocus
-import com.medram.aurelplayer.ui.Actions
 import com.medram.aurelplayer.ui.LocalFootBack
-import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.components.Skeleton
 import com.medram.aurelplayer.ui.theme.Aurel
 import java.util.UUID
@@ -100,8 +92,7 @@ internal fun TitleSkeleton(coverHeight: Dp) {
         Skeleton(Modifier.padding(top = 8.dp).widthIn(max = 180.dp).fillMaxWidth(0.55f).height(12.dp))
         Spacer(Modifier.height(12.dp))
         if (!television()) {
-            Skeleton(Modifier.padding(horizontal = 16.dp).widthIn(max = 420.dp).fillMaxWidth()
-                .height(52.dp).clip(RoundedCornerShape(18.dp)))
+            Skeleton(Modifier.width(150.dp).height(40.dp).clip(RoundedCornerShape(10.dp)))
         }
         Row {
             repeat(if (television()) 5 else 4) {
@@ -113,44 +104,6 @@ internal fun TitleSkeleton(coverHeight: Dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(3) { Skeleton(Modifier.fillMaxWidth(if (it == 2) 0.68f else 1f).height(13.dp)) }
         }
-    }
-}
-
-@Composable
-internal fun TitleLogo(item: Item, coverHeight: Dp, actions: Actions, large: Boolean = false) {
-    val logo = item.logoUrl?.takeIf { it.isNotBlank() }
-    var showLogo by remember(logo) { mutableStateOf(false) }
-    val seriesLink = item.seriesId?.let { id ->
-        Modifier.clip(RoundedCornerShape(12.dp)).tvFocus().clickable { actions.go(Route.Detail(id.toString(), item.seasonId?.toString())) }
-    } ?: Modifier
-    Box(contentAlignment = Alignment.BottomStart) {
-        if (logo != null) {
-            AsyncImage(
-                model = logo, contentDescription = if (showLogo) item.seriesName ?: item.name else null,
-                contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.82f)
-                    .height((coverHeight * 0.23f).coerceIn(48.dp, 112.dp))
-                    .then(if (showLogo) seriesLink else Modifier),
-                onSuccess = { showLogo = true }, onError = { showLogo = false },
-            )
-        }
-        if (!showLogo) {
-            Column {
-                item.seriesName?.let { name ->
-                    Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, modifier = seriesLink)
-                }
-                Text(
-                    item.name, color = Color.White, fontWeight = FontWeight.Bold,
-                    style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-    if (showLogo && item.kind == ItemKind.EPISODE) {
-        Text(
-            item.name, color = Color.White, style = MaterialTheme.typography.titleMedium,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

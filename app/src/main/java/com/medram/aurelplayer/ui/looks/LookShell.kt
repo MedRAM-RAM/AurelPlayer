@@ -1,5 +1,8 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -134,13 +137,15 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
         saved.SaveableStateProvider("${depth - 1}:$route") {
             CompositionLocalProvider(LocalPageScope provides this@AnimatedContent) {
                 val own = route.own
-                Box(
-                    if (bare(route)) Modifier.fillMaxSize()
-                    else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
-                        .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
-                ) {
-                    // The look's own pages keep their place in their rows by themselves.
-                    if (own) PageOf(route, stack, actions) else RemotePage(stack, depth, route) { PageOf(route, stack, actions) }
+                Placed(route) {
+                    Box(
+                        if (bare(route)) Modifier.fillMaxSize()
+                        else Modifier.fillMaxSize().background(if (own) LocalLook.current.ground else Aurel.bg)
+                            .then(if (tv && !own) Modifier.padding(horizontal = 32.dp, vertical = 16.dp) else Modifier),
+                    ) {
+                        // The look's own pages keep their place in their rows by themselves.
+                        if (own) PageOf(route, stack, actions) else RemotePage(stack, depth, route) { PageOf(route, stack, actions) }
+                    }
                 }
             }
         }
@@ -150,14 +155,41 @@ private fun Pages(stack: BackStack, actions: Actions, saved: SaveableStateHolder
 @Composable
 internal fun WithNavigation(stack: BackStack, content: @Composable () -> Unit) {
     if (!television()) return content()
-    TvNavigation(stack, LocalAppParts.current.tvBar, content = content)
+    TvNavigation(stack, LocalAppParts.current.tvBar, perPage = true, content = content)
+}
+
+/** How much of the top of a title page the television's places lie over, its picture running behind them. */
+internal val LocalHead = compositionLocalOf { 0.dp }
+
+/** The room the television's places take from each side of a page. */
+internal class PlacesRoom(val left: Dp, val top: Dp, val right: Dp, val bottom: Dp)
+
+internal val LocalPlacesRoom = compositionLocalOf<PlacesRoom?> { null }
+
+/**
+ * A page keeps clear of the places. A title page keeps clear only of those at a side: its picture goes on to the other
+ * edges of the screen, and behind the places at the top, which [LocalHead] tells it about.
+ */
+@Composable
+internal fun Placed(route: Route, content: @Composable () -> Unit) {
+    val room = LocalPlacesRoom.current ?: return content()
+    if (route !is Route.Detail) {
+        Box(Modifier.fillMaxSize().absolutePadding(room.left, room.top, room.right, room.bottom)) { content() }
+        return
+    }
+    val side = LocalAppParts.current.tvBar
+    Box(Modifier.fillMaxSize().absolutePadding(
+        left = if (side == TvBar.LEFT) room.left else 0.dp, right = if (side == TvBar.RIGHT) room.right else 0.dp,
+    )) {
+        CompositionLocalProvider(LocalHead provides if (side == TvBar.TOP) room.top else 0.dp, content = content)
+    }
 }
 
 /** Reserve only the collapsed footprint. Opening the side labels never moves the page. */
 @Composable
 internal fun TvNavigation(
     stack: BackStack, style: TvBar, enter: FocusRequester = remember { FocusRequester() },
-    onOpen: (Boolean) -> Unit = {}, content: @Composable () -> Unit,
+    onOpen: (Boolean) -> Unit = {}, perPage: Boolean = false, content: @Composable () -> Unit,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val menu = remember(enter, style, rtl) { TvMenu(enter, style, rtl) }
@@ -171,13 +203,17 @@ internal fun TvNavigation(
     Box(Modifier.fillMaxSize().onPreviewKeyEvent {
         !sample && it.type == KeyEventType.KeyDown && it.key == Key.Menu && enter.requestFocus()
     }) {
-        Box(Modifier.fillMaxSize().absolutePadding(
+        val room = PlacesRoom(
             left = if (style == TvBar.LEFT) height + 22.dp else gutter,
-            right = if (style == TvBar.RIGHT) height + 22.dp else gutter,
             top = if (style == TvBar.TOP) height + 10.dp else gutter,
+            right = if (style == TvBar.RIGHT) height + 22.dp else gutter,
             bottom = gutter,
-        ).focusRequester(menu.below).focusGroup()) {
-            CompositionLocalProvider(LocalNavigation provides menu, content = content)
+        )
+        // Where each page places itself, a page that is leaving keeps its place while the next one comes.
+        Box(Modifier.fillMaxSize()
+            .then(if (perPage) Modifier else Modifier.absolutePadding(room.left, room.top, room.right, room.bottom))
+            .focusRequester(menu.below).focusGroup()) {
+            CompositionLocalProvider(LocalNavigation provides menu, LocalPlacesRoom provides room.takeIf { perPage }, content = content)
         }
         // The places have no plate of their own: the page's colour comes up softly behind them from the edge they stand on.
         val opened = menu.open && style != TvBar.TOP
@@ -185,9 +221,14 @@ internal fun TvNavigation(
         Box(Modifier.align(if (style == TvBar.TOP) Alignment.TopCenter else if (style == TvBar.RIGHT) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft)
             .then(if (style == TvBar.TOP) Modifier.fillMaxWidth().height(76.dp) else Modifier.fillMaxHeight().width(wide))
             .drawBehind {
-                val g = if (classic || !stack.top.own) plain else scene.color()
+                // Over a title's picture only a light shade, so that the picture is seen to the very top.
+                val bleeds = perPage && style == TvBar.TOP && stack.top is Route.Detail
+                val g = if (bleeds) Color.Black else if (classic || !stack.top.own) plain else scene.color()
                 // Open, the names lie over the page, which steps further back.
-                val shade = listOf(g.copy(alpha = if (opened) 0.98f else 0.94f), g.copy(alpha = if (opened) 0.93f else 0.72f), g.copy(alpha = 0f))
+                val shade = listOf(
+                    g.copy(alpha = if (bleeds) 0.55f else if (opened) 0.98f else 0.94f),
+                    g.copy(alpha = if (bleeds) 0.3f else if (opened) 0.93f else 0.72f), g.copy(alpha = 0f),
+                )
                 drawRect(
                     when (style) {
                         TvBar.TOP -> Brush.verticalGradient(shade)

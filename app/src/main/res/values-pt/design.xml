@@ -20,8 +20,13 @@
     <string name="lib_posters">Cartazes</string>
     <string name="lib_stills">Imagens largas</string>
     <string name="set_title_design">Páginas de filmes e séries</string>
-    <string name="detail_cinema">Cinema</string>
-    <string name="detail_panorama">Panorama</string>
+    <string name="detail_cover">Capa</string>
+    <string name="detail_sheet">Cartaz</string>
+    <string name="fig_minutes">min</string>
+    <string name="fig_year">Ano</string>
+    <string name="fig_quality">Qualidade</string>
+    <string name="billing_cast">Com</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Palavras</string>
     <string name="bar_light">Linha de luz</string>
     <string name="look_stage">Palco</string>

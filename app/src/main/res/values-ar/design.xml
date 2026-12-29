@@ -20,8 +20,13 @@
     <string name="lib_posters">ملصقات</string>
     <string name="lib_stills">صور عريضة</string>
     <string name="set_title_design">صفحة العرض</string>
-    <string name="detail_cinema">سينما</string>
-    <string name="detail_panorama">بانوراما</string>
+    <string name="detail_cover">الغلاف</string>
+    <string name="detail_sheet">الملصق</string>
+    <string name="fig_minutes">دقيقة</string>
+    <string name="fig_year">السنة</string>
+    <string name="fig_quality">الجودة</string>
+    <string name="billing_cast">بطولة</string>
+    <string name="billing_and">و</string>
     <string name="bar_words">كلمات</string>
     <string name="bar_light">خط ضوء</string>
     <string name="look_stage">المسرح</string>

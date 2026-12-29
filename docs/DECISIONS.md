@@ -267,7 +267,8 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **A title page stands on the colour of its picture** (`groundOf`), unless the viewer chose a background. The page tells the floating bar with `StandsOn`, so the bar and the fade behind it match.
 - **Selected is white with black ink** everywhere: bars, chips, tiles, toggles. No second accent colour, no glass on the bar, no frames around frames.
 - **Choices are drawings** (`Glyphs.kt`). Their names stay as content descriptions, and tests look for those.
-- The Play button is its own timeline (`TextAction.progress`). There is no second bar below it. The home page has no play buttons.
+- On a title page Play is printed words, not a slab across the page (`PlayWord`, the owner's word, 3.0.24): a triangle and the label in Lalezar, and what was
+  seen as a fine line under them. The player and the dialogs keep their own buttons (`TextAction`). The home page has no play buttons.
 - **`AppParts` holds only what is really chosen**: ground, card size, title form, bar, television bar, motion, title layout. `Settings.renewDesign` clears the choices of older versions once
   (key `design`); raise `DESIGN` only when the owner wants everyone to start over.
 - Glass was drawn as a third title layout and dropped: a panel over the picture hid the picture and repeated the other two.
@@ -285,3 +286,13 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
   or `LEFT`. **Playing menu:** `PANEL` or `REELS`.
 - **One menu while playing** (`PlayerMenu.kt`, `PlayerPanels.kt`): subtitles, sound, quality and speed are tabs of one panel in the
   colour of the picture, flush with the edges. Quality and speed are not repeated in the options.
+
+## Two title pages: Cover and One-sheet (3.0.24)
+- **The owner chose these two from drawings.** Cinema and Panorama are gone; a saved Panorama becomes the One-sheet.
+- **Cover** (`CoverTitle.kt`): the picture with a hard edge, the name printed huge across that edge (never the logo), large numbers, and the faces.
+  It stands on `Ground.strong`, a solid colour out of the picture; what follows below stands on the darker `groundOf`, where grey text can be read.
+- **One-sheet** (`SheetTitle.kt`): the picture fading into its own dark, one centred axis, the tagline when the server has one, the logo, and a billing
+  block whose names open their pages. The story comes after the poster.
+- **Where there are episodes** the head is shorter and the faces come after them, so the episodes show from the first screen.
+- **The picture reaches the top of a television** (the owner's word): the places at the top lie over it (`Placed`, `LocalHead`). Once the page has moved
+  up, its ground stands behind them again, and `ClearOfPlaces` keeps what the remote reaches from under them. Other pages keep clear of the places.

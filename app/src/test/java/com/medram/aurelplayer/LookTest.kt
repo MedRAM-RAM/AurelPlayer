@@ -138,13 +138,14 @@ abstract class LookTest(private val look: Look) {
         play.assertIsFocused()
         val top = play.getUnclippedBoundsInRoot().top
         shoot("$name-tv-series")
-        press("DDD")
+        // Play, the row of choices under it, the episodes.
+        press("DD")
         rule.onNode(isFocused()).assert(hasText("طريق الجنوب", substring = true))
         shoot("$name-tv-episodes")
-        press("UUU")
+        press("UU")
         play.assertIsFocused()
         assertEquals("the head is cut off", top, play.getUnclippedBoundsInRoot().top)
-        press("DDDLO")
+        press("DDLO")
         rule.runOnIdle { assertEquals(Route.Detail(SampleLibrary.episodes[2].id.toString()), stack.top) }
     }
 

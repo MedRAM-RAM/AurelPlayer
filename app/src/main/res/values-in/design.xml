@@ -20,8 +20,13 @@
     <string name="lib_posters">Poster</string>
     <string name="lib_stills">Gambar lebar</string>
     <string name="set_title_design">Halaman film dan serial</string>
-    <string name="detail_cinema">Sinema</string>
-    <string name="detail_panorama">Panorama</string>
+    <string name="detail_cover">Sampul</string>
+    <string name="detail_sheet">Poster</string>
+    <string name="fig_minutes">menit</string>
+    <string name="fig_year">Tahun</string>
+    <string name="fig_quality">Kualitas</string>
+    <string name="billing_cast">Pemeran</string>
+    <string name="billing_and">·</string>
     <string name="bar_words">Kata</string>
     <string name="bar_light">Garis cahaya</string>
     <string name="look_stage">Panggung</string>

@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
@@ -161,7 +162,7 @@ internal fun FloatingTitle(item: Item, list: LazyListState, ground: Color, onBac
 }
 
 /** What follows the header of a title page, down to the people and similar titles. On a [wide] page the episodes stand side by side. */
-internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false, castFirst: Boolean = false) {
+internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide: Boolean = false, cast: Boolean = true) {
     val item = page.item
     val siblings = item.kind == ItemKind.EPISODE && page.seasons != null
     val episodesToShow = page.episodeList
@@ -197,12 +198,6 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
             }
         }
     }
-    fun cast() {
-        if (page.people.isNotEmpty()) item(key = "cast") {
-            CastRow(page.people) { actions.go(Route.Person(it.id.toString(), it.name)) }
-        }
-    }
-    if (castFirst) cast()
     page.inside?.let { inside ->
         when (val state = inside.state) {
             is Load.Fail -> item { ErrorBox(state.message, inside.reload) }
@@ -213,7 +208,9 @@ internal fun LazyListScope.titleSections(page: TitlePage, actions: Actions, wide
     if (page.extras.isNotEmpty()) item(key = "extras") {
         CardRow(stringResource(R.string.extras), page.extras, key = { it.id }) { WideCard(it, { actions.play(it, false) }) }
     }
-    if (!castFirst) cast()
+    if (cast && page.people.isNotEmpty()) item(key = "cast") {
+        CastRow(page.people) { actions.go(Route.Person(it.id.toString(), it.name)) }
+    }
     if (page.similar.isNotEmpty()) item(key = "similar") {
         CardRow(stringResource(R.string.similar), page.similar, key = { it.id }) { Poster(it, { actions.open(it) }) }
     }
@@ -227,13 +224,13 @@ private fun TitleRow(name: String, titles: List<Item>, actions: Actions, at: Ite
 }
 
 @Composable
-internal fun Synopsis(item: Item, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
+internal fun Synopsis(item: Item, modifier: Modifier, lines: Int = 4, inset: Dp = 16.dp) {
+    Column(modifier.fillMaxWidth().padding(horizontal = inset).padding(bottom = 10.dp)) {
         item.overview?.takeIf { it.isNotBlank() }?.let { text ->
             var open by rememberSaveable(item.id) { mutableStateOf(false) }
             Text(
                 text, style = MaterialTheme.typography.bodyMedium, color = Aurel.text.copy(alpha = 0.88f),
-                maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
+                maxLines = if (open) Int.MAX_VALUE else lines, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp).animateContentSize().clip(RoundedCornerShape(12.dp)).tvFocus().clickable { open = !open },
             )
         }
