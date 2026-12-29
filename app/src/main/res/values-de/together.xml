@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">Gemeinsam schauen</string>
-    <string name="together_short">Der gleiche Film auf mehreren Geräten</string>
     <string name="together_hint">Der gleiche Film zur gleichen Zeit auf mehreren Geräten. Wer anhält oder überspringt, macht das für alle.</string>
     <string name="together_name">%1$ser Gruppe</string>
     <string name="together_new">Neue Gruppe</string>

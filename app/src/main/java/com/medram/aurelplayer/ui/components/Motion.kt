@@ -1,6 +1,5 @@
 package com.medram.aurelplayer.ui.components
 
-import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,7 +34,7 @@ import com.medram.aurelplayer.player.tvFocus
 /** Posters and stills: small corners unless others are chosen, no frame. */
 internal val artworkShape: Shape @Composable get() = RoundedCornerShape(artworkCorner)
 
-internal val artworkCorner: Dp @Composable get() = LocalAppParts.current.cornerFor(com.medram.aurelplayer.player.LocalLook.current).dp
+internal val artworkCorner: Dp @Composable get() = 10.dp
 
 /** Bottom scrim for text over artwork; fades into the canvas colour. */
 internal val photoShade = Brush.verticalGradient(

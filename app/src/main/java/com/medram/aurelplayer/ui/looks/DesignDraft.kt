@@ -21,17 +21,11 @@ import com.medram.aurelplayer.ui.LocalFoot
 import kotlinx.coroutines.launch
 
 // Save only design fields. Searches and playback preferences can change while editing.
-private fun UiSettings.design() = UiSettings(look, playerLook, face = face, player = player, app = app)
+private fun UiSettings.design() = UiSettings(look, player = player, app = app)
 private val designSaver = listSaver<UiSettings, String>(
-    save = { listOf(it.look.name, it.playerLook?.name.orEmpty(), it.face?.name.orEmpty(), it.player?.encode().orEmpty(), it.app.encode()) },
-    restore = { fields ->
-        UiSettings(
-            Look.entries.find { it.name == fields[0] } ?: Look.WALL,
-            Look.entries.find { it.name == fields[1] },
-            face = Face.entries.find { it.name == fields[2] },
-            player = fields[3].takeIf(String::isNotEmpty)?.let(PlayerParts::decode),
-            app = AppParts.decode(fields[4]),
-        )
+    save = { listOf(it.look.name, it.player?.encode().orEmpty(), it.app.encode()) },
+    restore = { (look, player, app) ->
+        UiSettings(Look.valueOf(look), player = player.takeIf(String::isNotEmpty)?.let(PlayerParts::decode), app = AppParts.decode(app))
     },
 )
 
@@ -97,11 +91,10 @@ internal fun DesignDraft(
     }
 }
 
+/** Each editor writes its own choices only; the switch for movement is on the page before them. */
 internal fun UiSettings.applyDesign(title: Int, next: UiSettings): UiSettings = when (title) {
-    R.string.set_player_look -> copy(player = next.player, playerLook = next.playerLook)
-    R.string.set_bar, R.string.set_places -> copy(app = app.withBar(next.app))
-    R.string.set_title_design -> copy(app = app.copy(details = next.app.details))
-    R.string.set_libraries -> copy(app = app.withLibraries(next.app))
-    R.string.set_look -> copy(app = app.withPages(next.app), look = next.look, face = next.face)
+    R.string.set_player_look -> copy(player = next.player)
+    R.string.set_title_design -> copy(app = app.copy(layout = next.app.layout))
+    R.string.set_look -> copy(look = next.look, app = next.app.copy(layout = app.layout, living = app.living))
     else -> error("Unknown design editor $title")
 }

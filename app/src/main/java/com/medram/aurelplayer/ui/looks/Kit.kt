@@ -1,5 +1,8 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import com.medram.aurelplayer.ui.LocalFoot
 import android.app.ActivityManager
 import android.content.Context
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -143,12 +145,6 @@ internal fun TallFrame(modifier: Modifier = Modifier, content: @Composable BoxSc
 /** The page's part in a change of pages; null where a page stands alone. */
 internal val LocalPageScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
-/** The page was left with Back, unlike one that another page covers. */
-internal val LocalPopped = compositionLocalOf { false }
-
-/** The page opens out of the one below it, and draws that opening itself. */
-internal val LocalGrown = compositionLocalOf { false }
-
 /** False for a page that is on its way out: it may still draw, but no longer decides what stands behind the pages. */
 @Composable
 internal fun pageShown(): Boolean = LocalPageScope.current?.let { it.transition.targetState == EnterExitState.Visible } ?: true
@@ -187,10 +183,6 @@ internal fun rememberPicture(url: String?, width: Int): ImageRequest? {
     val address = sized(url, width) ?: return null
     return remember(address) { ImageRequest.Builder(ctx).data(address).memoryCacheKey(address).build() }
 }
-
-/** The address under which a [Backdrop] of the full size keeps its picture. */
-@Composable
-internal fun shownPicture(url: String?): String? = sized(url, LocalContext.current.pictureWidth())
 
 /**
  * A full-screen picture that changes without a dark moment: the next one is decoded first and then fades in over the last,
@@ -292,15 +284,23 @@ internal fun TextAction(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, height: Dp = 52.dp, corner: Dp = 12.dp,
     solid: Boolean = false, initial: Boolean = false, ready: Boolean = true, padding: Dp = 20.dp, start: Boolean = false,
     style: TextStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+    progress: Float? = null,
 ) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
     val on = focused || (solid && !television())
-    val plate by animateColorAsState(if (on) Color.White else Color.White.copy(alpha = if (pressed) 0.14f else 0f), tween(200), label = "plate")
+    val plate by animateColorAsState(if (on) Color.White else Color.White.copy(alpha = if (pressed) 0.2f else if (solid) 0.12f else 0f), tween(200), label = "plate")
     val ink by animateColorAsState(if (on) Ink else Color.White, tween(200), label = "ink")
     Row(
-        modifier.height(height).clip(RoundedCornerShape(corner)).background(plate).tvFocus(initial = initial, ring = false)
+        modifier.height(height).clip(RoundedCornerShape(corner)).background(plate)
+            // What is still to be watched lies in the shade, so the button is its own timeline.
+            .drawBehind {
+                val seen = size.width * (progress ?: return@drawBehind)
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                if (on) drawRect(Color.Black.copy(alpha = 0.12f), Offset(if (rtl) 0f else seen, 0f), Size(size.width - seen, size.height))
+                else drawRect(Color.White.copy(alpha = 0.16f), Offset(if (rtl) size.width - seen else 0f, 0f), Size(seen, size.height))
+            }.tvFocus(initial = initial, ring = false)
             // Stays focusable while it is not ready, or the remote would lose its place.
             .clickable(interactionSource = touches, indication = null, role = Role.Button) { if (ready) onClick() }
             .semantics { if (!ready) disabled() }

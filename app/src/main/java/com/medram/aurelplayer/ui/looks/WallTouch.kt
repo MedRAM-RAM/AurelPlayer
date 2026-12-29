@@ -1,9 +1,11 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.foundation.clickable
+import com.medram.aurelplayer.ui.theme.LocalAppParts
+import com.medram.aurelplayer.ui.floats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
-import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.player.R as PlayerR
 import com.medram.aurelplayer.ui.CastButton
@@ -148,22 +150,11 @@ private fun WallTop(resume: List<Item>, fresh: List<Item>, columns: Int, deep: I
     val height = cell.height * deep + GAP * (deep - 1)
     Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(GAP)) {
         val going = lead.positionMs > 0 && !lead.played
-        val run = { if (going || resume.isNotEmpty()) actions.start(lead) else actions.open(lead) }
-        Box(Modifier.weight(1f).fillMaxHeight().background(cardGround).combined(run) { onHold(lead) }) {
+        Box(Modifier.weight(1f).fillMaxHeight().background(cardGround).combined({ actions.open(lead) }) { onHold(lead) }) {
             AsyncImage(sized(lead.picture, 1280), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(leadShade))
             Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TitleArt(lead, 190.dp, 76.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium)
-                val playable = lead.isPlayable && (going || resume.isNotEmpty())
-                Row(Modifier.background(Color.White, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Icon(if (playable) PlayerIcons.Play else PlayerIcons.Details, null, tint = Ink, modifier = Modifier.size(18.dp))
-                    Text(stringResource(when {
-                        playable && going -> R.string.shelf_resume
-                        playable -> R.string.play
-                        else -> R.string.details
-                    }), style = MaterialTheme.typography.titleSmall, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
                 val words = timeWords()
                 val line = lead.leftMs?.takeIf { going }?.let(words::left)?.let { left -> listOfNotNull(lead.episodeLabel?.let(words::name), left).joinToString(" · ") } ?: facts(lead, words)
                 Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -211,7 +202,8 @@ private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, on
                 ) { Text(tab.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = tint, maxLines = 1) }
             }
         }
-        CastButton(Modifier.size(48.dp))
+        // A floating bar has it beside the places.
+        if (!LocalAppParts.current.floats()) CastButton(Modifier.size(48.dp))
     }
 }
 
@@ -240,7 +232,7 @@ private fun WallPoster(slot: Slot, cell: DpSize, chosen: Boolean? = null, onHold
     val item = (slot as? Slot.Title)?.item
     val shown by animateFloatAsState(if (chosen == false) 0.45f else 1f, tween(250), label = "poster")
     // The wall has no gaps and no corners unless they are asked for.
-    val corner = com.medram.aurelplayer.ui.components.artworkCorner
+    val corner = 0.dp
     Box(
         Modifier.size(cell).clip(RoundedCornerShape(corner)).background(cardGround).tvFocus(frame = true, corner = corner).combined(onClick, onHold)
             .semantics { contentDescription = item?.name ?: (slot as? Slot.All)?.library?.name.orEmpty(); if (chosen == true) selected = true },
@@ -253,7 +245,7 @@ private fun WallPoster(slot: Slot, cell: DpSize, chosen: Boolean? = null, onHold
 
 private val panelShade = Brush.verticalGradient(0.16f to Color.Transparent, 0.56f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.94f))
 
-/** What a tapped poster tells, right under its row: the picture, the facts, and what to do. */
+/** What a tapped poster tells, right under its row: the picture, and the facts. Tapping it opens the page. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WallPanel(item: Item, actions: Actions, close: () -> Unit) {
@@ -266,7 +258,8 @@ private fun WallPanel(item: Item, actions: Actions, close: () -> Unit) {
         withFrameNanos { }
         view.bringIntoView()
     }
-    Box(Modifier.fillMaxWidth().padding(bottom = GAP).height(318.dp).bringIntoViewRequester(view).background(cardGround)) {
+    Box(Modifier.fillMaxWidth().padding(bottom = GAP).height(318.dp).bringIntoViewRequester(view).background(cardGround)
+        .clickable(remember { MutableInteractionSource() }, indication = null) { actions.open(item) }) {
         AsyncImage(sized(item.picture, 1280), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = PhotoTop)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(if (wide) sideShade(Color.Black, size.width, rtl) else panelShade) })
         IconButton(onClick = close, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
@@ -286,14 +279,8 @@ private fun WallPanel(item: Item, actions: Actions, close: () -> Unit) {
                 )
             }
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val button = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp)
-                if (item.isPlayable) TextAction(
-                    stringResource(if (item.progress != null) R.string.shelf_resume else R.string.play), { actions.play(item, false) }, icon = PlayerIcons.Play,
-                    height = 48.dp, corner = 8.dp, padding = 22.dp, solid = true, style = button,
-                ) else TextAction(stringResource(if (item.kind == ItemKind.SERIES) R.string.set_episodes else R.string.details),
-                    { actions.open(item) }, height = 48.dp, corner = 8.dp, padding = 22.dp, solid = true, style = button)
                 HeartToggle(favorite)
-                if (item.isPlayable) IconAction(PlayerIcons.Details, stringResource(R.string.details)) { actions.open(item) }
+                IconAction(PlayerIcons.Details, stringResource(R.string.details)) { actions.open(item) }
             }
         }
     }

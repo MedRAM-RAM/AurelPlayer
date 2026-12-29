@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -181,7 +180,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
             val target by app.elsewhere.target.collectAsStateWithLifecycle()
-            AurelTheme(ui.inPlayer, ui.face) {
+            AurelTheme(ui.look) {
                 PlayerAppearance(ui) { PlayerScreen(vm, this, inPip, castConnected = target != null) }
                 if (handingOver) HandOver()
                 if (gathering) Gather()

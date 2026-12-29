@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">一緒に見る</string>
-    <string name="together_short">複数のデバイスで同じフィルム</string>
     <string name="together_hint">同じフィルムを同時に複数のデバイスで止めたり跳ねたりする人はみんなのために</string>
     <string name="together_name">%1$sのグループ</string>
     <string name="together_new">新しいグループ</string>

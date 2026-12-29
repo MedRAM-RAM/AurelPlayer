@@ -254,3 +254,15 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - Compatible Aurel TV sessions exchange field identifiers and playback commands through Jellyfin SendString arguments. Expire subscriptions without a heartbeat. Only opt in non-secret fields. Never send existing field contents to the phone. A new focus gets a fresh ID.
 - Direct and HLS playback seek on the renderer. Progressive streams use a single server origin. For a local Aurel relay, convert complete SRT/VTT tracks to that timeline and clip overlapping cues. DLNA renderers without live text track selection still require a new URI. Keep the existing UPnP stack and add the Samsung SubtitleUri convention described by [UPnPCast](https://github.com/yinnho/UPnPCast), alongside CaptionInfo.sec.
 - Verify resume at 48:35, switching devices, keyboard focus and subtitle changes on physical receivers in addition to simulated tests.
+
+## One design, three looks (3.0.2)
+
+- **The looks differ in the home page, the font and the colours, and in nothing else.** Title pages (`DesignedTitle`), navigation (`BottomBar`, `NavigationBar`), libraries and
+  settings are one implementation. Do not give a look a page of its own again: that is how the facts, the back button and the cast button came to stand in different places.
+- **A title page stands on the colour of its picture** (`groundOf`), unless the viewer chose a background. The page tells the floating bar with `StandsOn`, so the bar and the fade behind it match.
+- **Selected is white with black ink** everywhere: bars, chips, tiles, toggles. No second accent colour, no glass on the bar, no frames around frames.
+- **Choices are drawings** (`Glyphs.kt`). Their names stay as content descriptions, and tests look for those.
+- The Play button is its own timeline (`TextAction.progress`). There is no second bar below it. The home page has no play buttons.
+- **`AppParts` holds only what is really chosen**: ground, card size, title form, bar, television bar, motion, title layout. `Settings.renewDesign` clears the choices of older versions once
+  (key `design`); raise `DESIGN` only when the owner wants everyone to start over.
+- Glass was drawn as a third title layout and dropped: a panel over the picture hid the picture and repeated the other two.

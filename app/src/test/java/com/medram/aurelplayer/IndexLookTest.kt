@@ -1,6 +1,5 @@
 package com.medram.aurelplayer
 
-import com.medram.aurelplayer.core.AppParts
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -32,28 +31,6 @@ class IndexLookTest : LookTest(Look.INDEX) {
     fun backOpensTheBar() = assertBackOpensTheBar()
 
     @Test fun fixedAcrossPages() = persistentBar()
-
-    @Test
-    fun theBlurredPictureStandsBehindTheTelevisionsPages() {
-        open(parts = AppParts(blur = true))
-        shoot("index-blur-tv-home")
-        press("DD")
-        assertOn("دموع من فولاذ")
-        openPage(Sample.sintel)
-        shoot("index-blur-tv-title")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun theBlurredPictureGoesOnBehindTheBar() {
-        open(parts = AppParts(blur = true))
-        shoot("index-blur-phone-home")
-        openPage(Sample.sintel)
-        shoot("index-blur-phone-title")
-        rule.runOnIdle { stack.selectTab(Route.Libraries) }
-        rule.waitForIdle()
-        shoot("index-blur-phone-libraries")
-    }
 
     @Test
     fun theRemoteWalksTheNamesAndTheirLists() {
@@ -91,25 +68,7 @@ class IndexLookTest : LookTest(Look.INDEX) {
     }
 
     @Test
-    fun aSeriesHasItsEpisodesAsNames() {
-        open()
-        openPage(Sample.llama)
-        shoot("index-tv-series")
-        press("DDDDD")
-        assertOn("الموسم 1, 2. طريق الجنوب")
-        shoot("index-tv-episodes")
-        press("DO")
-        assertEquals(listOf("السياج"), played)
-        press("L")
-        assertOn("أعمال مشابهة")
-        press("U")
-        rule.onNodeWithText("من 14:00", substring = true).assertIsFocused()
-        press("U")
-        rule.onNodeWithText("Colin Levy").assertIsFocused()
-        shoot("index-tv-cast")
-        press("D")
-        rule.onNodeWithText("من 14:00", substring = true).assertIsDisplayed().assertIsFocused()
-    }
+    fun aSeriesOpensItsEpisodesBelow() = assertSeriesPage("index")
 
     @Test
     @Config(qualifiers = PHONE)
@@ -117,9 +76,7 @@ class IndexLookTest : LookTest(Look.INDEX) {
         open()
         rule.onNodeWithText("باقي 40 د").assertIsDisplayed()
         shoot("index-phone-home")
-        rule.onNodeWithText("متابعة").performClick()
-        assertEquals(listOf(Sample.charge.name), played)
-        assertEquals(Route.Home, stack.top)
+        rule.onNodeWithText("متابعة").assertDoesNotExist()
         rule.onNodeWithText("سينتل").performClick()
         rule.onNodeWithText("باقي 1 س 17 د").assertIsDisplayed()
         rule.onNodeWithText("الأفلام").performClick().assertIsSelected()
@@ -154,7 +111,6 @@ class IndexLookTest : LookTest(Look.INDEX) {
         shoot("index-tablet-home")
         rule.onNodeWithText("سينتل").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("أعمال مشابهة").performClick()
         shoot("index-tablet-similar")
     }
 

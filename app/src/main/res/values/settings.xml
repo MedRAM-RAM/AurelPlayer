@@ -3,11 +3,8 @@
     <string name="part_account">Account and watch history</string>
     <string name="part_look">Appearance</string>
     <string name="part_subtitles">Subtitles and sound</string>
-    <string name="part_subtitles_hint">Style, languages, surround sound</string>
     <string name="part_playback">Playback</string>
-    <string name="part_playback_hint">Next episode, intros, quality</string>
     <string name="part_controls">Controls</string>
-    <string name="part_controls_hint">Seeking and gestures</string>
     <string name="part_downloads">Downloads</string>
     <string name="part_app">Updates and about</string>
     <string name="set_player_look">Player</string>
@@ -31,17 +28,12 @@
         <item quantity="one">%1$s second</item>
         <item quantity="other">%1$s seconds</item>
     </plurals>
-    <string name="set_opening">Opening animation</string>
-    <string name="set_opening_hint">The logo unfolds when you open the app</string>
     <string name="set_veil">Hide spoilers</string>
-    <string name="set_veil_hint">Episodes you have not watched show a blurred picture and no story</string>
     <string name="set_match_rate">Match the film\'s frame rate</string>
     <string name="set_match_rate_hint">Smoother motion. The screen may go dark for a moment when a film starts</string>
-    <string name="set_font">Font</string>
-    <string name="font_of_design">The design\'s own</string>
     <string name="set_sync">Correct subtitle timing</string>
     <string name="set_sync_hint">Listens to the voices and moves added subtitles that come too early or too late</string>
     <string name="set_find_intros">Recognize intros and credits</string>
     <string name="set_find_intros_hint">Compares the sound of episodes when the server does not mark them, on your home network</string>
-    <string name="set_living">Living design</string>
+    <string name="set_living">Motion and glass</string>
 </resources>

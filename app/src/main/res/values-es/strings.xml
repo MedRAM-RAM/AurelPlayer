@@ -163,11 +163,8 @@
     <string name="login_qr">Quick Connect código QR</string>
     <string name="set_look">Interfaz</string>
     <string name="look_wall">Muro</string>
-    <string name="look_wall_hint">Posters lado a lado, detalles abiertos en el lugar</string>
     <string name="look_index">Índice</string>
-    <string name="look_index_hint">Títulos de gran tipo, coloreados por la película</string>
     <string name="look_classic">Clásico</string>
-    <string name="look_classic_hint">La interfaz antes de la versión 2.3</string>
     <string name="time_hours_minutes">%1$s h %2$s min</string>
     <string name="time_hours">%1$s h</string>
     <string name="time_minutes">%1$s min</string>
@@ -187,7 +184,6 @@
     <string name="facts_rating">Valoración %1$s</string>
     <string name="facts_subtitles">Subtítulos: %1$s</string>
     <string name="list_separator">", "</string>
-    <string name="shelf_resume">Continuar</string>
     <string name="resume_episode_at">Continuar %1$s desde %2$s</string>
     <plurals name="titles_count">
         <item quantity="one">%1$s título</item>
@@ -197,5 +193,4 @@
         <item quantity="one">%1$s episodio</item>
         <item quantity="other">%1$s episodios</item>
     </plurals>
-    <string name="background_blur">Desenfoque del fondo</string>
 </resources>

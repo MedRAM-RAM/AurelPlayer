@@ -69,7 +69,6 @@
     <string name="trait_continuing">Masih berjalan</string>
     <string name="trait_ended">Tamat</string>
     <string name="set_home_rows">Baris rumah</string>
-    <string name="set_home_rows_hint">Pilih baris yang ditampilkan dan dalam urutan mana</string>
     <string name="rows_reset">Peraturan biasa</string>
     <string name="row_show">Tunjukkan %1$s</string>
     <string name="row_hide">Sembunyikan %1$s</string>

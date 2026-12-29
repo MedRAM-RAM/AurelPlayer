@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">устройства</string>
-    <string name="devices_hint">Смотреть на Chromecast, устройстве DLNA или другом телефоне</string>
     <string name="devices_none">Другого устройства не найдено</string>
     <string name="devices_none_hint">Включите экран с Chromecast или DLNA в той же сети, или откройте Aurel Player или приложение Jellyfin на телевизоре или другом телефоне с той же учетной записью.</string>
     <string name="devices_old_server">Это Aurel Server подсчитывает все устройства по одной ссылке как одно и то же устройство. Обновление Aurel Server, и они появляются здесь.</string>

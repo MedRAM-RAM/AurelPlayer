@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">装置</string>
-    <string name="devices_hint">Chromecast、DLNA または別のスマートフォンで再生</string>
     <string name="devices_none">他の装置が見つかりませんでした</string>
     <string name="devices_none_hint">同じネットワークでChromecastまたはDLNAの画面をオンにするか,テレビや同じアカウントを持つ別の電話でAurel PlayerまたはJellyfinアプリを開くか.</string>
     <string name="devices_old_server">このAurel Serverは,すべてのデバイスを同じデバイスとしてリンクでカウントします. 更新Aurel Server,そして彼らはここに表示されます.</string>

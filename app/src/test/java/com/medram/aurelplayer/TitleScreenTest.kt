@@ -94,14 +94,13 @@ class TitleScreenTest {
     }
 
     @Test
-    fun classicWithoutLivingDesignKeepsTheCompactPlayButton() {
+    fun withoutMotionThePageIsTheSame() {
         rule.setContent {
             AurelTheme(parts = AppParts(living = false)) {
                 DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources())
             }
         }
-        rule.onNodeWithText("Play").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Play").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Play").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(listOf(episode.id to false), plays) }
     }
 
@@ -133,7 +132,7 @@ class TitleScreenTest {
         }
         rule.onNodeWithText("1920×1080").assertIsDisplayed()
         rule.onNodeWithText("التشغيل من البداية").assertDoesNotExist()
-        rule.onNodeWithText("المفضلة").assertIsOn()
+        rule.onNodeWithContentDescription("المفضلة").assertIsOn()
         rule.onNodeWithText("متابعة من 1:01:01").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("التشغيل من البداية").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(listOf(movie.id to false, movie.id to true), plays) }

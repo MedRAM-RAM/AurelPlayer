@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentDialog
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,7 +33,7 @@ class TitleMenuTest : LookTest(Look.WALL) {
     private fun menu(of: Item = SampleLibrary.charge) {
         open()
         openPage(of)
-        rule.onNodeWithText("المزيد").performClick()
+        rule.onNodeWithContentDescription("المزيد").performClick()
         rule.waitForIdle()
     }
 
@@ -86,12 +87,11 @@ class TitleMenuTest : LookTest(Look.WALL) {
     fun backLeadsToTheMenuBeforeItClosesAndTheRemoteStaysWhereItWas() {
         open()
         openPage(SampleLibrary.charge)
-        // The last of the five choices in the Wall layout.
-        press("DDDDO")
+        // The last of the choices lies right below Play.
+        press("DO")
         rule.onNode(isDialog()).assertIsDisplayed()
         shoot("menu-tv", dialog = true)
         rule.onNodeWithText("تشغيل على جهاز آخر").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        rule.onNodeWithText("تنزيل").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         rule.onNodeWithText("الملف والصوت والترجمة").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         rule.waitForIdle()
         rule.onNodeWithText("4K HDR").assertIsFocused()
@@ -108,7 +108,7 @@ class TitleMenuTest : LookTest(Look.WALL) {
     fun deletingAsksFirstAndStartsOnTheWayOut() {
         open()
         openPage(SampleLibrary.charge)
-        press("DDDDO")
+        press("DO")
         rule.onNodeWithText("حذف من الخادم").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("إلغاء").assertIsFocused()

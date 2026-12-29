@@ -165,11 +165,8 @@
     <string name="login_qr">Quick Connect QR-код</string>
     <string name="set_look">Интерфейс</string>
     <string name="look_wall">Стена</string>
-    <string name="look_wall_hint">Плакаты рядом, детали открыты на месте</string>
     <string name="look_index">Индекс</string>
-    <string name="look_index_hint">Титулы в большом типе, окрашенные фильмом</string>
     <string name="look_classic">Классика</string>
-    <string name="look_classic_hint">Интерфейс перед версией 2.3</string>
     <string name="time_hours_minutes">%1$s ч %2$s мин</string>
     <string name="time_hours">%1$s ч</string>
     <string name="time_minutes">%1$s мин</string>
@@ -189,7 +186,6 @@
     <string name="facts_rating">Рейтинг %1$s</string>
     <string name="facts_subtitles">Субтитры: %1$s</string>
     <string name="list_separator">", "</string>
-    <string name="shelf_resume">Продолжить</string>
     <string name="resume_episode_at">Продолжить %1$s с %2$s</string>
     <plurals name="titles_count">
         <item quantity="one">%1$s название</item>
@@ -203,5 +199,4 @@
         <item quantity="many">%1$s серий</item>
         <item quantity="other">%1$s серий</item>
     </plurals>
-    <string name="background_blur">Размытие фона</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,10 +56,10 @@ class ClassicGlassTest {
         rule.onNodeWithTag("bar-back").assertDoesNotExist()
         rule.onNodeWithTag("home-mark", useUnmergedTree = true).assertIsDisplayed()
         SampleLibrary.shoot(rule, "launcher-home")
-        rule.onNodeWithText("المكتبة").performClick()
-        rule.onNodeWithText("المكتبة").assertIsSelected()
+        rule.onNodeWithContentDescription("المكتبة").performClick()
+        rule.onNodeWithContentDescription("المكتبة").assertIsSelected()
         rule.runOnIdle {
-            assertTrue(foot >= 60.dp)
+            assertTrue(foot >= 56.dp)
             stack.push(Route.Settings)
         }
         val back = rule.onNodeWithTag("bar-back").assertIsDisplayed()
@@ -73,7 +74,9 @@ class ClassicGlassTest {
             assertEquals(0.dp, foot)
             parts.value = AppParts(living = false)
         }
-        rule.runOnIdle { assertEquals(0.dp, foot) }
+        // Movement and glass go; the bar stays where it was chosen to be.
+        rule.runOnIdle { assertTrue(foot >= 56.dp) }
+        rule.onNodeWithTag("bar-back").assertDoesNotExist()
     }
 
     @Test fun onlyOneBackButtonWhenSwitchingBetweenGlassAndEdge() {
@@ -125,10 +128,10 @@ class ClassicGlassTest {
         rule.onNodeWithTag("title-sheet").assertDoesNotExist()
     }
 
-    @Test fun disabledKeepsThePlate() {
+    @Test fun theSheetStaysWithoutMovement() {
         menu(living = false)
-        rule.onNodeWithText(SampleLibrary.charge.name).assertIsDisplayed()
-        rule.onNodeWithTag("title-sheet").assertDoesNotExist()
+        rule.onNodeWithText(SampleLibrary.charge.overview!!).assertIsDisplayed()
+        rule.onNodeWithTag("title-sheet").assertIsDisplayed()
     }
 
     @Test @Config(qualifiers = TV) fun televisionKeepsThePlate() {

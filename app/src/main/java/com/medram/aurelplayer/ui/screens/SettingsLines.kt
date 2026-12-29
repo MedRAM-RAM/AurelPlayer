@@ -89,7 +89,7 @@ internal fun SetRow(
 }
 
 @Composable
-internal fun SetSwitch(title: String, hint: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SetSwitch(title: String, hint: String? = null, checked: Boolean, icon: ImageVector? = null, onChange: (Boolean) -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
@@ -98,6 +98,7 @@ internal fun SetSwitch(title: String, hint: String? = null, checked: Boolean, on
             .tvFocus(ring = false).toggleable(checked, touches, indication = null, role = Role.Switch, onValueChange = onChange).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (icon != null) Icon(icon, null, tint = if (focused) Ink else Color.White, modifier = Modifier.size(24.dp))
         // What a switch does is said in full, however large the letters are.
         Words(title, hint, if (focused) Ink else Color.White, focused, 9, Modifier.weight(1f))
         // On the white line of the remote a white switch would not show.

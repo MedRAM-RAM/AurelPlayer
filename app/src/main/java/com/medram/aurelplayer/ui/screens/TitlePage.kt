@@ -22,7 +22,6 @@ import com.medram.aurelplayer.core.extras
 import com.medram.aurelplayer.core.inside
 import com.medram.aurelplayer.core.trailers
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.looks.Places
 import com.medram.aurelplayer.ui.looks.Shelf
 import com.medram.aurelplayer.ui.looks.Slot
 import java.util.UUID
@@ -80,12 +79,6 @@ internal class TitlePage(
         if (extras.isNotEmpty()) add(Shelf("extras", stringResource(R.string.extras), extras))
         if (similar.isNotEmpty()) add(Shelf("similar", stringResource(R.string.similar), similar))
         if (people.isNotEmpty()) add(Shelf("cast", stringResource(R.string.cast), emptyList(), slots = people.map(Slot::Who)))
-    }
-
-    /** Opens the lists where they matter: the episodes at the next one, a collection at the title whose page this is. */
-    fun startAtNext(places: Places) {
-        target?.id?.let { if (item.kind == ItemKind.SERIES) places.start("episodes", it.toString()) else if (inside != null) places.start("inside", it.toString()) }
-        sets.forEach { (set, _) -> places.start("set:${set.id}", item.id.toString()) }
     }
 
     private fun Loaded<List<Item>>?.list(): List<Item> = (this?.state as? Load.Ok)?.value.orEmpty()

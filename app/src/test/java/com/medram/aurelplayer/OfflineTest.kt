@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import android.os.Looper
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -120,9 +121,9 @@ class OfflineTest : LookTest(Look.WALL) {
         open()
         settled("التنزيلات")
         rule.runOnIdle { stack.push(com.medram.aurelplayer.ui.Route.Detail(film.toString())) }
-        settled("على الجهاز")
+        rule.waitForIdle()
         shoot("offline-title-phone")
-        rule.onNodeWithText("على الجهاز").performClick()
+        rule.onNodeWithContentDescription("على الجهاز").performClick()
         rule.waitForIdle()
         shoot("offline-keep-phone", dialog = true)
         rule.onNodeWithText("حذف من هذا الجهاز").performClick()
@@ -131,14 +132,14 @@ class OfflineTest : LookTest(Look.WALL) {
             app.client.downloads.list.value.none { it.item.id == film }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("على الجهاز").assertDoesNotExist()
+        rule.onNodeWithContentDescription("على الجهاز").assertDoesNotExist()
     }
 
     @Test
     fun aServerThatRefusesIsReported() {
         open()
         openPage(SampleLibrary.sintel)
-        rule.onNodeWithText("تنزيل").performClick()
+        rule.onNodeWithContentDescription("تنزيل").performClick()
         settled("لم يجب الخادم، أو رفض ذلك.")
         shoot("keep-refused-phone", dialog = true)
     }

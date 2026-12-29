@@ -3,11 +3,8 @@
     <string name="part_account">アカウントと視聴履歴</string>
     <string name="part_look">外観</string>
     <string name="part_subtitles">字幕と音声</string>
-    <string name="part_subtitles_hint">スタイル,言語,サウンドサウンド</string>
     <string name="part_playback">再生設定</string>
-    <string name="part_playback_hint">次の話紹介質量</string>
     <string name="part_controls">操作</string>
-    <string name="part_controls_hint">探すこと</string>
     <string name="part_downloads">ダウンロード</string>
     <string name="part_app">更新とアプリ情報</string>
     <string name="set_player_look">プレーヤー</string>
@@ -30,17 +27,12 @@
     <plurals name="seconds">
         <item quantity="other">%1$s秒</item>
     </plurals>
-    <string name="set_opening">開放アニメーション</string>
-    <string name="set_opening_hint">アプリを開くときロゴが展開されます</string>
     <string name="set_veil">ネタバレを隠す</string>
-    <string name="set_veil_hint">未視聴のエピソードの画像をぼかし、あらすじを非表示にします。</string>
     <string name="set_match_rate">映像のフレームレートに合わせる</string>
     <string name="set_match_rate_hint">画面が暗くなるかもしれません</string>
-    <string name="set_font">フォント</string>
-    <string name="font_of_design">デザインは自体に</string>
     <string name="set_sync">字幕のずれを補正</string>
     <string name="set_sync_hint">声を聴き,遅すぎるまたは早すぎる字幕を追加する</string>
     <string name="set_find_intros">導入情報とクレジットを認識する</string>
     <string name="set_find_intros_hint">サーバーがマークしていないエピソードの音をホームネットワークで比較します</string>
-    <string name="set_living">動きのあるデザイン</string>
+    <string name="set_living">動きとガラス</string>
 </resources>

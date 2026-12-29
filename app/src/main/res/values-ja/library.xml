@@ -69,7 +69,6 @@
     <string name="trait_continuing">まだ走ってる</string>
     <string name="trait_ended">放送終了</string>
     <string name="set_home_rows">家庭の行</string>
-    <string name="set_home_rows_hint">どの行が表示され,どの順に表示されるかを選択する</string>
     <string name="rows_reset">普通の順序</string>
     <string name="row_show">ショーの%1$s</string>
     <string name="row_hide">隠す %1$s</string>

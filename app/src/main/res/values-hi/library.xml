@@ -69,7 +69,6 @@
     <string name="trait_continuing">अभी भी चल रहा है</string>
     <string name="trait_ended">समाप्त</string>
     <string name="set_home_rows">घर की पंक्तियाँ</string>
-    <string name="set_home_rows_hint">चुनें कि कौन सी पंक्तियों को दिखाया जाता है और किस क्रम में</string>
     <string name="rows_reset">सामान्य क्रम</string>
     <string name="row_show">शो %1$s</string>
     <string name="row_hide">छिपा %1$s</string>

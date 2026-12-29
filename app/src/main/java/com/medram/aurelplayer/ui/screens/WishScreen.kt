@@ -48,13 +48,11 @@ import com.medram.aurelplayer.core.Arrival
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
-import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.Part
 import com.medram.aurelplayer.core.Standing
 import com.medram.aurelplayer.core.Wish
 import com.medram.aurelplayer.core.WishDetails
 import com.medram.aurelplayer.core.WishSeason
-import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
@@ -70,10 +68,8 @@ import com.medram.aurelplayer.ui.looks.Plate
 import com.medram.aurelplayer.ui.looks.PlateDialog
 import com.medram.aurelplayer.ui.looks.TextAction
 import com.medram.aurelplayer.ui.looks.TitleFace
-import com.medram.aurelplayer.ui.looks.TitleStyle
 import com.medram.aurelplayer.ui.looks.TouchTitle
 import com.medram.aurelplayer.ui.looks.day
-import com.medram.aurelplayer.ui.looks.ground
 import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.looks.wallClock
 import com.medram.aurelplayer.ui.looks.wholeFacts
@@ -127,7 +123,6 @@ internal fun WishContent(
     details: WishDetails, whole: Boolean, failure: String?, coming: List<Arrival>, host: Host, stay: Boolean, edits: WishEdits, actions: Actions, onReload: () -> Unit, onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val look = LocalLook.current
     val scope = rememberCoroutineScope()
     val words = timeWords()
     val wish = details.wish
@@ -212,14 +207,7 @@ internal fun WishContent(
         },
         sections = { wide -> wishSections(details, wide) { window = Open.Season(it) } },
     )
-    TouchTitle(
-        face, onBack,
-        when (look) {
-            Look.WALL -> TitleStyle(look.ground, cover = 0.5f, start = true)
-            Look.INDEX -> TitleStyle(look.ground, cover = 0.51f, start = true, written = true)
-            Look.CLASSIC -> TitleStyle(look.ground)
-        },
-    )
+    TouchTitle(face, onBack)
 
     val opened = window ?: return
     PlateDialog({ window = null }) {

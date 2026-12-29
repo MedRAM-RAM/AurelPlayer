@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">उपकरण</string>
-    <string name="devices_hint">Chromecast, DLNA या दूसरे फ़ोन पर चलाएँ</string>
     <string name="devices_none">कोई अन्य उपकरण नहीं मिला</string>
     <string name="devices_none_hint">उसी नेटवर्क पर Chromecast या DLNA पर स्क्रीन चालू करें, या टीवी या उसी खाते के साथ किसी अन्य फोन पर Aurel Player या Jellyfin ऐप खोलें। यह यहां अपने आप दिखाई देता है।</string>
     <string name="devices_old_server">यह Aurel Server एक ही डिवाइस के रूप में एक लिंक पर सभी उपकरणों की गिनती करता है. अद्यतन Aurel Server, और वे यहाँ दिखाई देते हैं.</string>

@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -7,7 +8,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,22 +44,22 @@ class FeedbackDialogTest {
                 }
             }
         }
-        rule.onNodeWithText(label).assertDoesNotExist()
+        rule.onNodeWithContentDescription(label).assertDoesNotExist()
         rule.onNodeWithText("update").assertDoesNotExist()
         rule.runOnIdle { over.value = true }
         if (needsIntroduction(BuildConfig.VERSION_NAME, null)) {
-            rule.onNodeWithText(label).assertIsDisplayed()
+            rule.onNodeWithContentDescription(label).assertIsDisplayed()
             rule.onNodeWithText("update").assertDoesNotExist()
             rule.onNodeWithText(app.getString(R.string.key_ok)).performClick()
             rule.runOnIdle { key.value++ }
-            rule.onNodeWithText(label).assertDoesNotExist()
+            rule.onNodeWithContentDescription(label).assertDoesNotExist()
         }
         rule.onNodeWithText("update").assertIsDisplayed()
     }
 
     @Test fun shortReportStaysLocalAndReopensWithTheSelectedCategory() {
         rule.setContent { AurelTheme(Look.WALL) { Surface { SettingsScreen(Actions({}, { _, _ -> }, { _, _ -> })) } } }
-        fun open() = rule.onNodeWithText(app.getString(R.string.feedback_title)).performClick()
+        fun open() = rule.onNodeWithContentDescription(app.getString(R.string.feedback_title)).performClick()
         open()
         rule.onNodeWithText(app.getString(R.string.feedback_bug)).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("short")

@@ -70,7 +70,6 @@
     <string name="trait_continuing">Still running</string>
     <string name="trait_ended">Ended</string>
     <string name="set_home_rows">Home rows</string>
-    <string name="set_home_rows_hint">Choose which rows show and in which order</string>
     <string name="rows_reset">Usual order</string>
     <string name="row_show">Show %1$s</string>
     <string name="row_hide">Hide %1$s</string>

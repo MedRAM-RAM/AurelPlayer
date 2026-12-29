@@ -241,21 +241,20 @@ private fun Desk.OwnPerson(name: String) {
 private fun Desk.Appearance() {
     val ui by app.ui.collectAsState()
     val tv = television()
+    // How it looks, each with a preview of its own.
     SetGroup {
         SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), LibraryIcons.Layers, leads = true) { actions.go(Route.Looks) }
-        SetRow(stringResource(R.string.set_title_design),
-            stringResource(ui.app.details?.layout?.label ?: R.string.design_as_it_is),
-            LibraryIcons.Film, leads = true) { actions.go(Route.TitleLooks) }
-        if (ui.look != Look.CLASSIC) {
-            SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), LibraryIcons.List, leads = true) { actions.go(Route.HomeRows) }
-        }
-        SetRow(stringResource(if (tv) R.string.set_places else R.string.set_bar),
-            stringResource(R.string.player_look_own).takeIf { ui.app.plainBar() != ui.app },
-            PlayerIcons.Home, leads = true) { actions.go(Route.BarLooks) }
-        SetRow(stringResource(R.string.set_libraries), stringResource(R.string.player_look_own).takeIf { ui.app.plainLibraries() != ui.app },
-            PlayerIcons.Shelves, leads = true) { actions.go(Route.LibraryLooks) }
+        SetRow(stringResource(R.string.set_title_design), stringResource(ui.app.layout.label), LibraryIcons.Film, leads = true) { actions.go(Route.TitleLooks) }
         SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same),
             PlayerIcons.Play, leads = true) { actions.go(Route.PlayerLooks) }
+        // The classic home has its rows in one fixed order.
+        if (ui.look != Look.CLASSIC) SetRow(stringResource(R.string.set_home_rows), null, LibraryIcons.List, leads = true) { actions.go(Route.HomeRows) }
+    }
+    SetGroup {
+        SetSwitch(stringResource(R.string.set_living), checked = ui.app.living, icon = LibraryIcons.Layers) { on ->
+            scope.launch { app.settings.updateUi { it.copy(app = it.app.copy(living = on)) } }
+        }
+        SetSwitch(stringResource(R.string.set_veil), checked = ui.veil, icon = LibraryIcons.EyeOff) { on -> scope.launch { app.settings.updateUi { it.copy(veil = on) } } }
     }
     SetGroup {
         val language = stringResource(R.string.set_app_language)
@@ -270,13 +269,6 @@ private fun Desk.Appearance() {
         val screen = stringResource(PlayerR.string.tools_television)
         val modes = listOf("auto" to stringResource(PlayerR.string.tools_system), "tv" to stringResource(PlayerR.string.tools_box), "phone" to stringResource(PlayerR.string.tools_phone))
         SetRow(screen, modes.firstOrNull { it.first == ctx.displayMode() }?.second, if (tv) LibraryIcons.TV else LibraryIcons.Phone) { window.pick(screen, modes, ctx.displayMode()) { ctx.setDisplayMode(it) } }
-    }
-    SetGroup {
-        if (ui.look == Look.CLASSIC) SetSwitch(stringResource(R.string.set_living), checked = ui.app.living) { on ->
-            scope.launch { app.settings.updateUi { it.copy(app = it.app.copy(living = on)) } }
-        }
-        SetSwitch(stringResource(R.string.set_opening), stringResource(R.string.set_opening_hint), ui.opening) { on -> scope.launch { app.settings.updateUi { it.copy(opening = on) } } }
-        SetSwitch(stringResource(R.string.set_veil), stringResource(R.string.set_veil_hint), ui.veil) { on -> scope.launch { app.settings.updateUi { it.copy(veil = on) } } }
     }
 }
 

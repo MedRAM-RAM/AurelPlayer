@@ -1,6 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
-import com.medram.aurelplayer.ui.theme.LocalAppParts
+import com.medram.aurelplayer.ui.theme.Aurel
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,25 +36,15 @@ import com.medram.aurelplayer.core.Reason
 import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.screens.Home
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.Loaded
-import com.medram.aurelplayer.ui.screens.More
-import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.arrange
 import com.medram.aurelplayer.ui.screens.rememberMore
 
 /** The colour a look's pages stand on. */
 internal val Look.ground: Color
-    @Composable @ReadOnlyComposable get() = LocalAppParts.current.ground?.let(::Color) ?: own
-
-private val Look.own: Color
-    get() = when (this) {
-        Look.WALL -> Color(0xFF0E0E10)
-        Look.INDEX -> Color(0xFF101012)
-        Look.CLASSIC -> Color(0xFF09090B)
-    }
+    @Composable @ReadOnlyComposable get() = Aurel.bg
 
 /** The home of the chosen look, with its waiting, failed and empty states. */
 @Composable
@@ -108,40 +98,6 @@ private fun because(): (Because) -> String {
     return { words.getValue(it.reason).format(names.name(it.name)) }
 }
 
-
-/** True where a title page has its choices as icons beside each other, made for fingers. */
-@Composable
-internal fun touchTitle(): Boolean = !television() && LocalLook.current.let { it == Look.WALL || it != Look.CLASSIC && !wideLook() }
-
-/** A title page in the chosen look. [page] is asked for only once the title itself is known. */
-@Composable
-internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page: @Composable (Item) -> TitlePage) {
-    val look = LocalLook.current
-    val actions = go
-    val tv = television()
-    val wide = wideLook()
-    var held by remember { mutableStateOf<Item?>(null) }
-    when (val state = load.state) {
-        Load.Loading -> Waiting(wide)
-        is Load.Fail -> Notice(stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
-        is Load.Ok -> {
-            val title = page(state.value)
-            when {
-                look == Look.WALL && tv -> WallTitle(title, actions, onHold = { held = it })
-                look == Look.WALL -> TouchTitle(title, actions, onBack, TitleStyle(look.ground, cover = 0.5f, start = true))
-                look == Look.INDEX && wide -> IndexTitle(title, actions, onHold = { held = it })
-                look == Look.INDEX -> {
-                    val scene = LocalScene.current
-                    if (pageShown()) SideEffect { scene.show(title.item, "") }
-                    TouchTitle(title, actions, onBack, TitleStyle(if (blurred()) BlurInk else groundOf(title.item), cover = 0.51f, start = true, written = true, from = INDEX_COVER.takeIf { LocalGrown.current }, blur = blurred()))
-                }
-                else -> TouchTitle(title, actions, onBack, TitleStyle(look.ground))
-            }
-            if (title.menu.value) TitleMenu(title, actions, onGone = onBack)
-            held?.let { TitleMenu(it, actions, onChanged = title.reload) { held = null } }
-        }
-    }
-}
 
 /** Nothing to show yet: the bare stage, so the first picture fades in from dark instead of replacing a grey mock-up. */
 @Composable

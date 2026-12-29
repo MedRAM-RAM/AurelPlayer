@@ -69,7 +69,6 @@
     <string name="trait_continuing">仍然在运行</string>
     <string name="trait_ended">已完结</string>
     <string name="set_home_rows">首页排行</string>
-    <string name="set_home_rows_hint">选择显示的行列,按哪种顺序</string>
     <string name="rows_reset">常规的顺序</string>
     <string name="row_show">显示%1$s</string>
     <string name="row_hide">隐藏 %1$s</string>

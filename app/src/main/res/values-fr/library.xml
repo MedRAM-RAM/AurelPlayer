@@ -69,7 +69,6 @@
     <string name="trait_continuing">Toujours en cours d\'exécution</string>
     <string name="trait_ended">Terminée</string>
     <string name="set_home_rows">Rangées de l’accueil</string>
-    <string name="set_home_rows_hint">Choisissez quelles lignes montrent et dans quel ordre</string>
     <string name="rows_reset">Ordre habituel</string>
     <string name="row_show">Afficher %1$s</string>
     <string name="row_hide">Cacher %1$s</string>

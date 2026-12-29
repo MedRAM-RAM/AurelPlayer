@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -48,9 +49,8 @@ internal fun Modifier.reveal(clock: State<Float>?, stage: TitleStage): Modifier 
 
 /** Fade the rows together without adding a layer or an animation to each lazy item. */
 @Composable
-internal fun Modifier.revealSections(list: LazyListState, clock: State<Float>?): Modifier {
+internal fun Modifier.revealSections(list: LazyListState, clock: State<Float>?, ground: Color): Modifier {
     if (clock == null) return this
-    val ground = detailBackground
     return drawWithContent {
         drawContent()
         val opacity = TitleStage.Details.opacity(clock.value)

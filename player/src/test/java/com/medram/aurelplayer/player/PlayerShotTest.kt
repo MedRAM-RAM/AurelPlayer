@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -87,7 +85,7 @@ class PlayerShotTest {
     @Composable
     private fun Frame(ui: UiSettings = UiSettings(), content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
         MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black)) {
-            CompositionLocalProvider(LocalLook provides ui.inPlayer) {
+            CompositionLocalProvider(LocalLook provides ui.look) {
                 PlayerAppearance(ui) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3A5068), Color(0xFF1B2333), Color(0xFF6B5A40))))) { content() }
                 }
@@ -172,13 +170,12 @@ class PlayerShotTest {
         ui.value = UiSettings(app = AppParts(living = false))
         val classic = picture()
         assertTrue(!glass.sameAs(classic))
+        // One switch means the same in every design.
         for (look in listOf(Look.WALL, Look.INDEX)) {
-            ui.value = UiSettings(look = look, playerLook = Look.CLASSIC)
-            assertTrue(classic.sameAs(picture()))
-            ui.value = UiSettings(playerLook = look)
-            val separate = picture()
+            ui.value = UiSettings(look = look)
+            val living = picture()
             ui.value = ui.value.copy(app = AppParts(living = false))
-            assertTrue(separate.sameAs(picture()))
+            assertTrue(!living.sameAs(picture()))
         }
     }
 

@@ -111,8 +111,8 @@ class OpeningTest {
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         assertFalse("this device moves nothing", afresh(launcher))
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        app.settings.updateUi { it.copy(opening = false) }
-        while (app.ui.value.opening) Thread.sleep(10)
+        app.settings.updateUi { it.copy(app = it.app.copy(living = false)) }
+        while (app.ui.value.app.living) Thread.sleep(10)
         assertFalse("switched off", afresh(launcher))
     }
 

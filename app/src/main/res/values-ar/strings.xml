@@ -168,11 +168,8 @@
     <string name="login_qr">رمز QR للاتصال السريع</string>
     <string name="set_look">الواجهة</string>
     <string name="look_wall">الجدار</string>
-    <string name="look_wall_hint">ملصقات متلاصقة، والتفاصيل تفتح في مكانها</string>
     <string name="look_index">الفهرس</string>
-    <string name="look_index_hint">العناوين بخط كبير، واللون من الفيلم</string>
     <string name="look_classic">الكلاسيكية</string>
-    <string name="look_classic_hint">الواجهة قبل الإصدار 2.3</string>
     <string name="time_hours_minutes">%1$s س %2$s د</string>
     <string name="time_hours">%1$s س</string>
     <string name="time_minutes">%1$s د</string>
@@ -193,7 +190,6 @@
     <string name="facts_rating">التقييم %1$s</string>
     <string name="facts_subtitles">الترجمة: %1$s</string>
     <string name="list_separator">"، "</string>
-    <string name="shelf_resume">متابعة</string>
     <string name="resume_episode_at">متابعة %1$s من %2$s</string>
     <plurals name="titles_count">
         <item quantity="zero">لا عناوين</item>
@@ -211,5 +207,4 @@
         <item quantity="many">%1$s حلقة</item>
         <item quantity="other">%1$s حلقة</item>
     </plurals>
-    <string name="background_blur">تمويه الخلفية</string>
 </resources>

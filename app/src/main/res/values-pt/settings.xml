@@ -3,11 +3,8 @@
     <string name="part_account">Conta e histórico</string>
     <string name="part_look">Aparência</string>
     <string name="part_subtitles">Legendas e som</string>
-    <string name="part_subtitles_hint">Estilo, línguas, som surround</string>
     <string name="part_playback">Reprodução</string>
-    <string name="part_playback_hint">Próximo episódio, introdução, qualidade</string>
     <string name="part_controls">Controles</string>
-    <string name="part_controls_hint">Busca e gestos</string>
     <string name="part_downloads">Downloads</string>
     <string name="part_app">Atualizações e informações</string>
     <string name="set_player_look">Reprodutor</string>
@@ -31,17 +28,12 @@
         <item quantity="one">%1$s segundo</item>
         <item quantity="other">%1$s segundos</item>
     </plurals>
-    <string name="set_opening">Abrindo animação</string>
-    <string name="set_opening_hint">O logotipo se desdobra quando você abrir o aplicativo</string>
     <string name="set_veil">Ocultar spoilers</string>
-    <string name="set_veil_hint">Desfoca as imagens e oculta a sinopse de episódios que você ainda não assistiu.</string>
     <string name="set_match_rate">Ajustar a taxa de atualização à do vídeo</string>
     <string name="set_match_rate_hint">Movimento mais suave. A tela pode escurecer por um momento quando um filme começa</string>
-    <string name="set_font">Fonte</string>
-    <string name="font_of_design">O design próprio</string>
     <string name="set_sync">Sincronizar legendas</string>
     <string name="set_sync_hint">Escuta as vozes e move legendas adicionadas que vêm muito cedo ou tarde demais</string>
     <string name="set_find_intros">Reconhecer as intros e os créditos</string>
     <string name="set_find_intros_hint">Compara o som dos episódios quando o servidor não os marca, na sua rede doméstica</string>
-    <string name="set_living">Design dinâmico</string>
+    <string name="set_living">Movimento e vidro</string>
 </resources>

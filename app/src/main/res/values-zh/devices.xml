@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="devices">设备</string>
-    <string name="devices_hint">在 Chromecast、DLNA 设备或其他手机上播放</string>
     <string name="devices_none">没有其他设备</string>
     <string name="devices_none_hint">在同一网络上点开Chromecast或DLNA的屏幕,或者在电视上打开Aurel Player或Jellyfin的应用程序或其他具有相同帐户的手机.</string>
     <string name="devices_old_server">这Aurel Server把一个链接上的所有设备都算成同一个设备。更新Aurel Server,它们就在这里出现。</string>

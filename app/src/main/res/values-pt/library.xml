@@ -69,7 +69,6 @@
     <string name="trait_continuing">Ainda em execução</string>
     <string name="trait_ended">Encerrada</string>
     <string name="set_home_rows">Linhas iniciais</string>
-    <string name="set_home_rows_hint">Escolha quais linhas mostram e em que ordem</string>
     <string name="rows_reset">Ordem habitual</string>
     <string name="row_show">Mostrar %1$s</string>
     <string name="row_hide">Esconder o %1$s</string>

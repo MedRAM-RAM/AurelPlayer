@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="together">Regarder ensemble</string>
-    <string name="together_short">Le même film sur plusieurs appareils</string>
     <string name="together_hint">Le même film au même moment sur plusieurs appareils. Celui qui s\'arrête ou saute le fait pour tout le monde.</string>
     <string name="together_name">Groupe %1$s</string>
     <string name="together_new">Nouveau groupe</string>

@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import com.medram.aurelplayer.ui.theme.LocalAppParts
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,7 +53,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +85,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -105,7 +101,6 @@ import com.medram.aurelplayer.player.LocalLook
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
-import com.medram.aurelplayer.ui.screens.TitlePage
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -164,8 +159,7 @@ internal fun IndexScene(scene: Scene) {
     val picture = rememberSettled(scene.picture)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val open = animateFloatAsState(if (scene.raised) 1f else 0f, tween(500, easing = Settle), label = "window")
-    val blurred = blurred()
-    WideFrame(Modifier.drawBehind { if (!blurred) drawRect(scene.ground.value) }) { height ->
+    WideFrame(Modifier.drawBehind { drawRect(scene.ground.value) }) { height ->
         val window = remember(height) { Window(height.value) }
         Box(
             Modifier.fillMaxSize().graphicsLayer { clip = true; shape = window.shape(open.value); alpha = if (picture == null) 0f else 1f }
@@ -205,7 +199,6 @@ internal fun Roll(
     names: List<String>, at: Int, onAt: (Int) -> Unit, style: RollStyle, height: Dp, top: Dp, head: Pair<Dp, Dp>, foot: Pair<Dp, Dp>, onOpen: (Int) -> Unit,
     modifier: Modifier = Modifier, lit: () -> Float = { 1f }, onHold: ((Int) -> Unit)? = null, onRest: ((Boolean) -> Unit)? = null,
 ) {
-    val blurred = blurred()
     val tv = television()
     val scene = LocalScene.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -254,7 +247,7 @@ internal fun Roll(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 // Mixed with the ground instead of made transparent: the joined letters of this face overlap, and that would show.
-                FitTitle(names[n], style.size, style.width) { Color.White.copy(alpha = light(n)).compositeOver(if (blurred) BlurInk else scene.ground.value) }
+                FitTitle(names[n], style.size, style.width) { Color.White.copy(alpha = light(n)).compositeOver(scene.ground.value) }
             }
         }
     }
@@ -432,67 +425,10 @@ internal fun IndexHome(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
     }
 }
 
-/** A title on the wide index: its name set large, the words and choices below it, the picture along the other side. */
-@Composable
-internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Unit) {
-    val scene = LocalScene.current
-    val shown = pageShown()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val people = if (com.medram.aurelplayer.player.television()) page.people else emptyList()
-    val actors = remember { FocusRequester() }
-    val buttons = remember { FocusRequester() }
-    val rows = page.rows().filterNot { people.isNotEmpty() && it.key == "cast" }
-    val places = rememberPlaces()
-    page.startAtNext(places)
-    var below by rememberSaveable { mutableStateOf(false) }
-    val under = below && rows.isNotEmpty()
-    BackHandler(enabled = under && shown) { below = false }
-    val names = remember { FocusRequester() }
-    if (shown && !under) SideEffect { scene.show(page.item, "", raised = true, picture = page.item.picture) }
-    val side = with(LocalDensity.current) { 40.dp.roundToPx() } * if (rtl) 1 else -1
-    val enter = fadeIn(tween(300, 100)) + slideInHorizontally(tween(500, easing = Settle)) { side }
-    val exit = fadeOut(tween(200)) + slideOutHorizontally(tween(500, easing = Settle)) { side }
-    WideFrame { height ->
-        // A phone on its side has room for the choices and a little of the story.
-        val roomy = height >= 520.dp
-        val many = page.resumable
-        AnimatedVisibility(!under, Modifier.align(Alignment.CenterStart), enter = enter, exit = exit) {
-            Column(Modifier.part(enter, exit).padding(start = 48.dp).width(388.dp)) {
-                FitTitle(page.item.name, if (roomy) 72f else 60f, 380.dp)
-                Text(
-                    facts(page.item, timeWords()).wholeFacts(), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
-                    color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                Synopsis(page.item.overview, Modifier.padding(top = 8.dp).offset(x = (-8).dp).width(396.dp), TextAlign.Start, size = 17, inset = 8.dp, lines = if (!roomy) 1 else if (many) 2 else 3)
-                val file = fileFacts(page.item, page.item.tech ?: page.target?.tech)
-                if (file.isNotEmpty() && roomy) Text(
-                    file, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp), color = Color.White.copy(alpha = 0.78f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                TitleChoices(
-                    page, actions, Modifier.focusRequester(buttons).then(if (people.isEmpty()) Modifier else Modifier.focusProperties { up = actors }).padding(top = 18.dp).offset(x = (-18).dp).width(286.dp), height = if (roomy && !many) 48.dp else 44.dp,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
-                ) { if (rows.isNotEmpty()) { below = true; true } else false }
-            }
-        }
-        if (!under && people.isNotEmpty()) CastShelf(page, actions, actors, buttons)
-        if (!under && rows.isNotEmpty()) BelowHint(rows.first().name, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 26.dp), alpha = 1f) { below = true }
-        AnimatedVisibility(under, enter = fadeIn(tween(300)), exit = fadeOut(tween(200)), modifier = Modifier.part(fadeIn(tween(200)), fadeOut(tween(160)))) {
-            Box(Modifier.fillMaxSize()) {
-                IndexLists(rows, places, names, height, actions::openListed, onHold, actions::start, onUp = { below = false }, behind = page.item)
-                Row(Modifier.fillMaxWidth().padding(start = 34.dp, end = 48.dp, top = 27.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Sections(rows, rows.indexOfFirst { it.key == places.row }.coerceAtLeast(0), Modifier.weight(1f)) { places.row = it }
-                    Text(page.item.name, Modifier.widthIn(max = 300.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
 private val coverShade = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.3f to Color.Transparent)
 
-/** Height of the picture on the phone's index, as a share of the page; a title's page grows it from there. */
-internal const val INDEX_COVER = 0.37f
+/** Height of the picture on the phone's index, as a share of the page. */
+private const val INDEX_COVER = 0.37f
 
 /** Home on an upright screen: the chosen title's picture, and the names below it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -515,8 +451,7 @@ internal fun IndexPhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
     var resting by remember { mutableStateOf(true) }
     val beside by animateFloatAsState(if (resting) 1f else 0f, tween(if (resting) 200 else 90), label = "beside")
     Prefetch(listOf(at + 1, at - 1).mapNotNull { (slots.getOrNull(it) as? Slot.Title)?.item }, width = 1280)
-    val blurred = blurred()
-    TallFrame(Modifier.drawBehind { if (!blurred) drawRect(scene.ground.value) }) { height ->
+    TallFrame(Modifier.drawBehind { drawRect(scene.ground.value) }) { height ->
         val cover = height * INDEX_COVER
         val width = LocalConfiguration.current.screenWidthDp.dp
         val roll = remember(width) {
@@ -535,7 +470,6 @@ internal fun IndexPhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            QuickPlay(title) { actions.play(title, false) }
                             Spacer(Modifier.weight(1f))
                             if (time != null) Text(
                                 time, Modifier.graphicsLayer { alpha = beside }

@@ -95,7 +95,7 @@ class TrailerActivity : AurelActivity() {
         load()
         setContent {
             val ui by app.ui.collectAsStateWithLifecycle()
-            AurelTheme(ui.inPlayer, ui.face) {
+            AurelTheme(ui.look) {
                 BackHandler(whole != null) { leaveWhole() }
                 TrailerContent(
                     intent.getStringExtra(EXTRA_NAME).orEmpty(), whole ?: page, trouble, outside, bars = ::bars, onBack = ::finish,

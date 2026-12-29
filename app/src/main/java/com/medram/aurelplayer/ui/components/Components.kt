@@ -1,12 +1,8 @@
 package com.medram.aurelplayer.ui.components
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.AppParts.Titles
-import com.medram.aurelplayer.core.AppParts.Caption
 import com.medram.aurelplayer.ui.theme.LocalAppParts
-import com.medram.aurelplayer.player.LocalLook
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -103,7 +99,7 @@ internal fun Artwork(url: String?, modifier: Modifier) {
 
 /** How large covers are, against the usual size. */
 @Composable
-internal fun cardScale(): Float = scale(LocalAppParts.current.cardsFor(LocalLook.current))
+internal fun cardScale(): Float = scale(LocalAppParts.current.cards)
 
 internal fun scale(size: PlayerParts.Size): Float = when (size) { PlayerParts.Size.SMALL -> 0.8f; PlayerParts.Size.MEDIUM -> 1f; PlayerParts.Size.LARGE -> 1.42f }
 
@@ -111,7 +107,7 @@ internal fun scale(size: PlayerParts.Size): Float = when (size) { PlayerParts.Si
 @Composable
 fun Poster(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 138.dp else 112.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).cardPress(item, onClick, touches).said(item.seriesName ?: item.name)) {
+    Column(modifier.width(width).cardPress(item, onClick, touches)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).framed(touches).holdFrame(touches).clip(artworkShape)) {
             Artwork(item.posterUrl ?: item.thumbUrl ?: item.backdropUrl, Modifier.matchParentSize())
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
@@ -125,7 +121,7 @@ fun Poster(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 138.d
 @Composable
 fun WideCard(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 264.dp else 248.dp) * cardScale(), modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
-    Column(modifier.width(width).cardPress(item, onClick, touches).said(item.seriesName ?: item.name)) {
+    Column(modifier.width(width).cardPress(item, onClick, touches)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).framed(touches).holdFrame(touches).clip(artworkShape)) {
             Artwork(item.thumbUrl ?: item.backdropUrl ?: item.posterUrl, Modifier.matchParentSize().absent(item))
             Corner(item, Modifier.align(Alignment.TopEnd).padding(6.dp))
@@ -134,10 +130,6 @@ fun WideCard(item: Item, onClick: () -> Unit, width: Dp = (if (television()) 264
         Caption(item.seriesName ?: item.name, if (item.seriesName != null) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.year?.toString())
     }
 }
-
-/** The name of a cover that has none written under it. */
-@Composable
-internal fun Modifier.said(name: String): Modifier = if (LocalAppParts.current.caption != Caption.NONE) this else semantics { contentDescription = name }
 
 /** Library grid cell (poster) or list row (poster beside its details). */
 @Composable
@@ -164,13 +156,11 @@ internal fun LibraryCard(item: Item, onClick: () -> Unit, modifier: Modifier, li
 
 @Composable
 internal fun Caption(title: String, detail: String?) {
-    val caption = LocalAppParts.current.caption
-    if (caption == Caption.NONE) return
     Text(
         title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Aurel.text,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
     )
-    if (!detail.isNullOrBlank() && caption == Caption.FULL) {
+    if (!detail.isNullOrBlank()) {
         Text(detail, style = MaterialTheme.typography.bodySmall, color = Aurel.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -200,7 +190,6 @@ internal fun MediaMeta(label: String?, rating: Float?, extra: String = "", color
 /** One quiet corner mark at most: watched, or the number of unwatched episodes. */
 @Composable
 private fun Corner(item: Item, modifier: Modifier) {
-    if (!LocalAppParts.current.marks) return
     when {
         item.played -> Box(modifier.size(20.dp).background(Color(0xE609090B), CircleShape), contentAlignment = Alignment.Center) {
             Icon(PlayerIcons.Check, stringResource(R.string.watched), tint = Color.White, modifier = Modifier.size(13.dp))
@@ -216,7 +205,7 @@ private fun Corner(item: Item, modifier: Modifier) {
 @Composable
 fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(3.dp).background(Color(0x66000000))) {
-        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color(LocalAppParts.current.progress)))
+        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color.White))
     }
 }
 
