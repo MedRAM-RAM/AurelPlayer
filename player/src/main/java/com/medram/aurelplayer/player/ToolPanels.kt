@@ -39,7 +39,7 @@ internal fun ToolPanel(
         else -> R.string.tools_tools
     }
     val list = panel == Panel.EPISODES || panel == Panel.CHAPTERS
-    GlassPanel(stringResource(title), PlayerIcons.Options, { open(null) }, scroll = !list) {
+    PlayerPanel(stringResource(title), PlayerIcons.Options, { open(null) }, scroll = !list) {
         when (panel) {
             Panel.TOOLS -> {
                 if (state.queue.ids.isNotEmpty()) PanelRow(stringResource(R.string.player_queue), "${state.queue.at + 1} / ${state.queue.ids.size}", false, { open(Panel.EPISODES) })

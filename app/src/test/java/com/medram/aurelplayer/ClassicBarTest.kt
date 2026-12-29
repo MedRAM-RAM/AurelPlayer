@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = PHONE)
-class ClassicGlassTest {
+class ClassicBarTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun backIsOnTheReadingSideAndOnlyOnInnerPages() {
@@ -74,12 +74,12 @@ class ClassicGlassTest {
             assertEquals(0.dp, foot)
             parts.value = AppParts(living = false)
         }
-        // Movement and glass go; the bar stays where it was chosen to be.
+        // Movement goes; the bar stays where it was chosen to be.
         rule.runOnIdle { assertTrue(foot >= 56.dp) }
         rule.onNodeWithTag("bar-back").assertDoesNotExist()
     }
 
-    @Test fun onlyOneBackButtonWhenSwitchingBetweenGlassAndEdge() {
+    @Test fun onlyOneBackButtonWhenSwitchingBetweenFloatingAndEdge() {
         val stack = BackStack(mutableStateListOf(Route.Home, Route.Settings))
         val parts = mutableStateOf(AppParts())
         rule.setContent {

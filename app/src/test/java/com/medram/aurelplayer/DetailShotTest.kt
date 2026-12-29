@@ -162,7 +162,7 @@ class DetailShotTest {
     }
 
     @Test fun titleReturnsOnScroll() = scrollTitle(true)
-    @Test fun titleReturnsWithoutGlassToo() = scrollTitle(false)
+    @Test fun titleReturnsWithoutMovementToo() = scrollTitle(false)
 
     private fun scrollTitle(living: Boolean) {
         val series = movie.copy(kind = ItemKind.SERIES)

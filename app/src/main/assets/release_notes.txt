@@ -1,10 +1,7 @@
-What's new in 3.0.2
+What's new in 3.0.21
 
-- Every movie, series and episode page now takes its color from its own artwork, in all three looks.
-- Classic, Wall and Index share the same pages, menus and navigation. They differ in the home page, the font and the colors.
-- Choose Cinema or Panorama for title pages. Facts always stand above Play, and the Play button itself shows how far you have watched.
-- Settings → Appearance is shorter: pick by picture instead of by name, with the result shown above.
-- The bottom bar and the buttons on title pages use icons only. Screen readers still speak their names.
-- The home page has no play buttons. Tap a title to open its page.
-- On a television, going back up a title page shows the whole picture again, and an actor's biography is no longer cut off.
-- All appearance choices start fresh once with this version. The font, pinned Play, picture corner and separate bar and library options are gone, along with the original and Glass title pages.
+- Wall on television is rebuilt: rows run from edge to edge with small names above them, posters are larger, and the first row is the tallest.
+- Rows on the television wall no longer stop with an empty space behind the last title, and posters no longer show through the places at the top.
+- The glass effect is gone from the whole app.
+- The player has its earlier controls back: plain icons on the picture, without circles or glass behind them.
+- Going from Home to Settings changes the background color together with the page instead of after it.

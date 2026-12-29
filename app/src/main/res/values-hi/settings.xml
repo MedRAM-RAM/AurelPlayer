@@ -35,5 +35,5 @@
     <string name="set_sync_hint">आवाजों को सुनता है और जोड़ता है उपशीर्षक जो बहुत जल्दी या बहुत देर से आते हैं</string>
     <string name="set_find_intros">परिचय और क्रेडिट पहचानें</string>
     <string name="set_find_intros_hint">अपने घर नेटवर्क पर एपिसोड की ध्वनि की तुलना करता है जब सर्वर उन्हें चिह्नित नहीं करता है</string>
-    <string name="set_living">गति और काँच</string>
+    <string name="set_living">गति</string>
 </resources>

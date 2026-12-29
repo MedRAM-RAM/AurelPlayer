@@ -14,7 +14,7 @@ data class AppParts(
     val bar: Bar = Bar.FLOAT,
     /** Where a television has the app's places. */
     val tvBar: TvBar = TvBar.TOP,
-    /** Movement and glass; off is calmer and easier on a slow device. */
+    /** Movement; off is calmer and easier on a slow device. */
     val living: Boolean = true,
     /** How the pages of movies, series and episodes are arranged. */
     val layout: TitleLayout = TitleLayout.CINEMA,

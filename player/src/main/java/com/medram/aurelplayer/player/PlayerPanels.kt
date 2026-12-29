@@ -53,15 +53,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -112,29 +107,7 @@ internal enum class PanelEdge { END, BOTTOM, TOP }
 
 internal val LocalPanelEdge = staticCompositionLocalOf { PanelEdge.END }
 
-/** Static brushes keep the film out of the compositing path for backdrop blur. */
-private val GlassSheet = Brush.verticalGradient(listOf(Color(0xE52A2B34), Color(0xEA13141B)))
-private val GlassRim = Brush.verticalGradient(listOf(Color(0x56FFFFFF), Color(0x1FFFFFFF)))
-private val ControlFill = Brush.verticalGradient(listOf(Color(0xAD32333C), Color(0xB912131A)))
-
-/** Inset the rim without shrinking the touch target or moving the remote's focus frame. */
-@Composable
-internal fun Modifier.controlGlass(inset: Dp = 3.dp, active: Boolean = false): Modifier {
-    if (!LocalPlayerGlass.current) return this
-    return drawWithCache {
-        val pad = inset.toPx()
-        val origin = Offset(pad, pad)
-        val bounds = Size((size.width - 2 * pad).coerceAtLeast(0f), (size.height - 2 * pad).coerceAtLeast(0f))
-        val radius = CornerRadius(bounds.minDimension / 2)
-        val rim = Stroke(1.dp.toPx())
-        onDrawBehind {
-            drawRoundRect(ControlFill, origin, bounds, radius)
-            if (active) drawRoundRect(Color(0x33FFFFFF), origin, bounds, radius)
-            drawRoundRect(GlassRim, origin, bounds, radius, style = rim)
-        }
-    }
-}
-
+/** The ground of the panels: graphite, a little lighter at the top, with a thin rim. The film shows around it, never through it. */
 private val Sheet = Brush.verticalGradient(listOf(Color(0xFF212126), Color(0xFF17171A)))
 private val Rim = Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x12FFFFFF)))
 internal val Muted = Color(0xB3FFFFFF)
@@ -162,7 +135,7 @@ internal fun Modifier.toTheEdges(by: Dp): Modifier = layout { row, room ->
 
 /** Every player panel has this one look: a card with round corners, a title row with an icon and a close button, a scrolling body and an optional footer. */
 @Composable
-internal fun GlassPanel(
+internal fun PlayerPanel(
     title: String,
     icon: ImageVector,
     onClose: () -> Unit,
@@ -182,8 +155,8 @@ internal fun GlassPanel(
     val shape = if (edge == PanelEdge.BOTTOM) RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp) else RoundedCornerShape(24.dp)
     Column(
         modifier.then(around).clip(shape)
-            .background(if (LocalPlayerGlass.current) GlassSheet else Sheet)
-            .border(1.dp, if (LocalPlayerGlass.current) GlassRim else Rim, shape)
+            .background(Sheet)
+            .border(1.dp, Rim, shape)
             // Taps inside the panel never reach the video underneath.
             .then(if (television()) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {})
             .then(if (edge == PanelEdge.BOTTOM) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier)
@@ -193,7 +166,7 @@ internal fun GlassPanel(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true).controlGlass(5.dp)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         // A remote starts at the first line, a list of choices moves it on to the one in use, and an empty panel leaves it on close.
         val lines = remember { FocusRequester() }
@@ -314,8 +287,7 @@ internal fun PanelRow(
 internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
-            .then(if (LocalPlayerGlass.current) Modifier.controlGlass(active = on)
-                else Modifier.background(if (on) Color(0x1FFFFFFF) else Color.Transparent)).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
+            .background(if (on) Color(0x1FFFFFFF) else Color.Transparent).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -341,7 +313,7 @@ internal class Sound(val name: String, val detail: String?, val channels: String
 internal fun AudioPanel(
     tracks: List<Sound>, preferred: String, boost: Int, onPick: (Sound) -> Unit, onPrefer: (String) -> Unit, onBoost: (Int) -> Unit, onSound: () -> Unit, onClose: () -> Unit, modifier: Modifier,
 ) {
-    GlassPanel(
+    PlayerPanel(
         stringResource(R.string.player_audio), PlayerIcons.Audio, onClose, modifier,
         footer = { PanelAction(PlayerIcons.Options, stringResource(R.string.sound_more), onSound) },
     ) {
@@ -438,7 +410,7 @@ internal fun SubtitlesPanel(
         mutableStateOf(selected?.let { Languages.normalize(it.language) ?: UNKNOWN } ?: groups.firstOrNull()?.first ?: UNKNOWN)
     }
     val other = stringResource(R.string.player_unknown_language)
-    GlassPanel(
+    PlayerPanel(
         stringResource(R.string.player_subtitles), PlayerIcons.Captions, onClose, modifier,
         footer = {
             ToolButton(PlayerIcons.Style, stringResource(R.string.sub_tool_style)) { onTool(Panel.SUB_STYLE) }
@@ -491,17 +463,17 @@ private fun subtitleTags(o: SubtitleOption): String = listOfNotNull(
 /** How the subtitles look. They stay in sight beside or below it, so each change shows at once. */
 @Composable
 internal fun SubtitleStylePanel(s: PlayerSettings, onChange: ((PlayerSettings) -> PlayerSettings) -> Unit, onBack: () -> Unit, modifier: Modifier) {
-    GlassPanel(stringResource(R.string.player_sub_style), PlayerIcons.Style, onBack, modifier) { SubtitleStyleEditor(s, onChange, Modifier.padding(top = 4.dp), takesFocus = true, edge = PanelSide) }
+    PlayerPanel(stringResource(R.string.player_sub_style), PlayerIcons.Style, onBack, modifier) { SubtitleStyleEditor(s, onChange, Modifier.padding(top = 4.dp), takesFocus = true, edge = PanelSide) }
 }
 
 /** Brings the subtitles in time with the voices, by itself or by hand, while the video keeps playing. */
 @Composable
 internal fun SubtitleSyncPanel(state: PlayerUiState, positionMs: () -> Long, onAuto: () -> Unit, onShift: (Long) -> Unit, onReset: () -> Unit, onBack: () -> Unit, modifier: Modifier) {
     val image = state.subtitles.firstOrNull { it.key == state.subtitleKey }?.imageOrdinal != null
-    GlassPanel(stringResource(R.string.player_sub_sync), PlayerIcons.Timing, onBack, modifier, scroll = false) {
+    PlayerPanel(stringResource(R.string.player_sub_sync), PlayerIcons.Timing, onBack, modifier, scroll = false) {
         if (image || state.subtitleKey == null) {
             PanelNote(stringResource(if (image) R.string.player_sub_sync_image else R.string.sub_sync_none))
-            return@GlassPanel
+            return@PlayerPanel
         }
         // Where the subtitles run at another speed than the film, they are moved by more and more. What counts is this moment.
         val moved = remember(state.subtitleOffsetMs, state.subtitleStretch) { positionMs().let { it - SubtitleTiming.within(it, state.subtitleOffsetMs, state.subtitleStretch) } }
@@ -588,7 +560,7 @@ internal fun SubtitleSearchPanel(state: PlayerUiState, onSearch: (String) -> Uni
             .mapNotNull { Languages.searchCode(it) }.distinct().take(8)
     }
     LaunchedEffect(Unit) { if (!search.searched && !search.loading) languages.firstOrNull()?.let(onSearch) }
-    GlassPanel(stringResource(R.string.player_sub_search), PlayerIcons.Search, onBack, modifier) {
+    PlayerPanel(stringResource(R.string.player_sub_search), PlayerIcons.Search, onBack, modifier) {
         PanelSection(stringResource(R.string.player_search_language))
         Choices {
             languages.forEach { code ->
@@ -646,7 +618,7 @@ internal fun OptionsPanel(
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
-    GlassPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
+    PlayerPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
         PanelRow(stringResource(R.string.tools_tools), stringResource(R.string.player_engine_active, if (vm.mpv == null) "ExoPlayer" else "MPV"), false, onTools)
         if (onGather != null) PanelRow(stringResource(R.string.player_together), company?.name, false, onClick = onGather)
         if (company == null) {
@@ -681,7 +653,7 @@ internal fun OptionsPanel(
 
 /** A question in the middle, on the same ground as the panels. */
 @Composable
-internal fun GlassDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, dismiss: String?, onDismiss: () -> Unit, modifier: Modifier) {
+internal fun PlayerDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, dismiss: String?, onDismiss: () -> Unit, modifier: Modifier) {
     Column(
         modifier.widthIn(max = 388.dp).padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(Sheet).border(1.dp, Rim, RoundedCornerShape(24.dp)).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 16.dp),
     ) {

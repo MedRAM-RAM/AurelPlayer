@@ -18,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -167,7 +169,7 @@ class AppDesignTest {
         for (look in Look.entries) {
             runBlocking { app.settings.updateUi { UiSettings(look = look) } }
             rule.waitUntil(5_000) { app.ui.value == UiSettings(look = look) }
-            rule.onNodeWithText("الحركة والزجاج").performScrollTo().performClick()
+            rule.onNodeWithText("الحركة").performScrollTo().performClick()
             rule.waitUntil(5_000) { !app.ui.value.app.living }
         }
     }
@@ -353,6 +355,23 @@ class AppDesignTest {
         assertEquals("the distance of every design", 10f, (screen.bottom - bar.bottom).value, 1f)
         val last = rule.onAllNodesWithText("2017").fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom } / rule.density.density
         assertTrue("the end of the page stays hidden: $last under ${bar.top}", last <= bar.top.value)
+    }
+
+    /** The colour of the featured title once stayed behind the settings until the home page was gone. */
+    @Test fun theColourOfHomeLeavesWithTheTap() {
+        val sintel = SampleLibrary.sintel.copy(backdropUrl = "http://127.0.0.1:1/b.jpg")
+        ScreenCache.put("home", SampleLibrary.home.copy(latest = listOf(SampleLibrary.films to listOf(sintel))))
+        shell(Look.CLASSIC)
+        val plain = Color(0xFF09090B)
+        fun corner() = rule.onRoot().captureToImage().asAndroidBitmap().let { Color(it.getPixel(it.width - 4, it.height * 3 / 4)) }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        assertTrue("home has no colour of its own", corner() != plain)
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("الإعدادات").performClick()
+        // Each step draws, as a screen does: what is drawn is what the next colour starts from.
+        val seen = List(6) { rule.mainClock.advanceTimeBy(50); corner() }
+        assertEquals("the colour stays: $seen", plain, seen.last())
     }
 
     @Test fun theWallIsClearOfAFloatingBar() { shell(Look.WALL); SampleLibrary.shoot(rule, "foot-wall", false) }
