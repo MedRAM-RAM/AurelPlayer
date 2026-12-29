@@ -1,6 +1,12 @@
 package com.medram.aurelplayer.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
@@ -18,6 +24,7 @@ import com.medram.aurelplayer.ui.components.scale
 import com.medram.aurelplayer.core.AppParts.TileName
 import com.medram.aurelplayer.core.AppParts.Tiles
 import com.medram.aurelplayer.ui.looks.Entry
+import com.medram.aurelplayer.ui.looks.Ink
 import com.medram.aurelplayer.ui.looks.LongEntry
 import com.medram.aurelplayer.ui.looks.Plate
 import com.medram.aurelplayer.ui.looks.PlateDialog
@@ -101,20 +108,52 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(if (parts.tiles != Tiles.LIST && parts.tileName == TileName.BELOW) 18.dp else 12.dp),
     ) {
         val lost = state is Load.Fail
-        // Without the server the titles on this device are all there is.
-        if (!lost) item(key = "favorites") { Tile(stringResource(R.string.tab_favorites), null, PlayerIcons.Heart, first = true) { actions.go(Route.Favorites) } }
-        if (kept.isNotEmpty() || !lost && !client.isHere) item(key = "downloads") { Tile(stringResource(R.string.downloads), null, PlayerIcons.Download, first = lost) { actions.go(Route.Downloads) } }
-        if (!lost) item(key = "together") { Tile(stringResource(R.string.together), null, PlayerIcons.People) { actions.go(Route.Together) } }
-        // Asking and following is for the phone.
-        if (!lost && !tv && host is Host.Aurel) {
-            if (host.asks) item(key = "discover") { Tile(stringResource(R.string.discover), null, LibraryIcons.Compass) { actions.go(Route.Discover) } }
-            item(key = "requests") { Tile(stringResource(R.string.requests), null, LibraryIcons.Inbox) { actions.go(Route.Requests) } }
+        // Shortcuts are actions, not library covers. Keep the user's tile settings for the libraries below.
+        if (!lost || kept.isNotEmpty()) item(key = "shortcuts", span = { GridItemSpan(maxLineSpan) }) {
+            FlowRow(
+                Modifier.fillMaxWidth(), maxItemsInEachRow = if (tv) 5 else 3,
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                @Composable
+                fun shortcut(label: Int, icon: ImageVector, route: Route, first: Boolean = false) {
+                    LibraryShortcut(stringResource(label), icon, first, Modifier.weight(1f)) { actions.go(route) }
+                }
+                if (!lost) shortcut(R.string.tab_favorites, PlayerIcons.Heart, Route.Favorites, first = true)
+                if (kept.isNotEmpty() || !lost && !client.isHere) shortcut(R.string.downloads, PlayerIcons.Download, Route.Downloads, first = lost)
+                if (!lost) shortcut(R.string.together, PlayerIcons.People, Route.Together)
+                if (!lost && !tv && host is Host.Aurel) {
+                    if (host.asks) shortcut(R.string.discover, LibraryIcons.Compass, Route.Discover)
+                    shortcut(R.string.requests, LibraryIcons.Inbox, Route.Requests)
+                }
+            }
         }
         when (state) {
             is Load.Ok -> items(state.value, key = { it.id }, contentType = { "library" }) { lib -> Tile(lib.name, lib.imageUrl, PlayerIcons.Shelves, onHold = if (admin) ({ held = lib }) else null) { actions.library(lib.id.toString(), lib.name) } }
             is Load.Fail -> item(key = "lost", span = { GridItemSpan(maxLineSpan) }) { ErrorBox(state.message, load.reload) }
             Load.Loading -> items(5) { Skeleton(if (parts.tiles == Tiles.LIST) Modifier.fillMaxWidth().height(63.dp) else Modifier.fillMaxWidth().aspectRatio(if (parts.tiles == Tiles.SQUARE) 1f else 16f / 9f)) }
         }
+    }
+}
+
+@Composable
+private fun LibraryShortcut(name: String, icon: ImageVector, first: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    val pressed by touches.collectIsPressedAsState()
+    val shape = RoundedCornerShape(16.dp)
+    val ink = if (focused) Ink else Aurel.text
+    Column(
+        modifier.heightIn(min = 80.dp).clip(shape)
+            .background(if (focused) Aurel.text else if (pressed) Aurel.card2 else Aurel.card)
+            .border(1.dp, Aurel.line, shape).tvFocus(initial = first, ring = false)
+            .clickable(touches, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = ink, modifier = Modifier.size(23.dp))
+        Text(name, color = ink, style = MaterialTheme.typography.labelLarge,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -136,11 +175,11 @@ private fun LibraryMenu(library: Library, actions: Actions, onDismiss: () -> Uni
 
 /** One place of the page, as wide, square or as a line, with its name where it was chosen to be. */
 @Composable
-private fun Tile(name: String, picture: String?, icon: ImageVector, first: Boolean = false, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun Tile(name: String, picture: String?, icon: ImageVector, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     val parts = LocalAppParts.current
     val touches = remember { MutableInteractionSource() }
     val corner = com.medram.aurelplayer.ui.components.artworkCorner
-    val place = Modifier.fillMaxWidth().tvFocus(initial = first, ring = false).combinedClickable(touches, indication = null, role = Role.Button, onLongClick = onHold, onClick = onClick)
+    val place = Modifier.fillMaxWidth().tvFocus(ring = false).combinedClickable(touches, indication = null, role = Role.Button, onLongClick = onHold, onClick = onClick)
     @Composable
     fun face(modifier: Modifier, over: Boolean) = Box(modifier.framed(touches, corner).clip(RoundedCornerShape(corner)).background(Aurel.card2), contentAlignment = Alignment.Center) {
         if (picture != null) AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

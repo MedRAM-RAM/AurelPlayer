@@ -74,24 +74,26 @@ data class AppParts(
     enum class Caption { FULL, NAME, NONE }
 
     /** The same with the usual pieces of the pages, of the bar, or of the libraries. */
-    fun plainPages(look: Look = Look.CLASSIC) = withPages(AppParts(), look)
+    // Reset only the card preference for the arrangement being previewed.
+    fun plainPages(look: Look? = null) = withPages(AppParts()).copy(
+        living = living,
+        cards = if (look == Look.CLASSIC) cards else Size.MEDIUM,
+        classicCards = if (look == null || look == Look.CLASSIC) null else classicCards,
+    )
 
     fun plainBar() = withBar(AppParts())
 
-    fun plainLibraries(look: Look? = null) = withLibraries(AppParts(), look)
+    fun plainLibraries() = withLibraries(AppParts())
 
     /** Merge one editor into the latest DataStore value. */
     fun withBar(b: AppParts) = copy(bar = b.bar, barGround = b.barGround, barNames = b.barNames,
         barScale = b.barScale, barLift = b.barLift, barSide = b.barSide, topPlaces = b.topPlaces, tvBar = b.tvBar)
 
-    fun withLibraries(b: AppParts, look: Look? = null) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
-        titles = b.titles, caption = b.caption, marks = b.marks,
-        cards = if (look == Look.CLASSIC) cards else b.cards,
-        classicCards = if (look == Look.CLASSIC) b.classicCards else classicCards)
+    fun withLibraries(b: AppParts) = copy(tiles = b.tiles, tileSize = b.tileSize, tileName = b.tileName,
+        titles = b.titles, caption = b.caption, marks = b.marks)
 
-    fun withPages(b: AppParts, look: Look = Look.CLASSIC) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
-        living = b.living, blur = b.blur, blurAmount = b.blurAmount,
-        classicCards = if (look == Look.CLASSIC) b.classicCards else classicCards)
+    fun withPages(b: AppParts) = copy(ground = b.ground, corner = b.corner, progress = b.progress,
+        living = b.living, blur = b.blur, blurAmount = b.blurAmount, cards = b.cards, classicCards = b.classicCards)
 
     /** Leave future fields and unfamiliar values intact when another field changes. */
     internal fun patch(raw: String?, old: AppParts): String {

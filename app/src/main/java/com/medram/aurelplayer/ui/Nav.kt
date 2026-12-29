@@ -83,6 +83,7 @@ class BackStack(val entries: SnapshotStateList<Route>) {
     var onLeave: () -> Unit = {}
 
     fun push(r: Route) {
+        if (r == top) return
         onLeave()
         returning = false
         entries.add(r)

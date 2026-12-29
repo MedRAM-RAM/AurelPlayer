@@ -55,7 +55,8 @@ internal class TitlePage(
     // Browsing another season below an episode must not redirect menu actions to that season.
     val season: Item? get() = browsingSeason.takeIf { item.kind == ItemKind.SERIES }
     val seasonList: List<Item> get() = seasons.list()
-    val episodeList: List<Item> get() = episodes.list()
+    // All three layouts use the same list. A server may repeat an episode in the response.
+    val episodeList = episodes.list().filterNot { it.id == item.id }.distinctBy { it.id }
     val insideList: List<Item> get() = inside.list()
 
     /** Playing goes on from where it stopped, so starting over is one more choice. */
@@ -71,9 +72,8 @@ internal class TitlePage(
     /** The page's lists as rows: what belongs to the title first, then titles like it, then the people. */
     @Composable
     fun rows(): List<Shelf> = buildList {
-        if (item.kind == ItemKind.SERIES) {
-            val name = season?.name ?: stringResource(R.string.set_episodes)
-            if (episodeList.isNotEmpty() || episodes?.state !is Load.Ok) add(Shelf("episodes", name, episodeList))
+        if (episodeList.isNotEmpty()) {
+            add(Shelf("episodes", browsingSeason?.name ?: stringResource(R.string.set_episodes), episodeList))
         }
         if (inside != null && (insideList.isNotEmpty() || inside.state !is Load.Ok)) add(Shelf("inside", stringResource(R.string.collection_titles), insideList))
         sets.forEach { (set, items) -> add(Shelf("set:${set.id}", set.name, items)) }
@@ -115,7 +115,7 @@ private const val HOUR = 3_600_000L
  */
 @Composable
 internal fun rememberTitlePage(
-    item: Item, reload: () -> Unit, from: Sources, open: UUID? = null, showSiblings: Boolean = false,
+    item: Item, reload: () -> Unit, from: Sources, open: UUID? = null,
 ): TitlePage {
     val client = LocalContext.current.app.client
     // Kept here, above the lazy list, so an update in flight survives its header scrolling away.
@@ -126,7 +126,7 @@ internal fun rememberTitlePage(
     }
     val menu = remember(item.id) { mutableStateOf(false) }
     val series = item.kind == ItemKind.SERIES
-    val siblings = showSiblings && item.kind == ItemKind.EPISODE && item.seriesId != null
+    val siblings = item.kind == ItemKind.EPISODE && item.seriesId != null
     val seriesId = if (series) item.id else item.seriesId.takeIf { siblings }
     val seasons = seriesId?.let { id -> rememberLoad(id, cacheKey = "seasons:$id") { from.seasons(id) } }
     val next = if (series) rememberLoad<Item?>(item.id, item.played, cacheKey = "next:${item.id}", freshMs = 0) { runCatching { from.next(item.id) }.getOrNull() } else null

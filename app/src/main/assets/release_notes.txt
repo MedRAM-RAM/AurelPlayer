@@ -1,9 +1,8 @@
-What's new in 3.0.13
+What's new in 3.0.14
 
-- Choose small, medium or large posters and title cards in Settings → Appearance → Interface. Classic uses the same size in the library, search results and home rows.
-- Open an episode in Classic to browse the other episodes in its season or switch seasons below the synopsis.
-- In Classic, title pages now show placeholders while loading, then reveal the artwork, title, actions and details in sequence.
-- Scroll past the header and the title stays in view at the top of the screen.
-- Classic playback controls and side panels now have a translucent finish. The player preview in Settings shows the same design.
-
-Turn off Living design in Settings → Appearance to keep the previous Classic styling.
+- Play or resume a featured title from Home. On the title page, start over beside Resume and find secondary actions in More.
+- Browse other episodes and seasons from an episode page in Wall and Index as well as Classic. Switching seasons keeps the original episode ready to play.
+- Find poster and card sizes in Settings → Appearance → Interface in all three looks. Library tile size stays under Libraries.
+- See active library filters above the results. Remove one at a time or clear them together.
+- Library shortcuts now sit together above your collections. The Classic glass bar keeps Back and Cast clear of page controls, and Wall gives Cast its own space beside the tabs.
+- Long-press a title for the most common actions first. Editing and deletion are grouped at the end for accounts with permission.

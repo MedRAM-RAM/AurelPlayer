@@ -102,7 +102,7 @@ internal fun LookFrame(stack: BackStack, scene: Scene, strips: @Composable () ->
                         content()
                     }
                 }
-                HomeCast(stack)
+                if (look != Look.WALL) HomeCast(stack)
             }
         }
     }

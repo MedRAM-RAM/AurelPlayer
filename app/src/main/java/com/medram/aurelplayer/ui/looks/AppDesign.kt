@@ -7,8 +7,6 @@ import com.medram.aurelplayer.core.AppParts.TopPlaces
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
-import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.ui.barKind
 import com.medram.aurelplayer.update.LocalTopTaken
 import android.content.res.Configuration
@@ -36,11 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,7 +45,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -107,7 +102,6 @@ import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.AurelTheme
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import com.medram.aurelplayer.ui.under
-import kotlinx.coroutines.launch
 
 internal val Look.title: Int
     get() = when (this) {
@@ -163,6 +157,9 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpla
         Colors(parts.progress, modifier = Modifier.padding(horizontal = 8.dp).ownRow()) { v -> change { it.copy(app = it.app.copy(progress = v)) } }
     }
     SetGroup(stringResource(R.string.pages_pictures)) {
+        Pick(R.string.pages_card_size, parts.cardsFor(ui.look), sizes) { size ->
+            change { it.copy(app = it.app.withCardSize(it.look, size)) }
+        }
         val now = parts.cornerFor(ui.look)
         fun by(step: Int) = change { it.copy(app = it.app.copy(corner = ((it.app.corner ?: now) + step).coerceIn(AppParts.CORNER))) }
         Stepper(stringResource(R.string.pages_corner), now.toString(), { by(-2) }, { by(2) }, Modifier.ownRow(), less = now > AppParts.CORNER.first, more = now < AppParts.CORNER.last)
@@ -172,13 +169,6 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpla
             Choices {
                 PanelChip(stringResource(R.string.font_of_design), ui.face == null, { change { it.copy(face = null) } })
                 Face.entries.forEach { f -> PanelChip(faceName(f), ui.face == f, { change { it.copy(face = f) } }, font = f.family) }
-            }
-        }
-    }
-    if (ui.look == Look.CLASSIC) {
-        SetGroup {
-            Pick(R.string.pages_card_size, parts.cardsFor(ui.look), sizes) { size ->
-                change { it.copy(app = it.app.withCardSize(it.look, size)) }
             }
         }
     }
@@ -255,7 +245,7 @@ internal fun BarDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplaye
 
 /** The page of the libraries, and the titles inside one. */
 @Composable
-internal fun LibraryDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) = AppDesign(R.string.set_libraries, onBack, stack, { it.app.plainLibraries(it.look) }, { modifier ->
+internal fun LibraryDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelplayer.ui.BackStack? = null) = AppDesign(R.string.set_libraries, onBack, stack, { it.app.plainLibraries() }, { modifier ->
     Screens(modifier, stringResource(R.string.sample_libraries), { LibrariesSample() }, { InsideSample() })
 }) { ui, change ->
     val parts = ui.app
@@ -272,7 +262,6 @@ internal fun LibraryDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelp
     SetGroup(stringResource(R.string.lib_titles)) {
         Pick(R.string.lib_form, parts.titles, listOf(Titles.POSTERS to R.string.lib_posters, Titles.STILLS to R.string.lib_stills, Titles.LIST to R.string.lib_list)) { v -> set { it.copy(titles = v) } }
         DesignOption(parts.titles != Titles.LIST, stringResource(R.string.lib_posters) + " / " + stringResource(R.string.lib_stills)) {
-            Pick(R.string.lib_size, parts.cardsFor(ui.look), sizes) { v -> set { it.withCardSize(ui.look, v) } }
             Pick(R.string.lib_caption, parts.caption, listOf(Caption.FULL to R.string.lib_caption_full, Caption.NAME to R.string.lib_caption_name, Caption.NONE to R.string.lib_name_none)) { v -> set { it.copy(caption = v) } }
             SwitchLine(stringResource(R.string.lib_marks), parts.marks) { v -> set { it.copy(marks = v) } }
             PanelNote(stringResource(R.string.lib_covers_note))

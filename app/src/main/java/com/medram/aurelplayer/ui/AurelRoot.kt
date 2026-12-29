@@ -1,11 +1,13 @@
 package com.medram.aurelplayer.ui
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.material3.Surface
+import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.ui.looks.TvNavigation
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import com.medram.aurelplayer.core.AppParts.Side
@@ -30,9 +32,7 @@ import android.app.ActivityOptions
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -53,7 +53,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,12 +84,10 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.AwayBar
 import com.medram.aurelplayer.ElsewhereBar
@@ -286,14 +283,24 @@ fun AurelRoot(
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.HomeCast(stack: BackStack) {
-    if (stack.top != Route.Home || television() || com.medram.aurelplayer.player.LocalSample.current) return
+    if (stack.top != Route.Home || television() || LocalSample.current || LocalAppParts.current.glassBar(LocalLook.current)) return
+    CastButton(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)
+        .padding(horizontal = 10.dp, vertical = 6.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape))
+}
+
+@Composable
+internal fun CastButton(modifier: Modifier = Modifier, ink: Color = Color.White) {
+    if (LocalSample.current) {
+        Box(modifier, contentAlignment = Alignment.Center) { Icon(PlayerIcons.Cast, null, tint = ink) }
+        return
+    }
     val ctx = LocalContext.current
     var castChoice by remember { mutableStateOf(false) }
     val castTarget by ctx.app.elsewhere.target.collectAsState()
     val showing by ctx.app.casting.now.collectAsState()
     val connected = castTarget != null || showing != null
-    IconButton(onClick = { castChoice = true }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)) {
-        Icon(if (connected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.devices), tint = if (connected) MaterialTheme.colorScheme.primary else Color.White)
+    IconButton(onClick = { castChoice = true }, modifier = modifier) {
+        Icon(if (connected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.devices), tint = ink)
     }
     if (castChoice) CastChoice { castChoice = false }
 }

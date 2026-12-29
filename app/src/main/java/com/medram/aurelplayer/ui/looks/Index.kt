@@ -1,5 +1,8 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalConfiguration
 import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -486,7 +489,6 @@ internal fun IndexTitle(page: TitlePage, actions: Actions, onHold: (Item) -> Uni
     }
 }
 
-private val phoneRoll = RollStyle(64.dp, 50f, 244.dp, chosen = 1f, rest = 0.7f, near = 0.6f, far = 0.6f)
 private val coverShade = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.3f to Color.Transparent)
 
 /** Height of the picture on the phone's index, as a share of the page; a title's page grows it from there. */
@@ -516,12 +518,34 @@ internal fun IndexPhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
     val blurred = blurred()
     TallFrame(Modifier.drawBehind { if (!blurred) drawRect(scene.ground.value) }) { height ->
         val cover = height * INDEX_COVER
+        val width = LocalConfiguration.current.screenWidthDp.dp
+        val roll = remember(width) {
+            RollStyle(64.dp, 50f, (width - 48.dp).coerceIn(160.dp, 400.dp), chosen = 1f, rest = 0.7f, near = 0.6f, far = 0.6f)
+        }
         PullToRefreshBox(isRefreshing = false, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 val picture = door ?: item?.picture
                 Box(Modifier.fillMaxWidth().height(cover).combined({ slot?.let(actions::openSlot) }) { title?.let(onHold) }) {
                     Backdrop(picture, Modifier.fillMaxSize(), still = true, fadeMs = 340)
                     Box(Modifier.fillMaxSize().background(coverShade))
+                    if (title != null) {
+                        val time = if (title.positionMs > 0 && !title.played) title.leftMs?.let(words::left)
+                            else title.runtimeMs?.takeIf { it > 0 }?.let(words::duration) ?: title.year?.toString()
+                        Row(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            QuickPlay(title) { actions.play(title, false) }
+                            Spacer(Modifier.weight(1f))
+                            if (time != null) Text(
+                                time, Modifier.graphicsLayer { alpha = beside }
+                                    .background(Color.Black.copy(alpha = 0.52f), CircleShape).padding(horizontal = 12.dp, vertical = 7.dp),
+                                style = MaterialTheme.typography.labelLarge, color = Color.White,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        title.progress?.let { Watched(it, Modifier.align(Alignment.BottomStart), height = 3.dp) }
+                    }
                 }
                 Sections(rows, index, Modifier.fillMaxWidth().padding(top = 8.dp), plate = false) { places.row = it }
                 Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
@@ -539,16 +563,11 @@ internal fun IndexPhone(rows: List<Shelf>, actions: Actions, onHold: (Item) -> U
                         val own = row.slots()
                         val keys = own.map { it.id }
                         Roll(
-                            own.map { name(it, words) }, places.index(row.key, keys), { places.put(row.key, keys, it) }, phoneRoll, room, top = 0.dp,
+                            own.map { name(it, words) }, places.index(row.key, keys), { places.put(row.key, keys, it) }, roll, room, top = 0.dp,
                             head = 22.dp to (-10).dp, foot = room * 0.76f to room, onOpen = { own.getOrNull(it)?.let(actions::openSlot) },
                             onHold = { (own.getOrNull(it) as? Slot.Title)?.item?.let(onHold) }, onRest = { resting = it }, modifier = Modifier.padding(horizontal = 24.dp),
                         )
                     }
-                    val time = title?.let { t -> if (t.positionMs > 0) t.leftMs?.let(words::left) else t.runtimeMs?.takeIf { it > 0 }?.let(words::duration) ?: t.year?.toString() }
-                    if (time != null) Text(
-                        time, Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).width(96.dp).graphicsLayer { alpha = beside },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium), color = Color.White, textAlign = TextAlign.End, maxLines = 1,
-                    )
                 }
             }
         }

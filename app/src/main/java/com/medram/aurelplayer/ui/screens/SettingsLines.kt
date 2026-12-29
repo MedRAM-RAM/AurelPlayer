@@ -1,10 +1,12 @@
 package com.medram.aurelplayer.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,8 @@ import com.medram.aurelplayer.ui.theme.Aurel
 internal fun SetGroup(title: String? = null, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = if (title != null) 22.dp else 14.dp)) {
         if (title != null) Text(title, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Aurel.muted)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Aurel.card).padding(4.dp), content = content)
+        val shape = RoundedCornerShape(18.dp)
+        Column(Modifier.fillMaxWidth().clip(shape).background(Aurel.card).border(1.dp, Aurel.line, shape).padding(4.dp), content = content)
         if (note != null) Text(note, Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = Aurel.muted)
     }
 }
@@ -74,7 +77,12 @@ internal fun SetRow(
             .tvFocus(initial = initial, ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(22.dp))
+        if (icon != null) {
+            Box(
+                Modifier.size(34.dp).background(if (focused) Ink.copy(alpha = 0.08f) else Aurel.line, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp)) }
+        }
         Words(title, value, ink, focused, lines, Modifier.weight(1f))
         if (leads) Icon(PlayerIcons.Back, null, tint = if (focused) Ink else Aurel.dim, modifier = Modifier.size(18.dp).graphicsLayer { scaleX = -1f })
     }

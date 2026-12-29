@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.ui.Actions
@@ -50,12 +51,12 @@ class TitleScreenTest {
                 )
             }
         }
-        rule.onNodeWithContentDescription("Play S1:E1").assertIsDisplayed()
+        rule.onNodeWithText("Play S1:E1").assertIsDisplayed()
         rule.onNodeWithText("Summer").performClick().assertIsSelected()
-        rule.onNodeWithContentDescription("Play").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("Play S1:E1").assertDoesNotExist()
+        rule.onNodeWithText("Play").assertIsNotEnabled()
+        rule.onNodeWithText("Play S1:E1").assertDoesNotExist()
         rule.runOnIdle { request.complete(listOf(next)) }
-        rule.onNodeWithContentDescription("Play S2:E1").performClick()
+        rule.onNodeWithText("Play S2:E1").performClick()
         rule.runOnIdle { assertEquals(listOf(next.id to false), plays) }
     }
 
@@ -78,7 +79,7 @@ class TitleScreenTest {
             }
         }
         rule.onNodeWithText("Retry").performScrollTo().performClick()
-        rule.onNodeWithContentDescription("Play S1:E2").performClick()
+        rule.onNodeWithText("Play S1:E2").performClick()
         rule.runOnIdle { assertEquals(listOf(second.id to false), plays) }
     }
 
@@ -93,6 +94,18 @@ class TitleScreenTest {
     }
 
     @Test
+    fun classicWithoutLivingDesignKeepsTheCompactPlayButton() {
+        rule.setContent {
+            AurelTheme(parts = AppParts(living = false)) {
+                DetailContent(Loaded(Load.Ok(episode)) {}, actions, {}, sources())
+            }
+        }
+        rule.onNodeWithText("Play").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals(listOf(episode.id to false), plays) }
+    }
+
+    @Test
     fun aCollectionPlaysFromItsFirstUnwatchedTitleThroughTheRest() {
         val films = listOf("One", "Two", "Three").mapIndexed { i, name -> Item(UUID.randomUUID(), name, ItemKind.MOVIE, played = i == 0) }
         val played = mutableListOf<Pair<List<Item>, Item>>()
@@ -100,7 +113,7 @@ class TitleScreenTest {
         rule.setContent {
             AurelTheme { DetailContent(Loaded(Load.Ok(Item(UUID.randomUUID(), "The saga", ItemKind.COLLECTION))) {}, all, {}, sources(inside = { films })) }
         }
-        rule.onNodeWithContentDescription("Play all").performClick()
+        rule.onNodeWithText("Play all").performClick()
         rule.runOnIdle { assertEquals(listOf(films to films[1]), played) }
     }
 
@@ -119,10 +132,9 @@ class TitleScreenTest {
             }
         }
         rule.onNodeWithText("1920×1080").assertIsDisplayed()
-        rule.onNodeWithText("متابعة من 1:01:01").assertDoesNotExist()
         rule.onNodeWithText("التشغيل من البداية").assertDoesNotExist()
-        rule.onNodeWithContentDescription("المفضلة").assertIsOn()
-        rule.onNodeWithContentDescription("متابعة من 1:01:01").assertIsDisplayed().performClick()
+        rule.onNodeWithText("المفضلة").assertIsOn()
+        rule.onNodeWithText("متابعة من 1:01:01").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("التشغيل من البداية").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(listOf(movie.id to false, movie.id to true), plays) }
     }

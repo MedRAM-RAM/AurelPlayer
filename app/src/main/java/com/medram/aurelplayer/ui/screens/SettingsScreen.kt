@@ -181,7 +181,7 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
             .tvFocus(ring = false).clickable(touches, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(if (focused) Color(0xFFE4E4E7) else Color(0xFF2A2A30)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(if (focused) Color(0xFFE4E4E7) else Aurel.line2), contentAlignment = Alignment.Center) {
             Text(session.userName.trim().take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = ink)
             AsyncImage(session.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -196,23 +196,11 @@ private fun Profile(session: Session, lit: Boolean, modifier: Modifier, onClick:
 @Composable
 private fun SettingsHeading(onBack: (() -> Unit)?) {
     val window = remember { SettingsWindow() }
-    val ctx = LocalContext.current
-    val actions: @Composable () -> Unit = {
-        androidx.compose.material3.TextButton(modifier = Modifier.tvFocus(), onClick = { window.open { FeedbackDialog(window::close) } }) {
-            Text(stringResource(R.string.feedback_title), maxLines = 1)
-        }
-        androidx.compose.material3.TextButton(modifier = Modifier.tvFocus(), onClick = {
-            try {
-                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ko-fi.com/medram")))
-            } catch (_: android.content.ActivityNotFoundException) {
-                android.widget.Toast.makeText(ctx, "https://ko-fi.com/medram", android.widget.Toast.LENGTH_LONG).show()
-            }
-        }) { Text("Ko-fi") }
-    }
-    val title = stringResource(R.string.tab_settings)
-    if (wideLook()) PageHeading(title, onBack, end = actions) else {
-        PageHeading(title, onBack)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
+    PageHeading(stringResource(R.string.tab_settings), onBack) {
+        androidx.compose.material3.TextButton(
+            modifier = Modifier.widthIn(max = 152.dp).tvFocus(),
+            onClick = { window.open { FeedbackDialog(window::close) } },
+        ) { Text(stringResource(R.string.feedback_title), maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
     window.Show()
 }

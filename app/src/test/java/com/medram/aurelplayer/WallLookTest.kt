@@ -3,6 +3,7 @@ package com.medram.aurelplayer
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +17,8 @@ import com.medram.aurelplayer.SampleLibrary as Sample
 import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.ui.Route
+import com.medram.aurelplayer.ui.screens.ScreenCache
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +110,23 @@ class WallLookTest : LookTest(Look.WALL) {
         rule.onNodeWithText("البحث").assertIsFocused()
         press("D")
         assertOn("كامينانديس")
+    }
+
+    @Test
+    fun browsingSeasonsWithTheRemoteKeepsTheOriginalEpisode() {
+        val second = Sample.season.copy(id = UUID.randomUUID(), name = "الموسم 2", index = 2)
+        val other = Sample.episodes.first().copy(id = UUID.randomUUID(), seasonId = second.id, parentIndex = 2, played = false)
+        ScreenCache.put("seasons:${Sample.llama.id}", listOf(Sample.season, second))
+        ScreenCache.put("episodes:${Sample.llama.id}:${second.id}", listOf(other))
+        open()
+        openPage(Sample.episodes[1])
+        rule.onNodeWithText("المزيد").performClick()
+        rule.onNodeWithText("المواسم").performClick()
+        rule.onNode(hasText(Sample.season.name) and isSelected()).assertIsFocused()
+        rule.press("DO", dialog = true)
+        rule.onNodeWithText(second.name).assertIsDisplayed()
+        rule.onNodeWithText("من 14:00", substring = true).performClick()
+        assertEquals(listOf(Sample.episodes[1].name), played)
     }
 
     @Test

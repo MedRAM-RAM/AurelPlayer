@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
 import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.LocalFootBack
 import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.core.AppParts.Titles
 import com.medram.aurelplayer.ui.theme.LocalAppParts
@@ -174,6 +175,7 @@ internal fun LibraryBrowser(
             },
         )
         LibraryFilters(filter) { filter = it }
+        if (!narrowing && narrow.count > 0) AppliedFilters(narrow) { narrow = it }
         LibraryGrid(results, list, actions, stringResource(if (narrow.count > 0 || filter != ItemFilter.ALL) R.string.narrow_none else R.string.empty), onRetry = { attempt++ })
     }
     if (narrowing && choices != null) NarrowSheet(rememberLoad(cacheKey = cacheKey?.let { "choices:$it" }, freshMs = DAY) { choices() }, narrow, series) {
@@ -233,14 +235,15 @@ private fun LibraryToolbar(
     var menu by remember { mutableStateOf(false) }
     val sort = query.sort
     val ascending = query.ascending
+    val showBack = !television() && !LocalFootBack.current
     val order = stringResource(if (ascending) R.string.sort_ascending else R.string.sort_descending)
     val sortName = stringResource(sortLabel(sort))
     Row(
-        Modifier.fillMaxWidth().padding(start = if (television()) 12.dp else 4.dp, end = 4.dp, top = 4.dp),
+        Modifier.fillMaxWidth().padding(start = if (showBack) 4.dp else 12.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // As in PageHeading: the remote has its own Back key.
-        if (!television()) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+        if (showBack) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
             Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Aurel.text)
         }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {

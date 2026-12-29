@@ -1,8 +1,10 @@
 package com.medram.aurelplayer.ui.looks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.Item
@@ -81,6 +84,7 @@ import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.TitleToggleState
 import com.medram.aurelplayer.ui.screens.titleSections
+import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.launch
 
 /**
@@ -202,25 +206,38 @@ private fun About(face: TitleFace, style: TitleStyle) {
     }
 }
 
-/** What to do with a title, for fingers: the play button, and the rest as icons under it. */
+/** The primary action keeps the reading edge. Starting over belongs beside Resume. */
 @Composable
-private fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modifier: Modifier) {
+internal fun TouchChoices(page: TitlePage, actions: Actions, start: Boolean, modifier: Modifier) {
     val target = page.target
-    val resume = target?.takeIf { it.positionMs > 0 && !it.played }
+    val resume = target?.takeIf { page.resumable }
+    val shape = RoundedCornerShape(if (start) 12.dp else 18.dp)
     Column(modifier, horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
-        if (page.item.isPlayable || target != null || page.seasons != null || page.inside != null) TextAction(
-            playLabel(page.item, target), { page.play(actions) }, Modifier.fillMaxWidth(),
-            icon = PlayerIcons.Play, corner = if (start) 8.dp else 14.dp, solid = true, ready = target != null, style = MaterialTheme.typography.titleMedium,
-        )
-        resume?.progress?.let {
-            Box(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
+        if (page.item.isPlayable || page.item.kind == ItemKind.SERIES || page.inside != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextAction(
+                    playLabel(page.item, target), { page.play(actions) }, Modifier.weight(1f),
+                    icon = PlayerIcons.Play, padding = 10.dp, corner = if (start) 12.dp else 18.dp,
+                    solid = true, ready = target != null, style = MaterialTheme.typography.titleMedium,
+                )
+                if (resume != null) {
+                    IconButton(
+                        onClick = { actions.play(resume, true) },
+                        modifier = Modifier.size(52.dp).background(Aurel.line, shape).border(1.dp, Aurel.line2, shape),
+                    ) {
+                        Icon(PlayerIcons.Reset, stringResource(R.string.play_from_start), tint = Aurel.text, modifier = Modifier.size(23.dp))
+                    }
+                }
+            }
         }
-        Row(Modifier.padding(top = 8.dp).fillMaxWidth()) {
+        resume?.progress?.let {
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp))) { Watched(it, height = 3.dp) }
+        }
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val part = Modifier.weight(1f)
             PhoneChoice(if (page.favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart, stringResource(R.string.favorite), part, page.favorite)
             PhoneChoice(if (page.watched.checked) PlayerIcons.Check else PlayerIcons.Eye, stringResource(R.string.choice_watched), part, page.watched)
             KeepChoice(page) { icon, name, onClick -> PhoneChoice(icon, name, part, onClick = onClick) }
-            if (resume != null) PhoneChoice(PlayerIcons.Reset, stringResource(R.string.choice_restart), part) { actions.play(resume, true) }
             PhoneChoice(LibraryIcons.More, stringResource(R.string.more), part) { page.menu.value = true }
         }
     }
@@ -280,8 +297,13 @@ internal fun sideShade(ground: Color, width: Float, rtl: Boolean): Brush {
 @Composable
 internal fun PhoneChoice(icon: ImageVector, label: String, modifier: Modifier = Modifier, toggle: TitleToggleState? = null, onClick: () -> Unit = {}) {
     val touches = remember { MutableInteractionSource() }
+    val pressed by touches.collectIsPressedAsState()
+    val selected = toggle?.checked == true
+    val tone = if (selected) Aurel.text else Aurel.text.copy(alpha = 0.82f)
     Column(
-        modifier.heightIn(min = 60.dp).tvFocus().then(
+        modifier.heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (pressed) Aurel.line2 else if (selected) Aurel.line else Color.Transparent)
+            .tvFocus().then(
             if (toggle != null) Modifier.toggleable(toggle.checked, touches, indication = null, role = Role.Checkbox, onValueChange = toggle.change)
             else Modifier.clickable(touches, indication = null, role = Role.Button, onClick = onClick),
         ).padding(horizontal = 2.dp, vertical = 8.dp),
@@ -289,7 +311,8 @@ internal fun PhoneChoice(icon: ImageVector, label: String, modifier: Modifier = 
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
         val style = MaterialTheme.typography.labelMedium
-        Text(label, style = style, color = Color.White.copy(alpha = 0.8f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(9.sp, style.fontSize, 0.5.sp))
+        Text(label, style = style, color = tone, maxLines = 2, textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize, 0.5.sp))
     }
 }
 

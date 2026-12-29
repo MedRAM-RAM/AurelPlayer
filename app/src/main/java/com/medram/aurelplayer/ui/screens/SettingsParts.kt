@@ -1,11 +1,16 @@
 package com.medram.aurelplayer.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.medram.aurelplayer.player.PlayerIcons
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.core.Habitat
 import com.medram.aurelplayer.core.changePassword
@@ -45,10 +50,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -56,7 +59,6 @@ import com.medram.aurelplayer.AurelApp
 import com.medram.aurelplayer.BuildConfig
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
-import com.medram.aurelplayer.core.Face
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.KeepSettings
 import com.medram.aurelplayer.core.Language
@@ -73,11 +75,8 @@ import com.medram.aurelplayer.player.LocalLineSize
 import com.medram.aurelplayer.player.R as PlayerR
 import com.medram.aurelplayer.player.SubtitleSample
 import com.medram.aurelplayer.player.SubtitleStyleEditor
-import com.medram.aurelplayer.player.arabic
 import com.medram.aurelplayer.player.displayMode
-import com.medram.aurelplayer.player.family
 import com.medram.aurelplayer.player.isTelevision
-import com.medram.aurelplayer.player.latin
 import com.medram.aurelplayer.player.setDisplayMode
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
@@ -240,22 +239,25 @@ private fun Desk.OwnPerson(name: String) {
 @Composable
 private fun Desk.Appearance() {
     val ui by app.ui.collectAsState()
+    val tv = television()
     SetGroup {
-        SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), leads = true) { actions.go(Route.Looks) }
-        if (ui.look == Look.CLASSIC) SetSwitch(stringResource(R.string.set_living), checked = ui.app.living) { on ->
-            scope.launch { app.settings.updateUi { it.copy(app = it.app.copy(living = on)) } }
+        SetRow(stringResource(R.string.set_look), stringResource(ui.look.title), LibraryIcons.Layers, leads = true) { actions.go(Route.Looks) }
+        if (ui.look != Look.CLASSIC) {
+            SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), LibraryIcons.List, leads = true) { actions.go(Route.HomeRows) }
         }
-        SetRow(stringResource(if (television()) R.string.set_places else R.string.set_bar), stringResource(if (ui.app.plainBar() == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.BarLooks) }
-        SetRow(stringResource(R.string.set_libraries), stringResource(if (ui.app.plainLibraries(ui.look) == ui.app) R.string.design_as_it_is else R.string.player_look_own), leads = true) { actions.go(Route.LibraryLooks) }
-        SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same), leads = true) { actions.go(Route.PlayerLooks) }
-        // Tonight lays its titles out by the hour, and the classic home page keeps its own order.
-        if (ui.look in listOf(Look.WALL, Look.INDEX)) SetRow(stringResource(R.string.set_home_rows), stringResource(R.string.set_home_rows_hint), leads = true) { actions.go(Route.HomeRows) }
+        SetRow(stringResource(if (tv) R.string.set_places else R.string.set_bar),
+            stringResource(R.string.player_look_own).takeIf { ui.app.plainBar() != ui.app },
+            PlayerIcons.Home, leads = true) { actions.go(Route.BarLooks) }
+        SetRow(stringResource(R.string.set_libraries), stringResource(R.string.player_look_own).takeIf { ui.app.plainLibraries() != ui.app },
+            PlayerIcons.Shelves, leads = true) { actions.go(Route.LibraryLooks) }
+        SetRow(stringResource(R.string.set_player_look), stringResource(if (ui.ownPlayer) R.string.player_look_own else R.string.player_look_same),
+            PlayerIcons.Play, leads = true) { actions.go(Route.PlayerLooks) }
     }
     SetGroup {
         val language = stringResource(R.string.set_app_language)
         val languages = Language.choices(stringResource(R.string.language_device))
         val tag = Language.of(ctx)
-        SetRow(language, languages.firstOrNull { it.first == tag }?.second) {
+        SetRow(language, languages.firstOrNull { it.first == tag }?.second, LibraryIcons.Globe) {
             window.pick(language, languages, tag) {
                 Language.choose(ctx, it)
                 (ctx as? Activity)?.recreate()
@@ -263,7 +265,12 @@ private fun Desk.Appearance() {
         }
         val screen = stringResource(PlayerR.string.tools_television)
         val modes = listOf("auto" to stringResource(PlayerR.string.tools_system), "tv" to stringResource(PlayerR.string.tools_box), "phone" to stringResource(PlayerR.string.tools_phone))
-        SetRow(screen, modes.firstOrNull { it.first == ctx.displayMode() }?.second) { window.pick(screen, modes, ctx.displayMode()) { ctx.setDisplayMode(it) } }
+        SetRow(screen, modes.firstOrNull { it.first == ctx.displayMode() }?.second, if (tv) LibraryIcons.TV else LibraryIcons.Phone) { window.pick(screen, modes, ctx.displayMode()) { ctx.setDisplayMode(it) } }
+    }
+    SetGroup {
+        if (ui.look == Look.CLASSIC) SetSwitch(stringResource(R.string.set_living), checked = ui.app.living) { on ->
+            scope.launch { app.settings.updateUi { it.copy(app = it.app.copy(living = on)) } }
+        }
         SetSwitch(stringResource(R.string.set_opening), stringResource(R.string.set_opening_hint), ui.opening) { on -> scope.launch { app.settings.updateUi { it.copy(opening = on) } } }
         SetSwitch(stringResource(R.string.set_veil), stringResource(R.string.set_veil_hint), ui.veil) { on -> scope.launch { app.settings.updateUi { it.copy(veil = on) } } }
     }
@@ -448,5 +455,13 @@ private fun Desk.About() {
         SetFact(stringResource(R.string.set_version), BuildConfig.VERSION_NAME)
         SetSwitch(stringResource(R.string.set_usage), stringResource(R.string.set_usage_hint), app.usage.on) { app.usage.on = it }
         SetFact(stringResource(R.string.set_license), "GPL-3.0 · MedRAM")
+        SetRow("Ko-fi", icon = PlayerIcons.External) {
+            val link = "https://ko-fi.com/medram"
+            try {
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(ctx, link, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 }

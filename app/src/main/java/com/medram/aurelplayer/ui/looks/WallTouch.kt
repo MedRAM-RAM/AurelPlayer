@@ -1,10 +1,17 @@
 package com.medram.aurelplayer.ui.looks
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import com.medram.aurelplayer.core.ItemKind
+import com.medram.aurelplayer.player.LocalSample
+import com.medram.aurelplayer.player.R as PlayerR
+import com.medram.aurelplayer.ui.CastButton
 import com.medram.aurelplayer.ui.LocalFoot
+import com.medram.aurelplayer.ui.components.cardScale
 import com.medram.aurelplayer.update.LocalTopTaken
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.medram.aurelplayer.ui.theme.LocalAppParts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -106,8 +113,11 @@ internal fun WallTouch(rows: List<Shelf>, actions: Actions, onHold: (Item) -> Un
     val shelf = tabs.find { it.key == key } ?: tabs.first()
     var open by rememberSaveable(shelf.key) { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
+    if (!LocalSample.current) BackHandler(enabled = open != null && pageShown()) { open = null }
+    val scale = cardScale()
     BoxWithConstraints(Modifier.fillMaxSize().background(Look.WALL.ground)) {
-        val columns = (maxWidth / 132.dp).roundToInt().coerceAtLeast(3)
+        val usual = (maxWidth / 132.dp).roundToInt().coerceAtLeast(3)
+        val columns = (usual / scale).roundToInt().coerceAtLeast(2)
         val cell = DpSize((maxWidth - GAP * (columns - 1)) / columns, (maxWidth - GAP * (columns - 1)) / columns * 1.5f)
         // Two rows of posters tall, or one where the screen itself is hardly taller than that.
         val deep = if (maxHeight < cell.height * 2.4f) 1 else 2
@@ -144,9 +154,15 @@ private fun WallTop(resume: List<Item>, fresh: List<Item>, columns: Int, deep: I
             Box(Modifier.fillMaxSize().background(leadShade))
             Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TitleArt(lead, 190.dp, 76.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineMedium)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (resume.isNotEmpty()) Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    Text(stringResource(if (going) R.string.shelf_resume else if (resume.isNotEmpty()) R.string.play else R.string.details), style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), color = Color.White)
+                val playable = lead.isPlayable && (going || resume.isNotEmpty())
+                Row(Modifier.background(Color.White, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(if (playable) PlayerIcons.Play else PlayerIcons.Details, null, tint = Ink, modifier = Modifier.size(18.dp))
+                    Text(stringResource(when {
+                        playable && going -> R.string.shelf_resume
+                        playable -> R.string.play
+                        else -> R.string.details
+                    }), style = MaterialTheme.typography.titleSmall, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val words = timeWords()
                 val line = lead.leftMs?.takeIf { going }?.let(words::left)?.let { left -> listOfNotNull(lead.episodeLabel?.let(words::name), left).joinToString(" · ") } ?: facts(lead, words)
@@ -177,19 +193,25 @@ private fun WallTabs(tabs: List<Shelf>, current: String, list: LazyListState, on
         val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return bar
         return (bar - (top.offset + top.size)).coerceIn(0f, bar)
     }
-    LazyRow(
+    Row(
         Modifier.fillMaxWidth().height(58.dp).graphicsLayer { translationY = inset() }
             .drawBehind { val up = inset(); drawRect(ground, Offset(0f, -up), Size(size.width, size.height + up)) },
-        state = names, contentPadding = PaddingValues(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(tabs, key = { it.key }) { tab ->
-            val on = tab.key == current
-            val tint by animateColorAsState(if (on) Color.White else Color(0xFFA6A6AE), tween(200), label = "tab")
-            Box(
-                Modifier.height(48.dp).tvFocus().selectable(on, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onPick(tab.key) }.padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(tab.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = tint, maxLines = 1) }
+        LazyRow(
+            Modifier.weight(1f), state = names, contentPadding = PaddingValues(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(tabs, key = { it.key }) { tab ->
+                val on = tab.key == current
+                val tint by animateColorAsState(if (on) Color.White else Color(0xFFA6A6AE), tween(200), label = "tab")
+                Box(
+                    Modifier.height(48.dp).tvFocus().selectable(on, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onPick(tab.key) }.padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(tab.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = tint, maxLines = 1) }
+            }
         }
+        CastButton(Modifier.size(48.dp))
     }
 }
 
@@ -208,7 +230,7 @@ private fun WallLine(line: List<Slot>, cell: DpSize, open: String?, onPick: (Slo
         AnimatedVisibility(
             chosen != null, enter = expandVertically(tween(400, easing = Settle), Alignment.Top) + fadeIn(tween(200)),
             exit = shrinkVertically(tween(320, easing = Settle), Alignment.Top) + fadeOut(tween(200)),
-        ) { last[0]?.let { WallPanel(it, actions) } }
+        ) { last[0]?.let { WallPanel(it, actions) { chosen?.let(onPick) } } }
     }
 }
 
@@ -234,7 +256,7 @@ private val panelShade = Brush.verticalGradient(0.16f to Color.Transparent, 0.56
 /** What a tapped poster tells, right under its row: the picture, the facts, and what to do. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WallPanel(item: Item, actions: Actions) {
+private fun WallPanel(item: Item, actions: Actions, close: () -> Unit) {
     val client = LocalContext.current.app.client
     val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -244,9 +266,13 @@ private fun WallPanel(item: Item, actions: Actions) {
         withFrameNanos { }
         view.bringIntoView()
     }
-    Box(Modifier.fillMaxWidth().padding(bottom = GAP).height(318.dp).bringIntoViewRequester(view).background(cardGround).combined({ actions.open(item) })) {
+    Box(Modifier.fillMaxWidth().padding(bottom = GAP).height(318.dp).bringIntoViewRequester(view).background(cardGround)) {
         AsyncImage(sized(item.picture, 1280), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = PhotoTop)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(if (wide) sideShade(Color.Black, size.width, rtl) else panelShade) })
+        IconButton(onClick = close, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            .background(Color.Black.copy(alpha = 0.60f), CircleShape)) {
+            Icon(PlayerIcons.Close, stringResource(PlayerR.string.player_close), tint = Color.White)
+        }
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = if (wide) 28.dp else 18.dp, vertical = 14.dp).widthIn(max = 460.dp)) {
             TitleArt(item, 200.dp, 72.dp, align = Alignment.BottomStart, style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -264,9 +290,10 @@ private fun WallPanel(item: Item, actions: Actions) {
                 if (item.isPlayable) TextAction(
                     stringResource(if (item.progress != null) R.string.shelf_resume else R.string.play), { actions.play(item, false) }, icon = PlayerIcons.Play,
                     height = 48.dp, corner = 8.dp, padding = 22.dp, solid = true, style = button,
-                ) else TextAction(stringResource(R.string.set_episodes), { actions.open(item) }, height = 48.dp, corner = 8.dp, padding = 22.dp, solid = true, style = button)
+                ) else TextAction(stringResource(if (item.kind == ItemKind.SERIES) R.string.set_episodes else R.string.details),
+                    { actions.open(item) }, height = 48.dp, corner = 8.dp, padding = 22.dp, solid = true, style = button)
                 HeartToggle(favorite)
-                IconAction(PlayerIcons.Details, stringResource(R.string.details)) { actions.open(item) }
+                if (item.isPlayable) IconAction(PlayerIcons.Details, stringResource(R.string.details)) { actions.open(item) }
             }
         }
     }

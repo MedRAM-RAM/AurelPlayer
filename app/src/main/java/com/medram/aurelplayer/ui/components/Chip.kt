@@ -32,6 +32,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.player.LocalReturning
 import com.medram.aurelplayer.player.PlayerIcons
@@ -57,7 +58,9 @@ internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, role
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         if (tv && on) Icon(PlayerIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
-        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+        // Numeric ranges such as 2020–2029 keep their order in an RTL row.
+        Text(text, style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.ContentOrLtr),
+            fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
         if (end != null) Icon(end, null, tint = ink, modifier = Modifier.size(14.dp))
     }
 }

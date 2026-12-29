@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ import com.medram.aurelplayer.ui.screens.KeepPlate
 import com.medram.aurelplayer.ui.screens.LibraryIcons
 import com.medram.aurelplayer.ui.screens.Load
 import com.medram.aurelplayer.ui.screens.ScreenCache
+import com.medram.aurelplayer.ui.screens.SetRow
 import com.medram.aurelplayer.ui.screens.TitlePage
 import com.medram.aurelplayer.ui.screens.keepLabel
 import com.medram.aurelplayer.ui.screens.mayKeep
@@ -80,7 +82,7 @@ import com.medram.aurelplayer.ui.theme.Aurel
 import kotlinx.coroutines.launch
 
 /** The menu's own pages; Back leads from each to the first. */
-private enum class Sheet { MAIN, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, CHAPTERS, LINKS, EDIT, DELETE }
+private enum class Sheet { MAIN, SEASONS, KEEP, DEVICES, TRACKS, TRAILERS, PLAYLIST, COLLECTION, BROWSE, FILE, CHAPTERS, LINKS, EDIT, DELETE }
 
 /** One more thing to do with a title because of where it is listed, such as moving it within a playlist. */
 internal class Extra(val name: String, val icon: ImageVector, val run: suspend () -> Unit)
@@ -146,7 +148,8 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
             },
         )
     }
-    if (sheet == Sheet.MAIN && livingPhone()) {
+    val useSheet = if (LocalLook.current == Look.CLASSIC) livingPhone() else !wideLook() && !television()
+    if (sheet == Sheet.MAIN && useSheet) {
         TitleSheet(item, note, onDismiss, choices)
         return
     }
@@ -155,6 +158,15 @@ private fun Menu(item: Item, page: TitlePage?, actions: Actions, onChanged: () -
         when (sheet) {
             Sheet.MAIN -> Plate(item.seriesName ?: item.name, listOfNotNull(facts(item, timeWords()).ifEmpty { null }, note).joinToString("\n")) {
                 choices()
+            }
+            Sheet.SEASONS -> if (page != null) Plate(stringResource(R.string.wish_seasons)) {
+                page.seasonList.forEach { season ->
+                    val selected = page.browsingSeason?.id == season.id
+                    ChoiceRow(season.name, selected, initial = selected) {
+                        page.pickSeason(season.id)
+                        onDismiss()
+                    }
+                }
             }
             Sheet.KEEP -> KeepPlate(item, page?.season, rememberKept(item), onDone = onDismiss)
             Sheet.DEVICES -> DevicePlate(note, busy) { device, compatible ->
@@ -247,9 +259,26 @@ private fun Main(
     }
     if (opened && item.isPlayable) {
         val resume = item.positionMs > 0 && !item.played
-        Entry(if (resume) stringResource(R.string.resume_at, PlaybackRules.formatTime(item.positionMs)) else stringResource(R.string.play), PlayerIcons.Play, initial = first, onClick = then { actions.play(item, false) })
+        TextAction(
+            if (resume) stringResource(R.string.resume_at, PlaybackRules.formatTime(item.positionMs)) else stringResource(R.string.play),
+            then { actions.play(item, false) }, Modifier.fillMaxWidth(), icon = PlayerIcons.Play, initial = first, solid = true,
+        )
         first = false
         if (resume) Do(R.string.from_start, PlayerIcons.Reset, onClick = then { actions.play(item, true) })
+    }
+    if (opened) {
+        if (kind != ItemKind.PERSON) Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
+        val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
+        Do(if (favorite.checked) R.string.favorite_in else R.string.favorite_add, if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart) { favorite.change(!favorite.checked) }
+        if (title) {
+            val watched = rememberTitleToggle(item.id, item.played) { client.setPlayed(item.id, it); onChanged() }
+            Do(if (watched.checked) R.string.watched else R.string.watched_mark, if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye) { watched.change(!watched.checked) }
+        }
+        if (title) MenuDivider()
+    }
+    // Wide Index and TV Wall have shelves instead of the inline season tabs.
+    if (page != null && page.seasonList.size > 1 && !touchTitle() && LocalLook.current != Look.CLASSIC) {
+        Do(R.string.wish_seasons, LibraryIcons.Layers, Sheet.SEASONS) { open(Sheet.SEASONS) }
     }
     if (kind == ItemKind.SERIES || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) Do(R.string.shuffle, LibraryIcons.Shuffle, onClick = onShuffle)
     if (item.isPlayable || kind == ItemKind.SERIES || kind == ItemKind.SEASON || kind == ItemKind.COLLECTION || kind == ItemKind.PLAYLIST) {
@@ -282,15 +311,6 @@ private fun Main(
         Do(R.string.releases, PlayerIcons.Search, onClick = then { actions.go(Route.Releases(imdb, kind == ItemKind.SERIES, item.name, page?.season?.index)) })
     }
     if (kind == ItemKind.EPISODE) item.seriesId?.let { series -> Do(R.string.menu_series, LibraryIcons.TV, onClick = then { actions.go(Route.Detail(series.toString(), item.seasonId?.toString())) }) }
-    if (opened) {
-        if (kind != ItemKind.PERSON) Do(R.string.details, PlayerIcons.Details, onClick = then { actions.open(item) })
-        val favorite = rememberTitleToggle(item.id, item.favorite) { client.setFavorite(item.id, it); onChanged() }
-        Do(if (favorite.checked) R.string.favorite_in else R.string.favorite_add, if (favorite.checked) PlayerIcons.HeartFilled else PlayerIcons.Heart) { favorite.change(!favorite.checked) }
-        if (title) {
-            val watched = rememberTitleToggle(item.id, item.played) { client.setPlayed(item.id, it); onChanged() }
-            Do(if (watched.checked) R.string.watched else R.string.watched_mark, if (watched.checked) PlayerIcons.Check else PlayerIcons.Eye) { watched.change(!watched.checked) }
-        }
-    }
     page?.season?.let { season ->
         Entry(stringResource(if (season.played) R.string.season_unwatched else R.string.season_watched, season.name), if (season.played) PlayerIcons.Eye else PlayerIcons.Check) {
             run { client.setPlayed(season.id, !season.played); onChanged() }
@@ -304,8 +324,17 @@ private fun Main(
     if (version != null) Do(R.string.menu_file, LibraryIcons.File, Sheet.FILE) { open(Sheet.FILE) }
     // A television has no browser to speak of.
     if (!tv && item.links.isNotEmpty()) Do(R.string.menu_links, LibraryIcons.Globe, Sheet.LINKS) { open(Sheet.LINKS) }
+    if (rights.admin || rights.delete && item.canDelete) MenuDivider()
     if (rights.admin) Do(R.string.menu_edit, LibraryIcons.Pencil, Sheet.EDIT) { open(Sheet.EDIT) }
-    if (rights.delete && item.canDelete) Do(R.string.menu_delete, LibraryIcons.Trash, Sheet.DELETE) { open(Sheet.DELETE) }
+    if (rights.delete && item.canDelete) {
+        SetRow(stringResource(R.string.menu_delete), icon = LibraryIcons.Trash, danger = true,
+            initial = first || tv && left == Sheet.DELETE) { open(Sheet.DELETE) }
+    }
+}
+
+@Composable
+private fun MenuDivider() {
+    HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Aurel.line2)
 }
 
 /** What an administrator can change about a title. [act] does something to its files, after which every page has to look again. */
