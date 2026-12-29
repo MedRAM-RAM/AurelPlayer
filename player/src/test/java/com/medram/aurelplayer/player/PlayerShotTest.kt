@@ -47,6 +47,8 @@ import com.medram.aurelplayer.core.SourceSupport
 import com.medram.aurelplayer.core.StreamInfo
 import java.io.File
 import java.util.UUID
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +61,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w891dp-h411dp-land-xxhdpi")
 class PlayerShotTest {
     @get:Rule val rule = createComposeRule()
+
+    // "Ends at" follows the clock, which would otherwise move on between two pictures that have to be the same.
+    @Before fun stopTheClock() { playerNow = { 1_800_000_000_000 } }
+    @After fun startTheClock() { playerNow = System::currentTimeMillis }
 
     private val item = Item(
         id = UUID.randomUUID(), name = "The Long Night", kind = ItemKind.EPISODE, seriesName = "Northern Lights", index = 3, parentIndex = 1,

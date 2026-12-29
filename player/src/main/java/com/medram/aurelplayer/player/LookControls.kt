@@ -314,7 +314,7 @@ private fun figures(tall: Boolean): TextStyle {
 
 @Composable
 private fun endsAt(t: Transport): String {
-    val at = clock(LocalContext.current, System.currentTimeMillis() + ((t.duration - t.shown) / t.speed).toLong())
+    val at = clock(LocalContext.current, playerNow() + ((t.duration - t.shown) / t.speed).toLong())
     return stringResource(R.string.player_ends_at, "\u2068$at\u2069")
 }
 
