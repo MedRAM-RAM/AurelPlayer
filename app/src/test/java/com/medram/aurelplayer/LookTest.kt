@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.medram.aurelplayer.core.Item
@@ -134,7 +135,7 @@ abstract class LookTest(private val look: Look) {
     internal fun assertSeriesPage(name: String) {
         open()
         openPage(SampleLibrary.llama)
-        val play = rule.onNodeWithText("من 14:00", substring = true)
+        val play = rule.onNodeWithContentDescription("من 14:00", substring = true)
         play.assertIsFocused()
         val top = play.getUnclippedBoundsInRoot().top
         shoot("$name-tv-series")

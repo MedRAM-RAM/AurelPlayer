@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -58,7 +59,7 @@ abstract class TitleRowsTest(look: Look, private val name: String, private val t
         missing()
         open()
         openPage(SampleLibrary.saga)
-        rule.onNodeWithText("تشغيل الكل").performClick()
+        rule.onNodeWithContentDescription("تشغيل الكل").performClick()
         rule.runOnIdle { assertEquals(listOf("حلم الأفيال of 5"), played) }
         shoot("rows-$name-phone-collection")
         openPage(SampleLibrary.charge)

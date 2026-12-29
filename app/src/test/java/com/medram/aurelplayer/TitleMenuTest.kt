@@ -44,9 +44,8 @@ class TitleMenuTest : LookTest(Look.STAGE) {
         rule.waitForIdle()
     }
 
-    /** By the remote from Play: down to the row of choices, then along it to the last one. */
+    /** By the remote from Play: along its row of choices to the last one. */
     private fun more() {
-        press("D")
         val more = rule.onNodeWithContentDescription("المزيد")
         var steps = 0
         while (steps++ < 6 && !more.fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }) press("L")

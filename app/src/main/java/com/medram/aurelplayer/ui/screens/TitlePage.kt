@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
 import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.player.LocalSample
+import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Job
@@ -50,6 +52,8 @@ internal class TitlePage(
     val menu: MutableState<Boolean>,
     /** Asks again for the title and all that depends on what was watched. */
     val reload: () -> Unit,
+    /** IMDb's rating, which only Aurel Server knows; null without one. */
+    val imdb: Float? = null,
 ) {
     // Browsing another season below an episode must not redirect menu actions to that season.
     val season: Item? get() = browsingSeason.takeIf { item.kind == ItemKind.SERIES }
@@ -149,6 +153,7 @@ internal fun rememberTitlePage(
     val sets = if (whole) rememberLoad(item.id, cacheKey = "sets:${item.id}", freshMs = HOUR) { from.sets(item.id) } else null
     val extras = if (item.extras + item.localTrailers > 0) rememberLoad(item.id, cacheKey = "extras:${item.id}", freshMs = HOUR) { from.extras(item) } else null
     val similar = if (whole || item.kind == ItemKind.VIDEO) rememberLoad(item.id, cacheKey = "similar:${item.id}", freshMs = HOUR) { from.similar(item.id) } else null
+    val imdb = imdbRating(item)
     return TitlePage(
         item, target, favorite, watched, seasons, season, { picked = it }, episodes, inside,
         sets = (sets?.state as? Load.Ok)?.value.orEmpty(),
@@ -159,7 +164,18 @@ internal fun rememberTitlePage(
             reload()
             listOf(seasons, next, episodes, inside).forEach { it?.reload?.invoke() }
         },
+        imdb = imdb,
     )
+}
+
+/** Aurel Server tells who may ask for titles all about one, IMDb's rating with it. */
+@Composable
+private fun imdbRating(item: Item): Float? {
+    val id = item.imdb?.takeIf { item.kind == ItemKind.MOVIE || item.kind == ItemKind.SERIES } ?: return null
+    if (LocalSample.current || (rememberHost() as? Host.Aurel)?.asks != true) return null
+    val aurel = LocalContext.current.app.aurel
+    val all = rememberLoad(id, cacheKey = "wish:$id", freshMs = HOUR) { aurel.title(id, item.kind == ItemKind.SERIES) }
+    return (all.state as? Load.Ok)?.value?.wish?.rating
 }
 
 @Composable

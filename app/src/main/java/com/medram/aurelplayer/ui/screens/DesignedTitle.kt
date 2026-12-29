@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -29,7 +30,11 @@ import androidx.compose.ui.unit.sp
 import com.medram.aurelplayer.ui.theme.lalezar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -162,37 +167,45 @@ internal fun Modifier.toSeries(item: Item, actions: Actions): Modifier {
 }
 
 /**
- * Play as printed words and not as a slab across the page: the triangle and the label in the titles' face. What has been
- * seen is a fine line under them. Where the remote stands they are black on white, as every chosen thing is.
+ * Play as its triangle alone, no word and no frame, a little larger than the choices around it. Its words are still read
+ * out. Where the remote stands it is white with black ink, as every chosen thing is.
  */
 @Composable
-internal fun PlayWord(page: TitlePage, actions: Actions, modifier: Modifier = Modifier) {
+internal fun PlayMark(page: TitlePage, actions: Actions, modifier: Modifier = Modifier) {
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
     val pressed by touches.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "play")
+    val scale by animateFloatAsState(if (pressed) 0.86f else 1f, tween(120), label = "play")
     val ready = page.target != null
-    val ink = if (focused) Color.Black else Color.White
-    val seen = page.target?.progress?.takeIf { page.resumable }
-    Column(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (ready) 1f else 0.45f }.width(IntrinsicSize.Max)
-            .clip(RoundedCornerShape(10.dp)).background(if (focused) Color.White else Color.Transparent)
-            .tvFocus(initial = true, ring = false)
+    val label = playLabel(page.item, page.target)
+    Box(
+        modifier.size(56.dp).tvFocus(initial = true, ring = false).background(if (focused) Color.White else Color.Transparent, CircleShape)
             // Stays focusable while it is not ready, or the remote would lose its place.
             .clickable(touches, indication = null, role = Role.Button) { if (ready) page.play(actions) }
-            .semantics(mergeDescendants = true) { if (!ready) disabled() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .semantics(mergeDescendants = true) { if (!ready) disabled() },
+        contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(PlayerIcons.Play, null, Modifier.size(28.dp), tint = ink)
-            Text(playLabel(page.item, page.target), Modifier.offset(y = 2.dp), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = lalezar, fontSize = 30.sp, lineHeight = 1.25.em, textDirection = TextDirection.Content,
-                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
-        }
-        if (seen != null) Box(Modifier.fillMaxWidth().height(3.dp).background(ink.copy(alpha = 0.3f))) {
-            Box(Modifier.fillMaxWidth(seen.coerceIn(0f, 1f)).fillMaxHeight().background(ink))
-        }
+        Icon(PlayerIcons.Play, label, Modifier.size(38.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (ready) 1f else 0.45f },
+            tint = if (focused) Color.Black else Color.White)
     }
+}
+
+/** A remote that comes to the row of choices from below or above comes to Play, wherever it was along the way. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun Modifier.entersAtPlay(play: FocusRequester, there: Boolean): Modifier = focusProperties {
+    onEnter = { if (there && (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down)) play.requestFocus() }
+}.focusGroup()
+
+/** Picture, sound, size and subtitles of the file. */
+@Composable
+internal fun videoDetails(page: TitlePage): String {
+    val words = timeWords()
+    val tech = page.item.tech ?: page.target?.tech
+    val bytes = (page.item.versions.firstOrNull() ?: page.target?.versions?.firstOrNull())?.bytes
+    return listOfNotNull(
+        tech?.quality ?: page.item.resolution, tech?.range, tech?.sound, bytes?.takeIf { it > 0 }?.let(::bytes), subtitleFacts(tech),
+    ).joinToString(DOT) { words.name(it) }
 }
 
 /** A choice as its drawing alone; where the remote stands it is white with black ink, as every chosen thing is. */

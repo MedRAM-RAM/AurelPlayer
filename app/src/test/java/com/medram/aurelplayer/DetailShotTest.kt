@@ -139,7 +139,7 @@ class DetailShotTest {
         SampleLibrary.shoot(rule, "${look.name.lowercase()}-${layout.name.lowercase()}-siblings")
         rule.onNodeWithText(first.name).performClick()
         rule.onNodeWithText("1. الرسالة").assertIsDisplayed()
-        rule.onNodeWithText("تشغيل").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("تشغيل").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(episode.id, played) }
     }
 
@@ -209,7 +209,7 @@ class DetailShotTest {
         }
         rule.onNodeWithTag("layout-${layout.name}").assertIsDisplayed()
         SampleLibrary.shoot(rule, "detail-${layout.name}-${look.name}" + if (tv) "-tv" else if (small) "-small" else "")
-        val play = rule.onNodeWithText("تشغيل")
+        val play = rule.onNodeWithContentDescription("تشغيل")
         if (tv) play.assertIsFocused()
         play.assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(item.id, played) }
@@ -225,7 +225,7 @@ class DetailShotTest {
                 }
             }
         }
-        rule.onNodeWithText("Resume from 3:00").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Resume from 3:00").assertIsDisplayed()
         SampleLibrary.shoot(rule, "cover-landscape")
     }
 
@@ -256,13 +256,15 @@ class DetailShotTest {
             rule.runOnIdle { look.value = l; layout.value = t }
             rule.waitForIdle()
             val facts = rule.onNodeWithText("2026", substring = true).getUnclippedBoundsInRoot()
-            val play = rule.onNodeWithText("تشغيل").getUnclippedBoundsInRoot()
+            val play = rule.onNodeWithContentDescription("تشغيل").getUnclippedBoundsInRoot()
             assertTrue("$l $t: $facts $play", facts.bottom <= play.top)
+            val rated = rule.onNodeWithContentDescription("TMDB 8.4").getUnclippedBoundsInRoot()
+            assertTrue("$l $t: $rated $play", rated.bottom <= play.top)
             SampleLibrary.shoot(rule, "unified-${l.name}-${t.name}")
         }
     }
 
-    // A one-sheet shows the title's logo; a cover prints the name itself, which the other two here check.
+    // One shows the title's logo; without one the name is written in its place, which the other two here check.
     @Test fun movie() = render(movie.copy(logoUrl = logo()), "تشغيل", "movie-ar", TitleLayout.SHEET)
 
     @Test fun series() = render(movie.copy(kind = ItemKind.SERIES, runtimeMs = null), "تشغيل \u2068S1:E1\u2069", "series-ar")
@@ -286,7 +288,7 @@ class DetailShotTest {
                 }
             }
         }
-        rule.onNodeWithText(label).assertIsDisplayed()
+        rule.onNodeWithContentDescription(label).assertIsDisplayed()
         if (item.logoUrl != null) {
             rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(item.name).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText(item.name).assertDoesNotExist()

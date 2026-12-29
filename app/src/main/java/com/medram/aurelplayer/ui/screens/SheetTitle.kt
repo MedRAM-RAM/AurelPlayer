@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -40,11 +42,11 @@ import com.medram.aurelplayer.ui.Route
 import com.medram.aurelplayer.ui.looks.*
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.lalezar
-import java.util.Locale
 
 /**
  * The cinema one-sheet: the whole picture fading into its own dark, everything on one centred axis. The line that sold
- * the film at the top, its logo, and the billing block whose names lead to their pages.
+ * the film at the top; then the year, the logo, the ratings, the choices around Play, and at the foot the billing block,
+ * whose names lead to their pages, and the fine print.
  */
 @Composable
 internal fun SheetHead(page: TitlePage, actions: Actions, width: Dp, room: Dp, wide: Boolean, lowest: Dp, ground: Color, entrance: State<Float>?) {
@@ -77,51 +79,71 @@ internal fun SheetHead(page: TitlePage, actions: Actions, width: Dp, room: Dp, w
             }
             Column(Modifier.widthIn(max = 860.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                val logo = if (wide) min(450.dp, width * 0.5f) else min(340.dp, width - 48.dp)
-                TitleArt(item, logo, min(if (wide) 92.dp else 108.dp, room * 0.18f), Modifier.toSeries(item, actions).reveal(entrance, TitleStage.Logo),
-                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = lalezar, fontWeight = FontWeight.Normal))
+                item.year?.let {
+                    Text(it.toString(), Modifier.reveal(entrance, TitleStage.Logo), color = Color.White.copy(alpha = 0.86f),
+                        style = TextStyle(fontFamily = lalezar, fontSize = 22.sp, letterSpacing = 0.18.em))
+                }
                 if (item.seriesName != null) {
                     val words = timeWords()
                     Text(listOfNotNull(item.episodeLabel?.let(words::name), item.name).joinToString(DOT), color = Color.White,
                         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Billing(page.people, actions, Modifier.padding(top = 8.dp).reveal(entrance, TitleStage.Details))
-                val facts = @Composable { SheetFacts(page, Modifier.padding(vertical = 8.dp).reveal(entrance, TitleStage.Details)) }
-                val line = Modifier.reveal(entrance, TitleStage.Actions)
-                if (wide) {
-                    Row(line.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FavoriteIcon(page)
-                        WatchedIcon(page)
-                        if (page.hasPlay) PlayWord(page, actions, Modifier.padding(horizontal = 14.dp))
-                        RestIcons(page, actions)
-                    }
-                    facts()
-                } else {
-                    facts()
-                    if (page.hasPlay) PlayWord(page, actions, line)
-                    Row(line.padding(top = 6.dp).widthIn(max = 360.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        FavoriteIcon(page)
-                        WatchedIcon(page)
-                        RestIcons(page, actions)
-                    }
-                }
+                val logo = if (wide) min(450.dp, width * 0.5f) else min(340.dp, width - 48.dp)
+                TitleArt(item, logo, min(if (wide) 92.dp else 108.dp, room * 0.18f), Modifier.toSeries(item, actions).reveal(entrance, TitleStage.Logo),
+                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = lalezar, fontWeight = FontWeight.Normal))
+                SheetRatings(page, Modifier.padding(top = 10.dp).reveal(entrance, TitleStage.Details))
+                SheetChoices(page, actions, Modifier.padding(top = 6.dp).reveal(entrance, TitleStage.Actions))
+                Billing(page.people, actions, Modifier.padding(top = 6.dp).reveal(entrance, TitleStage.Details))
+                FinePrint(page, Modifier.padding(top = 4.dp).reveal(entrance, TitleStage.Details))
             }
         }
     }
 }
 
+/** Each site's mark with its number beside it, in one centred line. */
 @Composable
-private fun SheetFacts(page: TitlePage, modifier: Modifier) {
+private fun SheetRatings(page: TitlePage, modifier: Modifier) {
+    val all = ratingsOf(page)
+    if (all.isEmpty()) return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+        all.forEach { rating ->
+            Row(Modifier.rating(rating), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                SiteMark(rating, 18.dp)
+                RatingNumber(rating.value, 22.sp)
+            }
+        }
+    }
+}
+
+/** Play in the very middle, the other choices shared out on its two sides. */
+@Composable
+private fun SheetChoices(page: TitlePage, actions: Actions, modifier: Modifier) {
+    val play = remember { FocusRequester() }
+    Row(modifier.widthIn(max = 520.dp).fillMaxWidth().entersAtPlay(play, page.hasPlay), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+            FavoriteIcon(page)
+            WatchedIcon(page)
+        }
+        if (page.hasPlay) PlayMark(page, actions, Modifier.padding(horizontal = 6.dp).focusRequester(play))
+        FlowRow(Modifier.weight(1f)) { RestIcons(page, actions) }
+    }
+}
+
+/** The bottom of a poster: what kind of film it is, and what the file is. */
+@Composable
+private fun FinePrint(page: TitlePage, modifier: Modifier) {
     val item = page.item
     val words = timeWords()
-    val tech = item.tech ?: page.target?.tech
-    val line = listOfNotNull(
-        item.rating?.takeIf { it > 0 }?.let { "★ " + "%.1f".format(Locale.ROOT, it) }, item.year?.toString(),
+    val kind = listOfNotNull(
         item.genres.firstOrNull(String::isNotBlank)?.let(words::name), item.runtimeMs?.takeIf { it > 0 }?.let(words::duration),
-        item.officialRating?.takeIf(String::isNotBlank), tech?.quality ?: item.resolution, tech?.range?.let(words::name), subtitleFacts(tech)?.let(words::name),
+        item.officialRating?.takeIf(String::isNotBlank),
     ).joinToString(DOT)
-    Text(line, modifier, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium,
-        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        listOf(kind to 0.8f, videoDetails(page) to 0.66f).forEach { (line, strength) ->
+            if (line.isNotEmpty()) Text(line, color = Color.White.copy(alpha = strength), style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** The players on the first lines, then who made it: a small word for the part and the name, as under a film poster. */
