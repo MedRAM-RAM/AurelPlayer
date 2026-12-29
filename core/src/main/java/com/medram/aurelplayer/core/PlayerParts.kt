@@ -31,7 +31,20 @@ data class PlayerParts(
     /** The languages in use beside the sound and subtitle buttons. */
     val words: Boolean = true,
     val shade: Shade = Shade.NORMAL,
+    /** What the page of playback is built around. */
+    val form: Form = Form.PLAIN,
+    /** Where sound, subtitles, quality and speed are chosen. */
+    val menu: Menu = Menu.PANEL,
 ) {
+    /**
+     * PLAIN has the controls alone. POSTERS adds the titles that follow, LOGOS the logo of the next one, FILM turns the
+     * timeline into a strip of the film, and CHAPTERS turns through the names of the chapters.
+     */
+    enum class Form { PLAIN, POSTERS, LOGOS, FILM, CHAPTERS }
+
+    /** PANEL stands beside the film; REELS turn over its foot. */
+    enum class Menu { PANEL, REELS }
+
     enum class Title { MIDDLE, SIDE, FOOT, NONE }
 
     enum class Sign { LOGO, NAME, BOTH }
@@ -52,7 +65,7 @@ data class PlayerParts(
     fun encode(): String = listOf(
         "title" to title, "titleSize" to titleSize, "sign" to sign, "name" to (name ?: ""), "nameSize" to nameSize, "episode" to episode, "titleFace" to (titleFace ?: ""), "bar" to bar, "round" to round, "barColor" to barColor, "knob" to knob, "knobSize" to knobSize,
         "time" to time, "timeAbove" to timeAbove, "ends" to ends, "largeButtons" to largeButtons, "tvButtons" to tvButtons, "toolsAbove" to toolsAbove,
-        "words" to words, "shade" to shade,
+        "words" to words, "shade" to shade, "form" to form, "menu" to menu,
     ).joinToString(",") { (key, value) -> "$key=$value" }
 
     companion object {
@@ -71,18 +84,34 @@ data class PlayerParts(
                 saved["bar"]?.toIntOrNull()?.coerceIn(BAR) ?: d.bar, flag("round", d.round), saved["barColor"]?.toLongOrNull() ?: d.barColor, saved.one("knob", d.knob), saved.one("knobSize", d.knobSize),
                 saved.one("time", d.time), flag("timeAbove", d.timeAbove), saved.one("ends", d.ends), flag("largeButtons", d.largeButtons),
                 flag("tvButtons", d.tvButtons), flag("toolsAbove", d.toolsAbove), flag("words", d.words), saved.one("shade", d.shade),
+                saved.one("form", d.form), saved.one("menu", d.menu),
             )
         }
 
         private inline fun <reified T : Enum<T>> Map<String, String>.one(key: String, usual: T): T = enumValues<T>().firstOrNull { it.name == this[key] } ?: usual
 
         /** The player that goes with a design of the app, until a piece of it is chosen. */
-        fun of(look: Look): PlayerParts = when (look) {
-            Look.WALL -> PlayerParts(title = Title.FOOT, sign = Sign.NAME)
-            Look.INDEX -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, sign = Sign.NAME, bar = 8, round = false, timeAbove = false)
-            Look.CLASSIC -> PlayerParts(
+        fun of(look: Look, index: AppParts.Index = AppParts.Index.LOGOS): PlayerParts = of(
+            when (look) {
+                Look.CLASSIC -> Form.PLAIN
+                Look.WALL -> Form.POSTERS
+                Look.INDEX -> when (index) {
+                    AppParts.Index.LOGOS -> Form.LOGOS
+                    AppParts.Index.SLICES -> Form.FILM
+                    AppParts.Index.REELS -> Form.CHAPTERS
+                }
+            },
+        )
+
+        /** Every form with the pieces that suit it. */
+        fun of(form: Form): PlayerParts = when (form) {
+            Form.PLAIN -> PlayerParts(
                 title = Title.SIDE, bar = 5, time = Time.LEFT, timeAbove = false, largeButtons = false, tvButtons = true, toolsAbove = true, words = false,
             )
-        }
+            Form.POSTERS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, sign = Sign.NAME, round = false, timeAbove = false)
+            Form.LOGOS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, bar = 4, round = false, knob = Knob.LINE, time = Time.LEFT, timeAbove = false)
+            Form.FILM -> PlayerParts(title = Title.SIDE, bar = 8, round = false, knob = Knob.LINE, time = Time.LEFT, words = false)
+            Form.CHAPTERS -> PlayerParts(title = Title.SIDE, sign = Sign.NAME, bar = 8, round = false, knob = Knob.NONE, time = Time.LEFT, timeAbove = false, words = false)
+        }.copy(form = form)
     }
 }

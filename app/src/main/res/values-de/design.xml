@@ -15,8 +15,6 @@
     <string name="size_small">Klein</string>
     <string name="size_medium">Mittel</string>
     <string name="size_large">Groß</string>
-    <string name="bar_edge">Volle Breite</string>
-    <string name="bar_float">Schwebend</string>
     <string name="lib_titles">In einer Bibliothek</string>
     <string name="lib_list">Liste</string>
     <string name="lib_posters">Plakate</string>
@@ -24,4 +22,12 @@
     <string name="set_title_design">Filme und Serien</string>
     <string name="detail_cinema">Kino</string>
     <string name="detail_panorama">Panorama</string>
+    <string name="bar_words">Wörter</string>
+    <string name="bar_light">Lichtlinie</string>
+    <string name="bar_now">Mit dem laufenden Titel</string>
+    <string name="tv_bar_pictures">Bilder</string>
+    <string name="index_form">Titel im Index</string>
+    <string name="index_logos">Logos</string>
+    <string name="index_slices">Streifen</string>
+    <string name="index_reels">Zwei Rollen</string>
 </resources>

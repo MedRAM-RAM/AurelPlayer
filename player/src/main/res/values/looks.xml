@@ -92,4 +92,15 @@
     <string name="design_light">Light</string>
     <string name="design_strong">Strong</string>
     <string name="design_requires">Requires %1$s</string>
+    <string name="player_speed_normal">Normal</string>
+    <string name="design_form">Design</string>
+    <string name="design_form_plain">Controls alone</string>
+    <string name="design_form_posters">With the next titles</string>
+    <string name="design_form_logos">With logos</string>
+    <string name="design_form_film">A strip of the film</string>
+    <string name="design_form_chapters">Names of the chapters</string>
+    <string name="design_form_note">A film whose server has no pictures or chapters gets a plain timeline.</string>
+    <string name="design_menu">Settings while playing</string>
+    <string name="design_menu_panel">A panel beside the film</string>
+    <string name="design_menu_reels">Reels over the film</string>
 </resources>

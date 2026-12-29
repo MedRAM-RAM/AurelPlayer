@@ -73,8 +73,7 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
                 rows.isEmpty() -> Notice(stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
                 look == Look.WALL && tv -> WallHome(rows, actions, onHold = { held = it })
                 look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
-                look == Look.INDEX && wide -> IndexHome(rows, actions, onHold = { held = it })
-                look == Look.INDEX -> IndexPhone(rows, actions, onHold = { held = it }, onRefresh = load.reload)
+                look == Look.INDEX -> IndexHome(rows, actions, onHold = { held = it }, onRefresh = load.reload)
             }
         }
     }

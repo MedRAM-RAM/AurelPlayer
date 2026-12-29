@@ -73,7 +73,7 @@ internal class TvMenu(val enter: FocusRequester, style: TvBar) {
     val direction = when (style) {
         TvBar.TOP -> Move.UP
         TvBar.SIDE -> Move.BACK
-        TvBar.FLOATING -> Move.DOWN
+        TvBar.FLOATING, TvBar.WORDS, TvBar.PICTURES -> Move.DOWN
     }
     fun atEdge(move: Move, firstColumn: Boolean, firstRow: Boolean, lastRow: Boolean): Boolean {
         if (move != direction) return false
@@ -114,7 +114,7 @@ internal fun NavigationBar(stack: BackStack, menu: TvMenu, style: TvBar, modifie
         val target = item.focusProperties {
             when (style) {
                 TvBar.TOP -> down = menu.below
-                TvBar.FLOATING -> up = menu.below
+                TvBar.FLOATING, TvBar.WORDS, TvBar.PICTURES -> up = menu.below
                 TvBar.SIDE -> if (rtl) left = menu.below else right = menu.below
             }
         }

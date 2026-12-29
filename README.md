@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.21 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) rebuilds the television wall with larger posters from edge to edge, removes the glass effect and brings the plain player controls back.
+**Latest release** [3.0.22 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) fills the Index look with large logos and pictures, gives every look its own playback page, and brings new navigation bars and one panel for subtitles, sound, quality and speed.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -44,7 +44,8 @@ Open Aurel Player from the TV home screen. Use the arrow keys to move and press 
 ## The look of the app
 
 **Settings → Appearance → Interface** shows the app in small and changes it by picture: the look (Classic, Wall or Index), how libraries list their titles, the size of the cards,
-the navigation bar and the background. The first background takes its color from the artwork. The looks share every page and differ only in the home page, the font and the colors.
+the navigation bar and the background. The first background takes its color from the artwork. The looks share every page and differ only in the home page, the playback page, the font and the colors.
+Index has three forms: large logos, strips of pictures and turning reels.
 
 **Settings → Appearance → Movie and series pages** has two layouts. Cinema lets the picture fill most of the screen. Panorama keeps it wide and puts Play and the shortcuts in one row.
 
@@ -53,7 +54,8 @@ The play button at the top continues to play the episode you opened.
 
 ## The player's look
 
-Settings → Appearance → Player shows the player itself in small and changes it piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
+Settings → Appearance → Player shows the player itself in small and changes it: first one of five designs (plain buttons, posters of the next titles, logos, a timeline of pictures from the film, or chapter names)
+and whether the settings while playing open as a panel or as reels, then piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
 thickness, ends and color of the timeline and the shape and size of its head; which times are shown, how large and where; the buttons and the darkening behind them.
 
 ## Playback tools

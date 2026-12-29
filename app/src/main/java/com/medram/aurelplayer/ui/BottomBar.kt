@@ -1,79 +1,102 @@
 package com.medram.aurelplayer.ui
 
-import com.medram.aurelplayer.ui.looks.pageShown
-import com.medram.aurelplayer.player.LocalSample
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.Brush
 import android.content.res.Configuration
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.LayoutDirection
-import com.medram.aurelplayer.ui.components.calmSpring
-import com.medram.aurelplayer.player.television
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.core.AppParts
 import com.medram.aurelplayer.core.AppParts.Bar
+import com.medram.aurelplayer.core.Item
+import com.medram.aurelplayer.player.LocalSample
 import com.medram.aurelplayer.player.PlayerIcons
+import com.medram.aurelplayer.player.television
+import com.medram.aurelplayer.ui.components.calmSpring
+import com.medram.aurelplayer.ui.looks.PhotoTop
+import com.medram.aurelplayer.ui.looks.pageShown
+import com.medram.aurelplayer.ui.looks.picture
+import com.medram.aurelplayer.ui.looks.playLabel
+import com.medram.aurelplayer.ui.looks.rememberPicture
+import com.medram.aurelplayer.ui.looks.unfinished
+import com.medram.aurelplayer.ui.screens.Home
+import com.medram.aurelplayer.ui.screens.ScreenCache
 import com.medram.aurelplayer.ui.theme.Aurel
 import com.medram.aurelplayer.ui.theme.LocalAppParts
+import kotlin.math.roundToInt
 
 /** On its side a phone is too low for a bar that lies over the page. */
 @Composable
-internal fun AppParts.floats(): Boolean = bar == Bar.FLOAT && !television() &&
+internal fun AppParts.floats(): Boolean = bar == Bar.WORDS && !television() &&
     LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
 /** Only a visible Back button of the bar replaces the page's own arrow. */
@@ -139,8 +162,9 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
         }
         // Measure the whole overlay, including gesture insets and every active playback strip.
         // Fades the end of the page out, so that no line of it stands between the buttons.
-        if (floats) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(room + 20.dp).drawBehind {
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to base().copy(alpha = 0.82f), 1f to base()))
+        if (floats) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(room + 56.dp).drawBehind {
+            val g = base()
+            drawRect(Brush.verticalGradient(0f to g.copy(alpha = 0f), 0.34f to g.copy(alpha = 0.6f), 0.6f to g))
         })
         if (floats) Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { height = it.height }) {
             strips()
@@ -149,19 +173,40 @@ internal fun Footed(stack: BackStack, ground: () -> Color, bar: Boolean = true, 
     }
 }
 
+/** What starts a title from the bar itself; null in a sample, where nothing can be pressed. */
+internal val LocalStart = staticCompositionLocalOf<((Item) -> Unit)?> { null }
+
 /** The app's places at the foot of an upright screen. [page] is the colour of the page above it. */
 @Composable
 internal fun BottomBar(stack: BackStack, page: () -> Color) {
-    if (LocalAppParts.current.floats()) {
-        FloatingBar(stack, page)
-        return
-    }
-    Column(
-        Modifier.fillMaxWidth().drawBehind { drawRect(page()) }.windowInsetsPadding(WindowInsets.navigationBars),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val style = LocalAppParts.current.bar
+    val floats = LocalAppParts.current.floats()
+    // Along the edge the bar is a little lighter than the page, so nobody needs a line between them.
+    Row(
+        Modifier.fillMaxWidth().then(if (floats) Modifier else Modifier.drawBehind { drawRect(lerp(page(), Color.White, 0.07f)) })
+            .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = if (style == Bar.WORDS) 10.dp else 0.dp)
+            .padding(bottom = if (floats) 10.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Aurel.line))
-        Row(Modifier.fillMaxWidth().height(tall).testTag("bar"), verticalAlignment = Alignment.CenterVertically) { Places(stack) }
+        if (floats && stack.entries.size > 1) {
+            // Let editors with unsaved changes handle Back before popping the page.
+            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            Box(Modifier.size(48.dp, tall).testTag("bar-back").clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
+                if (dispatcher?.hasEnabledCallbacks() == true) dispatcher.onBackPressed() else stack.pop()
+            }, contentAlignment = Alignment.Center) {
+                Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+        }
+        val watching = if (style == Bar.NOW) rememberWatching() else null
+        Box(if (watching == null) Modifier.weight(1f).height(tall).testTag("bar") else Modifier.width(208.dp).height(tall).testTag("bar")) {
+            when (style) {
+                Bar.WORDS -> WordPlaces(stack)
+                Bar.LIGHT -> LightPlaces(stack)
+                Bar.NOW -> Row(Modifier.fillMaxSize()) { destinations.forEach { IconPlace(stack, it, Modifier.weight(1f)) } }
+            }
+        }
+        if (watching != null) WatchingTile(watching, Modifier.weight(1f).height(tall))
+        if (floats && stack.top == Route.Home) CastButton(Modifier.size(48.dp, tall))
     }
 }
 
@@ -175,68 +220,91 @@ private val destinations = listOf(
 )
 
 @Composable
-private fun FloatingBar(stack: BackStack, ground: () -> Color) {
-    // Solid and without an edge: the page fades out behind it, so there is nothing to see through.
-    val plate = Color.White.copy(alpha = 0.13f).compositeOver(ground())
-    val selected = destinations.indexOfFirst { it.route == stack.tab }
-    val position by animateFloatAsState(selected.coerceAtLeast(0).toFloat(), calmSpring, label = "selected place")
-    Row(
-        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)
-            .widthIn(max = 520.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (stack.entries.size > 1) {
-            // Let editors with unsaved changes handle Back before popping the page.
-            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            Box(Modifier.size(tall).clip(CircleShape).background(plate)
-                .testTag("bar-back").clickable(role = Role.Button) {
-                    if (dispatcher?.hasEnabledCallbacks() == true) dispatcher.onBackPressed() else stack.pop()
-                }, contentAlignment = Alignment.Center) {
-                Icon(PlayerIcons.Back, stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(26.dp))
+private fun Modifier.place(stack: BackStack, place: Destination): Modifier {
+    val name = stringResource(place.label)
+    return selectable(stack.tab == place.route, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { stack.selectTab(place.route) }
+        .semantics { contentDescription = name }
+}
+
+@Composable
+private fun PlaceIcon(place: Destination, modifier: Modifier) {
+    // The launcher artwork occupies the central 48 units of its 108-unit adaptive canvas.
+    if (place.icon == null) Icon(painterResource(R.drawable.ic_launcher_monochrome), null, tint = Color.White, modifier = modifier.size(27.dp).scale(1.94f).testTag("home-mark"))
+    else Icon(place.icon, null, tint = Color.White, modifier = modifier.size(27.dp))
+}
+
+/** The open place is written out where its icon was, and the others make room for the word. */
+@Composable
+private fun WordPlaces(stack: BackStack) {
+    val open = destinations.map { place -> animateFloatAsState(if (stack.tab == place.route) 1f else 0f, calmSpring, label = "place") }
+    Layout(content = {
+        destinations.forEachIndexed { i, place ->
+            Box(Modifier.fillMaxHeight().place(stack, place), contentAlignment = Alignment.Center) {
+                PlaceIcon(place, Modifier.graphicsLayer {
+                    val on = open[i].value
+                    alpha = 0.74f * (1f - on).coerceIn(0f, 1f)
+                    val z = 1f - 0.4f * on
+                    scaleX = z; scaleY = z
+                })
+                Text(
+                    stringResource(place.label), Modifier.padding(horizontal = 12.dp).graphicsLayer {
+                        val on = open[i].value
+                        alpha = (on * 1.6f - 0.6f).coerceIn(0f, 1f)
+                        translationY = 10.dp.toPx() * (1f - on)
+                    }.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        Row(
-            Modifier.weight(1f).height(tall).testTag("bar").clip(CircleShape).background(plate)
-                .padding(horizontal = 5.dp).drawBehind {
-                    if (selected < 0) return@drawBehind
-                    val width = size.width / destinations.size
-                    val slot = if (layoutDirection == LayoutDirection.Rtl) destinations.lastIndex - position else position
-                    val inset = 5.dp.toPx()
-                    drawRoundRect(Color.White,
-                        topLeft = Offset(slot * width, inset), size = Size(width, size.height - 2 * inset),
-                        cornerRadius = CornerRadius(size.height / 2))
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Places(stack)
-        }
-        if (stack.top == Route.Home) {
-            CastButton(Modifier.size(tall).clip(CircleShape).background(plate))
+    }) { items, room ->
+        val least = 44.dp.roundToPx()
+        val on = open.map { it.value.coerceIn(0f, 1f) }
+        val word = items.map { it.maxIntrinsicWidth(room.maxHeight).coerceAtMost(room.maxWidth - least * (items.size - 1)).coerceAtLeast(least) }
+        // What the words leave is shared, so the row is full on every frame between two places.
+        val shared = (room.maxWidth - on.indices.sumOf { (on[it] * word[it]).toDouble() }.toFloat()) / (items.size - on.sum()).coerceAtLeast(1f)
+        val placed = items.mapIndexed { i, it -> it.measure(Constraints.fixed((shared * (1f - on[i]) + word[i] * on[i]).roundToInt().coerceAtLeast(0), room.maxHeight)) }
+        layout(room.maxWidth, room.maxHeight) {
+            var x = 0
+            placed.forEach { it.placeRelative(x, 0); x += it.width }
         }
     }
 }
 
 @Composable
-private fun RowScope.Places(stack: BackStack) = destinations.forEach { Place(stack, it, Modifier.weight(1f)) }
+private fun IconPlace(stack: BackStack, place: Destination, modifier: Modifier) {
+    val on by animateFloatAsState(if (stack.tab == place.route) 1f else 0f, tween(200), label = "place")
+    Box(modifier.fillMaxHeight().place(stack, place), contentAlignment = Alignment.Center) { PlaceIcon(place, Modifier.graphicsLayer { alpha = 0.62f + 0.38f * on }) }
+}
 
-/** One place. Tapping the open one goes back to its top. */
+/** A line of light on the bar's edge, above the open place. */
 @Composable
-private fun Place(stack: BackStack, place: Destination, modifier: Modifier) {
-    val open = stack.tab == place.route
-    val tint by animateColorAsState(if (open && LocalAppParts.current.floats()) Color.Black else Color.White.copy(alpha = if (open) 1f else 0.66f), tween(200), label = "place")
-    Column(
-        modifier.fillMaxHeight().selectable(open, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-            stack.selectTab(place.route)
-        },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        val size = Modifier.size(27.dp)
-        val name = stringResource(place.label)
-        // The launcher artwork occupies the central 48 units of its 108-unit adaptive canvas.
-        if (place.icon == null) Icon(
-            painterResource(R.drawable.ic_launcher_monochrome),
-            name, tint = tint, modifier = size.scale(1.94f).testTag("home-mark"),
-        ) else Icon(place.icon, name, tint = tint, modifier = size)
+private fun LightPlaces(stack: BackStack) {
+    val selected = destinations.indexOfFirst { it.route == stack.tab }
+    val at by animateFloatAsState(selected.coerceAtLeast(0).toFloat(), calmSpring, label = "light")
+    Row(Modifier.fillMaxSize().drawBehind {
+        if (selected < 0) return@drawBehind
+        val room = size.width / destinations.size
+        val x = (if (layoutDirection == LayoutDirection.Rtl) destinations.lastIndex - at else at) * room
+        drawRect(Color.White, Offset(x + (room - 44.dp.toPx()) / 2, 0f), Size(44.dp.toPx(), 4.dp.toPx()))
+    }) { destinations.forEach { IconPlace(stack, it, Modifier.weight(1f)) } }
+}
+
+/** The title that was left last, or the next episode to see. */
+@Composable
+private fun rememberWatching(): Item? = (ScreenCache.get("home")?.value as? Home)?.let { unfinished(it.resume, it.nextUp).firstOrNull() }
+
+@Composable
+private fun WatchingTile(item: Item, modifier: Modifier) {
+    val start = LocalStart.current
+    val name = item.seriesName ?: item.name
+    val label = playLabel(item, item)
+    Box(modifier.clipToBounds().clickable(enabled = start != null, role = Role.Button) { start?.invoke(item) }.semantics { contentDescription = "$name, $label" }) {
+        AsyncImage(rememberPicture(item.thumbUrl ?: item.picture, 480), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = PhotoTop)
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(PlayerIcons.Play, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Text(name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        item.progress?.let { done -> Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(done).height(3.dp).background(Color.White)) }
     }
 }

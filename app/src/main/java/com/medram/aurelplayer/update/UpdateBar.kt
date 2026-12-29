@@ -180,11 +180,15 @@ private fun rememberStep(updater: Updater, notice: UpdateNotice, activity: Activ
 
 /** The update as one of the places of a wide screen, drawn by [entry]. Choosing it shows what is new and what can be done. */
 @Composable
-internal fun UpdateEntry(updater: Updater, entry: @Composable (UpdateNotice, open: () -> Unit) -> Unit) {
-    if (LocalSample.current) return
+internal fun UpdateEntry(updater: Updater, entry: @Composable (UpdateNotice, open: () -> Unit) -> Unit) = WithUpdate(updater) { notice, open -> if (notice != null) entry(notice, open) }
+
+/** [content] stays where it is, with the focus in it, when an update turns up; its notice is null until then. */
+@Composable
+internal fun WithUpdate(updater: Updater, content: @Composable (UpdateNotice?, open: () -> Unit) -> Unit) {
+    if (LocalSample.current) return content(null) {}
     val notice = rememberUpdate(updater)
     var details by remember { mutableStateOf<Release?>(null) }
-    if (notice != null) entry(notice) { details = notice.release }
+    content(notice) { details = notice?.release }
     details?.let { r -> NotesDialog(updater, r, onDismiss = { details = null }) }
 }
 

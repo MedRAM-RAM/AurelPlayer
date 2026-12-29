@@ -15,8 +15,6 @@
     <string name="size_small">小</string>
     <string name="size_medium">中</string>
     <string name="size_large">大</string>
-    <string name="bar_edge">幅の全</string>
-    <string name="bar_float">フローティング</string>
     <string name="lib_titles">ライブラリの内側</string>
     <string name="lib_list">リスト</string>
     <string name="lib_posters">ポスター</string>
@@ -24,4 +22,12 @@
     <string name="set_title_design">映画とシリーズのページ</string>
     <string name="detail_cinema">シネマ</string>
     <string name="detail_panorama">パノラマ</string>
+    <string name="bar_words">文字</string>
+    <string name="bar_light">光の線</string>
+    <string name="bar_now">視聴中の作品つき</string>
+    <string name="tv_bar_pictures">画像</string>
+    <string name="index_form">インデックスの作品</string>
+    <string name="index_logos">ロゴ</string>
+    <string name="index_slices">スライス</string>
+    <string name="index_reels">二つのリール</string>
 </resources>

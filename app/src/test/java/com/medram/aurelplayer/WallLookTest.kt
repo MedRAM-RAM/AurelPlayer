@@ -92,7 +92,7 @@ class WallLookTest : LookTest(Look.WALL) {
 
     @Test
     fun theEndsOfARowStopTheFocusAndEachRowKeepsItsPlace() {
-        open()
+        open(AppParts(tvBar = AppParts.TvBar.TOP))
         press("R")
         assertOn("شحنة")
         press("LLLLLLLL")

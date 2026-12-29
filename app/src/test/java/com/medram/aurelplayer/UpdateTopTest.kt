@@ -118,7 +118,7 @@ class UpdateTopTest {
         open(look, half)
         rule.press("D")
         back()
-        rule.onNode(isFocused()).assert(hasText("البحث"))
+        rule.onNode(isFocused()).assert(hasText("الرئيسية"))
         rule.press("R")
         rule.onNodeWithTag("update").assertIsFocused().assert(hasText("التحديث 42%"))
         shoot("update-${look.name.lowercase()}-tv")
@@ -137,7 +137,8 @@ class UpdateTopTest {
 
     @Test @Config(qualifiers = TV) fun onTopOfTheFourPlaces() {
         open(Look.CLASSIC, UpdateState.Ready(release, File("none.apk")))
-        rule.press("LDD")
+        rule.press("UD")
+        rule.press("U")
         back()
         rule.press("R")
         rule.onNodeWithTag("update").assertIsFocused().assert(hasText("تثبيت التحديث"))

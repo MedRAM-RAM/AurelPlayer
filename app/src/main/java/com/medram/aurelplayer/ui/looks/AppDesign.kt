@@ -104,8 +104,12 @@ private val titleForms = listOf(
 private val cardSizes = listOf(
     Glyph(Size.SMALL, R.string.size_small, smallSketch), Glyph(Size.MEDIUM, R.string.size_medium, mediumSketch), Glyph(Size.LARGE, R.string.size_large, largeSketch),
 )
-private val bars = listOf(Glyph(Bar.FLOAT, R.string.bar_float, floatSketch), Glyph(Bar.EDGE, R.string.bar_edge, edgeSketch))
+private val bars = listOf(Glyph(Bar.WORDS, R.string.bar_words, wordsSketch), Glyph(Bar.LIGHT, R.string.bar_light, lightSketch), Glyph(Bar.NOW, R.string.bar_now, nowSketch))
+private val indexes = listOf(
+    Glyph(AppParts.Index.LOGOS, R.string.index_logos, logosSketch), Glyph(AppParts.Index.SLICES, R.string.index_slices, slicesSketch), Glyph(AppParts.Index.REELS, R.string.index_reels, reelsSketch),
+)
 private val tvBars = listOf(
+    Glyph(TvBar.WORDS, R.string.bar_words, tvWordsSketch), Glyph(TvBar.PICTURES, R.string.tv_bar_pictures, tvPicturesSketch),
     Glyph(TvBar.TOP, R.string.tv_bar_top, tvTopSketch), Glyph(TvBar.SIDE, R.string.tv_bar_side, tvSideSketch), Glyph(TvBar.FLOATING, R.string.tv_bar_floating, tvFloatSketch),
 )
 
@@ -128,6 +132,7 @@ internal fun PagesDesignScreen(onBack: (() -> Unit)?, stack: BackStack? = null) 
         AurelTheme(ui.look, parts) { Screens(modifier, stringResource(R.string.sample_pages), { HomeSample() }, { InsideSample() }) }
     }) {
         GlyphRow(R.string.pages_order, ui.look, looks, first = true) { v -> change { it.copy(look = v) } }
+        DesignOption(ui.look == Look.INDEX, stringResource(R.string.look_index)) { GlyphRow(R.string.index_form, parts.index, indexes) { v -> set { it.copy(index = v) } } }
         GlyphRow(R.string.lib_titles, parts.titles, titleForms) { v -> set { it.copy(titles = v) } }
         GlyphRow(R.string.pages_card_size, parts.cards, cardSizes) { v -> set { it.copy(cards = v) } }
         if (tv) GlyphRow(R.string.tv_bar_style, parts.tvBar, tvBars) { v -> set { it.copy(tvBar = v) } }

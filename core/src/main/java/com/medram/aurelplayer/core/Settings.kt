@@ -50,7 +50,7 @@ data class UiSettings(
     /** Whether the player has left the design of the app. */
     val ownPlayer: Boolean get() = player != null
 
-    val parts: PlayerParts get() = player ?: PlayerParts.of(look)
+    val parts: PlayerParts get() = player ?: PlayerParts.of(look, app.index)
 
     companion object {
         const val HIDDEN = "-"

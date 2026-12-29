@@ -19,8 +19,6 @@
     <string name="tv_bar_top">Slim top bar</string>
     <string name="tv_bar_side">Expandable sidebar</string>
     <string name="tv_bar_floating">Floating dock</string>
-    <string name="bar_edge">Full width</string>
-    <string name="bar_float">Floating</string>
     <string name="lib_titles">Inside a library</string>
     <string name="lib_list">List</string>
     <string name="lib_posters">Posters</string>
@@ -28,4 +26,12 @@
     <string name="set_title_design">Movie and series pages</string>
     <string name="detail_cinema">Cinema</string>
     <string name="detail_panorama">Panorama</string>
+    <string name="bar_words">Words</string>
+    <string name="bar_light">Line of light</string>
+    <string name="bar_now">With what is being watched</string>
+    <string name="tv_bar_pictures">Pictures</string>
+    <string name="index_form">Titles of the index</string>
+    <string name="index_logos">Logos</string>
+    <string name="index_slices">Slices</string>
+    <string name="index_reels">Two reels</string>
 </resources>

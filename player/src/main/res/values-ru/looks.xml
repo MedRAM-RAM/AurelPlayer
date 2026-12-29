@@ -89,4 +89,15 @@
     <string name="design_light">Светлый</string>
     <string name="design_strong">сильный</string>
     <string name="design_requires">Требуется %1$s</string>
+    <string name="player_speed_normal">Обычная</string>
+    <string name="design_form">Оформление</string>
+    <string name="design_form_plain">Только кнопки</string>
+    <string name="design_form_posters">Со следующими названиями</string>
+    <string name="design_form_logos">С логотипами</string>
+    <string name="design_form_film">Лента кадров</string>
+    <string name="design_form_chapters">Названия глав</string>
+    <string name="design_form_note">Если на сервере нет кадров или глав, у фильма простая шкала.</string>
+    <string name="design_menu">Настройки во время просмотра</string>
+    <string name="design_menu_panel">Панель рядом с фильмом</string>
+    <string name="design_menu_reels">Барабаны поверх фильма</string>
 </resources>
