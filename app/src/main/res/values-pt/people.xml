@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="here_detail">Aurel Server neste dispositivo</string>
+    <string name="here_detail">%1$s neste dispositivo</string>
     <string name="here_starting">A iniciar a biblioteca neste dispositivo. Isto pode demorar um minuto.</string>
     <string name="here_off">Os links de reprodução estão desativados no Aurel Server. Ative-os em Configurações › Assistir em outros aplicativos e tente novamente.</string>
-    <string name="here_gateway">O Aurel Server não pode abrir a porta para outros aplicativos. Feche-a completamente, abra-a novamente e tente novamente.</string>
-    <string name="here_no_user">Aurel Server neste dispositivo ainda não tem conta. Abra-o e termine a sua configuração.</string>
-    <string name="here_caller">Aurel Server não reconhece esta cópia de Aurel Player. Instale ambos os aplicativos a partir de seus lançamentos oficiais.</string>
+    <string name="here_gateway">O %1$s não pode abrir a porta para outros aplicativos. Feche-a completamente, abra-a novamente e tente novamente.</string>
+    <string name="here_no_user">%1$s neste dispositivo ainda não tem conta. Abra-o e termine a sua configuração.</string>
+    <string name="here_caller">%1$s não reconhece esta cópia de Aurel Player. Instale ambos os aplicativos a partir de seus lançamentos oficiais.</string>
     <string name="here_slow">A biblioteca ainda está a começar.</string>
     <string name="person_title">Quem vai ficar de olho aqui?</string>
     <string name="person_text">Você veio com o relato de %1$s. Tudo o que foi observado com ele é salvo em sua história.</string>
@@ -17,4 +17,9 @@
     <string name="person_too_many">Este servidor não tem espaço para mais pessoas. Peça ao seu proprietário para remover uma.</string>
     <string name="person_bad_name">Esse nome não pode ser usado. Letras e dígitos funcionam.</string>
     <string name="person_failed">O servidor não pôde adicionar- lhe. Verifique se está em execução e tente novamente.</string>
+    <string name="here_off_app">O %1$s não está aberto. Toque para abri-lo e volte aqui.</string>
+    <string name="pair_shown_app">O %1$s mostra agora este pedido. Permita-o lá se o número for o mesmo.</string>
+    <string name="login_link_help_app">No %1$s: a página para conectar players, a sua conta e copie o link de acesso.</string>
+    <string name="login_error_link_gone_app">Este link foi substituído ou removido no %1$s. Copie o novo a partir da sua conta.</string>
+    <string name="pair_refused">O pedido foi recusado ou expirou. Peça de novo ou entre com o nome e a senha.</string>
 </resources>

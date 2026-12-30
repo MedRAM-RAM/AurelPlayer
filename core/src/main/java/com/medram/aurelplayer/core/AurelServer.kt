@@ -175,6 +175,8 @@ class AurelServer(private val client: JellyfinClient, private val port: Int = Au
      * No credential is involved: the owner compares the number and allows it.
      */
     suspend fun announce(server: ServerLocator.Found, code: String): Boolean = withContext(Dispatchers.IO) {
+        // YtsTor shows the number by itself.
+        if (Yts.isRoot(server.base)) return@withContext true
         try {
             val gate = beside(server.origin) ?: return@withContext false
             if ((client.locator.check(gate, server.serverId, gateway = true)?.api ?: 0) < LEVEL) return@withContext false

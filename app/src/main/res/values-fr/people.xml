@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="here_detail">Aurel Server sur ce dispositif</string>
+    <string name="here_detail">%1$s sur ce dispositif</string>
     <string name="here_starting">Démarrer la bibliothèque sur cet appareil. Cela peut prendre une minute.</string>
     <string name="here_off">Les liens de lecture sont désactivés dans Aurel Server. Activez-les dans Paramètres › Regarder dans d’autres applications, puis réessayez.</string>
-    <string name="here_gateway">Aurel Server ne peut pas ouvrir la porte pour d\'autres applications. Fermer complètement, l\'ouvrir à nouveau, puis essayer une fois de plus.</string>
-    <string name="here_no_user">Aurel Server sur cet appareil n\'a pas encore de compte. Ouvrez-le et terminez sa configuration.</string>
-    <string name="here_caller">Aurel Server ne reconnaît pas cette copie de Aurel Player. Installez les deux applications à partir de leurs versions officielles.</string>
+    <string name="here_gateway">%1$s ne peut pas ouvrir la porte pour d\'autres applications. Fermer complètement, l\'ouvrir à nouveau, puis essayer une fois de plus.</string>
+    <string name="here_no_user">%1$s sur cet appareil n\'a pas encore de compte. Ouvrez-le et terminez sa configuration.</string>
+    <string name="here_caller">%1$s ne reconnaît pas cette copie de Aurel Player. Installez les deux applications à partir de leurs versions officielles.</string>
     <string name="here_slow">La bibliothèque commence encore. Donnez-lui un moment et essayez à nouveau.</string>
     <string name="person_title">Qui va regarder ici ?</string>
     <string name="person_text">Vous êtes venu avec le compte de %1$s. Tout ce qui l\'observait est sauvé dans son histoire.</string>
@@ -17,4 +17,9 @@
     <string name="person_too_many">Ce serveur n\'a pas de place pour plus de personnes. Demandez à son propriétaire d\'en supprimer un.</string>
     <string name="person_bad_name">Ce nom ne peut pas être utilisé. Les lettres et les chiffres fonctionnent.</string>
     <string name="person_failed">Le serveur ne peut pas vous ajouter. Vérifiez qu\'il est en cours d\'exécution et essayez à nouveau.</string>
+    <string name="here_off_app">%1$s n’est pas ouvert. Touchez pour l’ouvrir, puis revenez ici.</string>
+    <string name="pair_shown_app">%1$s affiche maintenant cette demande. Autorisez-la là-bas si le numéro est le même.</string>
+    <string name="login_link_help_app">Depuis %1$s : la page de connexion des lecteurs, votre compte, puis copiez le lien de connexion.</string>
+    <string name="login_error_link_gone_app">Ce lien a été remplacé ou supprimé dans %1$s. Copiez le nouveau depuis votre compte.</string>
+    <string name="pair_refused">La demande a été refusée ou a expiré. Redemandez, ou connectez-vous avec votre nom et votre mot de passe.</string>
 </resources>

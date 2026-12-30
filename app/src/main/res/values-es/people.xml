@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="here_detail">Aurel Server en este dispositivo</string>
+    <string name="here_detail">%1$s en este dispositivo</string>
     <string name="here_starting">Comenzando la biblioteca en este dispositivo.</string>
     <string name="here_off">Los enlaces de reproducción están desactivados en Aurel Server. Actívalos en Ajustes › Ver en otras aplicaciones y vuelve a intentarlo.</string>
-    <string name="here_gateway">Aurel Server no puede abrir la puerta para otras aplicaciones. Cierra completamente, ábrela de nuevo, luego prueba una vez más.</string>
-    <string name="here_no_user">Aurel Server en este dispositivo no tiene cuenta todavía. Ábrelo y termine su configuración.</string>
-    <string name="here_caller">Aurel Server no reconoce esta copia de Aurel Player. Instala ambas aplicaciones desde sus versiones oficiales.</string>
+    <string name="here_gateway">%1$s no puede abrir la puerta para otras aplicaciones. Cierra completamente, ábrela de nuevo, luego prueba una vez más.</string>
+    <string name="here_no_user">%1$s en este dispositivo no tiene cuenta todavía. Ábrelo y termine su configuración.</string>
+    <string name="here_caller">%1$s no reconoce esta copia de Aurel Player. Instala ambas aplicaciones desde sus versiones oficiales.</string>
     <string name="here_slow">La biblioteca todavía está empezando. Dale un momento y prueba de nuevo.</string>
     <string name="person_title">¿Quién va a mirar aquí?</string>
     <string name="person_text">Viniste con el relato de %1$s. Todo lo que veía con él se salva en su historia.</string>
@@ -17,4 +17,9 @@
     <string name="person_too_many">Este servidor no tiene espacio para más personas. Pídale a su propietario que elimine uno.</string>
     <string name="person_bad_name">Ese nombre no puede usarse. Las cartas y los dígitos funcionan.</string>
     <string name="person_failed">El servidor no podía añadirte. Comprueba que está funcionando e inténtalo de nuevo.</string>
+    <string name="here_off_app">%1$s no está abierto. Toca para abrirlo y vuelve aquí.</string>
+    <string name="pair_shown_app">%1$s muestra ahora esta solicitud. Permítela allí si tiene el mismo número.</string>
+    <string name="login_link_help_app">Desde %1$s: la página para conectar reproductores, tu cuenta y copia el enlace de acceso.</string>
+    <string name="login_error_link_gone_app">Este enlace se reemplazó o eliminó en %1$s. Copia el nuevo desde tu cuenta allí.</string>
+    <string name="pair_refused">La solicitud fue rechazada o caducó. Pídela de nuevo o entra con tu nombre y contraseña.</string>
 </resources>

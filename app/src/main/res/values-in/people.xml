@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="here_detail">Aurel Server pada perangkat ini</string>
+    <string name="here_detail">%1$s pada perangkat ini</string>
     <string name="here_starting">Memulai perpustakaan pada perangkat ini. Ini bisa memakan waktu satu menit.</string>
     <string name="here_off">Tautan tontonan di Aurel Server dinonaktifkan. Aktifkan di Pengaturan › Tonton di aplikasi lain, lalu coba lagi.</string>
-    <string name="here_gateway">Aurel Server tidak bisa membuka pintu untuk aplikasi lain. Tutup sepenuhnya, buka lagi, lalu coba lagi.</string>
-    <string name="here_no_user">Aurel Server pada perangkat ini belum memiliki akun.</string>
-    <string name="here_caller">Aurel Server tidak mengenali salinan Aurel Player. Instal kedua aplikasi dari rilis resmi mereka.</string>
+    <string name="here_gateway">%1$s tidak bisa membuka pintu untuk aplikasi lain. Tutup sepenuhnya, buka lagi, lalu coba lagi.</string>
+    <string name="here_no_user">%1$s pada perangkat ini belum memiliki akun.</string>
+    <string name="here_caller">%1$s tidak mengenali salinan Aurel Player. Instal kedua aplikasi dari rilis resmi mereka.</string>
     <string name="here_slow">Perpustakaan masih mulai. Berilah sebentar dan coba lagi.</string>
     <string name="person_title">Siapa yang akan menonton di sini?</string>
     <string name="person_text">Kau datang dengan catatan %1$s, semua yang ditonton dengan itu disimpan dalam sejarahnya.</string>
@@ -17,4 +17,9 @@
     <string name="person_too_many">Server ini tidak punya ruang untuk lebih banyak orang.</string>
     <string name="person_bad_name">Nama itu tidak bisa digunakan.</string>
     <string name="person_failed">Server tidak bisa menambahkan Anda. Periksa apakah itu berjalan dan coba lagi.</string>
+    <string name="here_off_app">%1$s tidak terbuka. Ketuk untuk membukanya, lalu kembali ke sini.</string>
+    <string name="pair_shown_app">%1$s kini menampilkan permintaan ini. Izinkan di sana jika nomornya sama.</string>
+    <string name="login_link_help_app">Dari %1$s: halaman untuk menghubungkan pemutar, akun Anda, lalu salin tautan masuk.</string>
+    <string name="login_error_link_gone_app">Tautan ini diganti atau dihapus di %1$s. Salin yang baru dari akun Anda di sana.</string>
+    <string name="pair_refused">Permintaan ditolak atau kedaluwarsa. Minta lagi, atau masuk dengan nama dan kata sandi.</string>
 </resources>

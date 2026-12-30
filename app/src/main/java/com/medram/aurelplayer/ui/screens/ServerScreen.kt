@@ -29,7 +29,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.medram.aurelplayer.ui.LocalFoot
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
-import com.medram.aurelplayer.core.AurelLink
+import com.medram.aurelplayer.ServerHere
+import com.medram.aurelplayer.core.Yts
 import com.medram.aurelplayer.core.Host
 import com.medram.aurelplayer.core.Running
 import com.medram.aurelplayer.core.ServerPart
@@ -70,13 +71,14 @@ fun ServerScreen(actions: Actions, onBack: () -> Unit) {
             }
         }
     }
-    val app = remember { ctx.packageManager.getLaunchIntentForPackage(ctx.app.here.appPackage ?: AurelLink.SERVER_PACKAGE) }
-    ServerContent(host, status, actions, onOpen = app?.let { { runCatching { ctx.startActivity(it) }; Unit } }, onBack) { part -> aurel.start(part); tick++ }
+    val server = if (Yts.isLink(ctx.app.client.session?.serverUrl.orEmpty())) ServerHere.Server.YTSTOR else ServerHere.Server.AUREL
+    val app = remember { ctx.packageManager.getLaunchIntentForPackage(server.pkg) }
+    ServerContent(host, status, actions, onOpen = app?.let { { runCatching { ctx.startActivity(it) }; Unit } }, onBack, server.title) { part -> aurel.start(part); tick++ }
 }
 
 /** [onOpen] opens Aurel Server itself where it is on this device. */
 @Composable
-internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, onOpen: (() -> Unit)?, onBack: () -> Unit, onStart: suspend (String) -> Unit) {
+internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, onOpen: (() -> Unit)?, onBack: () -> Unit, title: String = "Aurel Server", onStart: suspend (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val words = timeWords()
@@ -86,7 +88,7 @@ internal fun ServerContent(host: Host, status: ServerStatus?, actions: Actions, 
     // The remote lands on the first line there is.
     val tv = television()
     Column(Modifier.fillMaxSize().background(Aurel.bg)) {
-        PageHeading("Aurel Server", onBack)
+        PageHeading(title, onBack)
         Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalFoot.current)) {
             if (host is Host.Old) Quiet(stringResource(R.string.server_old_hint, words.name(host.version)))
             else if (version != null) Quiet(stringResource(R.string.server_version, words.name(version)))

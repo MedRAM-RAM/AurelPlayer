@@ -93,6 +93,23 @@ class YtsTest {
         assertTrue(session.isAurelLink)
     }
 
+    @Test fun theOwnerLetsAPlayerInByItsNumber() = runBlocking {
+        val found = client.probe(server.url)
+        assertTrue("a YtsTor from before has no numbers", !client.quickConnectEnabled(found))
+        server.on("GET /yts/aurel/hello", hello.replace("\"Api\"", "\"Protocol\":2,\"Api\""))
+            .on("POST /yts/v1/pair", """{"code":"482913","secret":"s1"}""").on("GET /yts/v1/pair/s1", """{"approved":false}""")
+        assertTrue(client.quickConnectEnabled(found))
+        val (code, secret) = client.quickConnectStart()
+        assertEquals("482913", code)
+        assertTrue(org.json.JSONObject(server.last("/yts/v1/pair").body).getString("device").isNotBlank())
+        assertTrue(!client.quickConnectDone(secret))
+        server.on("GET /yts/v1/pair/s1", """{"approved":true,"key":"$key","serverId":"server1"}""")
+        assertTrue(client.quickConnectDone(secret))
+        val session = client.quickConnectLogin(found, secret)
+        assertEquals(link, session.serverUrl)
+        assertEquals("Sara", session.userName)
+    }
+
     @Test fun onlyAddressesOfALinkAreRewritten() {
         val other = "http://h:8096/Videos/$film/stream?static=true"
         assertEquals(other, Yts.media(other))

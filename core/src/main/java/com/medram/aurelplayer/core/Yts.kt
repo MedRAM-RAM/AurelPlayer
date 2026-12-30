@@ -25,6 +25,12 @@ object Yts {
     const val PACKAGE = "com.medram.ytstor"
     const val AUTHORITY = "com.medram.ytstor.player"
 
+    /** Where it is looked for without being announced: beside Aurel Server on one phone it takes the second. */
+    val PORTS = listOf(8097, 8098)
+
+    /** A sign-in link to a YtsTor, or an address under one. */
+    fun isLink(url: String): Boolean = "$ROOT/k/" in url
+
     fun isRoot(base: String): Boolean = base.trimEnd('/').endsWith(ROOT)
 
     /** A video or picture address as YtsTor has it; any other address as it is. */
@@ -59,8 +65,27 @@ class YtsBridge : Interceptor {
         val seg = url.pathSegments
         val at = seg.indexOf("yts")
         if (at < 0) return chain.proceed(request)
-        // Asked before there is a link: YtsTor has no codes to sign in with.
-        if (seg.drop(at + 1).joinToString("/").equals("QuickConnect/Enabled", true)) return reply(request, "false")
+        // Asked before there is a link. The owner lets a player in by its number, as with Quick Connect.
+        when (seg.drop(at + 1).joinToString("/").lowercase()) {
+            "quickconnect/enabled" -> return chain.proceed(Request.Builder().url(root(url, at, "aurel/hello")).build()).use { r ->
+                reply(request, (r.isSuccessful && JSONObject(r.body.string()).optInt("Protocol") >= 2).toString())
+            }
+            "quickconnect/initiate" -> {
+                val device = DEVICE.find(request.header("Authorization").orEmpty())?.groupValues?.get(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
+                val body = JSONObject().put("device", device).toString().toRequestBody("application/json".toMediaType())
+                return chain.proceed(Request.Builder().url(root(url, at, "v1/pair")).post(body).build()).use { r ->
+                    if (!r.isSuccessful) reply(request, "", r.code)
+                    else JSONObject(r.body.string()).let { reply(request, code(it.getString("code"), it.getString("secret"), false)) }
+                }
+            }
+            "quickconnect/connect" -> {
+                val secret = url.queryParameterNames.firstOrNull { it.equals("secret", true) }?.let(url::queryParameter).orEmpty()
+                return chain.proceed(Request.Builder().url(root(url, at, "v1/pair/$secret")).build()).use { r ->
+                    if (!r.isSuccessful) reply(request, "", r.code)
+                    else reply(request, code("", secret, JSONObject(r.body.string()).optBoolean("approved")))
+                }
+            }
+        }
         if (seg.getOrNull(at + 1) != "k" || seg.size <= at + 3) return chain.proceed(request)
         val rest = seg.drop(at + 3).filter { it.isNotEmpty() }
         if (rest.first() == "v1" || rest.first() == "aurel") return chain.proceed(request)
@@ -70,6 +95,12 @@ class YtsBridge : Interceptor {
         if (media != url.toString()) return chain.proceed(request.newBuilder().url(media).build())
         return Answer(chain, base, request, rest.map { it.lowercase() }).answer()
     }
+
+    private fun root(url: HttpUrl, at: Int, path: String): HttpUrl =
+        url.newBuilder().query(null).encodedPath("/" + (url.encodedPathSegments.take(at + 1) + path).joinToString("/")).build()
+
+    private fun code(code: String, secret: String, approved: Boolean) = JSONObject().put("Authenticated", approved).put("Secret", secret).put("Code", code)
+        .put("DeviceId", "").put("DeviceName", "").put("AppName", "").put("AppVersion", "").put("DateAdded", "2020-01-01T00:00:00Z").toString()
 
     private class Failed(val response: Response) : Exception()
 
@@ -465,6 +496,7 @@ class YtsBridge : Interceptor {
 
     private companion object {
         const val SUBTITLES = 100
+        val DEVICE = Regex("""\bDevice="([^"]*)"""")
 
         /** The ids YtsTor gives its titles are made the same way; genres and people get theirs here. */
         fun id(of: String): String = MessageDigest.getInstance("MD5").digest("aurel:$of".toByteArray()).joinToString("") { "%02x".format(it) }

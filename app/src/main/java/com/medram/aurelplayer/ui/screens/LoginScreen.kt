@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.medram.aurelplayer.R
 import com.medram.aurelplayer.app
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.medram.aurelplayer.core.Addresses
 import com.medram.aurelplayer.ServerHere
 import com.medram.aurelplayer.core.AurelLink
@@ -67,6 +69,7 @@ import com.medram.aurelplayer.core.Refused
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.ServerLocator
 import com.medram.aurelplayer.core.Session
+import com.medram.aurelplayer.core.Yts
 import com.medram.aurelplayer.player.AurelIcons
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
@@ -74,6 +77,7 @@ import com.medram.aurelplayer.ui.looks.timeWords
 import com.medram.aurelplayer.ui.theme.Aurel
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -119,6 +123,7 @@ fun LoginScreen() {
     val errAuth = stringResource(R.string.login_error_auth)
     val errQuick = stringResource(R.string.login_error_quick)
     val errGone = stringResource(R.string.login_error_link_gone)
+    val errGoneYts = stringResource(R.string.login_error_link_gone_app, "YtsTor")
     val errDown = stringResource(R.string.login_error_server_down)
     val errLocal = stringResource(R.string.login_error_local)
     val linkIntent = remember { Intent(ACTION_LINK_PLAYER).setPackage(AurelLink.SERVER_PACKAGE) }
@@ -126,10 +131,18 @@ fun LoginScreen() {
     var found by remember { mutableStateOf<List<ServerLocator.Found>>(emptyList()) }
 
     val here = ctx.app.here
-    val serverOnPhone = remember { here.answers || runCatching { ctx.packageManager.resolveActivity(linkIntent, 0) != null }.getOrDefault(false) }
+    val hosts = remember { here.servers }
+    /** An older Aurel Server, which answers with a page of its own. */
+    val oldAurel = remember {
+        ServerHere.Server.AUREL !in hosts && runCatching { ctx.packageManager.resolveActivity(linkIntent, 0) != null }.getOrDefault(false)
+    }
     val joiningHere by people.joiningHere.collectAsState()
+    /** The server on this device that sent its owner here. */
+    var wantedHost by remember { mutableStateOf<ServerHere.Server?>(null) }
     var residents by remember { mutableStateOf<List<ServerHere.Person>>(emptyList()) }
-    var starting by remember { mutableStateOf(false) }
+    var troubles by remember { mutableStateOf<Map<ServerHere.Server, ServerHere.Why>>(emptyMap()) }
+    var starting by remember { mutableStateOf<Set<ServerHere.Server>>(emptySet()) }
+    var askHere by remember { mutableStateOf(0) }
     /** Signed in with an account that may be somebody else's, and not asked yet who will watch with it. */
     var joining by remember { mutableStateOf<Session?>(null) }
     var newName by remember { mutableStateOf("") }
@@ -160,10 +173,11 @@ fun LoginScreen() {
                 if (e is CancellationException) throw e
                 error = when {
                     e is IllegalArgumentException -> e.message
-                    e is ServerHere.Refused -> ctx.getString(e.why.text)
+                    e is ServerHere.Refused -> ctx.getString(e.why.text(e.server), e.server.title)
                     e is Refused -> ctx.getString(e.why.personText)
                     e.message?.contains("401") == true -> errAuth
-                    e.message == "Watch link HTTP 404" || (e.message?.contains("404") == true && mode == Mode.LINK) -> errGone
+                    e.message == "Watch link HTTP 404" || (e.message?.contains("404") == true && mode == Mode.LINK) ->
+                        if (Yts.isLink(link) || Yts.isLink(server)) errGoneYts else errGone
                     e.message?.contains("503") == true -> errDown
                     else -> errServer
                 }
@@ -187,43 +201,64 @@ fun LoginScreen() {
     fun enterHere(person: ServerHere.Person) = run {
         try {
             if (client.session != null) people.leave()
-            finish(here.enter(person) { starting = true })
-        } finally { starting = false }
+            finish(here.enter(person) { starting += person.server })
+        } finally { starting -= person.server }
+    }
+    fun openApp(server: ServerHere.Server) {
+        runCatching { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(server.pkg)!!) }.onFailure { error = errServer }
     }
 
-    LaunchedEffect(joiningHere) { if (joiningHere) { error = null; chosen = Mode.SERVERS } }
-    LaunchedEffect(mode == Mode.SERVERS, joiningHere) {
-        if (mode != Mode.SERVERS || !serverOnPhone) return@LaunchedEffect
-        val wanted = joiningHere || !autoTried && accounts.isEmpty() && settings.allowAutoLogin()
-        people.joiningHere.value = false
-        if (!here.answers) {
-            // An older Aurel Server answers with a page of its own.
-            if (wanted) {
-                autoTried = true
-                runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
-            }
-            return@LaunchedEffect
-        }
-        try {
-            residents = here.people { starting = true }
-            starting = false
-            // Where several people live, one of them has to say so.
-            if (wanted) {
-                autoTried = true
-                residents.singleOrNull()?.let(::enterHere)
-            }
-        } catch (e: ServerHere.Refused) {
-            error = ctx.getString(e.why.text)
-        } finally { starting = false }
+    LaunchedEffect(joiningHere) {
+        val server = joiningHere ?: return@LaunchedEffect
+        error = null
+        wantedHost = server
+        chosen = Mode.SERVERS
+        askHere++
+        people.joiningHere.value = null
     }
+    LaunchedEffect(mode == Mode.SERVERS, askHere) {
+        if (mode != Mode.SERVERS) return@LaunchedEffect
+        val wanted = wantedHost
+        val alone = wanted == null && !autoTried && accounts.isEmpty() && settings.allowAutoLogin()
+        if (oldAurel && (wanted == ServerHere.Server.AUREL || alone && hosts.isEmpty())) {
+            wantedHost = null
+            autoTried = true
+            runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
+        }
+        coroutineScope {
+            hosts.forEach { host ->
+                launch {
+                    try {
+                        val there = here.people(host) { starting += host }
+                        residents = (residents.filter { it.server != host } + there).sortedBy { it.server }
+                        troubles -= host
+                    } catch (e: ServerHere.Refused) {
+                        residents = residents.filter { it.server != host }
+                        troubles += host to e.why
+                    } finally { starting -= host }
+                    if (host == wanted) {
+                        wantedHost = null
+                        autoTried = true
+                        // Where several people live, one of them has to say so.
+                        residents.filter { it.server == host }.singleOrNull()?.let(::enterHere)
+                    }
+                }
+            }
+        }
+        if (alone && hosts.isNotEmpty()) {
+            autoTried = true
+            if (!oldAurel && troubles.isEmpty()) residents.singleOrNull()?.let(::enterHere)
+        }
+    }
+    // Back from the server app, where whatever was wrong may be put right.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (troubles.isNotEmpty()) askHere++ }
     LaunchedEffect(refresh, lanGranted, mode == Mode.SERVERS) {
         if (mode != Mode.SERVERS || !lanGranted || Build.FINGERPRINT == "robolectric") return@LaunchedEffect
         searching = true
         found = emptyList()
         try {
             client.locator.discover().collect { item ->
-                val local = Addresses.isLoopback(Addresses.host(item.origin))
-                if (!(local && serverOnPhone) && found.none { it.serverId.equals(item.serverId, true) }) {
+                if (found.none { it.serverId.equals(item.serverId, true) }) {
                     found = found + item
                 }
             }
@@ -239,7 +274,18 @@ fun LoginScreen() {
         error = null
         profiles = emptyList()
         selected = item
-        chosen = Mode.ACCOUNT
+        // The owner of a YtsTor lets a player in with one tap; a name and password are one step back.
+        chosen = if (Yts.isRoot(item.base)) Mode.QUICK else Mode.ACCOUNT
+    }
+
+    /** Takes a sign-in link, with or without http://. The address field takes the address of a server too. */
+    suspend fun connect(typed: String) {
+        val address = typed.trim().let { if ("://" in it) it else "http://$it" }
+        when {
+            AurelLink.isAurelLink(address) -> finish(client.linkLogin(address), shared = true)
+            mode == Mode.LINK || "/k/" in address -> throw IllegalArgumentException(errLink)
+            else -> select(client.probe(address))
+        }
     }
 
     LaunchedEffect(selected) {
@@ -275,7 +321,8 @@ fun LoginScreen() {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             chosen = Mode.ACCOUNT
-            error = errServer
+            // 404: the owner said no, or the number is too old.
+            error = if (Yts.isRoot(item.base) && e.message?.contains("404") == true) ctx.getString(R.string.pair_refused) else errServer
         } finally {
             code = null
             shown = false
@@ -312,7 +359,7 @@ fun LoginScreen() {
                 scope.launch {
                     val answer = people.enter(account)
                     if (answer == JellyfinClient.Welcome.REFUSED) {
-                        if (account.isAurelLink) error = errGone else run {
+                        if (account.isAurelLink) error = if (Yts.isLink(account.serverUrl)) errGoneYts else errGone else run {
                             select(client.probe(account.serverUrl))
                             user = account.userName
                             error = errExpired
@@ -368,36 +415,43 @@ fun LoginScreen() {
 
                 when (mode) {
                     Mode.SERVERS -> {
-                        if (residents.isNotEmpty()) {
-                            residents.forEach { person ->
-                                ConnectionCard(person.name, stringResource(R.string.here_detail), AurelIcons.Home, online = !starting, enabled = !busy) { enterHere(person) }
-                            }
-                        } else if (serverOnPhone && here.answers) {
-                            if (starting) Text(stringResource(R.string.here_starting), color = Aurel.muted, textAlign = TextAlign.Center)
-                        } else if (serverOnPhone) {
-                            ConnectionCard("Aurel Server", stringResource(R.string.login_found_here), AurelIcons.Home, enabled = !busy) {
-                                error = null
-                                runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
-                            }
+                        residents.forEach { person ->
+                            ConnectionCard(person.name, stringResource(R.string.here_detail, person.server.title), AurelIcons.Home,
+                                online = person.server !in starting, enabled = !busy) { enterHere(person) }
                         }
-                        if (serverOnPhone && (busy || starting)) {
+                        troubles.forEach { (host, why) ->
+                            ConnectionCard(host.title, stringResource(why.text(host), host.title), AurelIcons.Home, enabled = !busy) { openApp(host) }
+                        }
+                        if (oldAurel) ConnectionCard("Aurel Server", stringResource(R.string.login_found_here), AurelIcons.Home, enabled = !busy) {
+                            error = null
+                            runCatching { linker.launch(linkIntent) }.onFailure { error = errLocal }
+                        }
+                        if (busy || starting.isNotEmpty()) {
                             CircularProgressIndicator(Modifier.size(24.dp))
-                            if (starting && residents.isNotEmpty()) Text(stringResource(R.string.here_starting), color = Aurel.muted, textAlign = TextAlign.Center)
+                            if (starting.isNotEmpty()) Text(stringResource(R.string.here_starting), color = Aurel.muted, textAlign = TextAlign.Center)
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.login_nearby), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             if (searching) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Aurel.accent)
-                            else if (lanGranted) TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; refresh++ }) {
+                            else if (lanGranted) TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; refresh++; askHere++ }) {
                                 Text(stringResource(R.string.login_refresh))
                             }
                         }
-                        found.forEach { item ->
-                            ConnectionCard(item.name.ifBlank { "Jellyfin" }, item.origin.substringAfter("://"),
+                        // The server on this device is already above, by the people who live there.
+                        val nearby = found.filterNot { item ->
+                            val app = if (Yts.isRoot(item.base)) ServerHere.Server.YTSTOR else ServerHere.Server.AUREL
+                            Addresses.isLoopback(Addresses.host(item.origin)) &&
+                                (residents.any { it.server == app } || app == ServerHere.Server.AUREL && (oldAurel || app in hosts))
+                        }
+                        nearby.forEach { item ->
+                            val yts = Yts.isRoot(item.base)
+                            val where = item.origin.substringAfter("://")
+                            ConnectionCard(item.name.ifBlank { if (yts) "YtsTor" else "Jellyfin" }, if (yts) "YtsTor · $where" else where,
                                 AurelIcons.Library, online = true, enabled = !busy) { select(item) }
                         }
                         if (!lanGranted) {
                             PrimaryButton(stringResource(R.string.login_allow_lan), false) { requestLan.launch(LAN_PERMISSION) }
-                        } else if (found.isEmpty()) {
+                        } else if (nearby.isEmpty()) {
                             Text(stringResource(if (searching) R.string.login_searching else R.string.login_no_servers),
                                 color = Aurel.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -423,7 +477,7 @@ fun LoginScreen() {
                             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             modifier = Modifier.fillMaxWidth())
                         PrimaryButton(stringResource(R.string.login_connect), busy, server.isNotBlank()) {
-                            run { select(client.probe(server)) }
+                            run { connect(server) }
                         }
                         TextButton(modifier = Modifier.tvFocus(), onClick = { error = null; chosen = Mode.LINK }, enabled = !busy) {
                             Text(stringResource(R.string.login_tab_link))
@@ -431,16 +485,14 @@ fun LoginScreen() {
                     }
                     Mode.LINK -> {
                         Text(stringResource(R.string.login_link_help), color = Aurel.muted)
+                        Text(stringResource(R.string.login_link_help_app, "YtsTor"), color = Aurel.muted, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(link, { link = it; error = null },
                             label = { Text(stringResource(R.string.login_link)) }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                             modifier = Modifier.fillMaxWidth())
                         PrimaryButton(stringResource(R.string.login_connect), busy, link.isNotBlank()) {
-                            run {
-                                if (!AurelLink.isAurelLink(link)) throw IllegalArgumentException(errLink)
-                                finish(client.linkLogin(link), shared = true)
-                            }
+                            run { connect(link) }
                         }
                     }
                     Mode.ACCOUNT -> selected?.let { item ->
@@ -469,7 +521,7 @@ fun LoginScreen() {
                         Text(selected?.name.orEmpty(), color = Aurel.muted)
                         val digits = code
                         if (digits == null) CircularProgressIndicator(color = Aurel.accent)
-                        else PairingPanel(digits, selected!!.serverId, shown)
+                        else PairingPanel(digits, selected!!.serverId, shown, "YtsTor".takeIf { Yts.isRoot(selected!!.base) })
                         TextButton(modifier = Modifier.tvFocus(), onClick = ::back) { Text(stringResource(R.string.cancel)) }
                     }
                 }
@@ -479,14 +531,14 @@ fun LoginScreen() {
     }
 }
 
-private val ServerHere.Why.text: Int
-    get() = when (this) {
-        ServerHere.Why.OFF -> R.string.here_off
+private fun ServerHere.Why.text(server: ServerHere.Server): Int =
+    when (this) {
+        ServerHere.Why.OFF -> if (server == ServerHere.Server.AUREL) R.string.here_off else R.string.here_off_app
         ServerHere.Why.GATEWAY -> R.string.here_gateway
         ServerHere.Why.NO_USER -> R.string.here_no_user
         ServerHere.Why.CALLER -> R.string.here_caller
         ServerHere.Why.SLOW -> R.string.here_slow
-        ServerHere.Why.FAILED -> R.string.login_error_local
+        ServerHere.Why.FAILED -> if (server == ServerHere.Server.AUREL) R.string.login_error_local else R.string.here_off_app
     }
 
 /** Why nobody new could be added. */

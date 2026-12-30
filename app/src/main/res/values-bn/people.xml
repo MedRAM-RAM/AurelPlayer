@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="here_detail">এই ডিভাইসে Aurel Server</string>
+    <string name="here_detail">এই ডিভাইসে %1$s</string>
     <string name="here_starting">এই ডিভাইসে লাইব্রেরি চালু করতে এক মিনিট সময় লাগবে।</string>
     <string name="here_off">Aurel Server-এ দেখার লিংক বন্ধ। সেটিংস › অন্য অ্যাপে দেখুন থেকে চালু করে আবার চেষ্টা করুন।</string>
-    <string name="here_gateway">Aurel Server অন্যান্য অ্যাপের জন্য দরজা খুলতে পারে না, সম্পূর্ণরূপে বন্ধ করুন, আবার খুলুন, তারপর আবার চেষ্টা করুন।</string>
-    <string name="here_no_user">এই ডিভাইসে Aurel Server এর কোন অ্যাকাউন্ট নেই, খুলুন এবং সেটআপ শেষ করুন।</string>
-    <string name="here_caller">Aurel Server Aurel Player. উভয় অ্যাপ্লিকেশন তাদের অফিসিয়াল রিলিজ থেকে ইনস্টল করুন.</string>
+    <string name="here_gateway">%1$s অন্যান্য অ্যাপের জন্য দরজা খুলতে পারে না, সম্পূর্ণরূপে বন্ধ করুন, আবার খুলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="here_no_user">এই ডিভাইসে %1$s এর কোন অ্যাকাউন্ট নেই, খুলুন এবং সেটআপ শেষ করুন।</string>
+    <string name="here_caller">%1$s Aurel Player. উভয় অ্যাপ্লিকেশন তাদের অফিসিয়াল রিলিজ থেকে ইনস্টল করুন.</string>
     <string name="here_slow">লাইব্রেরি এখনো শুরু হচ্ছে, একটু সময় দাও আর আবার চেষ্টা করো।</string>
     <string name="person_title">কে এখানে দেখবে?</string>
     <string name="person_text">আপনি %1$s-এর অ্যাকাউন্টে লগইন করেছেন। এখানে যা দেখবেন তা ওই অ্যাকাউন্টের ইতিহাসে যোগ হবে।</string>
@@ -17,4 +17,9 @@
     <string name="person_too_many">এই সার্ভারে আর কোনো লোকের জন্য জায়গা নেই, তার মালিককে একটা সরিয়ে ফেলতে বলুন।</string>
     <string name="person_bad_name">এই নাম ব্যবহার করা যাবে না, অক্ষর ও সংখ্যা কাজ করে।</string>
     <string name="person_failed">সার্ভার আপনাকে যোগ করতে পারেনি, পরীক্ষা করে দেখুন এটা চলছে কিনা এবং আবার চেষ্টা করুন।</string>
+    <string name="here_off_app">%1$s খোলা নেই। খুলতে ট্যাপ করুন, তারপর এখানে ফিরে আসুন।</string>
+    <string name="pair_shown_app">%1$s এখন এই অনুরোধ দেখাচ্ছে। নম্বর একই হলে সেখানে অনুমতি দিন।</string>
+    <string name="login_link_help_app">%1$s থেকে: প্লেয়ার সংযোগের পাতা, আপনার অ্যাকাউন্ট, তারপর সাইন-ইন লিংক কপি করুন।</string>
+    <string name="login_error_link_gone_app">%1$s-এ এই লিংক বদলানো বা মুছে ফেলা হয়েছে। সেখানে আপনার অ্যাকাউন্ট থেকে নতুনটি কপি করুন।</string>
+    <string name="pair_refused">অনুরোধটি প্রত্যাখ্যাত হয়েছে বা মেয়াদ শেষ। আবার অনুরোধ করুন, অথবা নাম ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।</string>
 </resources>
