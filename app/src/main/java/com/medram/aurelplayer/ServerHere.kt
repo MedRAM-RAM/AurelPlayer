@@ -25,9 +25,15 @@ class ServerHere(private val ctx: Context, private val client: JellyfinClient) {
 
     class Refused(val why: Why) : Exception(why.name)
 
-    /** Whether it is there and new enough to be asked this way. Only the server's own package counts under that name. */
-    val answers: Boolean
-        get() = runCatching { ctx.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName == AurelLink.SERVER_PACKAGE }.getOrDefault(false)
+    /** The server app here that can be asked this way. Only each server's own package counts under its name. */
+    private val server: Pair<String, String>?
+        get() = SERVERS.firstOrNull { (authority, pkg) -> runCatching { ctx.packageManager.resolveContentProvider(authority, 0)?.packageName == pkg }.getOrDefault(false) }
+
+    /** Whether one is there and new enough to be asked this way. */
+    val answers: Boolean get() = server != null
+
+    /** The app of that server, to open it. */
+    val appPackage: String? get() = server?.second
 
     /** Everyone with an account there. [onStarting] is called when the library has to be started first. */
     suspend fun people(onStarting: () -> Unit = {}): List<Person> = ask("people", null, onStarting) { b ->
@@ -83,13 +89,15 @@ class ServerHere(private val ctx: Context, private val client: JellyfinClient) {
 
     /** One question. "Unstable" is Android's word for: when the other app dies meanwhile, this one lives on and gets no answer. */
     private fun call(method: String, arg: String?): Bundle? = runCatching {
-        ctx.contentResolver.acquireUnstableContentProviderClient(AUTHORITY)?.let { server ->
+        ctx.contentResolver.acquireUnstableContentProviderClient(server?.first ?: AUTHORITY)?.let { server ->
             try { server.call(method, arg, null) } finally { server.close() }
         }
     }.getOrNull()
 
     companion object {
         const val AUTHORITY = "com.medram.aurelserver.player"
+        /** Provider and package of Aurel Server, then of YtsTor, which answers the same questions. */
+        private val SERVERS = listOf(AUTHORITY to AurelLink.SERVER_PACKAGE, "com.medram.ytstor.player" to "com.medram.ytstor")
         private const val PATIENCE_MS = 90_000L
         private const val TRIES = 4
     }
