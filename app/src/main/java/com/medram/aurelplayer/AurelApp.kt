@@ -134,6 +134,7 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(com.medram.aurelplayer.core.YtsBridge())
             .addInterceptor { chain ->
                 val req = chain.request()
                 val base = client.session?.serverUrl

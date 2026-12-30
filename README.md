@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.26 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) signs in with one tap on a phone that runs YtsTor.
+**Latest release** [3.0.27 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) connects to YtsTor over its own protocol.
 
 Stable Downloader addresses starting with 2.14.3
 

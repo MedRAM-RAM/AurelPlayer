@@ -34,7 +34,7 @@ internal class LocalMedia(
         private set
     private val peer = InetAddress.getByName(host)
     private val http = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).followRedirects(false)
-        .readTimeout(120, TimeUnit.SECONDS).build()
+        .readTimeout(120, TimeUnit.SECONDS).addInterceptor(com.medram.aurelplayer.core.YtsBridge()).build()
     private val files = ConcurrentHashMap<String, HttpUrl>()
     private val paths = HashMap<HttpUrl, String>()
     private val clients = ConcurrentHashMap.newKeySet<Socket>()

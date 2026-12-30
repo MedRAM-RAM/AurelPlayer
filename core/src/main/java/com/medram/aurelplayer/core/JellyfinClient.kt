@@ -79,6 +79,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         // Our own random install id instead of ANDROID_ID: stable for the server, private across apps.
         deviceInfo = DeviceInfo(id = installId(context), name = deviceName(context))
         this.context = context.applicationContext
+        apiClientFactory = OkHttpFactory(okhttp3.OkHttpClient.Builder().addInterceptor(YtsBridge()).build())
         socketConnectionFactory = SocketConnectionFactory { options, _ -> Line(OkHttpFactory().createClient(options)) }
     }
 
@@ -233,6 +234,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             if (!Regex(":\\d+$").containsMatchIn(withScheme.substringAfter("://").substringBefore('/'))) {
                 add(withScheme.replaceFirst(Regex("^(https?://[^/]+)"), "$1:8096"))
             }
+            if (!Yts.isRoot(withScheme)) add(Addresses.origin(withScheme).let { if (Regex(":\\d+$").containsMatchIn(it)) it else "$it:${AurelLink.GATEWAY_PORT}" } + Yts.ROOT)
         }
         val found = ServerLocator.race(candidates) { locator.check(it) } ?: throw java.io.IOException("No server")
         networks.bindFor(Addresses.host(found.base))
@@ -243,6 +245,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     suspend fun login(address: String, user: String, password: String, expectedId: String): Session = io(retry = false) {
         val server = probe(address)
         if (!AurelLink.matchesServer(expectedId, server.serverId)) throw java.io.IOException("Server changed")
+        if (Yts.isRoot(server.base)) return@io linkLogin(server.base + "/k/" + locator.signIn(server.base, user, password), server.serverId)
         val result = api.authenticationApi.authenticateUserByName(user, password).content
         Session(server.base, server.name.ifEmpty { "Jellyfin" }, result.user!!.id, result.user!!.name ?: user, result.accessToken!!, server.serverId, listOf(server.origin))
     }
@@ -488,7 +491,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
         // With no language set in this player, the sound begins as the account has it: with the track heard last, or in its language.
         val heard = picks.audio ?: source.defaultAudioStreamIndex.takeIf { settings.audioLanguage.isBlank() }
         describe(
-            mapped, url, method, source, picks.copy(audio = heard), support, segments(itemId, mapped), trickplay(item, source.id),
+            mapped, Yts.media(url), method, source, picks.copy(audio = heard), support, segments(itemId, mapped), trickplay(item, source.id),
             source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }.map { track(it, itemId, source.id) },
         ).copy(playSessionId = info.playSessionId, subtitleDefault = source.defaultSubtitleStreamIndex, habits = habits.await())
     } }
@@ -736,7 +739,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             // So few points, drawn large, show no more than the colours.
             queryParameters = mapOf((if (veiled) "width" to 14 else "maxWidth" to maxWidth), "tag" to it, "quality" to 90),
             ignorePathParameters = false,
-        )
+        ).let(Yts::media)
     }
 
     fun map(d: BaseItemDto): Item = map(d, clear = false)

@@ -118,7 +118,7 @@ internal suspend fun JellyfinClient.feed(
     // Local Aurel URLs stay on this phone. Casting publishes only the resources of this reel.
     val base = if (local) api.baseUrl!!.trimEnd('/') else reach(screen.host)
     val key = session?.takeIf { !it.isAurelLink }?.token
-    fun signed(url: String) = base + url.removePrefix(api.baseUrl!!.trimEnd('/')) + if (key == null) "" else (if ('?' in url) "&" else "?") + "ApiKey=" + URLEncoder.encode(key, "UTF-8")
+    fun signed(url: String) = base + com.medram.aurelplayer.core.Yts.media(url).removePrefix(api.baseUrl!!.trimEnd('/')) + if (key == null) "" else (if ('?' in url) "&" else "?") + "ApiKey=" + URLEncoder.encode(key, "UTF-8")
     val direct = s.method == PlayMethod.DIRECT_PLAY
     val kind = s.container?.substringBefore(',')?.lowercase().orEmpty()
     // Some screens go by the ending of the name.
