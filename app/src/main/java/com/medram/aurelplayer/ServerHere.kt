@@ -6,6 +6,7 @@ import android.os.SystemClock
 import com.medram.aurelplayer.core.AurelLink
 import com.medram.aurelplayer.core.JellyfinClient
 import com.medram.aurelplayer.core.Session
+import com.medram.aurelplayer.core.Yts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -46,7 +47,8 @@ class ServerHere(private val ctx: Context, private val client: JellyfinClient) {
         val answer = ask("link", person.id, onStarting) { b -> b.takeIf { it.getString("key") != null } }
         val port = answer.getInt("port", AurelLink.GATEWAY_PORT)
         if (port !in 1..65535) throw Refused(Why.FAILED)
-        val link = AurelLink.local(answer.getString("key")!!, port)
+        val local = AurelLink.local(answer.getString("key")!!, port)
+        val link = if (appPackage == Yts.PACKAGE) local.replace("/k/", "${Yts.ROOT}/k/") else local
         // The first request signs this app in on the server, which a slow phone may not finish in time; the next one finds it done.
         repeat(TRIES - 1) {
             try {
@@ -97,7 +99,7 @@ class ServerHere(private val ctx: Context, private val client: JellyfinClient) {
     companion object {
         const val AUTHORITY = "com.medram.aurelserver.player"
         /** Provider and package of Aurel Server, then of YtsTor, which answers the same questions. */
-        private val SERVERS = listOf(AUTHORITY to AurelLink.SERVER_PACKAGE, "com.medram.ytstor.player" to "com.medram.ytstor")
+        private val SERVERS = listOf(AUTHORITY to AurelLink.SERVER_PACKAGE, Yts.AUTHORITY to Yts.PACKAGE)
         private const val PATIENCE_MS = 90_000L
         private const val TRIES = 4
     }

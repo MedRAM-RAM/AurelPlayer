@@ -34,8 +34,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,6 +65,7 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         .callTimeout(5, TimeUnit.SECONDS)
         .followRedirects(false)
         .retryOnConnectionFailure(false)
+        .addInterceptor(YtsBridge())
         .build()
 
     private fun clientFor(host: String): OkHttpClient =
@@ -70,7 +73,8 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
 
     /** Jellyfin's public info at [base] (origin plus `/k/<key>` for a link); null when it is not [serverId]'s server. */
     suspend fun check(base: String, serverId: String = "", reportFailure: Boolean = false, gateway: Boolean = false): Found? {
-        val url = base.trimEnd('/') + if (gateway) "/aurel/hello" else "/System/Info/Public"
+        // YtsTor says who it is in one way only.
+        val url = base.trimEnd('/') + if (gateway || Yts.isRoot(base)) "/aurel/hello" else "/System/Info/Public"
         return try {
             clientFor(Addresses.host(base)).newCall(Request.Builder().url(url).build()).await().use { r ->
                 if (!r.isSuccessful) {
@@ -79,13 +83,22 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
                 }
                 val o = JSONObject(r.body.string())
                 val id = o.optString("Id")
-                if (gateway && o.optString("Service") != "Aurel Server") return null
+                if (gateway && o.optString("Service").let { it != "Aurel Server" && it != Yts.SERVICE }) return null
                 if (!AurelLink.matchesServer(serverId, id)) return null
                 Found(Addresses.origin(base), id, o.optString("ServerName"), base = base.trimEnd('/'), apart = o.optBoolean("Devices"), api = o.optInt("Api"), version = o.optString("Version"))
             }
         } catch (e: Exception) {
             if (reportFailure || e is kotlinx.coroutines.CancellationException) throw e
             null
+        }
+    }
+
+    /** The link's key for a name and password on a YtsTor. */
+    suspend fun signIn(base: String, name: String, password: String): String {
+        val body = JSONObject().put("name", name).put("password", password).toString().toRequestBody("application/json".toMediaType())
+        return clientFor(Addresses.host(base)).newCall(Request.Builder().url("$base/v1/signin").post(body).build()).await().use { r ->
+            if (!r.isSuccessful) throw IOException("YtsTor HTTP ${r.code}")
+            JSONObject(r.body.string()).getString("key")
         }
     }
 
@@ -123,6 +136,7 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         }
         launch { verify("127.0.0.1") }
         launch { nsdHosts(3000).forEach { host -> launch { verify(host) } } }
+        launch { nsdHosts(3000, Yts.SERVICE_TYPE).forEach { host -> check("http://${bracket(host)}:${AurelLink.GATEWAY_PORT}${Yts.ROOT}")?.let { send(it) } } }
         own.forEach { local ->
             launch { jellyfinBroadcast(local) { host -> launch { verify(host) } } }
         }
@@ -217,11 +231,11 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
 
     /** Hosts that announce `_aurel._tcp` (Aurel Server 5.1.70 and later) within [timeoutMs]. */
     @Suppress("DEPRECATION")
-    private suspend fun nsdHosts(timeoutMs: Long): List<String> {
+    private suspend fun nsdHosts(timeoutMs: Long, type: String = SERVICE_TYPE): List<String> {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return emptyList()
         val out = ArrayList<String>()
         withTimeoutOrNull(timeoutMs) {
-            nsd.announced(SERVICE_TYPE).collect { info -> info.host?.hostAddress?.let { if (Addresses.v4(it) != null) out += it } }
+            nsd.announced(type).collect { info -> info.host?.hostAddress?.let { if (Addresses.v4(it) != null) out += it } }
         }
         return out.distinct()
     }
