@@ -26,6 +26,8 @@
         <!-- Aurel Server on the same phone hands over its watch link (sign-in with no input). -->
         <package android:name="com.medram.aurelserver" />
         <provider android:authorities="com.medram.aurelserver.player" />
+        <package android:name="com.medram.ytstor" />
+        <provider android:authorities="com.medram.ytstor.player" />
         <!-- The search page offers the microphone only where something listens. -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />

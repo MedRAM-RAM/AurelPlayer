@@ -70,7 +70,7 @@ fun ServerScreen(actions: Actions, onBack: () -> Unit) {
             }
         }
     }
-    val app = remember { ctx.packageManager.getLaunchIntentForPackage(AurelLink.SERVER_PACKAGE) }
+    val app = remember { ctx.packageManager.getLaunchIntentForPackage(ctx.app.here.appPackage ?: AurelLink.SERVER_PACKAGE) }
     ServerContent(host, status, actions, onOpen = app?.let { { runCatching { ctx.startActivity(it) }; Unit } }, onBack) { part -> aurel.start(part); tick++ }
 }
 

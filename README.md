@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.25 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) shows each title as its logo with the ratings of several sites under it, and makes Play a plain triangle.
+**Latest release** [3.0.26 beta](https://github.com/MedRAM-RAM/AurelPlayer/releases) signs in with one tap on a phone that runs YtsTor.
 
 Stable Downloader addresses starting with 2.14.3
 

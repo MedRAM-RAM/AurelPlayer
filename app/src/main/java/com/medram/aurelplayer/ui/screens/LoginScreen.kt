@@ -122,11 +122,11 @@ fun LoginScreen() {
     val errDown = stringResource(R.string.login_error_server_down)
     val errLocal = stringResource(R.string.login_error_local)
     val linkIntent = remember { Intent(ACTION_LINK_PLAYER).setPackage(AurelLink.SERVER_PACKAGE) }
-    val serverOnPhone = remember { runCatching { ctx.packageManager.resolveActivity(linkIntent, 0) != null }.getOrDefault(false) }
     var autoTried by rememberSaveable { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<ServerLocator.Found>>(emptyList()) }
 
     val here = ctx.app.here
+    val serverOnPhone = remember { here.answers || runCatching { ctx.packageManager.resolveActivity(linkIntent, 0) != null }.getOrDefault(false) }
     val joiningHere by people.joiningHere.collectAsState()
     var residents by remember { mutableStateOf<List<ServerHere.Person>>(emptyList()) }
     var starting by remember { mutableStateOf(false) }

@@ -1,8 +1,3 @@
-What's new in 3.0.25
+What's new in 3.0.26
 
-- Movie and series pages are arranged anew. Both designs show the title as its logo.
-- Under the title are the ratings, each with the mark of its site: TMDB and Rotten Tomatoes from your server, and IMDb on Aurel Server if you may ask for titles.
-- Play is now just its triangle, a little larger than the buttons beside it.
-- Cover: the ratings are large numbers, Play leads the row of buttons, and the year is in the corner of the picture.
-- Poster: the year is above the logo, Play is in the middle of the buttons, and the cast is below them.
-- The quality, sound, file size and subtitles are lower down, with the other details.
+- On a phone that runs YtsTor, the sign-in page lists its accounts, and one tap signs in without typing an address or a password.
