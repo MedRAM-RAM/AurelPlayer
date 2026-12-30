@@ -5,6 +5,7 @@ import com.medram.aurelplayer.core.JellyfinClient.Welcome
 import com.medram.aurelplayer.core.Refusal
 import com.medram.aurelplayer.core.Refused
 import com.medram.aurelplayer.core.Session
+import com.medram.aurelplayer.core.Yts
 import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.ui.looks.attempt
 import com.medram.aurelplayer.ui.screens.ScreenCache
@@ -27,14 +28,15 @@ class Accounts(private val app: AurelApp, scope: CoroutineScope) {
     /** The page that asks who is watching stands before everything else. A television is shared more often than a phone. */
     val choosing = MutableStateFlow(all.value.size > 1 && (asksWho.value ?: app.isTelevision()))
 
-    /** The sign-in page goes straight to the library on this device. */
-    val joiningHere = MutableStateFlow(false)
+    /** The sign-in page goes straight to the library of this server on this device. */
+    val joiningHere = MutableStateFlow<ServerHere.Server?>(null)
 
-    /** Aurel Server on this device sent its owner here. Whoever is signed in there already just goes on. */
-    fun joinHere() {
+    /** A server app on this device ([pkg], Aurel Server when it does not say) sent its owner here. Whoever is signed in there already just goes on. */
+    fun joinHere(pkg: String? = null) {
+        val server = ServerHere.Server.entries.firstOrNull { it.pkg == pkg } ?: ServerHere.Server.AUREL
         val now = app.client.session
-        if (now != null && now.isAurelLink && Addresses.isLoopback(Addresses.host(now.serverUrl))) return
-        joiningHere.value = true
+        if (now != null && now.isAurelLink && Addresses.isLoopback(Addresses.host(now.serverUrl)) && Yts.isLink(now.serverUrl) == (server == ServerHere.Server.YTSTOR)) return
+        joiningHere.value = server
         choosing.value = true
     }
 

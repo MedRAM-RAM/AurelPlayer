@@ -1,8 +1,7 @@
-What's new in 3.0.3
+What's new in 3.0.31
 
-- Movie and series pages have two new designs, Cover and Poster, with the title as its logo, each site's rating under it, and a smaller Play button.
-- Two looks: Classic and the new Stage, with a redesigned picture-first home on phone and television. Wall and Index are now part of Stage.
-- The player has two designs, plain buttons and logos. Subtitles, sound, quality and speed are in one panel.
-- Television navigation can stand at the top, right or left. The phone bar shows the open place in a white pill.
-- The glass effect is gone, and posters on the television no longer show through the bars.
-- Connects to YtsTor 1.1.1: it is found on the home network, and signs in with one tap on the same phone, with a link, or with a name and password.
+- Sign in to YtsTor with one tap: pick the server by its name, then allow the request in YtsTor. A name and password still work.
+- With Aurel Server and YtsTor on the same device, the sign-in page shows the people of both.
+- YtsTor is found on the home network whatever port it uses, and found again when that port changes.
+- The server address field also takes a sign-in link, and links work without http:// in front.
+- When a server app on this device is closed, its card opens it.

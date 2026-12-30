@@ -234,7 +234,9 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
             if (!Regex(":\\d+$").containsMatchIn(withScheme.substringAfter("://").substringBefore('/'))) {
                 add(withScheme.replaceFirst(Regex("^(https?://[^/]+)"), "$1:8096"))
             }
-            if (!Yts.isRoot(withScheme)) add(Addresses.origin(withScheme).let { if (Regex(":\\d+$").containsMatchIn(it)) it else "$it:${AurelLink.GATEWAY_PORT}" } + Yts.ROOT)
+            if (!Yts.isRoot(withScheme)) Addresses.origin(withScheme).let { o ->
+                if (Regex(":\\d+$").containsMatchIn(o)) add(o + Yts.ROOT) else Yts.PORTS.forEach { add("$o:$it" + Yts.ROOT) }
+            }
         }
         val found = ServerLocator.race(candidates) { locator.check(it) } ?: throw java.io.IOException("No server")
         networks.bindFor(Addresses.host(found.base))
@@ -267,6 +269,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     }
 
     suspend fun quickConnectLogin(server: ServerLocator.Found, secret: String): Session = io(retry = false) {
+        if (Yts.isRoot(server.base)) return@io linkLogin(server.base + "/k/" + locator.allowedKey(server.base, secret), server.serverId)
         api.update(baseUrl = server.base, accessToken = null)
         val r = api.authenticationApi.authenticateWithQuickConnect(QuickConnectDto(secret = secret)).content
         Session(server.base, server.name.ifEmpty { "Jellyfin" }, r.user!!.id, r.user!!.name.orEmpty(), r.accessToken!!, server.serverId, listOf(server.origin))

@@ -60,7 +60,7 @@ class MainActivity : AurelActivity() {
         if (savedInstanceState == null) {
             openRemote = intent.remote()
             openTitle = intent.title()
-            if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere()
+            if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere(intent.getStringExtra(EXTRA_LINK_SERVER))
         }
         askNotificationsOnce()
         setContent {
@@ -113,7 +113,7 @@ class MainActivity : AurelActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloads = true
         intent.title()?.let { openTitle = it }
         intent.remote()?.let { openRemote = it }
-        if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere()
+        if (intent.getBooleanExtra(EXTRA_LINK_HERE, false)) app.accounts.joinHere(intent.getStringExtra(EXTRA_LINK_SERVER))
     }
 
     override fun onResume() {
@@ -149,6 +149,8 @@ class MainActivity : AurelActivity() {
         const val EXTRA_SERVER = "server"
         /** Aurel Server on this device sends its owner here to be signed in. */
         const val EXTRA_LINK_HERE = "link_here"
+        /** The package of the server that sends; Aurel Server sends none. */
+        const val EXTRA_LINK_SERVER = "link_server"
         const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
         const val EXTRA_REMOTE = "remote"
         const val EXTRA_REMOTE_NAME = "remote_name"

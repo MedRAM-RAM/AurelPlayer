@@ -102,6 +102,13 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         }
     }
 
+    /** The link's key once the owner of a YtsTor allowed the number that belongs to [secret]. */
+    suspend fun allowedKey(base: String, secret: String): String =
+        clientFor(Addresses.host(base)).newCall(Request.Builder().url("$base/v1/pair/$secret").build()).await().use { r ->
+            if (!r.isSuccessful) throw IOException("YtsTor HTTP ${r.code}")
+            JSONObject(r.body.string()).getString("key")
+        }
+
     // Never include a watch key in discovery. A public ID filters candidates, it is not authentication.
     suspend fun candidate(s: Session, origin: String): Found? {
         if (s.serverId.isBlank()) return null
@@ -116,12 +123,13 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
     suspend fun locate(s: Session): Found? {
         if (s.serverId.isBlank()) return null
         val port = Addresses.port(s.serverUrl, if (s.isAurelLink) AurelLink.GATEWAY_PORT else AurelLink.JELLYFIN_PORT)
-        val loopback = "http://127.0.0.1:$port"
-        val saved = (listOf(loopback, s.origin) + s.addresses).distinct()
+        // YtsTor takes another port when Aurel Server comes to live beside it.
+        val ports = if (Yts.isLink(s.serverUrl)) (listOf(port) + Yts.PORTS).distinct() else listOf(port)
+        val saved = (ports.map { "http://127.0.0.1:$it" } + s.origin + s.addresses).distinct()
         race(saved) { candidate(s, it) }?.let { return it }
         // Without a local network there are no neighbours to ask.
         if (s.serverUrl.startsWith("https://") || nets.ownAddresses().isEmpty()) return null
-        val others = nearbyHosts(port).map { "http://$it:$port" }.filter { it !in saved }
+        val others = (if (Yts.isLink(s.serverUrl)) nearbyYts(ports) else nearbyHosts(port).map { "http://$it:$port" }).filter { it !in saved }
         return race(others) { candidate(s, it) }
     }
 
@@ -136,7 +144,17 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         }
         launch { verify("127.0.0.1") }
         launch { nsdHosts(3000).forEach { host -> launch { verify(host) } } }
-        launch { nsdHosts(3000, Yts.SERVICE_TYPE).forEach { host -> check("http://${bracket(host)}:${AurelLink.GATEWAY_PORT}${Yts.ROOT}")?.let { send(it) } } }
+        // YtsTor: on this device, as it announces itself, and at its usual ports where a router keeps announcements back.
+        val asked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        suspend fun yts(host: String, port: Int) {
+            val origin = "http://${if (host in own) "127.0.0.1" else bracket(host)}:$port"
+            if (asked.add(origin)) check(origin + Yts.ROOT)?.let { send(it) }
+        }
+        Yts.PORTS.forEach { port ->
+            launch { yts("127.0.0.1", port) }
+            launch { scan(port) { yts(it, port) } }
+        }
+        launch { ytsAnnounced(5000) { host, port -> launch { yts(host, port) } } }
         own.forEach { local ->
             launch { jellyfinBroadcast(local) { host -> launch { verify(host) } } }
         }
@@ -201,6 +219,26 @@ class ServerLocator(context: Context, private val nets: LocalNetworks) {
         val announced = async { nsdHosts(2500) }
         val scanned = async { scan(port) }
         (announced.await() + scanned.await()).distinct()
+    }
+
+    /** Origins where a YtsTor may answer on this device's local networks. */
+    private suspend fun nearbyYts(ports: List<Int>): List<String> = coroutineScope {
+        val origins = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        launch { ytsAnnounced(2500) { host, port -> origins += "http://${bracket(host)}:$port" } }
+        ports.forEach { port -> launch { scan(port).forEach { origins += "http://$it:$port" } } }
+        coroutineContext[kotlinx.coroutines.Job]!!.children.toList().joinAll()
+        origins.toList()
+    }
+
+    /** Each YtsTor that announces itself within [timeoutMs], as soon as it is heard, with the port it says. */
+    @Suppress("DEPRECATION")
+    private suspend fun ytsAnnounced(timeoutMs: Long, heard: (String, Int) -> Unit) {
+        val nsd = app.getSystemService(NsdManager::class.java) ?: return
+        withTimeoutOrNull(timeoutMs) {
+            nsd.announced(Yts.SERVICE_TYPE).collect { info ->
+                info.host?.hostAddress?.takeIf { Addresses.v4(it) != null && info.port in 1..65535 }?.let { heard(it, info.port) }
+            }
+        }
     }
 
     private suspend fun scan(port: Int, onFound: suspend (String) -> Unit = {}): List<String> = withContext(Dispatchers.IO) {

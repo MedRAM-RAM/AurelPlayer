@@ -230,7 +230,8 @@ class AccountsTest {
         override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
     }
 
-    private fun provide(say: (String, String?) -> Bundle) = Provider(say).also { ShadowContentResolver.registerProviderInternal(ServerHere.AUTHORITY, it) }
+    private fun provide(authority: String = ServerHere.AUTHORITY, say: (String, String?) -> Bundle) =
+        Provider(say).also { ShadowContentResolver.registerProviderInternal(authority, it) }
 
     private fun says(vararg pairs: Pair<String, Any>) = Bundle().apply { pairs.forEach { (k, v) -> if (v is Int) putInt(k, v) else putString(k, v as String) } }
 
@@ -252,6 +253,20 @@ class AccountsTest {
         assertEquals("${server.url}/k/$key", session.serverUrl)
         assertEquals(salma.userId, session.userId)
         assertEquals(listOf("people", "people", "link 2"), provider.asked)
+    }
+
+    @Test fun twoServersOnThisDeviceAreAskedApart() {
+        provide { _, _ -> says("people" to """[{"id":"1","name":"Ram"}]""") }
+        provide(ServerHere.Server.YTSTOR.authority) { _, _ -> says("people" to """[{"id":"9","name":"Sara"}]""") }
+        val all = run { ServerHere.Server.entries.flatMap { app.here.people(it) } }
+        assertEquals(listOf(ServerHere.Server.AUREL to "Ram", ServerHere.Server.YTSTOR to "Sara"), all.map { it.server to it.name })
+    }
+
+    @Test fun aServerAppSendsItsOwnerToItsOwnLibrary() {
+        app.accounts.joinHere("com.medram.ytstor")
+        assertEquals(ServerHere.Server.YTSTOR, app.accounts.joiningHere.value)
+        app.accounts.joinHere(null)
+        assertEquals("Aurel Server sends no name", ServerHere.Server.AUREL, app.accounts.joiningHere.value)
     }
 
     @Test fun aServerThatRefusesSaysWhy() {
