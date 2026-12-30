@@ -1,3 +1,8 @@
-What's new in 3.0.27
+What's new in 3.0.3
 
-- Connects to YtsTor 1.1.03 over its own protocol: it is found on the home network, and signs in with one tap on the same phone, with a link, or with a name and password.
+- Movie and series pages have two new designs, Cover and Poster, with the title as its logo, each site's rating under it, and a smaller Play button.
+- Two looks: Classic and the new Stage, with a redesigned picture-first home on phone and television. Wall and Index are now part of Stage.
+- The player has two designs, plain buttons and logos. Subtitles, sound, quality and speed are in one panel.
+- Television navigation can stand at the top, right or left. The phone bar shows the open place in a white pill.
+- The glass effect is gone, and posters on the television no longer show through the bars.
+- Connects to YtsTor 1.1.1: it is found on the home network, and signs in with one tap on the same phone, with a link, or with a name and password.
