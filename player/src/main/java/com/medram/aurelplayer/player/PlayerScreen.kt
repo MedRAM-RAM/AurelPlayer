@@ -688,9 +688,9 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                 PlayerDialog(
                     title = stringResource(R.string.player_error),
                     text = err,
-                    confirm = stringResource(if (state.canRetryTranscode) R.string.player_retry_transcode else R.string.player_close),
-                    onConfirm = { if (state.canRetryTranscode) { vm.dismissError(); vm.retryWithTranscode() } else host.close() },
-                    dismiss = if (state.canRetryTranscode) stringResource(R.string.player_close) else null,
+                    confirm = stringResource(if (state.canRetryTranscode) R.string.player_retry_transcode else R.string.tools_retry),
+                    onConfirm = { if (state.canRetryTranscode) { vm.dismissError(); vm.retryWithTranscode() } else vm.tryAgain() },
+                    dismiss = stringResource(R.string.player_close),
                     onDismiss = host::close,
                     modifier = Modifier.align(Alignment.Center),
                 )

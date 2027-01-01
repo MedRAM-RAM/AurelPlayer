@@ -225,6 +225,7 @@ class PlayerViewModel(
     /** The sound track picked before playing, until the file is open and it can be chosen. */
     private var audioPick: Int? = null
     private var lastNetworkRetry = 0L
+    private var networkTries = 0
     private var subtitleJob: Job? = null
     private var fileCount = 0
     private val ear = Ear(client, okHttp)
@@ -361,7 +362,17 @@ class PlayerViewModel(
             }
     }
 
+    /** What could not be opened, to try it again. */
+    private var failed: Pair<UUID, Long?>? = null
+
+    fun tryAgain() {
+        val (id, at) = failed ?: current?.let { it.item.id to player?.currentPosition } ?: return
+        networkTries = 0
+        viewModelScope.launch { load(id, at, forceTranscode = false) }
+    }
+
     private suspend fun load(itemId: UUID, startMs: Long?, forceTranscode: Boolean) {
+        failed = null
         val generation = ++loadGeneration
         pausedDuringSetup = false
         val newTitle = current?.item?.id != itemId
@@ -418,6 +429,7 @@ class PlayerViewModel(
         } catch (e: Exception) {
             if (generation != loadGeneration || !viewModelScope.isActive) return
             follower?.rest()
+            failed = itemId to startMs
             _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
         }
     }
@@ -1186,17 +1198,22 @@ class PlayerViewModel(
         val s = current ?: return
         if (film != null) return skipIntros()
         if (turn != null) follower?.rest()
-        if (error.errorCode in NETWORK_ERRORS && System.currentTimeMillis() - lastNetworkRetry > 20_000) {
+        val now = System.currentTimeMillis()
+        if (now - lastNetworkRetry > 60_000) networkTries = 0
+        if (error.errorCode in NETWORK_ERRORS && networkTries < NETWORK_TRIES) {
             // The server moved (new Wi-Fi, new address) or dropped for a moment: find it and carry on where it was.
-            lastNetworkRetry = System.currentTimeMillis()
+            lastNetworkRetry = now
+            val wait = 2_000L * networkTries++
             val pos = player?.currentPosition ?: 0
             viewModelScope.launch {
+                delay(wait)
+                if (current !== s) return@launch
                 client.relocate()
                 load(s.item.id, pos, forceTranscode = s.method == PlayMethod.TRANSCODE)
             }
             return
         }
-        if (EngineRules.afterError(settings.engine, mpvAvailable, EngineKind.EXO, triedMpv) != null) {
+        if (error.errorCode !in NETWORK_ERRORS && EngineRules.afterError(settings.engine, mpvAvailable, EngineKind.EXO, triedMpv) != null) {
             begin(s, player?.currentPosition ?: 0, EngineKind.MPV, true)
             showSubtitle(state.value.subtitleKey)
             return
@@ -1429,6 +1446,7 @@ class PlayerViewModel(
     }
 
     private companion object {
+        const val NETWORK_TRIES = 4
         val NETWORK_ERRORS = setOf(
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,

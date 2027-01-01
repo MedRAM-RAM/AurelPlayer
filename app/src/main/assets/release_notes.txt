@@ -1,6 +1,6 @@
-What's new in 3.0.32
+What's new in 3.0.33
 
-- Over a network a little slower than the video, playback no longer stops every few seconds. When it stops, it loads more before it goes on: 5 seconds of video, then 15, then 30 if it stops again soon.
-- More of the video is loaded ahead, up to 90 seconds, so short drops of the Wi-Fi pass unnoticed.
-- The playback statistics show how fast the video arrives. Compare it with the bitrate to see whether the network keeps up.
-- While a video is cast from this phone, Aurelio slows its downloads down (Aurelio 1.1.54 or newer).
+- Fixed: videos from Aurelio kept stopping to load, or failed with "Connection timed out". The player asked the phone for the whole library every ten seconds while it played.
+- Pages of an Aurelio library open faster: the same list is no longer fetched several times at once.
+- A connection that went silent is replaced after 10 seconds instead of 30, and the video goes on where it was.
+- When a video cannot be opened, "Try again" stands beside "Close".
