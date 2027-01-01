@@ -75,6 +75,8 @@ class MpvEngine(
     @Volatile private var audioCodec: String? = null
     @Volatile private var channels = 0
     @Volatile private var dropped = 0L
+    @Volatile private var arriving = 0L
+    private val cushion = Cushion()
 
     private var selectedSid = "no"
     private var pending: MediaSpec? = null
@@ -130,6 +132,7 @@ class MpvEngine(
         mpv.observeProperty("audio-codec-name", MpvFormat.MPV_FORMAT_STRING)
         mpv.observeProperty("audio-params/channel-count", MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("frame-drop-count", MpvFormat.MPV_FORMAT_INT64)
+        mpv.observeProperty("cache-speed", MpvFormat.MPV_FORMAT_INT64)
     }
 
     private fun set(name: String, value: String) { runCatching { mpv.setOptionString(name, value) } }
@@ -205,6 +208,8 @@ class MpvEngine(
             "video-params/h" -> { height = value.toInt(); applyCrop() }
             "audio-params/channel-count" -> channels = value.toInt()
             "frame-drop-count" -> dropped = value
+            // With enough ahead nothing is asked for, and what was measured last stands.
+            "cache-speed" -> if (value > 0) arriving = value
         }
     }
 
@@ -222,7 +227,11 @@ class MpvEngine(
     override fun eventProperty(property: String, value: Boolean) {
         when (property) {
             "pause" -> paused = value
-            "paused-for-cache" -> starved = value
+            "paused-for-cache" -> {
+                // By itself mpv goes on with one second, and stops again at once.
+                if (value && !starved && !seeking) cushion.dry(SystemClock.elapsedRealtime()).let { main.post { prop("cache-pause-wait", "${it / 1000}") } }
+                starved = value
+            }
             "seeking" -> seeking = value
         }
         if (property == "eof-reached" && value && loaded) main.post {
@@ -292,6 +301,7 @@ class MpvEngine(
             audioCodec = audioCodec,
             audioChannels = channels.takeIf { it > 0 },
             droppedFrames = dropped.toInt(),
+            speedKbps = (arriving * 8 / 1000).toInt().takeIf { it > 0 },
         )
     }
 

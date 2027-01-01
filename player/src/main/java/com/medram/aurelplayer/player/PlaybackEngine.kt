@@ -69,6 +69,7 @@ data class EngineSnapshot(
     val audioCodec: String? = null,
     val audioChannels: Int? = null,
     val droppedFrames: Int = 0,
+    val speedKbps: Int? = null,
 )
 
 interface EngineListener {

@@ -55,6 +55,7 @@
     <string name="stats_container">Contêiner</string>
     <string name="stats_dropped">Quadros perdidos</string>
     <string name="stats_buffer">Em buffer</string>
+    <string name="stats_speed">Velocidade de chegada</string>
     <string name="tag_forced">Forçadas</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Assina &amp; músicas</string>

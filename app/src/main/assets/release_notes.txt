@@ -1,7 +1,6 @@
-What's new in 3.0.31
+What's new in 3.0.32
 
-- Sign in to YtsTor with one tap: pick the server by its name, then allow the request in YtsTor. A name and password still work.
-- With Aurel Server and YtsTor on the same device, the sign-in page shows the people of both.
-- YtsTor is found on the home network whatever port it uses, and found again when that port changes.
-- The server address field also takes a sign-in link, and links work without http:// in front.
-- When a server app on this device is closed, its card opens it.
+- Over a network a little slower than the video, playback no longer stops every few seconds. When it stops, it loads more before it goes on: 5 seconds of video, then 15, then 30 if it stops again soon.
+- More of the video is loaded ahead, up to 90 seconds, so short drops of the Wi-Fi pass unnoticed.
+- The playback statistics show how fast the video arrives. Compare it with the bitrate to see whether the network keeps up.
+- While a video is cast from this phone, Aurelio slows its downloads down (Aurelio 1.1.54 or newer).

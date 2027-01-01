@@ -55,6 +55,7 @@
     <string name="stats_container">容器</string>
     <string name="stats_dropped">ドロップフレーム</string>
     <string name="stats_buffer">バッファ済み</string>
+    <string name="stats_speed">受信速度</string>
     <string name="tag_forced">強制</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">標識と歌</string>

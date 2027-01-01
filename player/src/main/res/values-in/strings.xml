@@ -55,6 +55,7 @@
     <string name="stats_container">Kontainer</string>
     <string name="stats_dropped">Frame terlewat</string>
     <string name="stats_buffer">Dalam penyangga</string>
+    <string name="stats_speed">Kecepatan terima</string>
     <string name="tag_forced">Paksa</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Tanda &amp; lagu</string>

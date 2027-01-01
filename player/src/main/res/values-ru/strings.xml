@@ -55,6 +55,7 @@
     <string name="stats_container">контейнер</string>
     <string name="stats_dropped">Пропущенные кадры</string>
     <string name="stats_buffer">В буфере</string>
+    <string name="stats_speed">Скорость приёма</string>
     <string name="tag_forced">Принудительные</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Знаки и песни</string>

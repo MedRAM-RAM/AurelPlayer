@@ -55,6 +55,7 @@
     <string name="stats_container">कंटेनर</string>
     <string name="stats_dropped">छूटे हुए फ़्रेम</string>
     <string name="stats_buffer">बफ़र किया गया</string>
+    <string name="stats_speed">प्राप्ति की गति</string>
     <string name="tag_forced">अनिवार्य</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">संकेत और गीत</string>

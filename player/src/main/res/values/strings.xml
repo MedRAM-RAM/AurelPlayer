@@ -55,6 +55,7 @@
     <string name="stats_container">Container</string>
     <string name="stats_dropped">Dropped frames</string>
     <string name="stats_buffer">Buffered</string>
+    <string name="stats_speed">Arrives at</string>
     <string name="tag_forced">Forced</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Signs &amp; songs</string>

@@ -151,6 +151,8 @@ internal class LocalMedia(
         }
         val hls = url.encodedPath.endsWith(".m3u8", ignoreCase = true)
         val request = Request.Builder().url(url).header("Authorization", auth).header("Accept-Encoding", "identity")
+            // It goes on to a screen in the house, which the server beside this app cannot see from the address.
+            .header("X-Aurel-Screen", "1")
         // Some Jellyfin video endpoints only accept GET. A one-byte probe gives the full size for HEAD.
         val clock = clocks[url]
         if (!hls && clock == null) {

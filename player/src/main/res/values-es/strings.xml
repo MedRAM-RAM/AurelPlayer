@@ -55,6 +55,7 @@
     <string name="stats_container">Contenedor</string>
     <string name="stats_dropped">Fotogramas perdidos</string>
     <string name="stats_buffer">En búfer</string>
+    <string name="stats_speed">Velocidad de llegada</string>
     <string name="tag_forced">Forzados</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Signos &amp;quot; canciones</string>
