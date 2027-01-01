@@ -55,6 +55,7 @@
     <string name="stats_container">Container</string>
     <string name="stats_dropped">Ausgelassene Frames</string>
     <string name="stats_buffer">Gepuffert</string>
+    <string name="stats_speed">Kommt an mit</string>
     <string name="tag_forced">Erzwungen</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Zeichen und Lieder</string>

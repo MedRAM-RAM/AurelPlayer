@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.3](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) brings the new title pages, the Stage look and a connection to YtsTor. The beta 3.0.31 signs in to YtsTor with one tap, by its name.
+**Latest release** [3.0.3](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) brings the new title pages, the Stage look and a connection to YtsTor. The beta 3.0.32 no longer stops to load every few seconds over a slow network.
 
 Stable Downloader addresses starting with 2.14.3
 

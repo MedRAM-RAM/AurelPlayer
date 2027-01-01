@@ -303,3 +303,10 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **Where there are episodes** the head is shorter and the faces come after them, so the episodes show from the first screen.
 - **The picture reaches the top of a television** (the owner's word): the places at the top lie over it (`Placed`, `LocalHead`). Once the page has moved
   up, its ground stands behind them again, and `ClearOfPlaces` keeps what the remote reaches from under them. Other pages keep clear of the places.
+
+## Loading ahead (3.0.32)
+- **After a stop, more is waited for** (`Cushion`, both engines): 5, 15, then 30 seconds, and 5 again after five calm minutes. Media3 goes on with two seconds
+  and mpv with one, which over a network slightly slower than the film is a stop every few seconds.
+- **ExoPlayer keeps 90 seconds ahead** (`PatientLoad`), at most two fifths of the heap; `largeHeap` gives televisions room for it.
+- **Aurelio slows its downloads** while another device reads a video from it. A cast from this phone reaches it from 127.0.0.1, so `LocalMedia` says so with
+  `X-Aurel-Screen`.

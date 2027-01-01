@@ -95,6 +95,8 @@ data class PlayerStats(
     val range: String? = null,
     val droppedFrames: Int = 0,
     val bufferedSec: Int = 0,
+    /** How fast the film last arrived. */
+    val speedKbps: Int? = null,
 )
 
 /** How many pictures the film has in a second. */
@@ -310,6 +312,8 @@ class PlayerViewModel(
         viewModelScope.launch { toFilm() }
     }
 
+    private val meter = Meter()
+
     private fun buildPlayer(s: PlayerSettings): ExoPlayer {
         val ctx = getApplication<Application>()
         val renderers = DefaultRenderersFactory(ctx)
@@ -321,16 +325,17 @@ class PlayerViewModel(
             // Lets a Dolby Vision stream fall back to the HEVC (HDR10) decoder when needed.
             .setEnableDecoderFallback(s.doviFallback)
         val http = OkHttpDataSource.Factory(okHttp)
+            .setTransferListener(meter)
             .setDefaultRequestProperties(mapOf("Authorization" to client.authHeader()))
         val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http))
         val load = if (s.cacheMb > 0) {
             DefaultLoadControl.Builder()
                 .setTargetBufferBytes(s.cacheMb * 1024 * 1024)
-                .setBufferDurationsMs(30_000, 600_000, 2_500, 5_000)
+                .setBufferDurationsMs(30_000, 600_000, 2_500, 10_000)
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .build()
         } else {
-            DefaultLoadControl()
+            PatientLoad()
         }
         val step = s.seekStepSec * 1000L
         return ExoPlayer.Builder(ctx, renderers)
@@ -944,6 +949,7 @@ class PlayerViewModel(
             val ahead = snap?.bufferedMs ?: (p.bufferedPosition - pos).coerceAtLeast(0)
             val rest = (p.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE) - pos
             if (!s.local && p.playWhenReady && ahead < minOf(COMFORT_MS, rest - 1_000)) client.hurry()
+            meter.look(mpv == null && !s.local && exo?.isLoading == true, SystemClock.elapsedRealtime())
             val v = exo?.videoFormat
             val a = exo?.audioFormat
             _state.update {
@@ -961,6 +967,7 @@ class PlayerViewModel(
                         range = s.videoRange,
                         droppedFrames = snap?.droppedFrames ?: dropped,
                         bufferedSec = (ahead / 1000).toInt(),
+                        speedKbps = if (s.local) null else if (snap != null) snap.speedKbps else meter.kbps,
                     ),
                 )
             }

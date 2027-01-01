@@ -1356,6 +1356,7 @@ private fun StatsPanel(state: PlayerUiState, modifier: Modifier) {
         stringResource(R.string.stats_container) to (s.container ?: "—"),
         stringResource(R.string.stats_dropped) to s.droppedFrames.toString(),
         stringResource(R.string.stats_buffer) to "${s.bufferedSec}s",
+        stringResource(R.string.stats_speed) to (s.speedKbps?.let { "$it kbps" } ?: "—"),
     )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(modifier) {

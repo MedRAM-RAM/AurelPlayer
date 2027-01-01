@@ -55,6 +55,7 @@
     <string name="stats_container">Conteneur</string>
     <string name="stats_dropped">Images perdues</string>
     <string name="stats_buffer">En mémoire tampon</string>
+    <string name="stats_speed">Débit reçu</string>
     <string name="tag_forced">Forcés</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">Signes et chansons</string>

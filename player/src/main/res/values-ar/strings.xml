@@ -55,6 +55,7 @@
     <string name="stats_container">الحاوية</string>
     <string name="stats_dropped">إطارات مفقودة</string>
     <string name="stats_buffer">المخزّن</string>
+    <string name="stats_speed">سرعة الوصول</string>
     <string name="tag_forced">مفروضة</string>
     <string name="tag_sdh">لضعاف السمع</string>
     <string name="tag_signs">لافتات وأغانٍ</string>

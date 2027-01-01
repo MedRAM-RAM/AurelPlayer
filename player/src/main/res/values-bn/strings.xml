@@ -55,6 +55,7 @@
     <string name="stats_container">পাত্রে</string>
     <string name="stats_dropped">বাদ পড়া ফ্রেম</string>
     <string name="stats_buffer">বাফার করা হয়েছে</string>
+    <string name="stats_speed">আসার গতি</string>
     <string name="tag_forced">বাধ্যতামূলক</string>
     <string name="tag_sdh">SDH</string>
     <string name="tag_signs">চিহ্ন ও গান</string>
