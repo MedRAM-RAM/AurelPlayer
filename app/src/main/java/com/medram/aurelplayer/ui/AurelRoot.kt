@@ -310,7 +310,7 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
             ElsewhereBar(stack.top, stack::push)
             GroupBar(stack.top, stack::push)
         }) {
-            UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize()) { BesidePlaces(stack, tv, stack.entries.size == 1, rail, { onRail = it }) {
+            UpdateTop(updater, shown = !tv && stack.entries.size == 1, ground = { page }, modifier = Modifier.fillMaxSize()) { BesidePlaces(stack, tv, true, rail, { onRail = it }) {
                 LaunchedEffect(Unit) { updater.checkIfDue() }
                 val depth = stack.entries.size
                 AnimatedContent(

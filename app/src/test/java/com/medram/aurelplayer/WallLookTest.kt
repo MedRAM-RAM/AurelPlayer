@@ -51,6 +51,8 @@ class WallLookTest : LookTest(Look.WALL) {
     @Config(qualifiers = TV)
     fun backOpensTheBar() = assertBackOpensTheBar()
 
+    @Test fun fixedAcrossPages() = persistentBar()
+
     @Test
     fun theFocusedPosterOpensInPlaceAndGrowsIntoItsPage() {
         open()

@@ -30,7 +30,6 @@
     <string name="bar_float">悬浮</string>
     <string name="bar_ground">颜色</string>
     <string name="bar_page">页面的情况也一样</string>
-    <string name="bar_outline">仅概述</string>
     <string name="bar_raised">轻度</string>
     <string name="bar_white">白色</string>
     <string name="bar_size">大小</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">距离边缘</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">在页面旁边</string>
-    <string name="bar_fixed">在这个布局中,条是主页顶部的一部分. 通过经典布局,它可以站在任何侧面.</string>
 </resources>

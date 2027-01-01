@@ -30,7 +30,6 @@
     <string name="bar_float">عائم</string>
     <string name="bar_ground">اللون</string>
     <string name="bar_page">لون الصفحة</string>
-    <string name="bar_outline">إطار فقط</string>
     <string name="bar_raised">أفتح قليلًا</string>
     <string name="bar_white">أبيض</string>
     <string name="bar_size">الحجم</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">البعد عن الحافة</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">بجانب الصفحة</string>
-    <string name="bar_fixed">في هذا الترتيب يكون الشريط جزءًا من أعلى الصفحة الرئيسية. مع الترتيب الكلاسيكي يمكن وضعه في أي جهة.</string>
 </resources>

@@ -30,7 +30,6 @@
     <string name="bar_float">तैरती</string>
     <string name="bar_ground">रंग</string>
     <string name="bar_page">पृष्ठ के समान ही</string>
-    <string name="bar_outline">केवल रूपरेखा</string>
     <string name="bar_raised">हल्का</string>
     <string name="bar_white">सफेद</string>
     <string name="bar_size">आकार</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">किनारे से दूरी</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">पृष्ठ के पास</string>
-    <string name="bar_fixed">इस लेआउट में बार मुख्य पृष्ठ के शीर्ष का हिस्सा है। क्लासिक लेआઉટ के साथ यह किसी भी पक्ष पर खड़ा हो सकता है।</string>
 </resources>

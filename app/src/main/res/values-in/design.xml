@@ -30,7 +30,6 @@
     <string name="bar_float">Mengambang</string>
     <string name="bar_ground">Warna</string>
     <string name="bar_page">Sama seperti halaman</string>
-    <string name="bar_outline">Hanya gambar</string>
     <string name="bar_raised">Lebih ringan</string>
     <string name="bar_white">Putih</string>
     <string name="bar_size">Ukuran</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">Jarak dari tepi</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Di samping halaman</string>
-    <string name="bar_fixed">Dalam tata letak ini bar adalah bagian atas halaman utama. Dengan tata letak klasik itu dapat berdiri di sisi mana saja.</string>
 </resources>

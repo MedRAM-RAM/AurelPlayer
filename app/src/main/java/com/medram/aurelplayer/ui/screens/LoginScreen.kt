@@ -341,7 +341,7 @@ fun LoginScreen() {
         }
         androidx.compose.runtime.key(mode) {
             Column(
-                Modifier.widthIn(max = if (tv) 540.dp else 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
+                Modifier.widthIn(max = if (tv) 540.dp else 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = com.medram.aurelplayer.ui.LocalFoot.current).padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

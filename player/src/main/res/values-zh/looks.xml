@@ -88,4 +88,5 @@
     <string name="design_shade">按钮后变暗</string>
     <string name="design_light">浅色</string>
     <string name="design_strong">强大</string>
+    <string name="design_requires">需要%1$s</string>
 </resources>

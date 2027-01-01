@@ -1,6 +1,6 @@
-What's new in 2.14.23
+What's new in 2.14.24
 
-- Find more TVs and keep casting through brief playback interruptions. Aurel Player can retry in compatible mode and offers recovery options when playback fails.
-- Recognize casting by the screen and wireless waves. The people icon is reserved for group viewing and actors.
-- Preview design changes before saving with Apply. You can discard changes when leaving.
-- Navigate with Home, Search, Library and Settings. Find Favorites in Library.
+- Keep navigation in reach on TV, including on title pages. Press Menu to jump to the top bar in Wall and Index. Choose Library, Favorites or both.
+- Keep the page visible around the floating bar during playback. Landscape touch screens now show the bottom bar too.
+- Preview appearance changes with the same navigation as the app. Unavailable controls stay in place.
+- Apply changes independently to pages, navigation, libraries and the player, even when leaving the editor immediately.

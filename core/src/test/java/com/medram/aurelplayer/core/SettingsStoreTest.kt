@@ -39,6 +39,27 @@ class SettingsStoreTest {
         assertEquals(Look.INDEX, settings.currentUi().look)
     }
 
+    @Test fun allDesignFieldsSurviveIndependentWritesAndUnknownKeys() = runTest(UnconfinedTestDispatcher()) {
+        val file = File.createTempFile("appearance", ".preferences_pb").also { it.delete() }
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val key = stringPreferencesKey("app_parts")
+        data.edit { it[key] = "future=1,barAlign=END,bar=ISLAND,tiles=NEW" }
+        val store = SettingsStore(data)
+        val custom = AppParts(
+            0xFF112233, 13, 0xFF004455, AppParts.Bar.FLOAT, AppParts.BarGround.PAGE, AppParts.Names.OPEN,
+            120, 25, AppParts.Side.BOTTOM, AppParts.Tiles.SQUARE, PlayerParts.Size.SMALL, AppParts.TileName.NONE,
+            AppParts.Titles.STILLS, PlayerParts.Size.LARGE, AppParts.Caption.NAME, false, true, 80, AppParts.TopPlaces.BOTH,
+        )
+        assertEquals(custom, AppParts.decode(custom.encode()))
+        store.updateUi { it.copy(app = it.app.withBar(custom)) }
+        assertTrue(data.data.first()[key]!!.contains("tiles=NEW"))
+        store.updateUi { it.copy(app = it.app.withLibraries(custom)) }
+        store.updateUi { it.copy(app = it.app.withPages(custom)) }
+        store.updateUi { it.copy(look = Look.CLASSIC, playerLook = Look.INDEX) }
+        assertEquals(custom, SettingsStore(data).currentUi().app)
+        assertTrue(data.data.first()[key]!!.contains("future=1,barAlign=END"))
+    }
+
     private fun store(scope: TestScope): SettingsStore {
         val file = File.createTempFile("settings", ".preferences_pb").also { it.delete() }
         return SettingsStore(PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { file })

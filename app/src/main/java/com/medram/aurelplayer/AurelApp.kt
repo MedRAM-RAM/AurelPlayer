@@ -40,6 +40,7 @@ import com.medram.aurelplayer.wishes.Asks
 import com.medram.aurelplayer.wishes.tellAsked
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -215,6 +216,8 @@ class AurelApp : Application(), SingletonImageLoader.Factory {
         super.onConfigurationChanged(newConfig)
         Language.apply(this)
     }
+
+    internal fun saveDesign(change: (UiSettings) -> UiSettings) = scope.async { settings.updateUi(change) }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var check: Job? = null

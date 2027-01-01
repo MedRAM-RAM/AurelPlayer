@@ -30,7 +30,6 @@
     <string name="bar_float">Flotante</string>
     <string name="bar_ground">Color</string>
     <string name="bar_page">Igual que la página</string>
-    <string name="bar_outline">Esbozo únicamente</string>
     <string name="bar_raised">Más claro</string>
     <string name="bar_white">Blanco</string>
     <string name="bar_size">Tamaño</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">Distancia del borde</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Al lado de la página</string>
-    <string name="bar_fixed">En este diseño la barra es parte de la parte superior de la página de inicio. Con el diseño clásico puede permanecer en cualquier lado.</string>
 </resources>

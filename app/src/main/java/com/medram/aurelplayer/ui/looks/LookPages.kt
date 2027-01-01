@@ -66,7 +66,7 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
     var held by remember { mutableStateOf<Item?>(null) }
     when (val state = load.state) {
         Load.Loading -> Waiting(wide)
-        is Load.Fail -> Notice(wide, actions, stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
+        is Load.Fail -> Notice(stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
         is Load.Ok -> {
             // Where the rows' names stand side by side they are the short ones on every screen.
             val long = wide && look != Look.INDEX && (tv || look != Look.WALL)
@@ -80,7 +80,7 @@ internal fun LookHome(load: Loaded<Home>, go: Actions) {
             val more = rememberMore(ui.rows)
             val rows = remember(state.value, more, ui.rows, names.resume) { arrange(shelves(state.value, names, more), ui.rows) { it.key } }
             when {
-                rows.isEmpty() -> Notice(wide, actions, stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
+                rows.isEmpty() -> Notice(stringResource(R.string.home_empty), null, stringResource(R.string.retry), load.reload)
                 look == Look.WALL && tv -> WallHome(rows, actions, onHold = { held = it })
                 look == Look.WALL -> WallTouch(rows, actions, onHold = { held = it }, onRefresh = load.reload)
                 look == Look.INDEX && wide -> IndexHome(rows, actions, onHold = { held = it })
@@ -123,7 +123,7 @@ internal fun LookTitle(load: Loaded<Item>, go: Actions, onBack: () -> Unit, page
     var held by remember { mutableStateOf<Item?>(null) }
     when (val state = load.state) {
         Load.Loading -> Waiting(wide)
-        is Load.Fail -> Notice(wide, null, stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
+        is Load.Fail -> Notice(stringResource(R.string.error_load), state.message, stringResource(R.string.retry), load.reload)
         is Load.Ok -> {
             val title = page(state.value)
             when {
@@ -150,12 +150,11 @@ private fun Waiting(wide: Boolean) {
 }
 
 @Composable
-private fun Notice(wide: Boolean, actions: Actions?, title: String, detail: String?, action: String, onAction: () -> Unit) {
+private fun Notice(title: String, detail: String?, action: String, onAction: () -> Unit) {
     val button = remember { FocusRequester() }
     val scene = LocalScene.current
     if (pageShown()) SideEffect { scene.show(null, "") }
     Box(Modifier.fillMaxSize().background(LocalLook.current.ground)) {
-        if (wide && actions != null) WideFrame { TopBar(actions, below = button, modifier = Modifier.align(Alignment.TopCenter)) }
         Column(
             Modifier.align(Alignment.Center).padding(32.dp).widthIn(max = 460.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),

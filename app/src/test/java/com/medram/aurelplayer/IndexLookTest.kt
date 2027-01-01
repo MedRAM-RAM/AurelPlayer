@@ -31,6 +31,8 @@ class IndexLookTest : LookTest(Look.INDEX) {
     @Config(qualifiers = TV)
     fun backOpensTheBar() = assertBackOpensTheBar()
 
+    @Test fun fixedAcrossPages() = persistentBar()
+
     @Test
     fun theBlurredPictureStandsBehindTheTelevisionsPages() {
         open(parts = AppParts(blur = true))

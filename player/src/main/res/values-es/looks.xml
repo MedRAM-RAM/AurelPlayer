@@ -88,4 +88,5 @@
     <string name="design_shade">Oscurecedor detrás de los botones</string>
     <string name="design_light">Claro</string>
     <string name="design_strong">Fuerte</string>
+    <string name="design_requires">Requiere %1$s</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.medram.aurelplayer
 
 import com.medram.aurelplayer.core.AppParts
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +94,25 @@ abstract class LookTest(private val look: Look) {
         rule.onNodeWithText("الإعدادات").assertIsFocused()
         press("O")
         rule.runOnIdle { assertEquals(Route.Settings, stack.top) }
+    }
+
+    internal fun persistentBar() {
+        open()
+        val bar = rule.onNodeWithTag("top-bar")
+        val bounds = bar.getUnclippedBoundsInRoot()
+        press("U")
+        rule.onNodeWithText("البحث").assertIsFocused()
+        press("D")
+        rule.onNodeWithTag("rows").assertIsFocused()
+        for ((name, route) in listOf("home" to Route.Home, "search" to Route.Search, "library" to Route.Libraries,
+            "settings" to Route.Settings, "title" to Route.Detail(SampleLibrary.sintel.id.toString()))) {
+            rule.runOnIdle { if (route != Route.Home) stack.push(route) }
+            rule.waitForIdle()
+            shoot("navigation-$look-$name")
+            assertEquals(bounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
+        }
+        pressBack()
+        rule.onNodeWithText("البحث").assertIsFocused()
     }
 
     internal fun openPage(item: Item) {

@@ -30,7 +30,6 @@
     <string name="bar_float">フローティング</string>
     <string name="bar_ground">色の</string>
     <string name="bar_page">ページと同じ</string>
-    <string name="bar_outline">概要のみ</string>
     <string name="bar_raised">軽い</string>
     <string name="bar_white">白色</string>
     <string name="bar_size">サイズ</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">辺から距離</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">ページの横に</string>
-    <string name="bar_fixed">このレイアウトでは,バーはホームページの上部の一部です. クラシックレイアウトで,任意の側に立っています.</string>
 </resources>

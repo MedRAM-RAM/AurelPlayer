@@ -27,7 +27,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
@@ -122,24 +125,24 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
         Pick(
             R.string.design_shows, p.sign.takeIf { !none }, listOf(Sign.LOGO to R.string.design_sign_logo, Sign.NAME to R.string.design_sign_name, Sign.BOTH to R.string.design_sign_both, null to R.string.design_hidden), first = true,
         ) { v -> onChange { if (v == null) it.copy(title = Title.NONE) else it.copy(sign = v, title = it.title.takeIf { at -> at != Title.NONE } ?: Title.MIDDLE) } }
-        if (p.sign == Sign.LOGO && !none) PanelNote(stringResource(R.string.design_logo_note))
-        if (!none) {
+        PanelNote(stringResource(R.string.design_logo_note))
+        DesignOption(!none, stringResource(R.string.design_title)) {
             Pick(if (both) R.string.design_logo_place else R.string.design_place, p.title, places) { v -> onChange { it.copy(title = v) } }
             Pick(if (both) R.string.design_logo_size else R.string.design_size, p.titleSize, sizes) { v -> onChange { it.copy(titleSize = v) } }
-            if (both) {
+            DesignOption(both, stringResource(R.string.design_sign_both)) {
                 Pick(R.string.design_name_place, p.name, listOf<Pair<Title?, Int>>(null to R.string.design_with_logo) + places) { v -> onChange { it.copy(name = v) } }
                 Pick(R.string.design_name_size, p.nameSize, sizes) { v -> onChange { it.copy(nameSize = v) } }
             }
-            if ((p.title == Title.FOOT || both && p.name == Title.FOOT) && !tv) PanelNote(stringResource(R.string.design_title_note))
+            if (!tv) PanelNote(stringResource(R.string.design_title_note))
             SwitchLine(stringResource(R.string.design_episode), p.episode) { v -> onChange { it.copy(episode = v) } }
             // A logo brings its own letters.
-            if (p.sign != Sign.LOGO) Column(Modifier.ownRow()) {
+            DesignOption(p.sign != Sign.LOGO, stringResource(R.string.design_sign_name)) { Column(Modifier.ownRow()) {
                 Label(stringResource(R.string.design_face))
                 Choices {
                     PanelChip(stringResource(R.string.design_face_own), p.titleFace == null, { onChange { it.copy(titleFace = null) } })
                     Face.entries.filter { it != Face.DEVICE }.forEach { f -> PanelChip(faceName(f), p.titleFace == f, { onChange { it.copy(titleFace = f) } }, font = f.family) }
                 }
-            }
+            } }
         }
     }
     group(stringResource(R.string.design_bar)) {
@@ -150,7 +153,7 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
             Label(stringResource(R.string.design_knob))
             Choices { knobs.forEach { (knob, name) -> KnobTile(knob, stringResource(name), knob == p.knob, Color(p.barColor)) { onChange { it.copy(knob = knob) } } } }
         }
-        if (p.knob != Knob.NONE) Pick(R.string.design_knob_size, p.knobSize, sizes) { v -> onChange { it.copy(knobSize = v) } }
+        DesignOption(p.knob != Knob.NONE, stringResource(R.string.design_knob)) { Pick(R.string.design_knob_size, p.knobSize, sizes) { v -> onChange { it.copy(knobSize = v) } } }
         Label(stringResource(R.string.design_color))
         Row(Modifier.padding(horizontal = 8.dp).ownRow()) { Colors(p.barColor) { v -> onChange { it.copy(barColor = v) } } }
     }
@@ -161,9 +164,9 @@ fun PlayerPartsEditor(p: PlayerParts, onChange: ((PlayerParts) -> PlayerParts) -
     }
     group(stringResource(R.string.design_buttons)) {
         if (tv) SwitchLine(stringResource(R.string.design_middle_tv), p.tvButtons) { v -> onChange { it.copy(tvButtons = v) } }
-        if (!tv || p.tvButtons) Pick(R.string.design_middle, p.largeButtons, listOf(false to R.string.design_small, true to R.string.design_large)) { v -> onChange { it.copy(largeButtons = v) } }
+        DesignOption(!tv || p.tvButtons, stringResource(R.string.design_middle_tv)) { Pick(R.string.design_middle, p.largeButtons, listOf(false to R.string.design_small, true to R.string.design_large)) { v -> onChange { it.copy(largeButtons = v) } } }
         Pick(R.string.design_tools, p.toolsAbove, spots) { v -> onChange { it.copy(toolsAbove = v) } }
-        if (p.toolsAbove && !tv) PanelNote(stringResource(R.string.design_tools_note))
+        if (!tv) PanelNote(stringResource(R.string.design_tools_note))
         SwitchLine(stringResource(R.string.design_words), p.words) { v -> onChange { it.copy(words = v) } }
         Pick(R.string.design_shade, p.shade, listOf(Shade.LIGHT to R.string.design_light, Shade.NORMAL to R.string.design_medium, Shade.DARK to R.string.design_strong)) { v -> onChange { it.copy(shade = v) } }
     }
@@ -212,4 +215,22 @@ fun <T> Pick(title: Int, now: T, choices: List<Pair<T, Int>>, first: Boolean = f
     val start = remember { now }
     Label(stringResource(title))
     Choices { choices.forEach { (value, name) -> PanelChip(stringResource(name), value == now, { onPick(value) }, initial = first && value == start) } }
+}
+
+/** Keep the controls measured even when a different choice makes them unavailable. */
+@Composable
+fun DesignOption(enabled: Boolean, requirement: String = "", content: @Composable () -> Unit) {
+    Column {
+        Box(if (enabled) Modifier else Modifier.alpha(0.38f).clearAndSetSemantics { disabled() }
+            .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) {
+            Column { content() }
+            if (!enabled) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+        }
+        if (requirement.isNotEmpty()) {
+            Text(stringResource(R.string.design_requires, requirement),
+                Modifier.padding(horizontal = 12.dp).alpha(if (enabled) 0f else 1f)
+                    .then(if (enabled) Modifier.clearAndSetSemantics {} else Modifier),
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
 }

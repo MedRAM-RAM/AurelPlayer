@@ -30,7 +30,6 @@
     <string name="bar_float">Flutuante</string>
     <string name="bar_ground">Cor</string>
     <string name="bar_page">O mesmo que a página</string>
-    <string name="bar_outline">Apenas o contorno</string>
     <string name="bar_raised">Isqueiro</string>
     <string name="bar_white">Branco</string>
     <string name="bar_size">Tamanho</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">Distância da borda</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">Ao lado da página</string>
-    <string name="bar_fixed">Neste layout, a barra faz parte do topo da página inicial. Com o layout clássico, ele pode ficar em qualquer lado.</string>
 </resources>

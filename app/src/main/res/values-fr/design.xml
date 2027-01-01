@@ -30,7 +30,6 @@
     <string name="bar_float">Flottante</string>
     <string name="bar_ground">Couleur</string>
     <string name="bar_page">Même que la page</string>
-    <string name="bar_outline">Aperçu seulement</string>
     <string name="bar_raised">Plus léger</string>
     <string name="bar_white">Blanc</string>
     <string name="bar_size">Taille</string>
@@ -68,5 +67,4 @@
     <string name="bar_lift">Distance par rapport au bord</string>
     <string name="bar_percent">%1$s%%</string>
     <string name="bar_beside">A côté de la page</string>
-    <string name="bar_fixed">Dans cette disposition, la barre fait partie du haut de la page d\'accueil. Avec la disposition classique, elle peut se tenir de n\'importe quel côté.</string>
 </resources>
