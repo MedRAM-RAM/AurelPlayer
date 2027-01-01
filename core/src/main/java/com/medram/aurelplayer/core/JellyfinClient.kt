@@ -540,7 +540,7 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
 
     /** One tile image of the seek preview. The request carries the Authorization header, never a token in the URL. */
     internal fun trickplayUrl(itemId: UUID, width: Int, tile: Int, sourceId: String): String =
-        api.createUrl("/Videos/$itemId/Trickplay/$width/$tile.jpg", queryParameters = mapOf("mediaSourceId" to sourceId))
+        api.createUrl("/Videos/$itemId/Trickplay/$width/$tile.jpg", queryParameters = mapOf("mediaSourceId" to sourceId)).let(Yts::media)
 
     /** The same for what is playing, which may have it on this device. */
     suspend fun preview(s: StreamInfo, tile: Int): String? {
