@@ -310,3 +310,8 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **ExoPlayer keeps 90 seconds ahead** (`PatientLoad`), at most two fifths of the heap; `largeHeap` gives televisions room for it.
 - **Aurelio slows its downloads** while another device reads a video from it. A cast from this phone reaches it from 127.0.0.1, so `LocalMedia` says so with
   `X-Aurel-Screen`.
+
+## Nothing asks for Aurelio's whole library while a film plays (3.0.33)
+- **Where the film stands** goes straight to `v1/state` (`YtsBridge`), every ten seconds. It used to fetch `v1/library` first, which the phone reads from
+  the storage the film comes from: the film stopped, and other questions ran into their time limit.
+- **The list is kept ten seconds from its arrival**, and one is fetched at a time. Counted from the question, a list slower than that was never kept.

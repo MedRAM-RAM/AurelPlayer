@@ -70,6 +70,18 @@ class YtsTest {
         assertTrue(sent.getBoolean("stopped"))
     }
 
+    /** The phone reads its library from the storage the film comes from. */
+    @Test fun aFilmThatPlaysNeverAsksForTheLibrary() = runBlocking {
+        client.use(client.linkLogin(link))
+        val stream = client.stream(client.resume().single().id, PlayerSettings(), forceTranscode = false)
+        val before = server.asked.count { it.path == "$base/v1/library" }
+        assertEquals(1, before)
+        client.reportStart(stream, 0, null, null, null)
+        repeat(3) { client.reportProgress(stream, 10_000L * it, false) }
+        assertEquals(before, server.asked.count { it.path == "$base/v1/library" })
+        assertEquals(200_000_000L, org.json.JSONObject(server.last("$base/v1/state/$film").body).getLong("position"))
+    }
+
     @Test fun aTitleAndAShowAreShown() = runBlocking {
         server.on("GET $base/v1/library", """{"nodes":[{"id":"${"1".repeat(32)}","kind":"folder","name":"Movies","added":0},
             {"id":"${"2".repeat(32)}","kind":"folder","name":"Shows","added":0},

@@ -56,8 +56,10 @@ object Yts {
 
 /** Answers, for a YtsTor link, what the app asks about a library. Requests to any other server pass untouched. */
 class YtsBridge : Interceptor {
-    /** The list of one link, kept for a moment: a screen asks several things at once. */
+    /** The list of one link, kept for a moment: a screen asks several things at once. The time is that of its arrival. */
     @Volatile private var held: Triple<String, Long, Shelf>? = null
+    /** One list is fetched at a time: the others wait for it instead of asking the phone for the same. */
+    private val fetching = Any()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -92,7 +94,11 @@ class YtsBridge : Interceptor {
 
         val base = url.newBuilder().query(null).encodedPath("/" + url.encodedPathSegments.take(at + 3).joinToString("/")).build()
         val media = Yts.media(url.toString())
-        if (media != url.toString()) return chain.proceed(request.newBuilder().url(media).build())
+        if (media != url.toString()) {
+            // The file is there or it is not: silence means that the connection is dead, and a new one brings the rest.
+            val patient = if ("/v1/file/" in media) chain.withReadTimeout(10, java.util.concurrent.TimeUnit.SECONDS) else chain
+            return patient.proceed(request.newBuilder().url(media).build())
+        }
         return Answer(chain, base, request, rest.map { it.lowercase() }).answer()
     }
 
@@ -178,9 +184,10 @@ class YtsBridge : Interceptor {
         }
 
         private val shelf: Shelf by lazy {
-            val now = System.nanoTime()
-            held?.takeIf { it.first == base.toString() && now - it.second < 2_000_000_000 }?.third
-                ?: Shelf(JSONObject(ask("v1/library")).getJSONArray("nodes").objects()).also { held = Triple(base.toString(), now, it) }
+            fun kept() = held?.takeIf { it.first == base.toString() && System.nanoTime() - it.second < KEPT_NS }?.third
+            kept() ?: synchronized(fetching) {
+                kept() ?: Shelf(JSONObject(ask("v1/library")).getJSONArray("nodes").objects()).also { held = Triple(base.toString(), System.nanoTime(), it) }
+            }
         }
 
         private val me: JSONObject by lazy { JSONObject(ask("v1/me")) }
@@ -222,8 +229,11 @@ class YtsBridge : Interceptor {
                 path == "sessions" -> ok(JSONArray())
                 p[0] == "sessions" -> {
                     if (method == "POST" && p.getOrNull(1) == "playing" && body.has("PositionTicks") && !body.isNull("PositionTicks")) {
-                        shelf.byId[body.optString("ItemId").replace("-", "")]?.takeIf { it.playable }
-                            ?.let { change(it, JSONObject().put("position", body.getLong("PositionTicks")).put("stopped", p.getOrNull(2) == "stopped")) }
+                        // Said every ten seconds of a film, so the list is not fetched for it.
+                        val stopped = p.getOrNull(2) == "stopped"
+                        ask("v1/state/" + body.optString("ItemId").replace("-", "").lowercase(), "POST",
+                            JSONObject().put("position", body.getLong("PositionTicks")).put("stopped", stopped))
+                        if (stopped) held = null
                     }
                     done()
                 }
@@ -495,6 +505,7 @@ class YtsBridge : Interceptor {
     }
 
     private companion object {
+        const val KEPT_NS = 10_000_000_000L
         const val SUBTITLES = 100
         val DEVICE = Regex("""\bDevice="([^"]*)"""")
 
