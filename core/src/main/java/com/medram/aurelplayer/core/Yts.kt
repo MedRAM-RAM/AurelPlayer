@@ -43,6 +43,7 @@ object Yts {
             return path.substring(0, m.range.first) + "/v1/sub/" + plain(id) + "/" + (index.toInt() - 100) + "." + format
         }
         VIDEO.find(path)?.let { return path.substring(0, it.range.first) + "/v1/file/" + plain(it.groupValues[1]) }
+        SHEET.find(path)?.let { return path.substring(0, it.range.first) + "/v1/trickplay/" + plain(it.groupValues[1]) + "/" + it.groupValues[2] }
         PICTURE.find(path)?.let { return path.substring(0, it.range.first) + "/v1/picture/" + plain(it.groupValues[1]) + "/" + it.groupValues[2].lowercase() }
         return url
     }
@@ -51,6 +52,7 @@ object Yts {
 
     private val LINES = Regex("/Videos/([0-9a-fA-F-]+)/[0-9a-fA-F-]+/Subtitles/(\\d+)/\\d+/Stream\\.(\\w+)$")
     private val VIDEO = Regex("/(?:Videos(?=/[^/]+/stream)|Items(?=/[^/]+/Download))/([0-9a-fA-F-]+)/(?:stream(?:\\.\\w+)?|Download)$")
+    private val SHEET = Regex("/Videos/([0-9a-fA-F-]+)/Trickplay/\\d+/(\\d+)\\.jpg$")
     private val PICTURE = Regex("/Items/([0-9a-fA-F-]+)/Images/(Primary|Backdrop)(?:/\\d+)?$")
 }
 
@@ -306,7 +308,8 @@ class YtsBridge : Interceptor {
                     }
                     ok(userData(fresh(x.id)))
                 }
-                n == 2 && p[0] == "mediasegments" || path == "studios" || path == "shows/upcoming" || p[0] == "persons" || p[0] == "playlists" -> none()
+                n == 2 && p[0] == "mediasegments" -> node()?.takeIf { it.playable }?.let { segments(opened(it)) } ?: none()
+                path == "studios" || path == "shows/upcoming" || p[0] == "persons" || p[0] == "playlists" -> none()
                 path == "movies/recommendations" || path == "syncplay/list" -> ok(JSONArray())
                 p[0] == "displaypreferences" -> ok(JSONObject().put("Id", p.getOrElse(1) { "usersettings" }).put("CustomPrefs", JSONObject())
                     .put("SortBy", "SortName").put("SortOrder", "Ascending").put("RememberIndexing", false).put("RememberSorting", false)
@@ -314,6 +317,15 @@ class YtsBridge : Interceptor {
                     .put("ShowSidebar", false))
                 else -> null
             }
+        }
+
+        /** The intro, recap and credits the phone knows of; none from one before 1.1.66. */
+        private fun segments(x: Node): Response {
+            val all = x.j.optJSONArray("segments")?.objects().orEmpty().mapIndexed { i, s ->
+                JSONObject().put("Id", id("segment:${x.id}:$i")).put("ItemId", x.id).put("Type", s.getString("type"))
+                    .put("StartTicks", s.getLong("start") * 10_000).put("EndTicks", s.getLong("end") * 10_000)
+            }
+            return ok(JSONObject().put("Items", JSONArray(all)).put("TotalRecordCount", all.size).put("StartIndex", 0))
         }
 
         private fun info(): Response {
@@ -437,6 +449,15 @@ class YtsBridge : Interceptor {
                 if (sources) o.put("MediaSources", JSONArray().put(source))
             }
             if (full) {
+                x.j.optJSONArray("chapters")?.let { all ->
+                    o.put("Chapters", JSONArray(all.objects().map { JSONObject().put("Name", it.optString("name")).put("StartPositionTicks", it.getLong("ms") * 10_000)
+                        .put("ImageDateModified", "1970-01-01T00:00:00Z") }))
+                }
+                x.j.optJSONObject("trickplay")?.let { t ->
+                    val sheets = JSONObject().put("Width", t.getInt("width")).put("Height", t.getInt("height")).put("TileWidth", t.getInt("tileW"))
+                        .put("TileHeight", t.getInt("tileH")).put("ThumbnailCount", t.getInt("count")).put("Interval", t.getInt("interval")).put("Bandwidth", 0)
+                    o.put("Trickplay", JSONObject().put(x.id, JSONObject().put(t.getInt("width").toString(), sheets)))
+                }
                 fun people(key: String, kind: String) = strings(info.optJSONArray(key)).map { JSONObject().put("Name", it).put("Id", id("person:$it")).put("Type", kind) }
                 o.put("People", JSONArray(people("directors", "Director") + people("cast", "Actor")))
                 o.put("CanDelete", me.optBoolean("admin") && (x.kind == "movie" || x.kind == "series"))

@@ -122,6 +122,19 @@ class YtsTest {
         assertEquals("Sara", session.userName)
     }
 
+    @Test fun partsToSkipChaptersAndSeekPicturesComeFromThePhone() = runBlocking {
+        val node = org.json.JSONObject(library(0)).getJSONArray("nodes").getJSONObject(2)
+            .put("segments", org.json.JSONArray("""[{"type":"Intro","start":30000,"end":90000}]"""))
+            .put("chapters", org.json.JSONArray("""[{"name":"Credits","ms":3500000}]"""))
+            .put("trickplay", org.json.JSONObject("""{"width":320,"height":180,"tileW":10,"tileH":10,"count":360,"interval":10000}"""))
+        server.on("GET $base/v1/node/$film", node.toString())
+        client.use(client.linkLogin(link))
+        val stream = client.stream(client.resume().single().id, PlayerSettings(), forceTranscode = false)
+        assertEquals(listOf(Segment(SegmentType.INTRO, 30_000, 90_000), Segment(SegmentType.OUTRO, 3_500_000, 3_600_000)), stream.segments)
+        assertEquals(360, stream.trickplay!!.count)
+        assertEquals("$link/v1/trickplay/$film/2", client.preview(stream, 2))
+    }
+
     @Test fun onlyAddressesOfALinkAreRewritten() {
         val other = "http://h:8096/Videos/$film/stream?static=true"
         assertEquals(other, Yts.media(other))

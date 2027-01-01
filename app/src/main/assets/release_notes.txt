@@ -1,6 +1,3 @@
-What's new in 3.0.33
+What's new in 3.0.34
 
-- Fixed: videos from Aurelio kept stopping to load, or failed with "Connection timed out". The player asked the phone for the whole library every ten seconds while it played.
-- Pages of an Aurelio library open faster: the same list is no longer fetched several times at once.
-- A connection that went silent is replaced after 10 seconds instead of 30, and the video goes on where it was.
-- When a video cannot be opened, "Try again" stands beside "Close".
+- Videos from Aurelio now show their chapters, offer to skip intros, recaps and credits, and show pictures while seeking. This needs Aurelio 1.1.66.
