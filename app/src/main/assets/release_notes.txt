@@ -1,3 +1,3 @@
-What's new in 3.0.34
+What's new in 3.0.35
 
-- Videos from Aurelio now show their chapters, offer to skip intros, recaps and credits, and show pictures while seeking. This needs Aurelio 1.1.66.
+- Subtitle search in the player now works with videos from Aurelio. This needs Aurelio 1.1.68.
