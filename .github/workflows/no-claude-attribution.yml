@@ -1,0 +1,34 @@
+name: No Claude attribution
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject commits authored by or credited to Claude
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            gh api "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" \
+              --jq '.[] | {id: .sha, a: (.commit.author.name + " " + .commit.author.email), c: (.commit.committer.name + " " + .commit.committer.email), m: .commit.message}' > commits.json
+          else
+            jq -c '.commits[]? | {id: .id, a: (.author.name + " " + .author.email), c: (.committer.name + " " + .committer.email), m: .message}' "$GITHUB_EVENT_PATH" > commits.json
+          fi
+          bad=$(jq -r 'select(((.a + " " + .c) | test("claude|anthropic"; "i")) or (.m | test("co-authored-by:.*(claude|anthropic)|claude-session:|generated with \\[?claude code"; "i"))) | .id' commits.json)
+          if [ -n "$bad" ]; then
+            echo "::error::These commits name Claude as author, committer or co-author:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "No Claude attribution found in $(wc -l < commits.json) commit(s)."

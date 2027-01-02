@@ -1,0 +1,16 @@
+#!/bin/sh
+# Owner's rule: no Claude authorship or attribution in this repository.
+# Removes Claude attribution lines from the message, then refuses a commit
+# whose author or committer is still Claude.
+msg="$1"
+tmp="$msg.tmp.$$"
+grep -viE '^[[:space:]]*(co-authored-by:.*(claude|anthropic)|claude-session:)|generated with \[?claude code' "$msg" > "$tmp" || true
+mv "$tmp" "$msg"
+for ident in "$(git var GIT_AUTHOR_IDENT)" "$(git var GIT_COMMITTER_IDENT)"; do
+  if printf '%s' "$ident" | grep -qiE 'claude|anthropic'; then
+    echo "commit-msg: refused, author/committer is '$ident'." >&2
+    echo "Run .githooks/setup-identity.sh (or export GIT_AUTHOR_NAME/EMAIL and GIT_COMMITTER_NAME/EMAIL as MedRAM-RAM) and commit again." >&2
+    exit 1
+  fi
+done
+exit 0
