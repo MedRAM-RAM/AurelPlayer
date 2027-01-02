@@ -607,7 +607,8 @@ internal fun SubtitleSearchPanel(state: PlayerUiState, onSearch: (String) -> Uni
         search.results.forEach { r ->
             val adding = search.adding == r.id
             PanelRow(
-                r.name,
+                // A release name is a run of its own: in Arabic a Latin one would otherwise break with its dots at the wrong end.
+                "\u2068${r.name}\u2069",
                 listOfNotNull(
                     r.provider,
                     Languages.displayName(r.language),
