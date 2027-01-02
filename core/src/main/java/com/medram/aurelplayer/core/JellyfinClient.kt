@@ -458,7 +458,11 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
     internal suspend fun serverStream(itemId: UUID, settings: PlayerSettings, forceTranscode: Boolean, picks: Picks, far: Far? = null): StreamInfo = io { coroutineScope {
         val habits = async { habits() }
         val item = api.libraryApi.getItem(itemId = itemId, userId = userId).content
-        val maxBitrate = if (settings.maxBitrateMbps > 0) settings.maxBitrateMbps * 1_000_000 else 200_000_000
+        val origin = session?.source
+        val effective = settings.forSource(origin)
+        val canTranscode = origin != Source.AURELIO
+        val convert = forceTranscode && canTranscode
+        val maxBitrate = if (effective.maxBitrateMbps > 0) effective.maxBitrateMbps * 1_000_000 else 200_000_000
         val taste = far?.profile ?: deviceProfile(maxBitrate)
         val info = api.mediaInfoApi.getPostedPlaybackInfo(
             itemId,
@@ -470,17 +474,17 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 audioStreamIndex = picks.audio,
                 subtitleStreamIndex = picks.subtitle,
                 deviceProfile = taste,
-                enableDirectPlay = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
-                enableDirectStream = !forceTranscode && settings.playbackMode != PlaybackMode.TRANSCODE,
-                enableTranscoding = true,
+                enableDirectPlay = !convert && effective.playbackMode != PlaybackMode.TRANSCODE,
+                enableDirectStream = !convert && effective.playbackMode != PlaybackMode.TRANSCODE,
+                enableTranscoding = canTranscode,
                 allowVideoStreamCopy = far?.careful?.not(),
                 allowAudioStreamCopy = far?.careful?.not(),
                 autoOpenLiveStream = true,
             ),
         ).content
         val source = info.mediaSources.firstOrNull { it.id == picks.version } ?: info.mediaSources.firstOrNull() ?: error("No media source")
-        val support = SourceSupport(source.supportsDirectPlay, source.supportsDirectStream, source.transcodingUrl)
-        val method = StreamDecision.choose(support, settings.playbackMode, forceTranscode) ?: error("This file cannot be played")
+        val support = SourceSupport(source.supportsDirectPlay, source.supportsDirectStream, source.transcodingUrl.takeIf { canTranscode })
+        val method = StreamDecision.choose(support, effective.playbackMode, convert) ?: error("This file cannot be played")
         val url = when (method) {
             PlayMethod.DIRECT_PLAY -> api.createUrl(
                 "/Videos/{itemId}/stream",
@@ -598,6 +602,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 exact = it.isHashMatch == true,
                 forced = it.forced == true,
                 machine = it.machineTranslated == true || it.aiTranslated == true,
+                author = it.author?.takeIf(String::isNotBlank),
+                fps = it.frameRate?.takeIf { rate -> rate > 0 },
             )
         }.filter { it.id.isNotEmpty() }.distinctBy { it.id }.sortedWith(compareBy({ !it.exact }, { -(it.downloads ?: 0) }))
     }

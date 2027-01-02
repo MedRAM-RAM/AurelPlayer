@@ -33,6 +33,9 @@ import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Order
 import com.medram.aurelplayer.core.Picks
+import com.medram.aurelplayer.core.Source
+import com.medram.aurelplayer.core.PlayerFeatures
+import com.medram.aurelplayer.core.source
 import com.medram.aurelplayer.player.FrameRates
 import androidx.compose.runtime.CompositionLocalProvider
 import com.medram.aurelplayer.player.LocalPanelGround
@@ -177,7 +180,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                     session = MediaSession.Builder(this@PlayerActivity, player)
                         .setId("playback-" + UUID.randomUUID()).setSessionActivity(pending).build()
                 } else if (active.player !== player) active.setPlayer(player)
-                if (!isFinishing && (state.settings.backgroundPlayback || minimized)) attachService() else detachService()
+                if (!isFinishing && (state.settings.backgroundPlayback && features.backgroundPlayback || minimized)) attachService() else detachService()
             }
         }
         setContent {
@@ -225,6 +228,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
     }
 
     override fun minimize() {
+        if (!features.minimize) return
         minimized = true
         attachService()
         startActivity(Intent(this, MainActivity::class.java)
@@ -235,7 +239,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         super.onStart()
         minimized = false
         vm.show()
-        if (!vm.state.value.settings.backgroundPlayback) detachService()
+        if (!(vm.state.value.settings.backgroundPlayback && features.backgroundPlayback)) detachService()
     }
 
     private var pendingShot: java.io.File? = null
@@ -252,6 +256,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
     }
 
     override fun screenshot() {
+        if (!features.screenshot) return
         val file = vm.screenshot(java.io.File(cacheDir, "screenshots"))
         if (file != null && Build.VERSION.SDK_INT < 29) {
             pendingShot = file
@@ -290,10 +295,10 @@ class PlayerActivity : AurelActivity(), PlayerHost {
     }
 
     override val pipSupported: Boolean
-        get() = !isTelevision() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && packageManager.hasSystemFeature("android.software.picture_in_picture")
+        get() = features.pip && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && packageManager.hasSystemFeature("android.software.picture_in_picture")
 
     override fun enterPip() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!pipSupported || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val v = vm.player?.videoSize
         val ratio = if (v != null && v.width > 0 && v.height > 0) Rational(v.width, v.height).coerceRatio() else Rational(16, 9)
         runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(ratio).build()) }
@@ -310,7 +315,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (minimized || vm.state.value.settings.backgroundPlayback) return
+        if (minimized || vm.state.value.settings.backgroundPlayback && features.backgroundPlayback) return
         if (vm.player?.isPlaying == true && pipSupported) enterPip()
     }
 
@@ -332,9 +337,12 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         super.finish()
     }
 
-    override val canGather: Boolean get() = app.client.session != null && vm.state.value.stream?.local != true
+    override val source: Source get() = app.client.session?.source ?: Source.JELLYFIN
 
-    override fun gather() { gathering = true }
+    private val features get() = PlayerFeatures(isTelevision(), source, vm.state.value.stream?.local == true)
+    override val canGather: Boolean get() = app.client.session != null && features.together
+
+    override fun gather() { if (canGather) gathering = true }
 
     /** Others join what plays here, or this device joins them. */
     @Composable
@@ -384,11 +392,13 @@ class PlayerActivity : AurelActivity(), PlayerHost {
     fun order(order: Order) = if (order == Order.Stop) finish() else vm.order(order)
 
     override fun rotate() {
+        if (!features.rotate) return
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 
     override fun pickSubtitleFile() {
+        if (!features.addFile) return
         runCatching { pickSubtitle.launch(arrayOf("application/x-subrip", "text/*", "application/octet-stream", "*/*")) }
     }
 

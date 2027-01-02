@@ -14,7 +14,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,9 +25,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
@@ -41,13 +37,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Chapter
 import com.medram.aurelplayer.core.Item
@@ -55,7 +48,6 @@ import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.Look
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerParts
-import com.medram.aurelplayer.core.PlayerParts.Form
 import com.medram.aurelplayer.core.SourceSupport
 import com.medram.aurelplayer.core.StreamInfo
 import com.medram.aurelplayer.core.Trickplay
@@ -122,12 +114,11 @@ class PlayerFormsTest {
     private fun frame(ms: Long): Bitmap = art?.resolve("bg-${frames[(ms * 14 / LENGTH).toInt() % frames.size]}.jpg")?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 4 }) }
         ?: Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888).apply { eraseColor((0xFF shl 24) or (ms * 255 / LENGTH).toInt()) }
 
-    private fun open(form: Form, state: PlayerUiState = state(), look: Look = if (form == Form.PLAIN) Look.CLASSIC else Look.STAGE) = rule.setContent {
-        Theme(look, PlayerParts.of(form)) {
+    private fun open(state: PlayerUiState = state()) = rule.setContent {
+        Theme(Look.CLASSIC, PlayerParts()) {
             Controls(
-                state = state, playing = true, position = at, buffered = 3_000_000, duration = LENGTH, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 },
-                onSeek = { at = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, drawingInsets = WindowInsets(0), audio = "الإنجليزية 5.1", preview = ::frame,
-                next = state.upcoming(), onTitle = { told += it.name }, onSpeed = { told += "speed" }, onQuality = { told += "quality" },
+                state = state, playing = true, position = at, buffered = 3_000_000, duration = LENGTH, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 },
+                onSeek = { at = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, drawingInsets = WindowInsets(0), audio = "الإنجليزية 5.1", preview = ::frame,
             )
         }
     }
@@ -140,35 +131,30 @@ class PlayerFormsTest {
 
     private fun press(vararg codes: Int) = codes.forEach { rule.onRoot().performKeyInput { pressKey(Key(it)) }; rule.waitForIdle() }
 
-    /** The words along the tools read as pairs: what it is, then what it is set to. */
+    /** Speed and quality live in the menu. */
     @Test
-    fun amongLogosTheToolsAreWritten() {
-        open(Form.LOGOS)
-        shoot("form-logos")
-        rule.onNodeWithContentDescription("السرعة: عادية").performClick()
-        rule.onNodeWithContentDescription("الجودة: الأصلية").performClick()
-        rule.onNodeWithContentDescription("التالي: دموع من فولاذ").performClick()
-        assertEquals(listOf("speed", "quality", "دموع من فولاذ"), told)
+    fun thePageHasIcons() {
+        open()
+        shoot("form-plain")
+        rule.onNodeWithContentDescription("السرعة: عادية").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الجودة: الأصلية").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsDisplayed()
+        rule.onNodeWithText("الإنجليزية 5.1").assertDoesNotExist()
     }
 
-    @Test
-    fun theClassicPage() { open(Form.PLAIN); shoot("form-plain") }
-
-    @Test @Config(qualifiers = UPRIGHT) fun logosUpright() = upright(Form.LOGOS)
-
-    private fun upright(form: Form) {
-        open(form)
-        shoot("form-${form.name.lowercase()}-up")
+    @Test @Config(qualifiers = UPRIGHT)
+    fun upright() {
+        open()
+        shoot("form-plain-up")
         for (part in listOf("موضع التشغيل", "إيقاف مؤقت", "خيارات المشغّل")) rule.onNodeWithContentDescription(part).assertIsDisplayed()
-        rule.onNodeWithText("42:17", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("1:44:24", substring = true).assertIsDisplayed()
     }
 
-    @Test @Config(qualifiers = SCREEN) fun logosOnATelevision() = remote(Form.LOGOS)
-
-    /** Whatever the page looks like, the remote starts on the timeline, seeks with it and finds the tools below. */
-    private fun remote(form: Form) {
-        open(form)
-        shoot("form-${form.name.lowercase()}-tv")
+    /** The remote starts on the timeline, seeks with it and finds the tools below. */
+    @Test @Config(qualifiers = SCREEN)
+    fun onATelevision() {
+        open()
+        shoot("form-plain-tv")
         val line = rule.onNodeWithContentDescription("موضع التشغيل")
         line.assertIsFocused()
         press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -206,7 +192,7 @@ class PlayerFormsTest {
     private fun menu(name: String) {
         var page by mutableStateOf(Panel.SUBTITLES)
         var key by mutableStateOf<String?>("s:1")
-        rule.setContent { Theme(Look.STAGE, PlayerParts.of(Form.LOGOS)) { Menu(page, { page = it }, many.copy(subtitleKey = key)) { key = it } } }
+        rule.setContent { Theme(Look.STAGE, PlayerParts()) { Menu(page, { page = it }, many.copy(subtitleKey = key)) { key = it } } }
         shoot("menu-$name-subtitles")
         rule.onNodeWithText("الإنجليزية").performClick()
         rule.runOnIdle { assertEquals("s:3", key) }
@@ -226,64 +212,4 @@ class PlayerFormsTest {
     @Test @Config(qualifiers = UPRIGHT) fun onePanelUpright() = menu("up")
     @Test @Config(qualifiers = SCREEN) fun onePanelOnATelevision() = menu("tv")
 
-    private fun wheels(name: String): () -> Int {
-        var sound by mutableIntStateOf(0)
-        var key by mutableStateOf<String?>("s:1")
-        rule.setContent {
-            Theme(Look.STAGE, PlayerParts.of(Form.LOGOS)) {
-                Wheels(
-                    listOf(
-                        subtitleWheel(many.copy(subtitleKey = key)) { key = it },
-                        Wheel("الصوت", listOf("الإنجليزية 5.1", "العربية", "اليابانية").mapIndexed { n, s -> Choice(s) { sound = n; told += s } }, sound),
-                        Wheel("السرعة", speeds.map { Choice(speedName(it)) {} }, 2), Wheel("الجودة", listOf("أصلية", "1080p", "720p", "480p").map { Choice(it) {} }, 0),
-                    ),
-                    0, listOf(Triple(PlayerIcons.Style, "الشكل") {}, Triple(PlayerIcons.Options, "خيارات") {}),
-                ) {}
-            }
-        }
-        shoot("wheels-$name")
-        return { sound }
-    }
-
-    @Test
-    fun aWheelRestsOnWhatItIsTurnedTo() {
-        val sound = wheels("side")
-        rule.onNodeWithText("اليابانية").performClick()
-        rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(500)
-        rule.runOnIdle { assertEquals(2, sound()) }
-        assertEquals("nothing on the way was chosen", listOf("اليابانية"), told)
-        rule.onNodeWithText("اليابانية").assertIsSelected()
-    }
-
-    @Test
-    fun aFingerTurnsAWheel() {
-        val sound = wheels("finger")
-        rule.onNodeWithText("الإنجليزية 5.1").performTouchInput { swipeUp(centerY, centerY - 92.dp.toPx(), 600) }
-        rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(500)
-        rule.runOnIdle { assertTrue("turned to ${sound()}", sound() > 0) }
-    }
-
-    @Test @Config(qualifiers = UPRIGHT) fun wheelsUpright() { wheels("up"); rule.onNodeWithText("الجودة").assertIsDisplayed() }
-
-    @Test
-    @Config(qualifiers = SCREEN)
-    fun theRemoteTurnsAWheelAndGoesToTheNext() {
-        val sound = wheels("tv")
-        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
-        fun wheel() = rule.onNode(isFocused())
-        wheel().assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("الصوت")))
-        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
-        rule.mainClock.advanceTimeBy(800)
-        rule.runOnIdle { assertEquals(1, sound()) }
-        press(android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_UP)
-        wheel().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
-    }
-
-    @Test
-    fun everyFormIsKept() {
-        for (form in Form.entries) for (menu in PlayerParts.Menu.entries) PlayerParts.of(form).copy(menu = menu).let { assertEquals(it, PlayerParts.decode(it.encode())) }
-        assertEquals("a player set before there were forms stays as it is", Form.PLAIN, PlayerParts.decode("title=FOOT,bar=9").form)
-    }
 }

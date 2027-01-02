@@ -315,3 +315,30 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **Where the film stands** goes straight to `v1/state` (`YtsBridge`), every ten seconds. It used to fetch `v1/library` first, which the phone reads from
   the storage the film comes from: the film stopped, and other questions ran into their time limit.
 - **The list is kept ten seconds from its arrival**, and one is fetched at a time. Counted from the question, a list slower than that was never kept.
+
+## Player controls by device and source (3.0.41)
+
+Both forms default to one bottom row, icons only, with times at the other end on wide screens. Portrait and custom positions keep separate rows. Transport and times stay left-to-right. Focus starts on the timeline. Selected controls are white.
+
+`PlayerFeatures` applies the following rules. Aurel Server follows Jellyfin. Check Aurelio links first. A restriction in either of the last two columns wins.
+
+| Control | Phone | TV | Aurelio | Local |
+|---|---|---|---|---|
+| Quality and Watch together | Yes | Yes | No | No |
+| Cast | Header | Options | Same | As before |
+| Lock, minimize, rotate, screenshot | Yes | No | Same | Same |
+| Picture in picture | Options if supported | No | Same | Same |
+| Subtitle file, background switch, panel close, gestures and hold speed | Yes | No | Same | Same |
+
+Aurelio hides Jellyfin administration, playback mode, bitrate, cinema intros and server seek pictures. Playback and casting use Auto with no user bitrate limit. Hidden preferences and shortcuts stay saved.
+
+## One player (3.0.5)
+
+The second player design (logos) and the reels menu are gone, by the owner's word. A look saved with them gives way to the usual one and keeps its colour, font and shade.
+
+- **Times** stand where the user reads first: the length and the time left above the timeline (a press swaps the time left for the time passed), the episode across from them, the end time below at the far side. Right to left mirrors all of it, the buttons too; the timeline itself stays left to right.
+- **A panel that rises from the bottom** (upright) covers the foot of the picture, so subtitles stand above it.
+- **A found subtitle** shows the release it was made for and what the server knows about it. Aurelio and Aurel Server both send it; the player leaves out what is missing.
+- **Phone only**: background playback joins lock, minimize, rotate and screenshot; a television never offers or starts it.
+
+Replaces "Player controls by device and source" where they differ: there is one design, and its buttons follow the page's direction.

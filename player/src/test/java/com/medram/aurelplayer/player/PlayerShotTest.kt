@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -44,6 +48,9 @@ import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.Segment
 import com.medram.aurelplayer.core.SegmentType
 import com.medram.aurelplayer.core.SourceSupport
+import com.medram.aurelplayer.core.Source
+import com.medram.aurelplayer.core.PlayerFeatures
+import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.StreamInfo
 import java.io.File
 import java.util.UUID
@@ -111,9 +118,9 @@ class PlayerShotTest {
         play: () -> Unit = {},
     ) = @Composable {
         Controls(
-            state = state, playing = true, position = 1_250_000, buffered = 1_600_000, duration = 3_120_000, pip = true, info = info,
+            state = state, playing = true, position = 1_250_000, buffered = 1_600_000, duration = 3_120_000, info = info,
             onInfo = {}, onBack = {}, onPlayPause = play, drawingInsets = insets ?: WindowInsets.safeDrawing, onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {},
-            onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
+            onOptions = {}, onLock = {}, onNext = {},
         )
     }
 
@@ -143,7 +150,7 @@ class PlayerShotTest {
         rule.setContent { Frame { controls(null, play = { clicks++ })() } }
         rule.onNodeWithContentDescription("Lock screen").assertDoesNotExist()
         rule.onNodeWithContentDescription("Picture in picture").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Pause").assertExists()
+        rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
         rule.onNodeWithContentDescription("Playback position").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         rule.runOnIdle { assertEquals(1, clicks) }
     }
@@ -154,8 +161,8 @@ class PlayerShotTest {
         val customized = state.copy(settings = state.settings.copy(buttons = "CHAPTERS,ROTATE,SLEEP,LOCK"))
         rule.setContent {
             Frame {
-                Controls(customized, true, 0, 0, 100000, false, null, {}, {}, {}, {}, {}, {},
-                    {}, {}, {}, {}, {}, {}, {})
+                Controls(customized, true, 0, 0, 100000, null, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {})
             }
         }
         rule.onNodeWithContentDescription("Rotate screen").assertDoesNotExist()
@@ -163,7 +170,7 @@ class PlayerShotTest {
         rule.onNodeWithContentDescription("Chapters").assertExists()
         rule.onNodeWithContentDescription("Sleep timer").assertExists()
         rule.onNodeWithContentDescription("Player options").assertExists()
-        rule.onNodeWithContentDescription("Pause").assertExists()
+        rule.onNodeWithContentDescription("Pause").assertDoesNotExist()
         rule.onNodeWithContentDescription("Playback position").assertIsFocused()
     }
 
@@ -235,4 +242,70 @@ class PlayerShotTest {
         }
         shot("player-style")
     }
+
+    /** Same series and clock for both kinds of account. */
+    private fun variants(screen: String, arabic: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val tv = screen == "tv"
+        val language = if (arabic) "ar" else "en"
+        val source = mutableStateOf(Source.JELLYFIN)
+        val episode = item.copy(seriesId = UUID(0, 5), name = if (arabic) "الليلة" else "Night",
+            chapters = listOf("Dawn", "Storm", "Rain").mapIndexed { i, title ->
+                Chapter(if (arabic) listOf("الفجر", "العاصفة", "المطر")[i] else title, i * 600_000L)
+            })
+        val next = episode.copy(id = UUID(0, 6), name = if (arabic) "الفجر" else "Dawn", index = 4)
+        val sample = state.copy(title = if (arabic) "الشمال" else "North", subtitle = "S1 E3 · " + episode.name,
+            stream = state.stream!!.copy(item = episode), nextEpisode = next, subtitleKey = null)
+        rule.setContent {
+            Frame(UiSettings(player = PlayerParts())) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalPlayerFeatures provides PlayerFeatures(television(), source.value, false),
+                ) {
+                    Controls(
+                        state = sample, playing = true, position = 724_000, buffered = 940_000, duration = 2_594_000, info = null,
+                        onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {}, onSeek = {},
+                        onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, onCast = {},
+                        drawingInsets = WindowInsets(0), audio = "English 5.1",
+                    )
+                }
+            }
+        }
+        fun icon(id: Int) = rule.onNodeWithContentDescription(context.getString(id), substring = true)
+        for (account in listOf(Source.JELLYFIN, Source.AURELIO)) {
+            rule.runOnIdle { source.value = account }
+            val file = "$screen-$language-${account.name.lowercase()}"
+            shot(file)
+            val bar = icon(R.string.player_seek_bar).getUnclippedBoundsInRoot()
+            val length = rule.onNodeWithText("43:14").getUnclippedBoundsInRoot()
+            val episode = rule.onNodeWithText("S1 E3", substring = true).getUnclippedBoundsInRoot()
+            val options = icon(R.string.player_options).getUnclippedBoundsInRoot()
+            val nextButton = icon(R.string.player_next).getUnclippedBoundsInRoot()
+            // Next is the first button where reading starts, and Options the last.
+            assertTrue(file, if (arabic) nextButton.left > options.left else nextButton.left < options.left)
+            assertTrue(file, bar.bottom <= nextButton.top + 1.dp && length.bottom <= bar.top + 16.dp && episode.bottom <= bar.top + 16.dp)
+            val screenBounds = rule.onRoot().getUnclippedBoundsInRoot()
+            assertTrue(file, options.left >= screenBounds.left && options.right <= screenBounds.right && options.right - options.left >= 48.dp && options.bottom - options.top >= 48.dp)
+            assertEquals(file, emptyList<String>(), rule.cutTexts())
+            if (tv) {
+                icon(R.string.player_seek_bar).assertIsFocused()
+                for (id in listOf(R.string.player_elsewhere, R.string.player_back, R.string.player_lock, R.string.player_pause)) icon(id).assertDoesNotExist()
+            } else {
+                icon(R.string.player_elsewhere).assertIsDisplayed()
+                icon(R.string.player_lock).assertIsDisplayed()
+                val pause = icon(R.string.player_pause).getUnclippedBoundsInRoot()
+                if (screen == "portrait") assertEquals(file, (screenBounds.bottom - screenBounds.top).value / 2, (pause.top.value + pause.bottom.value) / 2, 1f)
+                assertTrue(file, pause.top >= icon(R.string.player_lock).getUnclippedBoundsInRoot().bottom && pause.bottom <= bar.top)
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "en-w960dp-h540dp-land-television-xhdpi") fun tvEnglish() = variants("tv", false)
+    @Test @Config(qualifiers = "ar-w960dp-h540dp-land-television-xhdpi") fun tvArabic() = variants("tv", true)
+    @Test @Config(qualifiers = "en-w844dp-h390dp-land-xhdpi") fun wideEnglish() = variants("landscape", false)
+    @Test @Config(qualifiers = "ar-w844dp-h390dp-land-xhdpi") fun wideArabic() = variants("landscape", true)
+    @Test @Config(qualifiers = "en-w640dp-h360dp-land-xhdpi", fontScale = 1.3f) fun compactEnglish() = variants("compact", false)
+    @Test @Config(qualifiers = "ar-w640dp-h360dp-land-xhdpi", fontScale = 1.3f) fun compactArabic() = variants("compact", true)
+    @Test @Config(qualifiers = "en-w360dp-h780dp-xhdpi", fontScale = 1.3f) fun portraitEnglish() = variants("portrait", false)
+    @Test @Config(qualifiers = "ar-w360dp-h780dp-xhdpi", fontScale = 1.3f) fun portraitLargeArabic() = variants("portrait", true)
 }

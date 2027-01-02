@@ -77,8 +77,8 @@ class AimTest {
                 Box(Modifier.fillMaxSize().background(Color(0xFF16303A)).pointerInput(Unit) { detectTapGestures { outside++ } }) {
                     still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     Controls(
-                        state = state(pictured), playing = true, position = aimed ?: 1_000_000, buffered = 2_000_000, duration = 6_000_000, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
-                        onSeekBack = {}, onSeekForward = {}, onSeek = { aimed = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = { locks++ }, onPip = {}, onNext = {}, onFit = {},
+                        state = state(pictured), playing = true, position = aimed ?: 1_000_000, buffered = 2_000_000, duration = 6_000_000, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
+                        onSeekBack = {}, onSeekForward = {}, onSeek = { aimed = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = { locks++ }, onNext = {},
                         drawingInsets = WindowInsets(0), preview = { at -> if (shots == null) frame else still(at) }, previewAt = aimed, onJump = if (asks) ({ jumps += aimed; aimed = null }) else null,
                     )
                 }
@@ -206,11 +206,11 @@ class AimTest {
     }
 
     @Test
-    fun theLockStandsAtTheEdge() {
+    fun theLockStandsAtTheHeaderEnd() {
         open()
         val lock = rule.onNodeWithContentDescription("قفل الشاشة").fetchSemanticsNode().boundsInRoot
         val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        assertTrue("$lock", lock.left > all.width * 0.85f && lock.center.y in all.height * 0.35f..all.height * 0.65f)
+        assertTrue("$lock", lock.right < all.width * 0.15f && lock.center.y < all.height * 0.15f)
         rule.onNodeWithContentDescription("قفل الشاشة").performClick()
         assertEquals(1, locks)
     }
@@ -218,7 +218,7 @@ class AimTest {
     @Test
     fun theLockOpensOnlyWhenTheRingIsFull() {
         var opened = 0
-        rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { MaterialTheme { Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) { LockPlace { UnlockButton({}) { opened++ } } } } } }
+        rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { MaterialTheme { Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) { UnlockPlace { UnlockButton({}) { opened++ } } } } } }
         rule.mainClock.autoAdvance = false
         val lock = rule.onNodeWithContentDescription("فتح القفل")
         lock.performTouchInput { down(center) }

@@ -95,4 +95,11 @@
     <string name="player_with">Dengan %1$s</string>
     <string name="player_names">", "</string>
     <string name="player_waiting">Menunggu orang lain</string>
+    <string name="player_info">Info</string>
+    <string name="player_sub_none_tv">Belum ada takarir. Cari secara daring.</string>
+    <string name="player_time_left">Sisa waktu %1$s</string>
+    <string name="player_time_passed">Waktu berjalan %1$s</string>
+    <string name="player_search_exact">Cocok dengan file ini</string>
+    <string name="player_search_machine">Terjemahan mesin</string>
+    <string name="player_search_by">Oleh %1$s</string>
 </resources>

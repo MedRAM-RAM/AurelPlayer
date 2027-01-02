@@ -305,12 +305,12 @@ class AppDesignTest {
 
     @Test fun staleDraftDoesNotOverwriteOtherEditors() = runBlocking {
         val draft = UiSettings(look = Look.STAGE, app = AppParts(ground = 0xFF000000))
-        app.settings.updateUi { it.copy(player = PlayerParts.of(Look.STAGE), app = it.app.copy(layout = TitleLayout.SHEET, living = false)) }
+        app.settings.updateUi { it.copy(player = PlayerParts(bar = 4), app = it.app.copy(layout = TitleLayout.SHEET, living = false)) }
         app.saveDesign { it.applyDesign(R.string.set_look, draft) }.await()
         val stored = app.settings.currentUi()
         assertEquals(Look.STAGE, stored.look)
         assertEquals(AppParts(ground = 0xFF000000, layout = TitleLayout.SHEET, living = false), stored.app)
-        assertEquals(PlayerParts.of(Look.STAGE), stored.player)
+        assertEquals(PlayerParts(bar = 4), stored.player)
     }
 
     @Test fun floatingWithPlayback() {
