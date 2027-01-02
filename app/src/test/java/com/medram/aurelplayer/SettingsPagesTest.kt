@@ -247,7 +247,7 @@ class SettingsPagesTest {
         parts { it == PlayerParts().copy(title = PlayerParts.Title.NONE) }
         rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
         assertFalse("the sample did not follow", before.sameAs(picture()))
-        repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
+        repeat(2) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
         parts { it.bar == 7 }
         rule.onNodeWithText("مستقيمة").performScrollTo().performClick()
         rule.onNodeWithContentDescription("بنفسجي").performScrollTo().performClick()
@@ -275,8 +275,8 @@ class SettingsPagesTest {
         assertFalse("the name is not there", both.sameAs(logo))
         shoot("player-design-both-phone")
         // The logo's places come first, then the name's.
-        rule.onAllNodesWithText("أعلى الجانب")[1].performScrollTo().performClick()
-        parts { it == PlayerParts().copy(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
+        rule.onAllNodesWithText("أعلى الوسط")[1].performScrollTo().performClick()
+        parts { it == PlayerParts().copy(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.MIDDLE) }
         assertFalse("the name did not move", picture().sameAs(both))
         rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
         parts { !it.episode }
