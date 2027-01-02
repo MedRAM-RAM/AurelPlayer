@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.3](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) brings the new title pages, the Stage look and a connection to YtsTor. The beta 3.0.34 shows skip buttons, chapters and seek pictures for videos from Aurelio.
+**Latest release** [3.0.3](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) brings the new title pages, the Stage look and a connection to YtsTor. The beta 3.0.35 searches and adds subtitles for videos from Aurelio.
 
 Stable Downloader addresses starting with 2.14.3
 

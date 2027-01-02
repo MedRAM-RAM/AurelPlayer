@@ -264,6 +264,17 @@ class YtsBridge : Interceptor {
                 n == 3 && p[0] == "items" && p[2] == "playbackinfo" -> node()?.takeIf { it.playable }?.let { x ->
                     ok(JSONObject().put("MediaSources", JSONArray().put(source(opened(x)))).put("PlaySessionId", id("play:${x.id}:${System.nanoTime()}")))
                 }
+                // The subtitle search of the player: the phone asks its sources, and saves the one that is picked.
+                n == 5 && p[0] == "items" && p[2] == "remotesearch" && p[3] == "subtitles" -> node()?.let { x ->
+                    if (method == "POST") {
+                        ask("v1/subadd/${x.id}", "POST", JSONObject().put("id", p[4]))
+                        held = null
+                        done()
+                    } else ok(JSONArray(JSONObject(ask("v1/subsearch/${x.id}/${p[4]}")).getJSONArray("subtitles").objects().map { s ->
+                        JSONObject().put("Id", s.getString("id")).put("Name", s.optString("name")).put("ProviderName", s.optString("provider"))
+                            .put("ThreeLetterISOLanguageName", s.optString("language"))
+                    }))
+                }
                 n == 3 && p[0] == "items" && p[2] == "similar" -> node()?.let { x ->
                     val mine = x.genres.toSet()
                     page(shelf.titles().filter { it.id != x.id && it.kind == x.kind && it.genres.any(mine::contains) }.take(limit(12)))

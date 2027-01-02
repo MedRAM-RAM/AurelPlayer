@@ -135,6 +135,17 @@ class YtsTest {
         assertEquals("$link/v1/trickplay/$film/2", client.preview(stream, 2))
     }
 
+    @Test fun subtitlesAreSearchedAndAddedOnThePhone() = runBlocking {
+        server.on("GET $base/v1/subsearch/$film/ara", """{"subtitles":[{"id":"abc","name":"SubDL 1","provider":"SubDL","language":"ara"}]}""")
+            .on("POST $base/v1/subadd/$film")
+        client.use(client.linkLogin(link))
+        val id = client.resume().single().id
+        val found = client.searchSubtitles(id, "ara").single()
+        assertEquals("SubDL", found.provider)
+        client.downloadSubtitle(id, found.id)
+        assertEquals("abc", org.json.JSONObject(server.last("$base/v1/subadd/$film").body).getString("id"))
+    }
+
     @Test fun onlyAddressesOfALinkAreRewritten() {
         val other = "http://h:8096/Videos/$film/stream?static=true"
         assertEquals(other, Yts.media(other))
