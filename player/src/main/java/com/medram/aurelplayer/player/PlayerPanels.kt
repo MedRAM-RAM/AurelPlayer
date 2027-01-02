@@ -272,7 +272,7 @@ internal fun PanelAction(icon: ImageVector, text: String, onClick: () -> Unit) {
 /** One line of a panel. first: a remote starts here; in a list of choices that is the choice in use. */
 @Composable
 internal fun PanelRow(
-    title: String, detail: String?, selected: Boolean, onClick: () -> Unit, first: Boolean = selected, lead: ImageVector? = null, detailLines: Int = 1, trailing: (@Composable () -> Unit)? = null,
+    title: String, detail: String?, selected: Boolean, onClick: () -> Unit, first: Boolean = selected, lead: ImageVector? = null, detailLines: Int = 1, titleLines: Int = 2, trailing: (@Composable () -> Unit)? = null,
 ) {
     val accent = Color.White
     Row(
@@ -283,7 +283,7 @@ internal fun PanelRow(
     ) {
         if (lead != null) Icon(lead, null, tint = Color.White, modifier = Modifier.padding(end = 12.dp).size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (selected) accent else Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, color = if (selected) accent else Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
             if (!detail.isNullOrBlank()) Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, maxLines = detailLines, overflow = TextOverflow.Ellipsis)
         }
         when {
@@ -300,12 +300,13 @@ internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean =
     val focused by touches.collectIsFocusedAsState()
     Column(
         Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color.White else Color.Transparent).tvFocus(frame = on)
-            .clickable(touches, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+            .tvFocus()
+            .clickable(touches, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label; if (on) selected = true },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        val ink = if (on) Ink else Color.White
+        val ink = if (on) MaterialTheme.colorScheme.primary else Color.White
         Icon(icon, null, tint = ink, modifier = Modifier.size(22.dp))
+        if (on) Box(Modifier.padding(top = 4.dp).size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(ink))
         if (focused) Text(label, Modifier.horizontalScroll(rememberScrollState()), color = ink, fontSize = 12.sp, maxLines = 1)
     }
 }
@@ -330,7 +331,7 @@ internal fun AudioPanel(
 ) {
     PlayerPanel(
         stringResource(R.string.player_audio), PlayerIcons.Audio, onClose, modifier,
-        footer = { ToolButton(PlayerIcons.Audio, stringResource(R.string.sound_more), onClick = onSound) },
+        footer = { ToolButton(PlayerIcons.Equalizer, stringResource(R.string.sound_more), onClick = onSound) },
     ) {
         if (tracks.isEmpty()) PanelNote(stringResource(R.string.sound_none))
         tracks.forEach { t ->
@@ -609,15 +610,22 @@ internal fun SubtitleSearchPanel(state: PlayerUiState, onSearch: (String) -> Uni
                 r.name,
                 listOfNotNull(
                     r.provider,
+                    Languages.displayName(r.language),
                     r.format?.uppercase(),
                     r.downloads?.let { stringResource(R.string.player_search_downloads, it) },
+                    r.rating?.takeIf { it > 0 }?.let { "★ " + String.format(Locale.ROOT, "%.1f", it) },
+                    r.fps?.let { "\u2066" + String.format(Locale.ROOT, "%.3f", it).trimEnd('0').trimEnd('.') + " fps\u2069" },
+                    r.author?.let { stringResource(R.string.player_search_by, "\u2068$it\u2069") },
                     stringResource(R.string.tag_sdh).takeIf { r.hearingImpaired },
-                ).joinToString(" · "),
+                    stringResource(R.string.tag_forced).takeIf { r.forced },
+                    stringResource(R.string.player_search_machine).takeIf { r.machine },
+                ).joinToString(" · ").let { facts -> if (r.exact) stringResource(R.string.player_search_exact) + " · " + facts else facts },
                 selected = false,
                 onClick = { onAdd(r) },
+                titleLines = 4, detailLines = 4,
                 trailing = {
                     if (adding) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                    else Icon(PlayerIcons.Download, null, tint = Muted, modifier = Modifier.size(20.dp))
+                    else Icon(PlayerIcons.Download, null, tint = Muted, modifier = Modifier.padding(start = 8.dp).size(20.dp))
                 },
             )
         }

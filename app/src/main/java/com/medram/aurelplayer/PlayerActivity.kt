@@ -180,7 +180,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
                     session = MediaSession.Builder(this@PlayerActivity, player)
                         .setId("playback-" + UUID.randomUUID()).setSessionActivity(pending).build()
                 } else if (active.player !== player) active.setPlayer(player)
-                if (!isFinishing && (state.settings.backgroundPlayback || minimized)) attachService() else detachService()
+                if (!isFinishing && (state.settings.backgroundPlayback && features.backgroundPlayback || minimized)) attachService() else detachService()
             }
         }
         setContent {
@@ -239,7 +239,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
         super.onStart()
         minimized = false
         vm.show()
-        if (!vm.state.value.settings.backgroundPlayback) detachService()
+        if (!(vm.state.value.settings.backgroundPlayback && features.backgroundPlayback)) detachService()
     }
 
     private var pendingShot: java.io.File? = null
@@ -315,7 +315,7 @@ class PlayerActivity : AurelActivity(), PlayerHost {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (minimized || vm.state.value.settings.backgroundPlayback) return
+        if (minimized || vm.state.value.settings.backgroundPlayback && features.backgroundPlayback) return
         if (vm.player?.isPlaying == true && pipSupported) enterPip()
     }
 

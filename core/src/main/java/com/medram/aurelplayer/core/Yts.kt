@@ -272,7 +272,10 @@ class YtsBridge : Interceptor {
                         done()
                     } else ok(JSONArray(JSONObject(ask("v1/subsearch/${x.id}/${p[4]}")).getJSONArray("subtitles").objects().map { s ->
                         JSONObject().put("Id", s.getString("id")).put("Name", s.optString("name")).put("ProviderName", s.optString("provider"))
-                            .put("ThreeLetterISOLanguageName", s.optString("language"))
+                            .put("ThreeLetterISOLanguageName", s.optString("language")).apply {
+                                // What else Aurelio knows of it, under the names Jellyfin has for the same.
+                                for ((from, to) in SUBTITLE_FACTS) if (s.has(from)) put(to, s.get(from))
+                            }
                     }))
                 }
                 n == 3 && p[0] == "items" && p[2] == "similar" -> node()?.let { x ->
@@ -539,6 +542,10 @@ class YtsBridge : Interceptor {
     private companion object {
         const val KEPT_NS = 10_000_000_000L
         const val SUBTITLES = 100
+        val SUBTITLE_FACTS = listOf(
+            "hearingImpaired" to "HearingImpaired", "forced" to "Forced", "exact" to "IsHashMatch", "format" to "Format",
+            "downloads" to "DownloadCount", "rating" to "CommunityRating", "fps" to "FrameRate", "author" to "Author",
+        )
         val DEVICE = Regex("""\bDevice="([^"]*)"""")
 
         /** The ids YtsTor gives its titles are made the same way; genres and people get theirs here. */

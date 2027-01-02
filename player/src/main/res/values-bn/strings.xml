@@ -97,4 +97,9 @@
     <string name="player_waiting">অন্যদের জন্য অপেক্ষা করছে</string>
     <string name="player_info">তথ্য</string>
     <string name="player_sub_none_tv">এখনো সাবটাইটেল নেই। অনলাইনে খুঁজুন।</string>
+    <string name="player_time_left">বাকি সময় %1$s</string>
+    <string name="player_time_passed">অতিবাহিত সময় %1$s</string>
+    <string name="player_search_exact">এই ফাইলের সাথে মেলে</string>
+    <string name="player_search_machine">যন্ত্রে অনূদিত</string>
+    <string name="player_search_by">%1$s এর তৈরি</string>
 </resources>

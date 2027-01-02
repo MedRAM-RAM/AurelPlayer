@@ -602,6 +602,8 @@ class JellyfinClient(context: Context, appName: String, appVersion: String) {
                 exact = it.isHashMatch == true,
                 forced = it.forced == true,
                 machine = it.machineTranslated == true || it.aiTranslated == true,
+                author = it.author?.takeIf(String::isNotBlank),
+                fps = it.frameRate?.takeIf { rate -> rate > 0 },
             )
         }.filter { it.id.isNotEmpty() }.distinctBy { it.id }.sortedWith(compareBy({ !it.exact }, { -(it.downloads ?: 0) }))
     }

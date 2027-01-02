@@ -1,7 +1,10 @@
-What's new in 3.0.41
+What's new in 3.0.5
 
-• Both player designs now put controls and times in one row under the timeline on TV and landscape phones. Portrait phones keep two rows.
-• Open Info for details and cast. Episodes are now a default shortcut for series and queues.
-• On TV, start on the timeline, press Down for controls and use Back to close panels. Phone-only tools are hidden.
-• On phones, Cast and Lock are at the top. Picture in picture is in Options.
-• Aurelio plays at original quality and keeps casting and subtitle search. Unsupported server settings and Watch together are hidden. Your settings for other accounts are preserved.
+• One player design on phones and televisions. The second design and the reels menu are gone; your colour, font and shade are kept.
+• The length and the time left are above the timeline. Press the time left to see the time passed. The end time is below the timeline.
+• The episode number and title are above the timeline, across from the times. In Arabic the whole page is mirrored.
+• Found subtitles show the release they were made for, with downloads, rating, format and who made them where the server knows.
+• Subtitles stay above the panel that opens from the bottom of an upright phone.
+• Phones: Cast and Lock are at the top and Picture in picture is in Options. Televisions leave out phone-only tools, background playback included.
+• Aurelio plays at original quality and keeps casting and subtitle search. Server settings it does not have and Watch together are hidden.
+• Episodes are a default shortcut for series and queues.

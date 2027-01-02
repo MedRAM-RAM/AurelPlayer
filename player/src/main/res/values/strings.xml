@@ -97,4 +97,9 @@
     <string name="player_waiting">Waiting for the others</string>
     <string name="player_info">Info</string>
     <string name="player_sub_none_tv">No subtitles yet. Search online.</string>
+    <string name="player_time_left">Time left %1$s</string>
+    <string name="player_time_passed">Time passed %1$s</string>
+    <string name="player_search_exact">Matches this file</string>
+    <string name="player_search_machine">Machine translated</string>
+    <string name="player_search_by">By %1$s</string>
 </resources>

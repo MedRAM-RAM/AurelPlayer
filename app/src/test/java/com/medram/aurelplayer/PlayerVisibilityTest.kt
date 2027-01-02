@@ -24,7 +24,6 @@ import com.medram.aurelplayer.core.Chapter
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.PlayMethod
-import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Source
 import com.medram.aurelplayer.core.SourceSupport
@@ -58,7 +57,7 @@ class PlayerVisibilityTest {
     private var pip = 0
     private var engine: ExoPlayer? = null
 
-    private fun open(origin: Source, menu: PlayerParts.Menu = PlayerParts.Menu.PANEL, local: Boolean = false) {
+    private fun open(origin: Source, local: Boolean = false) {
         val host = object : PlayerHost {
             override val source = origin
             override val pipSupported = true
@@ -91,7 +90,7 @@ class PlayerVisibilityTest {
         }
         rule.setContent {
             MaterialTheme {
-                PlayerAppearance(UiSettings(player = PlayerParts.of(PlayerParts.Form.LOGOS).copy(menu = menu))) {
+                PlayerAppearance(UiSettings()) {
                     PlayerScreen(vm, host, inPip = false)
                 }
             }
@@ -178,27 +177,6 @@ class PlayerVisibilityTest {
         }
         back()
         timeline.assertIsFocused()
-    }
-
-    @Test @Config(qualifiers = PLAYER_TV)
-    fun aurelioWheelsHaveNoQualityFilePickerOrCloseButton() {
-        open(Source.AURELIO, PlayerParts.Menu.REELS)
-        icon("Playback position").assertIsFocused()
-        press(Key.DirectionDown)
-        icon("Audio").assertIsFocused()
-        press(Key.DirectionRight)
-        icon("Subtitles").assertIsFocused()
-        press(Key.DirectionCenter)
-        icon("Subtitles").assertIsFocused()
-        remote()
-        absent("Quality", "Watch together")
-        icon("Search").assertExists()
-        icon("Player options").chooseWithRemote()
-        text("Continue on another device").assertExists()
-        absent("Quality", "Watch together")
-        remote()
-        back()
-        icon("Playback position").assertIsFocused()
     }
 
     @Test fun phoneHasCastLockMinimizeQualityAndPipInOptions() {

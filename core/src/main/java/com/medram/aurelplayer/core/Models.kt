@@ -228,6 +228,10 @@ data class RemoteSubtitle(
     val forced: Boolean = false,
     /** Translated by a machine. */
     val machine: Boolean = false,
+    /** Who made or uploaded it. */
+    val author: String? = null,
+    /** The frames per second it was timed for. */
+    val fps: Float? = null,
 )
 
 object SubtitleFormats {

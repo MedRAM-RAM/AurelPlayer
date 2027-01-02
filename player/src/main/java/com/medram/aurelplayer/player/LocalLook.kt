@@ -18,7 +18,7 @@ val LocalLook = staticCompositionLocalOf { Look.CLASSIC }
 val LocalPlayerParts = staticCompositionLocalOf<PlayerParts?> { null }
 
 @Composable
-internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerParts.of(LocalLook.current)
+internal fun playerParts(): PlayerParts = LocalPlayerParts.current ?: PlayerParts()
 
 /** Keep the editor preview and playback in sync. */
 @Composable

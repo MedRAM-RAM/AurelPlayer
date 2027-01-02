@@ -303,8 +303,8 @@ class SubtitlePlaceTest {
             val ink = rows("place-up-controls")
             val times = band.bottom
             assertTrue("$ink over the times at $times", ink.last < times)
-            val title = rule.onNodeWithText("كامينانديس").getUnclippedBoundsInRoot()
-            assertTrue("$ink overlaps the title at $title", ink.last < px(title.top))
+            val length = rule.onNodeWithText("1:44:00").getUnclippedBoundsInRoot()
+            assertTrue("$ink overlaps the times at $length", ink.last < px(length.top))
             assertTrue("$ink on the picture", ink.first > px(844.dp) / 2 + px(390.dp) / WIDE / 2)
         }
     }

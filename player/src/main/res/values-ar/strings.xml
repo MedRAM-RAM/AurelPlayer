@@ -97,4 +97,9 @@
     <string name="player_waiting">بانتظار بقية المجموعة</string>
     <string name="player_info">معلومات</string>
     <string name="player_sub_none_tv">لا توجد ترجمة بعد. ابحث عنها عبر الإنترنت.</string>
+    <string name="player_time_left">المتبقي %1$s</string>
+    <string name="player_time_passed">المنقضي %1$s</string>
+    <string name="player_search_exact">مطابقة لهذا الملف</string>
+    <string name="player_search_machine">ترجمة آلية</string>
+    <string name="player_search_by">بواسطة %1$s</string>
 </resources>

@@ -97,4 +97,9 @@
     <string name="player_waiting">待っている</string>
     <string name="player_info">情報</string>
     <string name="player_sub_none_tv">字幕はまだありません。オンラインで検索してください。</string>
+    <string name="player_time_left">残り時間 %1$s</string>
+    <string name="player_time_passed">経過時間 %1$s</string>
+    <string name="player_search_exact">このファイルに一致</string>
+    <string name="player_search_machine">機械翻訳</string>
+    <string name="player_search_by">作成: %1$s</string>
 </resources>
