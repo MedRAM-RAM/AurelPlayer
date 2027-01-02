@@ -16,6 +16,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -180,8 +182,14 @@ class SettingsPagesTest {
 
     private fun design() = show { PlayerDesignScreen(null) }
 
-    private fun parts(what: (PlayerParts) -> Boolean) {
+    /** The button rests while the last change is still being written: a tap before that would be lost. It also rests when nothing is to change. */
+    private fun apply(already: () -> Boolean = { false }) {
+        rule.waitUntil(5_000) { already() || rule.onAllNodes(hasText("تطبيق") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("تطبيق").performClick()
+    }
+
+    private fun parts(what: (PlayerParts) -> Boolean) {
+        apply { what(app.ui.value.parts) }
         rule.waitUntil(5_000) { what(app.ui.value.parts) }
         rule.waitForIdle()
     }
@@ -209,7 +217,7 @@ class SettingsPagesTest {
         shoot("player-design-own-phone")
         assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
         rule.onNodeWithContentDescription("إعادة الشكل الأصلي").performScrollTo().performClick()
-        rule.onNodeWithText("تطبيق").performClick()
+        apply()
         rule.waitUntil(5_000) { app.ui.value.player == null }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("إعادة الشكل الأصلي").assertDoesNotExist()
