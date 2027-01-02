@@ -2,6 +2,9 @@
 package com.medram.aurelplayer.player
 
 import android.os.SystemClock
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.Modifier
+import androidx.media3.common.Player
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,13 +25,12 @@ private fun Adjust(title: String, value: Int, range: IntRange, step: Int, change
 
 @Composable
 internal fun ToolPanel(
-    panel: Panel, vm: PlayerViewModel, state: PlayerUiState, host: PlayerHost,
+    panel: Panel, player: Player, vm: PlayerViewModel, state: PlayerUiState, host: PlayerHost,
     open: (Panel?) -> Unit, fit: () -> Unit,
 ) {
-    val player = vm.player ?: return
     val item = state.stream?.item ?: return
     val t = state.tools
-    val tv = television()
+    val features = playerFeatures()
     val title = when (panel) {
         Panel.CHAPTERS -> R.string.player_chapters
         Panel.EPISODES -> if (state.queue.ids.isEmpty()) R.string.player_episodes else R.string.player_queue
@@ -45,7 +47,7 @@ internal fun ToolPanel(
                 if (state.queue.ids.isNotEmpty()) PanelRow(stringResource(R.string.player_queue), "${state.queue.at + 1} / ${state.queue.ids.size}", false, { open(Panel.EPISODES) })
                 else if (item.seriesId != null) PanelRow(stringResource(R.string.player_episodes), item.episodeLabel, false, { open(Panel.EPISODES) })
                 if (item.chapters.isNotEmpty()) PanelRow(stringResource(R.string.player_chapters), null, false, { open(Panel.CHAPTERS) })
-                PanelRow(stringResource(R.string.player_sleep), null, t.episodes > 0 || t.deadline != null, { open(Panel.SLEEP) }, first = false)
+                PanelRow(stringResource(R.string.player_sleep), null, t.episodes > 0 || t.deadline != null, { open(Panel.SLEEP) })
                 val loop = when {
                     t.b != null && t.a != null -> PlaybackRules.formatTime(t.a) + " – " + PlaybackRules.formatTime(t.b)
                     t.a != null -> stringResource(R.string.player_ab_a)
@@ -60,9 +62,9 @@ internal fun ToolPanel(
                 PanelRow(stringResource(R.string.tools_sound), null, false, { open(Panel.SOUND) })
                 PanelRow(stringResource(R.string.player_picture), null, false, { open(Panel.PICTURE) })
                 SwitchLine(stringResource(R.string.player_audio_only), state.audioOnly) { vm.audioOnly(it) }
-                SwitchLine(stringResource(R.string.tools_background), state.settings.backgroundPlayback) { on -> vm.savePlayer { it.copy(backgroundPlayback = on) } }
-                PanelRow(stringResource(R.string.player_minimize), null, false, { open(null); host.minimize() })
-                if (!tv) PanelRow(stringResource(R.string.player_rotate), null, false, { open(null); host.rotate() })
+                if (features.backgroundPlayback) SwitchLine(stringResource(R.string.tools_background), state.settings.backgroundPlayback) { on -> vm.savePlayer { it.copy(backgroundPlayback = on) } }
+                if (features.minimize) PanelRow(stringResource(R.string.player_minimize), null, false, { open(null); host.minimize() })
+                if (features.rotate) PanelRow(stringResource(R.string.player_rotate), null, false, { open(null); host.rotate() })
                 PanelRow(stringResource(R.string.player_customize), null, false, { open(Panel.BUTTONS) })
                 PanelSection(stringResource(R.string.player_engine))
                 if (vm.mpvAvailable) {
@@ -104,7 +106,7 @@ internal fun ToolPanel(
                     PanelChip(stringResource(R.string.player_next_chapter), false, vm::nextChapter)
                 }
                 val active = item.chapters.indexOfLast { it.startMs <= player.currentPosition }
-                LazyColumn {
+                LazyColumn(state = rememberLazyListState(active.coerceAtLeast(0))) {
                     items(item.chapters.size) { i ->
                         val chapter = item.chapters[i]
                         PanelRow(chapter.name.ifBlank { stringResource(R.string.player_chapter_n, i + 1) },
@@ -116,16 +118,19 @@ internal fun ToolPanel(
                 LaunchedEffect(item.id) { vm.loadEpisodes() }
                 when {
                     state.episodeError || state.episodes?.isEmpty() == true ->
-                        PanelRow(stringResource(R.string.tools_retry), null, false, vm::loadEpisodes)
-                    state.episodes == null -> CircularProgressIndicator()
-                    else -> LazyColumn(state = rememberLazyListState((state.episodes.indexOfFirst { it.id == item.id } - 1).coerceAtLeast(0))) {
-                        // A queue can hold a title twice, so its places are told apart by number.
-                        itemsIndexed(state.episodes) { i, episode ->
-                            val here = if (state.queue.ids.isEmpty()) episode.id == item.id else i == state.queue.at
-                            PanelRow(episode.name, listOfNotNull(episode.seriesName.takeIf { state.queue.ids.isNotEmpty() }, episode.episodeLabel).joinToString(" · ").ifEmpty { null }, here, {
-                                if (episode.id != item.id) vm.playNext(item = episode)
-                                open(null)
-                            })
+                        PanelRow(stringResource(R.string.tools_retry), null, false, vm::loadEpisodes, first = true)
+                    state.episodes == null -> CircularProgressIndicator(Modifier.tvFocus(initial = true).focusable())
+                    else -> key(state.episodes) {
+                        val active = if (state.queue.ids.isEmpty()) state.episodes.indexOfFirst { it.id == item.id } else state.queue.at
+                        LazyColumn(state = rememberLazyListState((active - 1).coerceAtLeast(0))) {
+                            // A queue can hold a title twice, so its places are told apart by number.
+                            itemsIndexed(state.episodes) { i, episode ->
+                                val here = i == active
+                                PanelRow(episode.name, listOfNotNull(episode.seriesName.takeIf { state.queue.ids.isNotEmpty() }, episode.episodeLabel).joinToString(" · ").ifEmpty { null }, here, {
+                                    if (episode.id != item.id) vm.playNext(item = episode)
+                                    open(null)
+                                }, first = i == active.coerceAtLeast(0))
+                            }
                         }
                     }
                 }
@@ -138,7 +143,7 @@ internal fun ToolPanel(
                 val labels = listOf(R.string.eq_flat, R.string.eq_bass, R.string.eq_treble, R.string.eq_voice, R.string.eq_movie, R.string.eq_night)
                 Choices {
                     Eq.presets.forEachIndexed { i, preset ->
-                        PanelChip(stringResource(labels[i]), gains == preset.second, { vm.equalizer(preset.second) })
+                        PanelChip(stringResource(labels[i]), gains == preset.second, { vm.equalizer(preset.second) }, initial = gains == preset.second)
                     }
                 }
                 Eq.freqs.forEachIndexed { i, hz ->
@@ -151,11 +156,11 @@ internal fun ToolPanel(
                 val pic = state.picture
                 PanelSection(stringResource(R.string.player_crop))
                 Choices {
-                    PanelChip(stringResource(R.string.crop_none), pic.cropLabel == null, { vm.setCrop(null) })
+                    PanelChip(stringResource(R.string.crop_none), pic.cropLabel == null, { vm.setCrop(null) }, initial = pic.cropLabel == null)
                     if (state.stream.trickplay != null)
-                        PanelChip(stringResource(R.string.crop_auto), pic.cropLabel == "auto", { fit(); vm.detectBars() })
+                        PanelChip(stringResource(R.string.crop_auto), pic.cropLabel == "auto", { fit(); vm.detectBars() }, initial = pic.cropLabel == "auto")
                     Crop.presets.forEach { (label, ratio) ->
-                        PanelChip(label, pic.cropLabel == label, { fit(); vm.cropToRatio(label, ratio) })
+                        PanelChip(label, pic.cropLabel == label, { fit(); vm.cropToRatio(label, ratio) }, initial = pic.cropLabel == label)
                     }
                 }
                 if (state.detecting) CircularProgressIndicator()
@@ -182,7 +187,7 @@ internal fun ToolPanel(
                     Adjust(stringResource(R.string.player_gamma), color.gamma, -100..100, 5) { adjust(color.copy(gamma = it)) }
                     Adjust(stringResource(R.string.player_hue), color.hue, -100..100, 5) { adjust(color.copy(hue = it)) }
                     SwitchLine(stringResource(R.string.player_deinterlace), pic.deinterlace) { vm.applyPicture(pic.copy(deinterlace = it)) }
-                    PanelRow(stringResource(R.string.player_screenshot), null, false, host::screenshot)
+                    if (features.screenshot) PanelRow(stringResource(R.string.player_screenshot), null, false, host::screenshot)
                 } else if (vm.mpvAvailable) {
                     PanelRow(stringResource(R.string.player_engine_mpv), stringResource(R.string.player_engine), false, { vm.switchEngine(EngineChoice.MPV) })
                 }
@@ -190,19 +195,23 @@ internal fun ToolPanel(
             }
             Panel.BUTTONS -> {
                 val saved = Shortcut.resolve(state.settings.buttons)
+                val visible = saved.filter { features.allows(it) }
                 fun save(list: List<Shortcut>) = vm.savePlayer { it.copy(buttons = Shortcut.encode(list)) }
                 Choices {
-                    PanelChip(stringResource(R.string.tools_simple), saved == listOf(Shortcut.OPTIONS), { save(listOf(Shortcut.OPTIONS)) })
-                    PanelChip(stringResource(R.string.tools_balanced), saved == Shortcut.standard, { save(Shortcut.standard) })
-                    PanelChip(stringResource(R.string.tools_advanced), saved == Shortcut.entries, { save(Shortcut.entries) })
+                    listOf(R.string.tools_simple to listOf(Shortcut.OPTIONS), R.string.tools_balanced to Shortcut.standard,
+                        R.string.tools_advanced to Shortcut.entries).forEach { (label, preset) ->
+                        val allowed = preset.filter { features.allows(it) }
+                        PanelChip(stringResource(label), visible == allowed, {
+                            save(features.applyPreset(saved, preset))
+                        }, initial = visible == allowed)
+                    }
                 }
-                (saved + (Shortcut.entries - saved.toSet())).forEach { key ->
-                    if (tv && (key == Shortcut.LOCK || key == Shortcut.ROTATE)) return@forEach
+                (visible + (Shortcut.entries - saved.toSet()).filter { features.allows(it) }).forEach { key ->
                     val active = key in saved
                     PanelRow(stringResource(key.label), null, active, {
                         if (key != Shortcut.OPTIONS) save(if (active) saved - key else saved + key)
                     }, first = false, trailing = {
-                        if (active && key != saved.first()) PanelChip(stringResource(R.string.tools_move), false,
+                        if (active && key != Shortcut.OPTIONS && key != Shortcut.LOCK && key != visible.first()) PanelChip(stringResource(R.string.tools_move), false,
                             { save(listOf(key) + (saved - key)) })
                     })
                 }

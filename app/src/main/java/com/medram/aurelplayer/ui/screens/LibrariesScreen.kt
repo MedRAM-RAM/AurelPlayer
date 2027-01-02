@@ -1,6 +1,7 @@
 package com.medram.aurelplayer.ui.screens
 
 import com.medram.aurelplayer.ui.components.artworkShape
+import com.medram.aurelplayer.ui.accountFeatures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -89,6 +90,7 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
     val state = load.state
     val client = LocalContext.current.app.client
     val kept by client.downloads.list.collectAsState()
+    val features = accountFeatures()
     val tv = television()
     LazyVerticalGrid(
         GridCells.Adaptive(if (tv) 210.dp else 158.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp + LocalFoot.current),
@@ -107,7 +109,7 @@ internal fun LibrariesContent(load: Loaded<List<Library>>, actions: Actions, hos
                 }
                 if (!lost) shortcut(R.string.tab_favorites, PlayerIcons.Heart, Route.Favorites, first = true)
                 if (kept.isNotEmpty() || !lost && !client.isHere) shortcut(R.string.downloads, PlayerIcons.Download, Route.Downloads, first = lost)
-                if (!lost) shortcut(R.string.together, PlayerIcons.People, Route.Together)
+                if (!lost && features.together) shortcut(R.string.together, PlayerIcons.People, Route.Together)
                 if (!lost && !tv && host is Host.Aurel) {
                     if (host.asks) shortcut(R.string.discover, LibraryIcons.Compass, Route.Discover)
                     shortcut(R.string.requests, LibraryIcons.Inbox, Route.Requests)

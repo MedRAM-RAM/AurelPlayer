@@ -51,8 +51,9 @@ internal class FreeBand {
     var speech by mutableStateOf(emptyList<Rect>())
     /** NaN before the controls were laid out for the first time. */
     var bottom by mutableFloatStateOf(Float.NaN)
+    var foot by mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
-    val range: ClosedFloatingPointRange<Float>? get() = if (bottom.isNaN()) null else top..bottom
+    val range: ClosedFloatingPointRange<Float>? get() = if (bottom.isNaN()) null else top..minOf(bottom, foot)
 }
 
 internal val LocalFreeBand = staticCompositionLocalOf { FreeBand() }
@@ -63,6 +64,14 @@ internal fun Modifier.aboveSubtitles(): Modifier {
     val band = LocalFreeBand.current
     DisposableEffect(band) { onDispose { band.top = 0f } }
     return onGloballyPositioned { band.top = it.boundsInRoot().bottom }
+}
+
+/** Clear the chapter above the track, or the entire foot when subtitles sit below a portrait video. */
+@Composable
+internal fun Modifier.speechBoundary(): Modifier {
+    val band = LocalFreeBand.current
+    DisposableEffect(band) { onDispose { band.foot = Float.POSITIVE_INFINITY } }
+    return onGloballyPositioned { band.foot = it.boundsInRoot().top }
 }
 
 /** Use the painted track, centered inside its larger touch target. */
@@ -132,10 +141,10 @@ internal class SubtitlePlace(
     }
 }
 
-/** The view that draws the subtitles, gliding to where [place] has them. end: what a panel takes of the width; the lines stand in the middle of the rest. */
+/** The view that draws the subtitles, gliding to where [place] has them. end and under: what a panel takes of the width or, upright, of the height; the lines stand in the rest. */
 @OptIn(UnstableApi::class)
 @Composable
-internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, band: FreeBand? = null, speech: List<Cue> = emptyList(), onView: (SubtitleView) -> Unit) {
+internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, band: FreeBand? = null, speech: List<Cue> = emptyList(), under: Dp = 0.dp, onView: (SubtitleView) -> Unit) {
     val calm = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
     val shift by animateFloatAsState(place.shift, calm, label = "subtitle shift")
     val scale by animateFloatAsState(place.scale, calm, label = "subtitle size")
@@ -158,7 +167,7 @@ internal fun SubtitleLayer(s: PlayerSettings, place: SubtitlePlace, end: Dp, ban
     AndroidView(
         factory = { c -> SubtitleView(c).also(onView) },
         update = { v -> applySubtitleStyle(v, s) },
-        modifier = Modifier.fillMaxSize().zIndex(1f).padding(end = end).onGloballyPositioned { bounds = it.boundsInRoot() }.graphicsLayer {
+        modifier = Modifier.fillMaxSize().zIndex(1f).padding(end = end, bottom = under).onGloballyPositioned { bounds = it.boundsInRoot() }.graphicsLayer {
             transformOrigin = TransformOrigin(0.5f, place.middle?.div(size.height) ?: (1 - s.subtitleBottomPercent / 100f))
             translationY = shift
             scaleX = scale

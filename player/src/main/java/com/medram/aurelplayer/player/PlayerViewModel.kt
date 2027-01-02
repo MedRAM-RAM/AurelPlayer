@@ -45,6 +45,9 @@ import com.medram.aurelplayer.core.Passthrough
 import com.medram.aurelplayer.core.Picks
 import com.medram.aurelplayer.core.PlayMethod
 import com.medram.aurelplayer.core.PlayerSettings
+import com.medram.aurelplayer.core.forSource
+import com.medram.aurelplayer.core.source
+import com.medram.aurelplayer.core.Source
 import com.medram.aurelplayer.core.Programme
 import com.medram.aurelplayer.core.Recognizer
 import com.medram.aurelplayer.core.RemoteSubtitle
@@ -249,7 +252,7 @@ class PlayerViewModel(
             it.copy(title = opening.title, logoUrl = opening.logo, cover = opening.picture, tools = PlaybackTools(episodes = request.episodes), queue = PlayQueue.of(request))
         }
         viewModelScope.launch {
-            settings = settingsStore.currentPlayer()
+            settings = settingsStore.currentPlayer().forSource(client.session?.source)
             _state.update { it.copy(settings = settings) }
             exo = buildPlayer(settings)
             viewModelScope.launch { tick() }
@@ -257,7 +260,12 @@ class PlayerViewModel(
             if (together != null) join(together)
             if (group == null) open(request)
         }
-        viewModelScope.launch { settingsStore.player.collect { s -> settings = s; _state.update { it.copy(settings = s) } } }
+        viewModelScope.launch {
+            settingsStore.player.collect { saved ->
+                settings = saved.forSource(client.session?.source)
+                _state.update { it.copy(settings = settings) }
+            }
+        }
     }
 
     // ---- Before the film ----
@@ -1182,7 +1190,7 @@ class PlayerViewModel(
     /** Changes the bitrate limit (0 = original quality) and reloads the stream where it is. */
     fun setQuality(maxMbps: Int) {
         val s = current ?: return
-        if (settings.maxBitrateMbps == maxMbps) return
+        if (s.local || client.session?.source == Source.AURELIO || settings.maxBitrateMbps == maxMbps) return
         val pos = player?.currentPosition ?: 0
         settings = settings.copy(maxBitrateMbps = maxMbps)
         _state.update { it.copy(settings = settings) }

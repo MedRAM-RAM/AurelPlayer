@@ -314,6 +314,11 @@ internal fun ClassicShell(stack: BackStack, actions: Actions, saved: SaveableSta
 @Composable
 internal fun PageOf(route: Route, stack: BackStack, actions: Actions) {
     val back: () -> Unit = { stack.pop() }
+    val features = accountFeatures()
+    if (route == Route.Together && !features.together || route == Route.Jellyfin && !features.serverOptions) {
+        LaunchedEffect(route) { back() }
+        return
+    }
     // A tab has nothing to go back to; the same page opened from another one does.
     val backIfPushed = remember(route) { back.takeIf { stack.entries.size > 1 && stack.tab != route } }
     when (route) {

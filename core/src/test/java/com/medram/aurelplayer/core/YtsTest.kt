@@ -2,6 +2,9 @@ package com.medram.aurelplayer.core
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.medram.aurelplayer.core.cast.Screen
+import com.medram.aurelplayer.core.cast.Tongue
+import com.medram.aurelplayer.core.cast.feed
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -68,6 +71,21 @@ class YtsTest {
         val sent = org.json.JSONObject(server.last("$base/v1/state/$film").body)
         assertEquals(1_200_000_000L, sent.getLong("position"))
         assertTrue(sent.getBoolean("stopped"))
+    }
+
+    @Test fun savedTranscodingIsIgnoredHereAndOnAnotherScreen() = runBlocking {
+        client.use(client.linkLogin(link))
+        assertEquals(Source.AURELIO, client.session?.source)
+        val id = client.resume().single().id
+        val saved = PlayerSettings(playbackMode = PlaybackMode.TRANSCODE, maxBitrateMbps = 2)
+        assertEquals(PlayMethod.DIRECT_PLAY, client.stream(id, saved, forceTranscode = false).method)
+        for (tongue in Tongue.entries) {
+            val screen = Screen("test", "Living room", tongue, "127.0.0.1", 8009)
+            val feed = client.feed(id, screen, saved, Picks(), 0L, careful = true, burn = false) { Picks() }
+            assertEquals(PlayMethod.DIRECT_PLAY, feed.stream.method)
+        }
+        assertEquals(PlaybackMode.TRANSCODE, saved.playbackMode)
+        assertEquals(2, saved.maxBitrateMbps)
     }
 
     /** The phone reads its library from the storage the film comes from. */

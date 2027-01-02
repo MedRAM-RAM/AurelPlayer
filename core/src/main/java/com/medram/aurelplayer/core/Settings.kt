@@ -43,7 +43,7 @@ data class UiSettings(
     val searches: List<String> = emptyList(),
     /** Episodes nobody has seen yet show a blurred picture and no story. */
     val veil: Boolean = false,
-    /** The pieces chosen for the player; null as long as it goes along with the design. */
+    /** The pieces chosen for the player; null as long as it is the usual one. */
     val player: PlayerParts? = null,
     /** The choices about the pages, the bar and the libraries. */
     val app: AppParts = AppParts(),
@@ -51,7 +51,7 @@ data class UiSettings(
     /** Whether the player has left the design of the app. */
     val ownPlayer: Boolean get() = player != null
 
-    val parts: PlayerParts get() = player ?: PlayerParts.of(look)
+    val parts: PlayerParts get() = player ?: PlayerParts()
 
     companion object {
         const val HIDDEN = "-"
@@ -109,6 +109,8 @@ data class PlayerSettings(
     val engine: EngineChoice = EngineChoice.EXO,
     /** Keep playing the sound when the screen is left (with a notification). */
     val backgroundPlayback: Boolean = false,
+    /** Above the timeline stands the time that has passed in place of the time left; a tap on it swaps them. */
+    val showElapsed: Boolean = false,
     /** Ids of the buttons shown in the player, in order; empty = the default set. */
     val buttons: String = "",
     /** Equalizer gains in dB for the five bands, comma separated; empty = off. */
@@ -162,6 +164,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val dovi = booleanPreferencesKey("dovi_fallback")
         val engine = stringPreferencesKey("engine")
         val background = booleanPreferencesKey("background_playback")
+        val elapsed = booleanPreferencesKey("player_elapsed")
         val buttons = stringPreferencesKey("player_buttons")
         val equalizer = stringPreferencesKey("player_equalizer")
         val look = stringPreferencesKey("look")
@@ -230,6 +233,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             buttons = p[K.buttons] ?: d.buttons,
             equalizer = p[K.equalizer] ?: d.equalizer,
             backgroundPlayback = p[K.background] ?: d.backgroundPlayback,
+            showElapsed = p[K.elapsed] ?: d.showElapsed,
             history = p[K.history] ?: d.history,
         )
     }
@@ -469,6 +473,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[K.buttons] = next.buttons
             p[K.equalizer] = next.equalizer
             p[K.background] = next.backgroundPlayback
+            p[K.elapsed] = next.showElapsed
             p[K.history] = next.history
         }
     }

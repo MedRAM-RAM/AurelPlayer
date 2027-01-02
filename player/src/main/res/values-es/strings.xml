@@ -95,4 +95,11 @@
     <string name="player_with">Con %1$s</string>
     <string name="player_names">", "</string>
     <string name="player_waiting">Esperando a los otros</string>
+    <string name="player_info">Información</string>
+    <string name="player_sub_none_tv">Aún no hay subtítulos. Busca en línea.</string>
+    <string name="player_time_left">Tiempo restante %1$s</string>
+    <string name="player_time_passed">Tiempo transcurrido %1$s</string>
+    <string name="player_search_exact">Coincide con este archivo</string>
+    <string name="player_search_machine">Traducción automática</string>
+    <string name="player_search_by">Por %1$s</string>
 </resources>

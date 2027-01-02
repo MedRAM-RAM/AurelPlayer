@@ -104,7 +104,15 @@ class PlayerPanelsTest {
             Frame {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val edge = if (shown == 3) PanelEdge.TOP else if (shown == 2) edges.last() else side
-                    if (shown == 2) SubtitleSample(s, Modifier.fillMaxSize())
+                    if (shown == 2) {
+                        // Keep the preview in the part of the video left visible by the panel.
+                        val preview = when {
+                            edge == PanelEdge.END -> Modifier.fillMaxSize().padding(end = (maxWidth * 0.44f).coerceIn(320.dp, 420.dp))
+                            maxHeight > maxWidth -> Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.28f)
+                            else -> Modifier.fillMaxSize()
+                        }
+                        SubtitleSample(s, preview)
+                    }
                     CompositionLocalProvider(LocalPanelEdge provides edge) {
                         Box(panelPlace(edge), propagateMinConstraints = true) {
                             androidx.compose.runtime.key(shown) {

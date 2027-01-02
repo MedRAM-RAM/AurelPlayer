@@ -10,6 +10,9 @@ import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Segments
 import com.medram.aurelplayer.core.StreamInfo
+import com.medram.aurelplayer.core.Source
+import com.medram.aurelplayer.core.source
+import com.medram.aurelplayer.core.forSource
 import com.medram.aurelplayer.core.SubtitleFormats
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -102,11 +105,14 @@ internal class Feed(val stream: StreamInfo, val reel: Reel, val audio: Int?, val
 internal suspend fun JellyfinClient.feed(
     id: UUID, screen: Screen, settings: PlayerSettings, picks: Picks, startMs: Long, careful: Boolean, burn: Boolean, usual: suspend (StreamInfo) -> Picks,
 ): Feed {
-    val limit = settings.maxBitrateMbps * 1_000_000
+    val origin = session?.source
+    val effective = settings.forSource(origin)
+    val limit = effective.maxBitrateMbps * 1_000_000
+    val convert = careful && origin != Source.AURELIO
     // The player's own ways do not count for another screen, and the account's sound does.
-    val plain = settings.copy(playbackMode = PlaybackMode.AUTO, audioLanguage = "")
+    val plain = effective.copy(playbackMode = PlaybackMode.AUTO, audioLanguage = "")
     suspend fun ask(audio: Int?, subtitle: Int, burn: Boolean) =
-        serverStream(id, plain, careful, Picks(picks.version, audio, subtitle), JellyfinClient.Far(profile(screen, careful, burn, limit), startMs, careful))
+        serverStream(id, plain, convert, Picks(picks.version, audio, subtitle), JellyfinClient.Far(profile(screen, convert, burn, limit), startMs, convert))
     var s = ask(picks.audio, Picks.NO_SUBTITLE, burn = false)
     fun heard() = s.audioPick?.let(s.audio::getOrNull)
     val habit = if (picks.audio == null || picks.subtitle == null) usual(s) else picks

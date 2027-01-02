@@ -1,5 +1,7 @@
 package com.medram.aurelplayer.player
 
+import com.medram.aurelplayer.core.PlayerFeatures
+
 /** Per-title controls. A running timer survives episode changes, an A–B region does not. */
 data class PlaybackTools(
     val repeat: Boolean = false,
@@ -46,11 +48,25 @@ enum class Shortcut(val label: Int) {
     MINI(R.string.player_minimize);
 
     companion object {
-        val standard = listOf(AUDIO, SUBS, OPTIONS, LOCK, NEXT)
+        val standard = listOf(NEXT, SUBS, AUDIO, EPISODES, OPTIONS, LOCK)
         fun resolve(saved: String): List<Shortcut> {
             val items = saved.split(',').mapNotNull { id -> entries.find { it.name == id } }.distinct()
             return if (items.isEmpty()) standard else if (OPTIONS in items) items else items + OPTIONS
         }
         fun encode(items: List<Shortcut>) = items.joinToString(",") { it.name }
     }
+}
+
+internal fun PlayerFeatures.allows(shortcut: Shortcut): Boolean = when (shortcut) {
+    Shortcut.LOCK -> lock
+    Shortcut.ROTATE -> rotate
+    Shortcut.MINI -> minimize
+    else -> true
+}
+
+/** A preset on a TV only replaces the shortcuts the viewer can edit there. */
+internal fun PlayerFeatures.applyPreset(saved: List<Shortcut>, preset: List<Shortcut>): List<Shortcut> {
+    val result = preset.filter { allows(it) }.toMutableList()
+    saved.forEachIndexed { index, key -> if (!allows(key)) result.add(index.coerceAtMost(result.size), key) }
+    return result
 }

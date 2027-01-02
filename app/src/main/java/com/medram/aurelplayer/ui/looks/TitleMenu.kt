@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.looks
 
+import com.medram.aurelplayer.ui.accountFeatures
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -285,7 +286,7 @@ private fun Main(
         Do(R.string.menu_elsewhere, PlayerIcons.Cast, Sheet.DEVICES) { open(Sheet.DEVICES) }
     }
     val group by LocalContext.current.app.together.party.collectAsState()
-    if (rights.openGroups && item.isPlayable && group == null) {
+    if (accountFeatures().together && rights.openGroups && item.isPlayable && group == null) {
         val app = LocalContext.current.app
         val name = stringResource(R.string.together_name, client.session?.userName.orEmpty())
         Do(R.string.together, PlayerIcons.People, onClick = { run { app.gathering.open(name, item, if (item.played) 0 else item.positionMs, emptyList()); onDismiss() } })
