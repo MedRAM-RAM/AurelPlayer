@@ -1,3 +1,11 @@
-What's new in 3.0.35
+What's new in 3.0.4
 
-- Subtitle search in the player now works with videos from Aurelio. This needs Aurelio 1.1.68.
+- Sign in to Aurelio with one tap: pick the server by its name, then allow the request in Aurelio. A name and password still work. With Aurel Server and Aurelio on the same device, the sign-in page shows the people of both.
+- Videos from Aurelio show their chapters, offer to skip intros, recaps and credits, and show pictures while seeking.
+- Subtitle search in the player works with videos from Aurelio.
+- Over a network a little slower than the video, playback no longer stops every few seconds: after a stop it loads more before it goes on, and more is loaded ahead, up to 90 seconds.
+- Fixed: videos from Aurelio kept stopping to load, or failed with "Connection timed out".
+- A connection that went silent is replaced after 10 seconds instead of 30, and the video goes on where it was.
+- The playback statistics show how fast the video arrives.
+- When a video cannot be opened, "Try again" stands beside "Close".
+- Aurelio is found on the home network whatever port it uses. This version works best with Aurelio 1.1.8.
