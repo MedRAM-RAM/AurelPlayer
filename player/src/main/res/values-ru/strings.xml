@@ -97,4 +97,9 @@
     <string name="player_waiting">В ожидании остальных</string>
     <string name="player_info">Информация</string>
     <string name="player_sub_none_tv">Пока нет субтитров. Найдите их в интернете.</string>
+    <string name="player_time_left">Осталось %1$s</string>
+    <string name="player_time_passed">Прошло %1$s</string>
+    <string name="player_search_exact">Подходит к этому файлу</string>
+    <string name="player_search_machine">Машинный перевод</string>
+    <string name="player_search_by">Автор: %1$s</string>
 </resources>

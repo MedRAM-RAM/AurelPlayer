@@ -30,10 +30,9 @@ internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpl
     val settings by app.player.collectAsState()
     val home = remember { ScreenCache.get("home")?.value as? Home }
     val film = remember(home) { home?.run { pictures().ifEmpty { resume + featured } }?.let { all -> all.firstOrNull { it.logoUrl != null } ?: all.firstOrNull() } }
-    val next = remember(home) { home?.run { pictures().ifEmpty { resume + featured } }.orEmpty().filter { it.posterUrl != null }.take(4) }
     DesignDraft(R.string.set_player_look, onBack, stack) { ui, edit ->
         PlayerDesign(
-            ui, settings, film, next = next,
+            ui, settings, film,
             onChange = { change -> edit { it.copy(player = change(it.parts)) } },
             onReset = { edit { it.copy(player = null) } },
         )
@@ -41,11 +40,11 @@ internal fun PlayerDesignScreen(onBack: (() -> Unit)?, stack: com.medram.aurelpl
 }
 
 @Composable
-internal fun PlayerDesign(ui: UiSettings, settings: PlayerSettings, film: Item?, onChange: ((PlayerParts) -> PlayerParts) -> Unit, onReset: () -> Unit, next: List<Item> = emptyList()) {
+internal fun PlayerDesign(ui: UiSettings, settings: PlayerSettings, film: Item?, onChange: ((PlayerParts) -> PlayerParts) -> Unit, onReset: () -> Unit) {
     // The player brings its own fonts, as it does when it plays.
     val sample = @Composable { modifier: Modifier ->
         AurelTheme(ui.look) {
-            PlayerAppearance(ui) { PlayerSample(film, settings, ui.parts, modifier.clip(RoundedCornerShape(14.dp)), next) }
+            PlayerAppearance(ui) { PlayerSample(film, settings, ui.parts, modifier.clip(RoundedCornerShape(14.dp))) }
         }
     }
     Designing(onReset.takeIf { ui.ownPlayer }, sample) { PlayerPartsEditor(ui.parts, onChange) { title, content -> SetGroup(title) { content() } } }

@@ -51,13 +51,15 @@ class PlayerFeaturesTest {
     }
 
     @Test fun changingDefaultsDoesNotResetExistingDesigns() {
-        val plain = PlayerParts.of(PlayerParts.Form.PLAIN)
-        val logos = PlayerParts.of(PlayerParts.Form.LOGOS)
-        for (parts in listOf(plain, logos)) {
-            assertTrue(!parts.tvButtons && !parts.toolsAbove && !parts.timeAbove && !parts.words)
-        }
-        val saved = plain.copy(tvButtons = true, toolsAbove = true, words = true, menu = PlayerParts.Menu.REELS)
+        val usual = PlayerParts()
+        assertTrue(!usual.tvButtons && !usual.toolsAbove && !usual.words)
+        val saved = usual.copy(tvButtons = true, toolsAbove = true, words = true)
         assertEquals(saved, PlayerParts.decode(saved.encode()))
-        assertTrue(PlayerParts.decode("form=LOGOS,words=true").words)
+        assertTrue(PlayerParts.decode("form=PLAIN,words=true").words)
+    }
+
+    @Test fun thePlayerThatWasRemovedGivesWayToTheUsualOne() {
+        assertEquals(PlayerParts(), PlayerParts.decode("title=FOOT,round=false,knob=LINE,timeAbove=false,form=LOGOS,menu=REELS"))
+        assertEquals(PlayerParts(barColor = 7, shade = PlayerParts.Shade.DARK), PlayerParts.decode("title=FOOT,bar=9,barColor=7,shade=DARK,form=LOGOS"))
     }
 }

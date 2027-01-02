@@ -243,12 +243,11 @@ class PlayerShotTest {
         shot("player-style")
     }
 
-    /** Same series and clock for the two forms and both kinds of account. */
+    /** Same series and clock for both kinds of account. */
     private fun variants(screen: String, arabic: Boolean) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val tv = screen == "tv"
         val language = if (arabic) "ar" else "en"
-        val form = mutableStateOf(PlayerParts.Form.PLAIN)
         val source = mutableStateOf(Source.JELLYFIN)
         val episode = item.copy(seriesId = UUID(0, 5), name = if (arabic) "الليلة" else "Night",
             chapters = listOf("Dawn", "Storm", "Rain").mapIndexed { i, title ->
@@ -258,7 +257,7 @@ class PlayerShotTest {
         val sample = state.copy(title = if (arabic) "الشمال" else "North", subtitle = "S1 E3 · " + episode.name,
             stream = state.stream!!.copy(item = episode), nextEpisode = next, subtitleKey = null)
         rule.setContent {
-            Frame(UiSettings(player = PlayerParts.of(form.value))) {
+            Frame(UiSettings(player = PlayerParts())) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     LocalPlayerFeatures provides PlayerFeatures(television(), source.value, false),
@@ -267,25 +266,26 @@ class PlayerShotTest {
                         state = sample, playing = true, position = 724_000, buffered = 940_000, duration = 2_594_000, info = null,
                         onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {}, onSeek = {},
                         onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, onCast = {},
-                        drawingInsets = WindowInsets(0), audio = "English 5.1", next = listOf(next),
+                        drawingInsets = WindowInsets(0), audio = "English 5.1",
                     )
                 }
             }
         }
         fun icon(id: Int) = rule.onNodeWithContentDescription(context.getString(id), substring = true)
-        for (kind in PlayerParts.Form.entries) for (account in listOf(Source.JELLYFIN, Source.AURELIO)) {
-            rule.runOnIdle { form.value = kind; source.value = account }
-            val file = "$screen-$language-${kind.name.lowercase()}-${account.name.lowercase()}"
+        for (account in listOf(Source.JELLYFIN, Source.AURELIO)) {
+            rule.runOnIdle { source.value = account }
+            val file = "$screen-$language-${account.name.lowercase()}"
             shot(file)
             val bar = icon(R.string.player_seek_bar).getUnclippedBoundsInRoot()
-            val time = rule.onNodeWithText("12:04").getUnclippedBoundsInRoot()
+            val length = rule.onNodeWithText("43:14").getUnclippedBoundsInRoot()
+            val episode = rule.onNodeWithText("S1 E3", substring = true).getUnclippedBoundsInRoot()
             val options = icon(R.string.player_options).getUnclippedBoundsInRoot()
             val nextButton = icon(R.string.player_next).getUnclippedBoundsInRoot()
-            assertTrue(file, nextButton.left < options.left && bar.bottom <= nextButton.top)
+            // Next is the first button where reading starts, and Options the last.
+            assertTrue(file, if (arabic) nextButton.left > options.left else nextButton.left < options.left)
+            assertTrue(file, bar.bottom <= nextButton.top + 1.dp && length.bottom <= bar.top + 16.dp && episode.bottom <= bar.top + 16.dp)
             val screenBounds = rule.onRoot().getUnclippedBoundsInRoot()
-            assertTrue(file, options.right <= screenBounds.right && options.right - options.left >= 48.dp && options.bottom - options.top >= 48.dp)
-            if (screen == "portrait") assertTrue(file, time.bottom <= options.top)
-            else assertTrue(file, time.top >= options.top && time.bottom <= options.bottom && options.right <= time.left)
+            assertTrue(file, options.left >= screenBounds.left && options.right <= screenBounds.right && options.right - options.left >= 48.dp && options.bottom - options.top >= 48.dp)
             assertEquals(file, emptyList<String>(), rule.cutTexts())
             if (tv) {
                 icon(R.string.player_seek_bar).assertIsFocused()

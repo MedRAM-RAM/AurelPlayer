@@ -305,7 +305,6 @@ private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerU
             delay(250)
         }
     }
-    val coming = remember(state.stream?.item?.id, state.episodes, state.nextEpisode) { state.upcoming() }
     LaunchedEffect(controls, panel, playing, state.stream) { sound = player?.currentSound() }
     // The app draws text subtitles itself, at the playback position moved by the chosen offset.
     val styling = panel == Panel.SUB_STYLE && !state.mpv
@@ -408,7 +407,11 @@ private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerU
     val transportVisible = controls && !locked && !inPip
     val (width, height) = with(LocalDensity.current) { screen.width.toDp() to screen.height.toDp() }
     val lift = buttonLift(tv, width, height, state)
-    val besides = panel.besides(width, height, playerParts().menu == PlayerParts.Menu.REELS)
+    val besides = panel.besides(width, height)
+    // Upright a panel is a sheet at the foot: the subtitles move above it instead of lying over what it says.
+    var sheet by remember { mutableIntStateOf(0) }
+    val covered = panel != null && height > width && panel != Panel.SUB_SYNC && panel != Panel.SUB_STYLE
+    val under = if (covered && !inPip) with(LocalDensity.current) { sheet.toDp() } else 0.dp
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { screen = it }.then(remote)) {
         val native = vm.mpv
         if (native != null) androidx.compose.runtime.key(native) {
@@ -452,9 +455,9 @@ private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerU
 
         // The shade of the controls lies under the subtitles, the controls themselves over them.
         AnimatedVisibility(transportVisible && !(tv && modal), enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) { ControlsShade(info != null) }
-        SubtitleLayer(state.settings, SubtitlePlace(null, 0f, 1f), if (inPip) 0.dp else besides) { signsView = it }
-        SubtitleLayer(state.settings, if (native != null) SubtitlePlace(null, 0f, 1f) else place,
-            if (inPip || native != null) 0.dp else besides, band, speechCues) { subtitleView = it }
+        SubtitleLayer(state.settings, SubtitlePlace(null, 0f, 1f), if (inPip) 0.dp else besides, under = under) { signsView = it }
+        SubtitleLayer(state.settings, if (native != null || covered) SubtitlePlace(null, 0f, 1f) else place,
+            if (inPip || native != null) 0.dp else besides, band, speechCues, under) { subtitleView = it }
 
         if (tv && !inPip && !controls && panel == null && !modal) {
             // Keep a receiver for the D-pad after AnimatedVisibility removes the transport.
@@ -601,7 +604,7 @@ private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerU
                     onOptions = { openPanel(Panel.OPTIONS) },
                     onLock = { locked = true; controls = false; info = null },
                     onNext = { vm.playNext() },
-                    next = coming, onTitle = { vm.playNext(item = it) },
+                    onElapsed = { vm.savePlayer { it.copy(showElapsed = !it.showElapsed) }; bump() },
                 )
             }
         }
@@ -655,6 +658,7 @@ private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerU
         ) { SyncNotice() }
 
         if (!inPip && !(tv && modal) && player != null) PanelHost(
+            onSheet = { sheet = it },
             player = player,
             panel = panel,
             host = host,
@@ -716,8 +720,8 @@ internal fun BoxWithConstraintsScope.panelPlace(edge: PanelEdge): Modifier = whe
 private fun besidesStyle(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 
 /** How much of the width the open panel takes, so that the subtitles go on beside it. */
-private fun Panel?.besides(width: Dp, height: Dp, reels: Boolean): Dp = when {
-    this == null || reels && MENU.any { it.first == this } || width <= height || this == Panel.SUB_SYNC || this == Panel.SUB_STYLE && !besidesStyle(width, height) -> 0.dp
+private fun Panel?.besides(width: Dp, height: Dp): Dp = when {
+    this == null || width <= height || this == Panel.SUB_SYNC || this == Panel.SUB_STYLE && !besidesStyle(width, height) -> 0.dp
     else -> sideWidth(width)
 }
 
@@ -739,13 +743,14 @@ private fun PanelHost(
     onPanel: (Panel?) -> Unit,
     onResize: (Int) -> Unit,
     onStats: (Boolean) -> Unit,
+    onSheet: (Int) -> Unit,
 ) {
     val features = playerFeatures()
     if (panel != null && !features.allows(panel, state.company)) return
     // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        val side = panelPlace(if (wide) PanelEdge.END else PanelEdge.BOTTOM)
+        val side = panelPlace(if (wide) PanelEdge.END else PanelEdge.BOTTOM).onSizeChanged { if (!wide) onSheet(it.height) }
         val top = panelPlace(PanelEdge.TOP)
         // A phone held sideways has no room for the style above the subtitles, so it goes beside them.
         val beside = besidesStyle(maxWidth, maxHeight)
@@ -763,7 +768,6 @@ private fun PanelHost(
             }
         }
         val menu = MENU.any { it.first == panel }
-        val reels = playerParts().menu == PlayerParts.Menu.REELS
         // The page that was open last stays while the panel leaves.
         var page by remember { mutableStateOf(Panel.SUBTITLES) }
         if (menu || panel == Panel.OPTIONS) page = panel!!
@@ -773,10 +777,10 @@ private fun PanelHost(
         val close = { onPanel(null) }
         val onAddFile: () -> Unit = { if (features.addFile) { close(); host.pickSubtitleFile() } }
         fun pace(v: Float) { player.setPlaybackSpeed(v); speed = v }
-        AnimatedVisibility(if (reels) panel == Panel.OPTIONS else menu || panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
+        AnimatedVisibility(menu || panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
             // A group watches at one speed.
             val shown = MENU.map { it.first }.filter { features.allows(it, state.company) }
-            CompositionLocalProvider(LocalTabs provides if (reels) null else Tabs(page, shown, onPanel)) {
+            CompositionLocalProvider(LocalTabs provides Tabs(page, shown, onPanel)) {
                 androidx.compose.runtime.key(page) {
                     when (page) {
                         Panel.AUDIO -> AudioPanel(
@@ -798,30 +802,6 @@ private fun PanelHost(
                     }
                 }
             }
-        }
-        if (reels) AnimatedVisibility(menu, enter = fadeIn(), exit = fadeOut()) {
-            val sounds = remember(engine, picked) { engine?.sounds() ?: player.sounds() }
-            val original = stringResource(R.string.player_quality_original)
-            val wheels = listOfNotNull(
-                Panel.SUBTITLES to subtitleWheel(state, vm::selectSubtitle),
-                (Panel.AUDIO to Wheel(stringResource(R.string.player_audio), sounds.map { s -> Choice(listOfNotNull(s.name, s.channels).joinToString(" ")) { s.pick(); picked++ } }, sounds.indexOfFirst { it.selected }.coerceAtLeast(0))).takeIf { sounds.isNotEmpty() },
-                (Panel.SPEED to Wheel(stringResource(R.string.player_speed), speeds.map { v -> Choice(speedName(v)) { pace(v) } }, speeds.indexOf(speed).takeIf { it >= 0 } ?: speeds.indexOf(1f))).takeIf { state.company == null },
-                if (features.quality) Panel.QUALITY to Wheel(
-                    stringResource(R.string.player_quality),
-                    qualities.map { (mbps, name) -> Choice(name ?: original) { vm.setQuality(mbps) } },
-                    qualities.indexOfFirst { it.first == state.settings.maxBitrateMbps }.coerceAtLeast(0),
-                ) else null,
-            )
-            Wheels(
-                wheels.map { it.second }, wheels.indexOfFirst { it.first == page }.coerceAtLeast(0),
-                listOfNotNull(
-                    Triple(PlayerIcons.Style, stringResource(R.string.sub_tool_style)) { onPanel(Panel.SUB_STYLE) }, Triple(PlayerIcons.Timing, stringResource(R.string.sub_tool_sync)) { onPanel(Panel.SUB_SYNC) },
-                    Triple(PlayerIcons.Search, stringResource(R.string.sub_tool_search)) { onPanel(Panel.SUB_SEARCH) },
-                    if (features.addFile) Triple(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onAddFile) else null,
-                    Triple(PlayerIcons.Options, stringResource(R.string.player_options)) { onPanel(Panel.OPTIONS) },
-                ),
-                close,
-            )
         }
         AnimatedVisibility(panel == Panel.SUB_SEARCH, modifier = side, enter = sideIn, exit = sideOut) {
             SubtitleSearchPanel(state, onSearch = vm::searchSubtitles, onAdd = vm::addRemoteSubtitle, onBack = back, modifier = Modifier)
@@ -969,8 +949,7 @@ internal fun Controls(
     shade: Boolean = true,
     onCast: (() -> Unit)? = null,
     castConnected: Boolean = false,
-    next: List<Item> = emptyList(),
-    onTitle: (Item) -> Unit = {},
+    onElapsed: () -> Unit = {},
 ) {
     if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -1027,7 +1006,7 @@ internal fun Controls(
     LookControls(
         Transport(
             state, playing, shown, duration, fraction, speed, chapter, top, actions + end, info, onInfo, sight,
-            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, next, onTitle,
+            onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, onElapsed,
         ),
         drawingInsets,
     )
@@ -1085,7 +1064,18 @@ internal fun UnlockButton(onHold: () -> Unit, onUnlock: () -> Unit) {
 
 @Composable
 internal fun DetailsPane(item: Item) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    // The poster leaves the text most of the width, upright too.
+    val poster = minOf(maxWidth * 0.26f, 132.dp)
+    Row {
+    if (item.posterUrl != null) {
+        AsyncImage(
+            item.posterUrl, null, contentScale = ContentScale.Crop,
+            modifier = Modifier.width(poster).aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(Color(0x1FFFFFFF)),
+        )
+        Spacer(Modifier.width(14.dp))
+    }
+    Column(Modifier.weight(1f).heightIn(max = maxOf(poster * 1.5f, 150.dp)).verticalScroll(rememberScrollState())) {
         Text(
             if (item.kind == ItemKind.EPISODE) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.name,
             color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -1110,6 +1100,8 @@ internal fun DetailsPane(item: Item) {
         }
         Spacer(Modifier.height(6.dp))
         Text(item.overview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.player_no_overview), color = SoftWhite, fontSize = 13.sp, lineHeight = 19.sp)
+    }
+    }
     }
 }
 

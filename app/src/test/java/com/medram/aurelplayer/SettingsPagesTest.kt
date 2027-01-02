@@ -244,15 +244,15 @@ class SettingsPagesTest {
         val top = sample.getUnclippedBoundsInRoot().top
         val before = picture()
         rule.onAllNodesWithText("مخفي")[0].performScrollTo().performClick()
-        parts { it == PlayerParts.of(Look.STAGE).copy(title = PlayerParts.Title.NONE) }
+        parts { it == PlayerParts().copy(title = PlayerParts.Title.NONE) }
         rule.onNodeWithText("رقم الحلقة واسمها").assertDoesNotExist()
         assertFalse("the sample did not follow", before.sameAs(picture()))
         repeat(3) { rule.onNodeWithContentDescription("السماكة: أكثر").performScrollTo().performClick() }
         parts { it.bar == 7 }
         rule.onNodeWithText("مستقيمة").performScrollTo().performClick()
         rule.onNodeWithContentDescription("بنفسجي").performScrollTo().performClick()
-        rule.onNodeWithText("المنقضي والمتبقي").performScrollTo().performClick()
-        parts { it == PlayerParts.of(Look.STAGE).copy(title = PlayerParts.Title.NONE, bar = 7, round = false, barColor = 0xFFC4B5FF, time = PlayerParts.Time.LEFT) }
+        rule.onNodeWithText("وقت الانتهاء").performScrollTo().performClick()
+        parts { it == PlayerParts().copy(title = PlayerParts.Title.NONE, bar = 7, round = false, barColor = 0xFFC4B5FF, ends = PlayerParts.Ends.NONE) }
         shoot("player-design-own-phone")
         assertEquals("the sample stays in sight", top, sample.getUnclippedBoundsInRoot().top)
         rule.onNodeWithContentDescription("إعادة الشكل الأصلي").performScrollTo().performClick()
@@ -269,34 +269,17 @@ class SettingsPagesTest {
         rule.onNodeWithText("مكان الاسم").assertDoesNotExist()
         val logo = picture()
         rule.onNodeWithText("كلاهما").performScrollTo().performClick()
-        parts { it == PlayerParts.of(Look.STAGE).copy(sign = PlayerParts.Sign.BOTH) }
+        parts { it == PlayerParts().copy(sign = PlayerParts.Sign.BOTH) }
         rule.onNodeWithText("تحت الشعار").performScrollTo().assertIsSelected()
         val both = picture()
         assertFalse("the name is not there", both.sameAs(logo))
         shoot("player-design-both-phone")
         // The logo's places come first, then the name's.
         rule.onAllNodesWithText("أعلى الجانب")[1].performScrollTo().performClick()
-        parts { it == PlayerParts.of(Look.STAGE).copy(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
+        parts { it == PlayerParts().copy(sign = PlayerParts.Sign.BOTH, name = PlayerParts.Title.SIDE) }
         assertFalse("the name did not move", picture().sameAs(both))
         rule.onNodeWithText("رقم الحلقة واسمها").performScrollTo().performClick()
         parts { !it.episode }
-    }
-
-    @Test fun aWholeFormOfThePlayerIsChosenByItsDrawing() {
-        stageDesign()
-        val seen = mutableListOf(picture())
-        for ((name, form) in listOf("الأزرار وحدها" to PlayerParts.Form.PLAIN, "مع الشعارات" to PlayerParts.Form.LOGOS)) {
-            rule.onNodeWithContentDescription(name).performScrollTo().performClick().assertIsSelected()
-            parts { it == PlayerParts.of(form) }
-            shoot("player-design-${form.name.lowercase()}-phone")
-            seen += picture()
-        }
-        assertFalse("the two forms look alike", seen[1].sameAs(seen[2]))
-        rule.onNodeWithContentDescription("بكرات فوق الفيلم").performScrollTo().performClick()
-        parts { it.menu == PlayerParts.Menu.REELS }
-        // Another form leaves the menu where it is.
-        rule.onNodeWithContentDescription("مع الشعارات").performScrollTo().performClick()
-        parts { it == PlayerParts.of(PlayerParts.Form.LOGOS).copy(menu = PlayerParts.Menu.REELS) }
     }
 
     @Test fun theHeadOfTheTimelineIsChosenByItsShape() {
@@ -305,7 +288,7 @@ class SettingsPagesTest {
         val seen = mutableListOf(picture())
         for ((name, knob) in listOf("حلقة" to PlayerParts.Knob.RING, "معيّن" to PlayerParts.Knob.DIAMOND, "خط" to PlayerParts.Knob.LINE)) {
             rule.onNodeWithContentDescription(name).performScrollTo().performClick()
-            parts { it == PlayerParts.of(Look.STAGE).copy(knob = knob) }
+            parts { it == PlayerParts().copy(knob = knob) }
             seen += picture()
         }
         for (a in seen.indices) for (b in 0 until a) assertFalse("two heads look alike", seen[a].sameAs(seen[b]))
@@ -320,8 +303,8 @@ class SettingsPagesTest {
     @Config(qualifiers = TV)
     fun theRemoteGoesThroughThePiecesAndNeverIntoTheSample() {
         stageDesign()
-        rule.onNodeWithContentDescription("مع الشعارات").assertIsFocused()
-        rule.press("DDR")
+        rule.onNodeWithText("الشعار").assertIsFocused()
+        rule.press("L")
         rule.onNodeWithText("الاسم").assertIsFocused()
         shoot("player-design-tv")
         rule.press("RO")

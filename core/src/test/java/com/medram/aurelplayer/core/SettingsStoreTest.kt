@@ -40,7 +40,7 @@ class SettingsStoreTest {
         val kept = UiSettings(rows = listOf("resume", "-next"), searches = listOf("sintel"), veil = true)
         assertEquals(kept, SettingsStore(data).currentUi())
         assertEquals(1.4f, SettingsStore(data).currentPlayer().subtitleSize)
-        val own = kept.copy(look = Look.STAGE, player = PlayerParts.of(Look.STAGE), app = AppParts(cards = PlayerParts.Size.LARGE))
+        val own = kept.copy(look = Look.STAGE, player = PlayerParts(bar = 4), app = AppParts(cards = PlayerParts.Size.LARGE))
         SettingsStore(data).updateUi { own }
         assertEquals("what is chosen from now on stays", own, SettingsStore(data).currentUi())
     }
@@ -140,7 +140,7 @@ class SettingsStoreTest {
         }
         for (form in listOf("POSTERS", "FILM", "CHAPTERS")) {
             val own = PlayerParts.decode("form=$form,bar=9,menu=REELS,barColor=4286571519,shade=DARK,largeButtons=true")
-            assertEquals(form, PlayerParts.of(PlayerParts.Form.LOGOS).copy(menu = PlayerParts.Menu.REELS, barColor = 4286571519, shade = PlayerParts.Shade.DARK), own)
+            assertEquals(form, PlayerParts(barColor = 4286571519, shade = PlayerParts.Shade.DARK), own)
         }
         assertEquals(AppParts.Bar.WORDS, AppParts.decode("bar=NOW,index=REELS").bar)
         assertEquals("the side bar stood on the right in Arabic", AppParts.TvBar.RIGHT, AppParts.decode("tvBar=SIDE").tvBar)
@@ -162,15 +162,15 @@ class SettingsStoreTest {
     fun thePiecesOfThePlayerAreKeptAndGoAgain() = runTest(UnconfinedTestDispatcher()) {
         val s = store(this)
         s.updateUi { it.copy(look = Look.STAGE) }
-        assertEquals("until a piece is chosen the player follows the interface", PlayerParts.of(Look.STAGE), s.currentUi().parts)
+        assertEquals("until a piece is chosen the player is the usual one", PlayerParts(), s.currentUi().parts)
         val own = PlayerParts(
-            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE, PlayerParts.Time.PLAIN, false,
-            PlayerParts.Ends.NONE, false, true, true, false, PlayerParts.Shade.DARK,
+            PlayerParts.Title.NONE, PlayerParts.Size.LARGE, PlayerParts.Sign.BOTH, PlayerParts.Title.FOOT, PlayerParts.Size.MEDIUM, false, Face.AMIRI, 11, false, 0xFF7FE3FF, PlayerParts.Knob.DIAMOND, PlayerParts.Size.LARGE,
+            PlayerParts.Ends.NONE, true, true, true, true, PlayerParts.Shade.DARK,
         )
         s.updateUi { it.copy(player = own) }
         assertEquals(own, s.currentUi().parts)
         s.updateUi { it.copy(player = null) }
-        assertEquals(PlayerParts.of(Look.STAGE), s.currentUi().parts)
+        assertEquals(PlayerParts(), s.currentUi().parts)
     }
 
     @Test
@@ -178,7 +178,7 @@ class SettingsStoreTest {
         val s = store(this)
         List(5) { launch { s.updateUi { it.copy(player = it.parts.copy(bar = it.parts.bar + 1)) } } }.joinAll()
         List(3) { launch { s.updatePlayer { it.copy(subtitleBottomPercent = it.subtitleBottomPercent + 2) } } }.joinAll()
-        assertEquals((PlayerParts.of(Look.CLASSIC).bar + 5) to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
+        assertEquals((PlayerParts().bar + 5) to 14, s.currentUi().parts.bar to s.currentPlayer().subtitleBottomPercent)
     }
 
     @Test
@@ -186,7 +186,7 @@ class SettingsStoreTest {
         assertEquals(PlayerParts(), PlayerParts.decode("timeSize=LARGE,ends=LARGE"))
         assertEquals(PlayerParts(bar = 14, words = false), PlayerParts.decode("title=CEILING,bar=900,words=false,round=,new=1"))
         assertEquals(PlayerParts(), PlayerParts.decode(""))
-        assertEquals("the name instead of the logo, as 2.14.01 wrote it", PlayerParts(sign = PlayerParts.Sign.NAME), PlayerParts.decode("title=MIDDLE,logo=false"))
+        assertEquals("the name instead of the logo, as 2.14.01 wrote it", PlayerParts(title = PlayerParts.Title.MIDDLE, sign = PlayerParts.Sign.NAME), PlayerParts.decode("title=MIDDLE,logo=false"))
     }
 
     @Test

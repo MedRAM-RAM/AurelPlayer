@@ -97,4 +97,9 @@
     <string name="player_waiting">等待其他人</string>
     <string name="player_info">信息</string>
     <string name="player_sub_none_tv">暂无字幕。请在线搜索。</string>
+    <string name="player_time_left">剩余时间 %1$s</string>
+    <string name="player_time_passed">已播放时间 %1$s</string>
+    <string name="player_search_exact">与此文件匹配</string>
+    <string name="player_search_machine">机器翻译</string>
+    <string name="player_search_by">作者：%1$s</string>
 </resources>

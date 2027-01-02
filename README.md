@@ -1,6 +1,6 @@
 # Aurel Player
 
-**Latest release** [3.0.4](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) signs in to Aurelio with one tap, skips intros, searches subtitles for its videos and plays steadily over a slow network.
+**Latest release** [3.0.5](https://github.com/MedRAM-RAM/AurelPlayer/releases/latest) has one cleaner player on phones and televisions, shows only what your server and device can do, and tells found subtitles apart.
 
 Stable Downloader addresses starting with 2.14.3
 
@@ -54,9 +54,10 @@ The play button at the top continues to play the episode you opened.
 
 ## The player's look
 
-Settings → Appearance → Player shows the player itself in small and changes it: first one of two designs (plain buttons, or logos)
-and whether the settings while playing open as a panel or as reels, then piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
-thickness, ends and color of the timeline and the shape and size of its head; which times are shown, how large and where; the buttons and the darkening behind them.
+Settings → Appearance → Player shows the player itself in small and changes it: piece by piece: whether the title shows its logo, its name or both, and where, how large and in which font; the
+thickness, ends and color of the timeline and the shape and size of its head; whether the end time is shown; the buttons and the darkening behind them.
+
+While playing, the length and the time left stand above the timeline; press the time left to see the time passed. The time at which the title ends stands below it.
 
 ## Playback tools
 
