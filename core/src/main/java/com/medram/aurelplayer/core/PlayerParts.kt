@@ -37,7 +37,7 @@ data class PlayerParts(
     val menu: Menu = Menu.PANEL,
 ) {
     /**
-     * PLAIN has the controls alone. LOGOS writes the tools out and shows the next title's logo beside the own one.
+     * PLAIN puts the title at the top. LOGOS puts it at the foot beside the next title on phones.
      */
     enum class Form { PLAIN, LOGOS }
 
@@ -100,9 +100,9 @@ data class PlayerParts(
         /** Every form with the pieces that suit it. */
         fun of(form: Form): PlayerParts = when (form) {
             Form.PLAIN -> PlayerParts(
-                title = Title.SIDE, bar = 5, time = Time.LEFT, timeAbove = false, largeButtons = false, tvButtons = true, toolsAbove = true, words = false,
+                title = Title.SIDE, bar = 5, time = Time.LEFT, timeAbove = false, largeButtons = false, tvButtons = false, toolsAbove = false, words = false,
             )
-            Form.LOGOS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, bar = 4, round = false, knob = Knob.LINE, time = Time.LEFT, timeAbove = false)
+            Form.LOGOS -> PlayerParts(title = Title.FOOT, titleSize = Size.LARGE, bar = 4, round = false, knob = Knob.LINE, time = Time.LEFT, timeAbove = false, words = false)
         }.copy(form = form)
     }
 }

@@ -95,4 +95,6 @@
     <string name="player_with">只有%1$s个</string>
     <string name="player_names">"、"</string>
     <string name="player_waiting">等待其他人</string>
+    <string name="player_info">信息</string>
+    <string name="player_sub_none_tv">暂无字幕。请在线搜索。</string>
 </resources>

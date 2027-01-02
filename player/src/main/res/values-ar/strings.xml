@@ -95,4 +95,6 @@
     <string name="player_with">مع %1$s</string>
     <string name="player_names">"، "</string>
     <string name="player_waiting">بانتظار بقية المجموعة</string>
+    <string name="player_info">معلومات</string>
+    <string name="player_sub_none_tv">لا توجد ترجمة بعد. ابحث عنها عبر الإنترنت.</string>
 </resources>

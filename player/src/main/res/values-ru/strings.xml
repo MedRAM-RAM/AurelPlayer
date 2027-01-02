@@ -95,4 +95,6 @@
     <string name="player_with">С %1$s</string>
     <string name="player_names">", "</string>
     <string name="player_waiting">В ожидании остальных</string>
+    <string name="player_info">Информация</string>
+    <string name="player_sub_none_tv">Пока нет субтитров. Найдите их в интернете.</string>
 </resources>

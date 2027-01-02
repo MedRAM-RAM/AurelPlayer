@@ -125,9 +125,9 @@ class PlayerFormsTest {
     private fun open(form: Form, state: PlayerUiState = state(), look: Look = if (form == Form.PLAIN) Look.CLASSIC else Look.STAGE) = rule.setContent {
         Theme(look, PlayerParts.of(form)) {
             Controls(
-                state = state, playing = true, position = at, buffered = 3_000_000, duration = LENGTH, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 },
-                onSeek = { at = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, drawingInsets = WindowInsets(0), audio = "الإنجليزية 5.1", preview = ::frame,
-                next = state.upcoming(), onTitle = { told += it.name }, onSpeed = { told += "speed" }, onQuality = { told += "quality" },
+                state = state, playing = true, position = at, buffered = 3_000_000, duration = LENGTH, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 },
+                onSeek = { at = it }, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, drawingInsets = WindowInsets(0), audio = "الإنجليزية 5.1", preview = ::frame,
+                next = state.upcoming(), onTitle = { told += it.name },
             )
         }
     }
@@ -140,15 +140,17 @@ class PlayerFormsTest {
 
     private fun press(vararg codes: Int) = codes.forEach { rule.onRoot().performKeyInput { pressKey(Key(it)) }; rule.waitForIdle() }
 
-    /** The words along the tools read as pairs: what it is, then what it is set to. */
+    /** Speed and quality live in the menu. The next title remains a shortcut on a phone. */
     @Test
-    fun amongLogosTheToolsAreWritten() {
+    fun logosHaveIconsAndTheNextTitle() {
         open(Form.LOGOS)
         shoot("form-logos")
-        rule.onNodeWithContentDescription("السرعة: عادية").performClick()
-        rule.onNodeWithContentDescription("الجودة: الأصلية").performClick()
+        rule.onNodeWithContentDescription("السرعة: عادية").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الجودة: الأصلية").assertDoesNotExist()
+        rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsDisplayed()
+        rule.onNodeWithText("الإنجليزية 5.1").assertDoesNotExist()
         rule.onNodeWithContentDescription("التالي: دموع من فولاذ").performClick()
-        assertEquals(listOf("speed", "quality", "دموع من فولاذ"), told)
+        assertEquals(listOf("دموع من فولاذ"), told)
     }
 
     @Test
@@ -169,6 +171,7 @@ class PlayerFormsTest {
     private fun remote(form: Form) {
         open(form)
         shoot("form-${form.name.lowercase()}-tv")
+        rule.onNodeWithContentDescription("التالي: دموع من فولاذ").assertDoesNotExist()
         val line = rule.onNodeWithContentDescription("موضع التشغيل")
         line.assertIsFocused()
         press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)

@@ -95,10 +95,10 @@ class LookControlsTest {
                 Box(Modifier.fillMaxSize().background(Color(0xFF16303A))) {
                     picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     Controls(
-                        state = state, playing = playing, position = at, buffered = 4_400_000, duration = 6_240_000, pip = true, info = info, drawingInsets = WindowInsets(0),
+                        state = state, playing = playing, position = at, buffered = 4_400_000, duration = 6_240_000, info = info, drawingInsets = WindowInsets(0),
                         onInfo = { info = if (info == it) null else it }, onBack = { pressed += "back" }, onPlayPause = { pressed += "play" },
                         onSeekBack = { at -= 10_000 }, onSeekForward = { at += 10_000 }, onSeek = { at = it }, onAudio = { pressed += "audio" }, onSubtitles = { pressed += "subtitles" },
-                        onCast = cast, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, preview = { picture }, previewAt = at.takeIf { frame }, audio = "الإنجليزية 5.1",
+                        onCast = cast, onOptions = {}, onLock = {}, onNext = {}, preview = { picture }, previewAt = at.takeIf { frame }, audio = "الإنجليزية 5.1",
                     )
                 }
             }
@@ -127,7 +127,7 @@ class LookControlsTest {
 
     private fun phoneTools(rtl: Boolean) {
         open(Look.STAGE, direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
-        val labels = if (rtl) listOf("الصوت", "الترجمة", "الممثلون") else listOf("Audio", "Subtitles", "Cast")
+        val labels = if (rtl) listOf("الصوت", "الترجمة", "معلومات") else listOf("Audio", "Subtitles", "Info")
         for (label in labels) {
             val node = rule.onNodeWithContentDescription(label, substring = true)
             node.requestFocus()
@@ -161,13 +161,15 @@ class LookControlsTest {
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.player_seek_bar)).assertIsFocused()
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
-        shoot("cast-$suffix")
+        rule.onNodeWithContentDescription(if (rtl) "متابعة على جهاز آخر" else "Continue on another device").assertDoesNotExist()
+        rule.onNodeWithContentDescription(if (rtl) "موضع التشغيل" else "Playback position").assertIsFocused()
+        shoot("no-header-$suffix")
         press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(listOf("cast"), pressed)
-        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(listOf("play"), pressed)
+        press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
         assertEquals(first, focus.getUnclippedBoundsInRoot())
         repeat(10) {
-            press(if (rtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+            press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
             val bounds = focus.getUnclippedBoundsInRoot()
             assertTrue(bounds.left >= 48.dp && bounds.right <= 912.dp)
         }
@@ -220,10 +222,13 @@ class LookControlsTest {
         press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf("play"), pressed)
         press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithContentDescription("الحلقة التالية").assertIsFocused()
+        press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsFocused()
         press(android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf("play", "subtitles"), pressed)
-        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        repeat(4) { press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT) }
+        rule.onNodeWithContentDescription("خيارات المشغّل").assertIsFocused()
         rule.onNodeWithText("خيارات المشغّل").assertIsDisplayed()
         shoot("player-stage-tools")
         press(android.view.KeyEvent.KEYCODE_DPAD_UP)
@@ -284,6 +289,7 @@ class LookControlsTest {
         open(Look.STAGE, clear, parts = PlayerParts(title = PlayerParts.Title.NONE, ends = PlayerParts.Ends.NONE, time = PlayerParts.Time.PLAIN, knob = PlayerParts.Knob.NONE, words = false, shade = PlayerParts.Shade.LIGHT))
         rule.onNodeWithText("شحنة").assertDoesNotExist()
         rule.onNodeWithText("ينتهي", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("ينتهي", substring = true).assertDoesNotExist()
         rule.onNodeWithText("1:44:00", substring = true).assertDoesNotExist()
         rule.onNodeWithText("الإنجليزية 5.1").assertDoesNotExist()
         rule.onNodeWithContentDescription("الصوت: الإنجليزية 5.1").assertIsDisplayed()
@@ -307,8 +313,8 @@ class LookControlsTest {
         rule.setContent {
             CompositionLocalProvider(LocalPlayerParts provides parts) {
                 Controls(
-                    state = clear, playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {},
-                    onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, drawingInsets = WindowInsets(0),
+                    state = clear, playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, info = null, onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {},
+                    onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, drawingInsets = WindowInsets(0),
                 )
             }
         }
@@ -317,6 +323,27 @@ class LookControlsTest {
             rule.onNodeWithContentDescription("موضع التشغيل").assertIsDisplayed()
             shoot("player-head-${knob.name.lowercase()}")
         }
+    }
+
+    @Test @Config(qualifiers = SIDE) fun infoOpensDetailsAndPeopleInPlace() {
+        open(Look.STAGE)
+        rule.onNodeWithContentDescription("الممثلون").assertDoesNotExist()
+        rule.onNodeWithContentDescription("معلومات").performClick()
+        rule.onNodeWithContentDescription("التفاصيل").assertIsDisplayed()
+        rule.onNodeWithContentDescription("الممثلون").performClick()
+        rule.onNodeWithText("Pablo Vazquez").assertIsDisplayed()
+        rule.onNodeWithContentDescription("التفاصيل").performClick()
+        rule.onNodeWithText(item.overview!!).assertExists()
+        rule.onNodeWithContentDescription("معلومات").performClick()
+        rule.onNodeWithContentDescription("الممثلون").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = SIDE) fun emptyCastDoesNotHaveATab() {
+        val movie = clear.stream!!
+        open(Look.CLASSIC, clear.copy(stream = movie.copy(item = movie.item.copy(people = emptyList()))))
+        rule.onNodeWithContentDescription("معلومات").performClick()
+        rule.onNodeWithContentDescription("التفاصيل").assertIsDisplayed()
+        rule.onNodeWithContentDescription("الممثلون").assertDoesNotExist()
     }
 
     @Test fun classic() { open(Look.CLASSIC); shoot("player-classic") }

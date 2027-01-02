@@ -91,6 +91,8 @@ object PlayerIcons {
     val Options = stroke("pOptions", "M20 7h-9M14 17H5M17 20a3 3 0 1 0 0 -6a3 3 0 0 0 0 6zM7 10a3 3 0 1 0 0 -6a3 3 0 0 0 0 6z")
     val Aspect = stroke("pAspect", "M8 3H5a2 2 0 0 0 -2 2v3M21 8V5a2 2 0 0 0 -2 -2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2 -2v-3")
     val Pip = stroke("pPip", "M21 10V6a2 2 0 0 0 -2 -2H5a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h5M15 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z")
+    val Clock = stroke("pClock", "M12 22a10 10 0 1 0 0 -20a10 10 0 1 0 0 20M12 6v6l4 2")
+    val Episodes = stroke("pEpisodes", "M3 9h18v12H3zM6 6h12M9 3h6M10 12l5 3-5 3z")
     val Timing = stroke("pTiming", "M12 22a8 8 0 1 0 0 -16a8 8 0 0 0 0 16zM12 10v4l2.5 2M10 2h4M19 6l1.5 -1.5")
     val Listen = stroke("pListen", "M6 8.5a6.5 6.5 0 1 1 13 0c0 6 -6 6 -6 10a3.5 3.5 0 1 1 -7 0M15 8.5a2.5 2.5 0 0 0 -5 0v1a2 2 0 1 1 0 4")
     val Style = stroke("pStyle", "M4 7V5h11v2M9.5 5v14M7.5 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3")

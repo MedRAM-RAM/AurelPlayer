@@ -96,8 +96,8 @@ fun PlayerSample(item: Item?, settings: PlayerSettings, parts: PlayerParts, modi
             AsyncImage(item?.backdropUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) {
                 Controls(
-                    state = state, playing = true, position = at, buffered = at + length / 12, duration = length, pip = true, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
-                    onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {},
+                    state = state, playing = true, position = at, buffered = at + length / 12, duration = length, info = null, onInfo = {}, onBack = {}, onPlayPause = {},
+                    onSeekBack = {}, onSeekForward = {}, onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, onCast = {},
                     drawingInsets = WindowInsets(0), audio = (Languages.displayName(settings.audioLanguage.ifEmpty { "eng" }) ?: "") + " 5.1", next = next.filter { it.id != item?.id }.take(3),
                 )
             }
@@ -228,6 +228,7 @@ private val menus = listOf(Menu.PANEL to R.string.design_menu_panel, Menu.REELS 
 private fun <T> Drawn(choices: List<Pair<T, Int>>, now: T, first: Boolean = false, onPick: (T) -> Unit) = Box(Modifier.padding(vertical = 8.dp).ownRow()) {
     val start = remember { now }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val tv = television()
     Choices {
         choices.forEach { (value, name) ->
             val said = stringResource(name)
@@ -238,14 +239,14 @@ private fun <T> Drawn(choices: List<Pair<T, Int>>, now: T, first: Boolean = fals
                 Modifier.tvFocus(initial = first && value == start, ring = false).selectable(chosen, touches, LocalIndication.current, role = Role.RadioButton) { onPick(value) }.semantics { contentDescription = said }
                     .border(2.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(13.dp)).padding(4.dp)
                     .size(96.dp, 56.dp).clip(RoundedCornerShape(10.dp)).background(if (chosen) Color.White else Color(0x1FFFFFFF))
-                    .drawBehind { sketch(value as Any, if (chosen) Ink else Color.White, rtl) },
+                    .drawBehind { sketch(value as Any, if (chosen) Ink else Color.White, rtl, tv) },
             )
         }
     }
 }
 
 /** Drawn on a field of 96 by 56, from the side where reading starts. */
-private fun DrawScope.sketch(what: Any, ink: Color, rtl: Boolean) {
+private fun DrawScope.sketch(what: Any, ink: Color, rtl: Boolean, tv: Boolean) {
     fun box(x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f, round: Float = 1f) {
         val k = size.width / 96f
         drawRoundRect(ink, Offset((if (rtl) 96f - x - w else x) * k, y * k), GeometrySize(w * k, h * k), CornerRadius(round * k), alpha = alpha)
@@ -254,8 +255,16 @@ private fun DrawScope.sketch(what: Any, ink: Color, rtl: Boolean) {
     // The timeline runs from the left in every language.
     fun line(y: Float, h: Float, w: Float = 80f) { box(8f, y, w, h, 0.35f); box(if (rtl) 8f + w * 0.6f else 8f, y, w * 0.4f, h) }
     when (what) {
-        Form.PLAIN -> { box(8f, 8f, 26f, 4f); pause(43f); line(44f, 2.4f) }
-        Form.LOGOS -> { pause(43f); box(8f, 33f, 34f, 7f); box(72f, 35f, 16f, 4f, 0.45f); line(44f, 2f) }
+        Form.PLAIN, Form.LOGOS -> {
+            if (!tv) pause(43f)
+            if (what == Form.PLAIN) box(8f, 8f, 26f, 4f) else {
+                box(8f, 33f, 30f, 6f)
+                if (!tv) box(72f, 35f, 16f, 4f, 0.45f)
+            }
+            line(42f, if (what == Form.PLAIN) 2.4f else 2f)
+            repeat(5) { n -> box(if (rtl) 85f - 6f * n else 8f + 6f * n, 47f, 3f, 3f) }
+            box(if (rtl) 8f else 68f, 47f, 20f, 3f, 0.65f)
+        }
         Menu.PANEL -> { box(58f, 5f, 33f, 46f, 0.25f, 0f); box(63f, 15f, 14f, 3f, 0.5f); box(63f, 23f, 22f, 6f); box(63f, 34f, 14f, 3f, 0.5f) }
         Menu.REELS -> for (n in 0..3) { val x = 8f + n * 21f; box(x, 20f, 10f, 3f, 0.45f); box(x, 28f, 16f, 6f); box(x, 39f, 10f, 3f, 0.45f) }
     }

@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.accountFeatures
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -183,7 +184,7 @@ private fun Desk.Account() {
             SetSwitch(stringResource(R.string.account_missing), stringResource(R.string.account_missing_hint), habitat.showMissing) { keep(habitat.copy(showMissing = it)) }
             SetSwitch(stringResource(R.string.account_hide_watched), stringResource(R.string.account_hide_watched_hint), habitat.hideWatched) { keep(habitat.copy(hideWatched = it)) }
         }
-        if ((rights.state as? Load.Ok)?.value?.admin == true) SetRow(stringResource(R.string.jellyfin_title), stringResource(R.string.jellyfin_hint), LibraryIcons.Server, leads = true) { actions.go(Route.Jellyfin) }
+        if (accountFeatures().serverOptions && (rights.state as? Load.Ok)?.value?.admin == true) SetRow(stringResource(R.string.jellyfin_title), stringResource(R.string.jellyfin_hint), LibraryIcons.Server, leads = true) { actions.go(Route.Jellyfin) }
         DoingNote(doing)
     }
     SetGroup { SetRow(stringResource(R.string.set_sign_out), danger = true) { scope.launch { app.accounts.signOut() } } }
@@ -315,12 +316,13 @@ private fun Desk.Subtitles() {
         val pass = stringResource(R.string.set_passthrough)
         val choices = listOf(Passthrough.DEFAULT to stringResource(R.string.passthrough_default), Passthrough.OFF to stringResource(R.string.passthrough_off))
         SetRow(pass, choices.first { it.first == p.passthrough }.second) { window.pick(pass, choices, p.passthrough) { v -> save { it.copy(passthrough = v) } } }
-        SetSwitch(stringResource(PlayerR.string.tools_background), null, p.backgroundPlayback) { v -> save { it.copy(backgroundPlayback = v) } }
+        if (accountFeatures().backgroundPlayback) SetSwitch(stringResource(PlayerR.string.tools_background), null, p.backgroundPlayback) { v -> save { it.copy(backgroundPlayback = v) } }
     }
 }
 
 @Composable
 private fun Desk.Playback() {
+    val features = accountFeatures()
     val auto = stringResource(R.string.auto)
     val noLimit = stringResource(R.string.no_limit)
     val never = stringResource(R.string.never)
@@ -328,18 +330,20 @@ private fun Desk.Playback() {
         SetSwitch(stringResource(R.string.set_auto_next), null, p.autoNextEpisode) { v -> save { it.copy(autoNextEpisode = v) } }
         SetSwitch(stringResource(R.string.set_auto_skip), stringResource(R.string.set_auto_skip_hint), p.autoSkipSegments) { v -> save { it.copy(autoSkipSegments = v) } }
         SetSwitch(stringResource(R.string.set_find_intros), stringResource(R.string.set_find_intros_hint), p.findIntros) { v -> save { it.copy(findIntros = v) } }
-        SetSwitch(stringResource(R.string.set_intros), stringResource(R.string.set_intros_hint), p.cinemaIntros) { v -> save { it.copy(cinemaIntros = v) } }
+        if (features.serverOptions) SetSwitch(stringResource(R.string.set_intros), stringResource(R.string.set_intros_hint), p.cinemaIntros) { v -> save { it.copy(cinemaIntros = v) } }
         val still = stringResource(R.string.set_still_watching)
         val counts = listOf(0, 2, 3, 5).map { it to if (it == 0) never else stringResource(R.string.after_episodes, it) }
         SetRow(still, counts.firstOrNull { it.first == p.stillWatchingAfter }?.second) { window.pick(still, counts, p.stillWatchingAfter) { v -> save { it.copy(stillWatchingAfter = v) } } }
     }
     SetGroup(stringResource(R.string.set_picture)) {
-        val mode = stringResource(R.string.set_playback_mode)
-        val modes = listOf(PlaybackMode.AUTO to stringResource(R.string.mode_auto), PlaybackMode.DIRECT to stringResource(R.string.mode_direct), PlaybackMode.TRANSCODE to stringResource(R.string.mode_transcode))
-        SetRow(mode, modes.first { it.first == p.playbackMode }.second) { window.pick(mode, modes, p.playbackMode) { v -> save { it.copy(playbackMode = v) } } }
-        val quality = stringResource(R.string.set_max_quality)
-        val rates = listOf(0, 60, 40, 20, 12, 8, 4, 2).map { it to if (it == 0) noLimit else "$it Mbps" }
-        SetRow(quality, if (p.maxBitrateMbps == 0) noLimit else "${p.maxBitrateMbps} Mbps") { window.pick(quality, rates, p.maxBitrateMbps) { v -> save { it.copy(maxBitrateMbps = v) } } }
+        if (features.serverOptions) {
+            val mode = stringResource(R.string.set_playback_mode)
+            val modes = listOf(PlaybackMode.AUTO to stringResource(R.string.mode_auto), PlaybackMode.DIRECT to stringResource(R.string.mode_direct), PlaybackMode.TRANSCODE to stringResource(R.string.mode_transcode))
+            SetRow(mode, modes.first { it.first == p.playbackMode }.second) { window.pick(mode, modes, p.playbackMode) { v -> save { it.copy(playbackMode = v) } } }
+            val quality = stringResource(R.string.set_max_quality)
+            val rates = listOf(0, 60, 40, 20, 12, 8, 4, 2).map { it to if (it == 0) noLimit else "$it Mbps" }
+            SetRow(quality, if (p.maxBitrateMbps == 0) noLimit else "${p.maxBitrateMbps} Mbps") { window.pick(quality, rates, p.maxBitrateMbps) { v -> save { it.copy(maxBitrateMbps = v) } } }
+        }
         val cache = stringResource(R.string.set_cache)
         val sizes = listOf(0, 64, 128, 256, 512).map { it to if (it == 0) auto else "$it MB" }
         SetRow(cache, if (p.cacheMb == 0) auto else "${p.cacheMb} MB") { window.pick(cache, sizes, p.cacheMb) { v -> save { it.copy(cacheMb = v) } } }
@@ -350,20 +354,21 @@ private fun Desk.Playback() {
 
 @Composable
 private fun Desk.Controls() {
+    val features = accountFeatures()
     SetGroup {
         val seek = stringResource(R.string.set_seek_step)
         val steps = listOf(5, 10, 15, 30).map { it to pluralStringResource(R.plurals.seconds, it, it) }
         SetRow(seek, steps.firstOrNull { it.first == p.seekStepSec }?.second) { window.pick(seek, steps, p.seekStepSec) { v -> save { it.copy(seekStepSec = v) } } }
-        if (!ctx.isTelevision()) {
+        if (features.gestures) {
             SetSwitch(stringResource(R.string.set_gestures), stringResource(R.string.set_gestures_hint), p.gestures) { v -> save { it.copy(gestures = v) } }
             val speed = stringResource(R.string.set_long_press_speed)
             SetRow(speed, "${p.longPressSpeed}×") { window.pick(speed, listOf(1.5f, 2f, 2.5f, 3f).map { it to "$it×" }, p.longPressSpeed) { v -> save { it.copy(longPressSpeed = v) } } }
         }
     }
-    SetGroup(stringResource(R.string.seek_group)) {
+    if (features.gestures || features.serverOptions) SetGroup(stringResource(R.string.seek_group)) {
         // The remote seeks step by step and has no use for a second tap.
-        if (!ctx.isTelevision()) SetSwitch(stringResource(R.string.seek_pictures), stringResource(R.string.seek_pictures_hint), p.seekPictures) { v -> save { it.copy(seekPictures = v) } }
-        SeekPictures()
+        if (features.gestures) SetSwitch(stringResource(R.string.seek_pictures), stringResource(R.string.seek_pictures_hint), p.seekPictures) { v -> save { it.copy(seekPictures = v) } }
+        if (features.serverOptions) SeekPictures()
     }
 }
 

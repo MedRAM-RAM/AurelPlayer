@@ -1,5 +1,6 @@
 package com.medram.aurelplayer.ui.screens
 
+import com.medram.aurelplayer.ui.accountFeatures
 import androidx.compose.material3.IconButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -60,7 +61,6 @@ import com.medram.aurelplayer.core.Session
 import com.medram.aurelplayer.core.Step
 import com.medram.aurelplayer.core.isHere
 import com.medram.aurelplayer.player.PlayerIcons
-import com.medram.aurelplayer.player.isTelevision
 import com.medram.aurelplayer.player.television
 import com.medram.aurelplayer.player.tvFocus
 import com.medram.aurelplayer.ui.Actions
@@ -153,13 +153,13 @@ private fun Hub(session: Session?, open: SettingsPart?, actions: Actions, first:
         line(SettingsPart.SUBTITLES, null)
         line(SettingsPart.PLAYBACK, null)
         // A remote has no gestures, only the step it seeks by.
-        line(SettingsPart.CONTROLS, if (ctx.isTelevision()) stringResource(R.string.set_seek_step) + DOT + pluralStringResource(R.plurals.seconds, step, step) else null)
+        line(SettingsPart.CONTROLS, if (!accountFeatures().gestures) stringResource(R.string.set_seek_step) + DOT + pluralStringResource(R.plurals.seconds, step, step) else null)
         // With the server on this very device there is nothing to download.
         if (!app.client.isHere || kept.isNotEmpty()) line(SettingsPart.DOWNLOADS, if (here == 0) stringResource(R.string.downloads_none) else pluralStringResource(R.plurals.titles_count, here, here))
     }
     SetGroup {
         SetRow(stringResource(R.string.devices), null, PlayerIcons.Cast, leads = open == null, lines = 2) { actions.go(Route.Devices) }
-        SetRow(stringResource(R.string.together), null, PlayerIcons.People, leads = open == null, lines = 2) { actions.go(Route.Together) }
+        if (accountFeatures().together) SetRow(stringResource(R.string.together), null, PlayerIcons.People, leads = open == null, lines = 2) { actions.go(Route.Together) }
         val version = when (host) {
             is Host.Aurel -> stringResource(R.string.server_version, words.name(host.version))
             is Host.Old -> stringResource(R.string.server_old, words.name(host.version))

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -55,7 +56,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -84,6 +87,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import com.medram.aurelplayer.core.PlayerFeatures
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.RemoteSubtitle
 import java.util.Locale
@@ -91,6 +95,12 @@ import kotlin.math.roundToInt
 
 /** The player's popups. Side panels list choices; the subtitle tools float at the top so the picture stays visible. */
 internal enum class Panel { AUDIO, SUBTITLES, QUALITY, SPEED, OPTIONS, SUB_STYLE, SUB_SYNC, SUB_SEARCH, TOOLS, CHAPTERS, EPISODES, SLEEP, SOUND, PICTURE, BUTTONS }
+
+internal fun PlayerFeatures.allows(panel: Panel, company: Company?) = when (panel) {
+    Panel.QUALITY -> quality
+    Panel.SPEED -> company == null
+    else -> true
+}
 
 internal val Panel.parent get() = when (this) {
     Panel.SUB_STYLE, Panel.SUB_SYNC, Panel.SUB_SEARCH -> Panel.SUBTITLES
@@ -131,7 +141,7 @@ internal fun Modifier.toTheEdges(by: Dp): Modifier = layout { row, room ->
     layout(room.maxWidth, placed.height) { placed.place(-by.roundToPx(), 0) }
 }
 
-/** Every player panel has this one look: one plain colour from edge to edge, a row with its pages or its title and a close button, a scrolling body and an optional footer. */
+/** Every player panel has this one look: one plain colour from edge to edge, a row with its pages or its title and a phone close button, a scrolling body and an optional footer. */
 @Composable
 internal fun PlayerPanel(
     title: String,
@@ -163,18 +173,22 @@ internal fun PlayerPanel(
             Spacer(Modifier.width(12.dp))
             Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onClose, modifier = Modifier.tvFocus(initial = true)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
+            if (playerFeatures().closeButton) IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Muted, modifier = Modifier.size(20.dp)) }
         }
-        // A remote starts at the first line, a list of choices moves it on to the one in use, and an empty panel leaves it on close.
+        // Give a selected row the first frame. Only fall back to the group when no row took focus.
         val lines = remember { FocusRequester() }
-        if (television()) LaunchedEffect(lines) {
+        val input = LocalInputModeManager.current
+        val focused = remember { mutableStateOf(false) }
+        if (playerFeatures().tv) LaunchedEffect(lines) {
+            input.requestInputMode(InputMode.Keyboard)
             withFrameNanos { }
-            lines.requestFocus()
+            withFrameNanos { }
+            if (!focused.value) lines.requestFocus()
         }
         Column(
             // Beside the picture a card keeps its height, whatever is in it.
             Modifier.weight(1f, fill = edge == PanelEdge.END).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .focusRequester(lines).focusGroup().padding(horizontal = PanelSide).padding(bottom = if (footer == null) 14.dp else 6.dp),
+                .focusRequester(lines).onFocusChanged { focused.value = it.hasFocus }.focusGroup().padding(horizontal = PanelSide).padding(bottom = if (footer == null) 14.dp else 6.dp),
             content = content,
         )
         if (footer != null) {
@@ -260,7 +274,7 @@ internal fun PanelAction(icon: ImageVector, text: String, onClick: () -> Unit) {
 internal fun PanelRow(
     title: String, detail: String?, selected: Boolean, onClick: () -> Unit, first: Boolean = selected, lead: ImageVector? = null, detailLines: Int = 1, trailing: (@Composable () -> Unit)? = null,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = Color.White
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
             .background(if (selected) Color(0x1FFFFFFF) else Color.Transparent)
@@ -279,16 +293,20 @@ internal fun PanelRow(
     }
 }
 
-/** A tool at the foot of a panel, with its name below it. on: it is changing something right now. */
+/** Keep the button's accessible name even when only its icon is visible. */
 @Composable
 internal fun RowScope.ToolButton(icon: ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
     Column(
-        Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0x1FFFFFFF) else Color.Transparent).tvFocus().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
+        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (on) Color.White else Color.Transparent).tvFocus(frame = on)
+            .clickable(touches, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-        Text(label, Modifier.padding(top = 3.dp), color = if (on) Color.White else Muted, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val ink = if (on) Ink else Color.White
+        Icon(icon, null, tint = ink, modifier = Modifier.size(22.dp))
+        if (focused) Text(label, Modifier.horizontalScroll(rememberScrollState()), color = ink, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -312,7 +330,7 @@ internal fun AudioPanel(
 ) {
     PlayerPanel(
         stringResource(R.string.player_audio), PlayerIcons.Audio, onClose, modifier,
-        footer = { PanelAction(PlayerIcons.Options, stringResource(R.string.sound_more), onSound) },
+        footer = { ToolButton(PlayerIcons.Audio, stringResource(R.string.sound_more), onClick = onSound) },
     ) {
         if (tracks.isEmpty()) PanelNote(stringResource(R.string.sound_none))
         tracks.forEach { t ->
@@ -402,10 +420,10 @@ internal fun SubtitlesPanel(
             ToolButton(PlayerIcons.Style, stringResource(R.string.sub_tool_style)) { onTool(Panel.SUB_STYLE) }
             ToolButton(PlayerIcons.Timing, stringResource(R.string.sub_tool_sync), state.subtitleOffsetMs != 0L || state.subtitleStretch != 1.0) { onTool(Panel.SUB_SYNC) }
             ToolButton(PlayerIcons.Search, stringResource(R.string.sub_tool_search)) { onTool(Panel.SUB_SEARCH) }
-            ToolButton(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onClick = onAddFile)
+            if (playerFeatures().addFile) ToolButton(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onClick = onAddFile)
         },
     ) {
-        if (groups.isEmpty()) PanelNote(stringResource(R.string.player_sub_none))
+        if (groups.isEmpty()) PanelNote(stringResource(if (playerFeatures().addFile) R.string.player_sub_none else R.string.player_sub_none_tv))
         BigRow(stringResource(R.string.player_off), null, state.subtitleKey == null, { onSelect(null) })
         // A language stands for its first subtitles; the one in use shows which others there are.
         groups.forEach { group ->
@@ -480,7 +498,9 @@ internal fun SubtitleSyncPanel(state: PlayerUiState, positionMs: () -> Long, onA
     val image = state.subtitles.firstOrNull { it.key == state.subtitleKey }?.imageOrdinal != null
     PlayerPanel(stringResource(R.string.player_sub_sync), PlayerIcons.Timing, onBack, modifier, scroll = false) {
         if (image || state.subtitleKey == null) {
-            PanelNote(stringResource(if (image) R.string.player_sub_sync_image else R.string.sub_sync_none))
+            Box(Modifier.tvFocus(initial = true).focusable()) {
+                PanelNote(stringResource(if (image) R.string.player_sub_sync_image else R.string.sub_sync_none))
+            }
             return@PlayerPanel
         }
         // Where the subtitles run at another speed than the film, they are moved by more and more. What counts is this moment.
@@ -572,7 +592,7 @@ internal fun SubtitleSearchPanel(state: PlayerUiState, onSearch: (String) -> Uni
         PanelSection(stringResource(R.string.player_search_language))
         Choices {
             languages.forEach { code ->
-                PanelChip(Languages.displayName(code) ?: code, Languages.same(search.language, code), onClick = { onSearch(code) })
+                PanelChip(Languages.displayName(code) ?: code, Languages.same(search.language, code), onClick = { onSearch(code) }, initial = Languages.same(search.language, code))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -610,9 +630,6 @@ internal fun SubtitleSearchPanel(state: PlayerUiState, onSearch: (String) -> Uni
 @OptIn(UnstableApi::class)
 @Composable
 internal fun OptionsPanel(
-    player: Player,
-    vm: PlayerViewModel,
-    s: PlayerSettings,
     resize: Int,
     showStats: Boolean,
     externalUrl: String?,
@@ -623,17 +640,19 @@ internal fun OptionsPanel(
     onGather: (() -> Unit)?,
     company: Company?,
     onTools: () -> Unit,
+    onPip: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
     PlayerPanel(stringResource(R.string.player_options), PlayerIcons.Options, onClose, modifier) {
-        PanelRow(stringResource(R.string.tools_tools), stringResource(R.string.player_engine_active, if (vm.mpv == null) "ExoPlayer" else "MPV"), false, onTools)
+        PanelRow(stringResource(R.string.tools_tools), null, false, onTools)
+        if (onPip != null) PanelRow(stringResource(R.string.player_pip), null, false, onPip, lead = PlayerIcons.Pip)
         if (onGather != null) PanelRow(stringResource(R.string.player_together), company?.name, false, onClick = onGather)
         PanelSection(stringResource(R.string.player_display))
         Choices {
-            PanelChip(stringResource(R.string.player_fit), resize == AspectRatioFrameLayout.RESIZE_MODE_FIT, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) })
-            PanelChip(stringResource(R.string.player_fill), resize == AspectRatioFrameLayout.RESIZE_MODE_ZOOM, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_ZOOM) })
-            PanelChip(stringResource(R.string.player_stretch), resize == AspectRatioFrameLayout.RESIZE_MODE_FILL, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FILL) })
+            PanelChip(stringResource(R.string.player_fit), resize == AspectRatioFrameLayout.RESIZE_MODE_FIT, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }, initial = resize == AspectRatioFrameLayout.RESIZE_MODE_FIT)
+            PanelChip(stringResource(R.string.player_fill), resize == AspectRatioFrameLayout.RESIZE_MODE_ZOOM, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_ZOOM) }, initial = resize == AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
+            PanelChip(stringResource(R.string.player_stretch), resize == AspectRatioFrameLayout.RESIZE_MODE_FILL, onClick = { onResize(AspectRatioFrameLayout.RESIZE_MODE_FILL) }, initial = resize == AspectRatioFrameLayout.RESIZE_MODE_FILL)
         }
         Spacer(Modifier.height(8.dp))
         SwitchLine(stringResource(R.string.player_stats), showStats, onStats)

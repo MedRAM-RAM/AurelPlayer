@@ -230,8 +230,8 @@ class SubtitlePlaceTest {
                             logoUrl = if (logo) shots?.resolve("logo-charge.png")?.path else null, title = "كامينانديس", subtitle = "S1:E2 · طريق الجنوب", loading = false, subtitles = listOf(SubtitleOption("s:1", "Arabic", "ara", codec = "srt")), subtitleKey = "s:1",
                             stream = StreamInfo(Item(UUID(1, 1), "طريق الجنوب", ItemKind.EPISODE), "", PlayMethod.DIRECT_PLAY, "x", null, null, null, null, null, null, null, emptyList(), emptyList(), emptyList(), SourceSupport(true, true, null)),
                         ),
-                        playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, pip = true, info = null, drawingInsets = WindowInsets(0), onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {},
-                        onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onPip = {}, onNext = {}, onFit = {}, preview = { null }, previewAt = null, audio = null,
+                        playing = true, position = 3_869_000, buffered = 4_400_000, duration = 6_240_000, info = null, drawingInsets = WindowInsets(0), onInfo = {}, onBack = {}, onPlayPause = {}, onSeekBack = {}, onSeekForward = {},
+                        onSeek = {}, onAudio = {}, onSubtitles = {}, onOptions = {}, onLock = {}, onNext = {}, preview = { null }, previewAt = null, audio = null,
                     )
                 }
             }
@@ -303,6 +303,8 @@ class SubtitlePlaceTest {
             val ink = rows("place-up-controls")
             val times = band.bottom
             assertTrue("$ink over the times at $times", ink.last < times)
+            val title = rule.onNodeWithText("كامينانديس").getUnclippedBoundsInRoot()
+            assertTrue("$ink overlaps the title at $title", ink.last < px(title.top))
             assertTrue("$ink on the picture", ink.first > px(844.dp) / 2 + px(390.dp) / WIDE / 2)
         }
     }

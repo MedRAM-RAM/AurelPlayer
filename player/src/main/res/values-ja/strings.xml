@@ -95,4 +95,6 @@
     <string name="player_with">%1$s と</string>
     <string name="player_names">"、"</string>
     <string name="player_waiting">待っている</string>
+    <string name="player_info">情報</string>
+    <string name="player_sub_none_tv">字幕はまだありません。オンラインで検索してください。</string>
 </resources>

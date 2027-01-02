@@ -1,6 +1,8 @@
 package com.medram.aurelplayer.player
 
 import com.medram.aurelplayer.core.Trickplay
+import com.medram.aurelplayer.core.Source
+import com.medram.aurelplayer.core.PlayerFeatures
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -40,6 +42,17 @@ class PlaybackToolsTest {
         assertEquals(Shortcut.standard, Shortcut.resolve("bad"))
         assertEquals(listOf(Shortcut.MINI, Shortcut.OPTIONS), Shortcut.resolve("MINI,MINI"))
         assertEquals(Shortcut.entries, Shortcut.resolve(Shortcut.encode(Shortcut.entries)))
+    }
+
+    @Test fun defaultsIncludeEpisodesAndTvPresetsKeepPhoneShortcuts() {
+        assertEquals(listOf(Shortcut.NEXT, Shortcut.SUBS, Shortcut.AUDIO, Shortcut.EPISODES, Shortcut.OPTIONS, Shortcut.LOCK), Shortcut.resolve(""))
+        val tv = PlayerFeatures(true, Source.JELLYFIN, false)
+        val saved = Shortcut.resolve("MINI,LOCK,OPTIONS,ROTATE,AUDIO")
+        assertEquals(listOf(Shortcut.MINI, Shortcut.LOCK, Shortcut.OPTIONS, Shortcut.ROTATE),
+            tv.applyPreset(saved, listOf(Shortcut.OPTIONS)))
+        val without = tv.applyPreset(listOf(Shortcut.OPTIONS), Shortcut.entries)
+        assertTrue(without.none { it == Shortcut.MINI || it == Shortcut.LOCK || it == Shortcut.ROTATE })
+        assertEquals(saved, Shortcut.resolve(Shortcut.encode(saved)))
     }
 
     @Test fun remoteBackReturnsToParent() {
