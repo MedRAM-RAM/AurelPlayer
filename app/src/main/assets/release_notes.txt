@@ -1,11 +1,7 @@
-What's new in 3.0.4
+What's new in 3.0.41
 
-- Sign in to Aurelio with one tap: pick the server by its name, then allow the request in Aurelio. A name and password still work. With Aurel Server and Aurelio on the same device, the sign-in page shows the people of both.
-- Videos from Aurelio show their chapters, offer to skip intros, recaps and credits, and show pictures while seeking.
-- Subtitle search in the player works with videos from Aurelio.
-- Over a network a little slower than the video, playback no longer stops every few seconds: after a stop it loads more before it goes on, and more is loaded ahead, up to 90 seconds.
-- Fixed: videos from Aurelio kept stopping to load, or failed with "Connection timed out".
-- A connection that went silent is replaced after 10 seconds instead of 30, and the video goes on where it was.
-- The playback statistics show how fast the video arrives.
-- When a video cannot be opened, "Try again" stands beside "Close".
-- Aurelio is found on the home network whatever port it uses. This version works best with Aurelio 1.1.8.
+• Both player designs now put controls and times in one row under the timeline on TV and landscape phones. Portrait phones keep two rows.
+• Open Info for details and cast. Episodes are now a default shortcut for series and queues.
+• On TV, start on the timeline, press Down for controls and use Back to close panels. Phone-only tools are hidden.
+• On phones, Cast and Lock are at the top. Picture in picture is in Options.
+• Aurelio plays at original quality and keeps casting and subtitle search. Unsupported server settings and Watch together are hidden. Your settings for other accounts are preserved.

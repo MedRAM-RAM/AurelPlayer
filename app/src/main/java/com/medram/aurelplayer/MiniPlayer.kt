@@ -1,5 +1,6 @@
 package com.medram.aurelplayer
 
+import com.medram.aurelplayer.ui.accountFeatures
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,6 +103,7 @@ internal fun ElsewhereBar(top: Route, open: (Route) -> Unit) {
 /** The group this device is in while no player is open here; tapping opens its page, the cross leaves it. */
 @Composable
 internal fun GroupBar(top: Route, open: (Route) -> Unit) {
+    if (!accountFeatures().together) return
     val app = LocalContext.current.app
     val party by app.together.party.collectAsState()
     val aside by app.together.aside.collectAsState()

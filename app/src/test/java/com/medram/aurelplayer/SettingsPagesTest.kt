@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.medram.aurelplayer.core.Look
+import com.medram.aurelplayer.core.Rights
+import com.medram.aurelplayer.core.AurelLink
+import com.medram.aurelplayer.core.PlaybackMode
 import com.medram.aurelplayer.core.PlayerParts
 import com.medram.aurelplayer.core.PlayerSettings
 import com.medram.aurelplayer.core.Session
@@ -97,6 +100,42 @@ class SettingsPagesTest {
     private fun becomes(what: (PlayerSettings) -> Boolean) {
         rule.waitUntil(5_000) { what(app.player.value) }
         rule.waitForIdle()
+    }
+
+    @Test fun aurelioAdminKeepsSavedServerChoicesOutOfTheSettings() {
+        val session = Session("http://127.0.0.1:1/yts/k/", "Home", UUID(0, 1), "Guest", AurelLink.PLACEHOLDER_TOKEN, "server")
+        val saved = PlayerSettings(maxBitrateMbps = 8, playbackMode = PlaybackMode.TRANSCODE, cinemaIntros = true)
+        runBlocking {
+            app.settings.saveSession(session)
+            app.settings.updatePlayer { saved }
+        }
+        app.client.use(session)
+        try {
+            ScreenCache.put("rights", Rights(admin = true, openGroups = true))
+            var page by mutableStateOf("")
+            show { key(page) { if (page.isEmpty()) SettingsScreen(actions) else SettingsPartScreen(page, actions) {} } }
+            fun line(id: Int) = rule.onNodeWithText(app.getString(id))
+            line(R.string.devices).assertExists()
+            line(R.string.together).assertDoesNotExist()
+            rule.runOnIdle { page = "ACCOUNT" }
+            line(R.string.set_sign_out).assertExists()
+            line(R.string.jellyfin_title).assertDoesNotExist()
+            rule.runOnIdle { page = "PLAYBACK" }
+            line(R.string.set_cache).assertExists()
+            for (id in listOf(R.string.set_playback_mode, R.string.set_max_quality, R.string.set_intros)) line(id).assertDoesNotExist()
+            rule.runOnIdle { page = "CONTROLS" }
+            line(R.string.seek_pictures).assertExists()
+            line(R.string.seek_server).assertDoesNotExist()
+            assertEquals(saved, runBlocking { app.settings.currentPlayer() })
+        } finally {
+            app.client.use(null)
+        }
+    }
+
+    @Test @Config(qualifiers = TV) fun televisionNeverOffersTheBackgroundAudioSwitch() {
+        show { SettingsPartScreen("SUBTITLES", actions) {} }
+        rule.onNodeWithText(app.getString(R.string.set_passthrough)).assertExists()
+        rule.onNodeWithText(app.getString(com.medram.aurelplayer.player.R.string.tools_background)).assertDoesNotExist()
     }
 
     @Test fun everySubjectOpensItsPage() {

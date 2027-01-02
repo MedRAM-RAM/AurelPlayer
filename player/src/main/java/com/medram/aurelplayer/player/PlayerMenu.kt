@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -83,11 +85,11 @@ internal fun speedName(speed: Float): String = if (speed == 1f) stringResource(R
 
 @Composable
 internal fun RowScope.TabRow(tabs: Tabs) {
-    Row(Modifier.weight(1f), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         MENU.filter { it.first in tabs.shown }.forEach { (panel, name) ->
             val on = panel == tabs.now
             Box(
-                Modifier.weight(1f, fill = false).heightIn(min = 48.dp).tvFocus().selectable(on, role = Role.Tab) { tabs.onOpen(panel) }.padding(horizontal = 8.dp),
+                Modifier.heightIn(min = 48.dp).tvFocus().selectable(on, role = Role.Tab) { tabs.onOpen(panel) }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(name), color = if (on) Color.White else Muted, fontSize = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
@@ -128,12 +130,13 @@ internal class Wheel(val title: String, val choices: List<Choice>, val at: Int)
 /** Everything a film is played with at once, over its foot: a wheel for each. [tools] are what subtitles can be helped with. */
 @Composable
 internal fun Wheels(wheels: List<Wheel>, first: Int, tools: List<Triple<ImageVector, String, () -> Unit>>, onClose: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.35f to Color(0x99000000), 1f to Color(0xF2000000))).clickable(remember { MutableInteractionSource() }, null, onClick = onClose)) {
+    val dismiss = if (playerFeatures().tv) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = onClose)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.35f to Color(0x99000000), 1f to Color(0xF2000000))).then(dismiss)) {
         val tall = maxHeight > maxWidth
         val high = if (maxHeight < 420.dp) 250.dp else 310.dp
-        Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(6.dp)) {
-            tools.forEach { (icon, name, onClick) -> IconButton(onClick = onClick, modifier = Modifier.tvFocus()) { Icon(icon, name, tint = Color.White, modifier = Modifier.size(22.dp)) } }
-            IconButton(onClick = onClose, modifier = Modifier.tvFocus()) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Color.White, modifier = Modifier.size(20.dp)) }
+        Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(6.dp).horizontalScroll(rememberScrollState())) {
+            tools.forEach { (icon, name, onClick) -> IconButton(onClick = onClick, modifier = Modifier.size(48.dp).tvFocus()) { Icon(icon, name, tint = Color.White, modifier = Modifier.size(22.dp)) } }
+            if (playerFeatures().closeButton) IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(PlayerIcons.Close, stringResource(R.string.player_close), tint = Color.White, modifier = Modifier.size(20.dp)) }
         }
         Row(
             Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(horizontal = if (tall) 14.dp else 48.dp).padding(bottom = if (tall) 32.dp else 8.dp).fillMaxWidth().height(high),

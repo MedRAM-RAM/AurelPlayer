@@ -95,4 +95,6 @@
     <string name="player_with">Com %1$s</string>
     <string name="player_names">", "</string>
     <string name="player_waiting">À espera dos outros</string>
+    <string name="player_info">Informações</string>
+    <string name="player_sub_none_tv">Ainda não há legendas. Pesquise online.</string>
 </resources>

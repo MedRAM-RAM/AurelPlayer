@@ -315,3 +315,19 @@ Loopback tests cannot establish physical device compatibility. Check discovery a
 - **Where the film stands** goes straight to `v1/state` (`YtsBridge`), every ten seconds. It used to fetch `v1/library` first, which the phone reads from
   the storage the film comes from: the film stopped, and other questions ran into their time limit.
 - **The list is kept ten seconds from its arrival**, and one is fetched at a time. Counted from the question, a list slower than that was never kept.
+
+## Player controls by device and source (3.0.41)
+
+Both forms default to one bottom row, icons only, with times at the other end on wide screens. Portrait and custom positions keep separate rows. Transport and times stay left-to-right. Focus starts on the timeline. Selected controls are white.
+
+`PlayerFeatures` applies the following rules. Aurel Server follows Jellyfin. Check Aurelio links first. A restriction in either of the last two columns wins.
+
+| Control | Phone | TV | Aurelio | Local |
+|---|---|---|---|---|
+| Quality and Watch together | Yes | Yes | No | No |
+| Cast | Header | Options | Same | As before |
+| Lock, minimize, rotate, screenshot | Yes | No | Same | Same |
+| Picture in picture | Options if supported | No | Same | Same |
+| Subtitle file, background switch, panel close, gestures and hold speed | Yes | No | Same | Same |
+
+Aurelio hides Jellyfin administration, playback mode, bitrate, cinema intros and server seek pictures. Playback and casting use Auto with no user bitrate limit. Hidden preferences and shortcuts stay saved.

@@ -95,4 +95,6 @@
     <string name="player_with">%1$s এর সাথে</string>
     <string name="player_names">", "</string>
     <string name="player_waiting">অন্যদের জন্য অপেক্ষা করছে</string>
+    <string name="player_info">তথ্য</string>
+    <string name="player_sub_none_tv">এখনো সাবটাইটেল নেই। অনলাইনে খুঁজুন।</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +22,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -76,7 +76,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -129,6 +128,8 @@ import coil3.compose.AsyncImage
 import com.medram.aurelplayer.core.Item
 import com.medram.aurelplayer.core.ItemKind
 import com.medram.aurelplayer.core.PlayerParts
+import com.medram.aurelplayer.core.Source
+import com.medram.aurelplayer.core.PlayerFeatures
 import com.medram.aurelplayer.core.SegmentType
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -139,6 +140,7 @@ import kotlinx.coroutines.launch
 
 /** What the player needs from its activity. */
 interface PlayerHost {
+    val source: Source get() = Source.JELLYFIN
     val pipSupported: Boolean
     fun close()
     fun enterPip()
@@ -161,7 +163,7 @@ interface PlayerHost {
     fun gather() {}
 }
 
-/** The two tabs under the timeline. */
+/** Details and people share the info pane. */
 internal enum class InfoTab { DETAILS, CAST }
 
 private val SoftWhite = Color(0xCCFFFFFF)
@@ -171,14 +173,24 @@ private val TextShadow = Shadow(Color(0xCC000000), blurRadius = 6f)
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConnected: Boolean = false) {
-    val tv = television()
     val state by vm.state.collectAsStateWithLifecycle()
+    val features = PlayerFeatures(television(), host.source, state.stream?.local == true)
+    CompositionLocalProvider(LocalPlayerFeatures provides features) {
+        PlaybackScreen(vm, host, state, inPip, castConnected)
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlaybackScreen(vm: PlayerViewModel, host: PlayerHost, state: PlayerUiState, inPip: Boolean, castConnected: Boolean) {
+    val features = playerFeatures()
+    val tv = features.tv
     val cues by vm.cues.collectAsStateWithLifecycle()
     val player = vm.player
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var controls by remember { mutableStateOf(true) }
-    var locked by remember { mutableStateOf(false) }
+    var locked by remember(features.lock) { mutableStateOf(false) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     var info by remember { mutableStateOf<InfoTab?>(null) }
     var showStats by remember { mutableStateOf(false) }
@@ -223,7 +235,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     // Where a finger that moves over the picture started from.
     var from by remember { mutableStateOf<Long?>(null) }
     // A finger only shows a place; what it shows has to be tapped to go there.
-    val asks = state.settings.seekPictures && !tv
+    val asks = state.settings.seekPictures && features.gestures
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var ratio by remember { mutableFloatStateOf(0f) }
     val band = remember { FreeBand() }
@@ -234,12 +246,18 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
     }
 
     fun openPanel(p: Panel?) {
+        if (p != null && !features.allows(p, state.company)) return
+        if (state.stream == null && (p == Panel.TOOLS || p?.parent == Panel.TOOLS)) return
         panel = p
         // The subtitle tools float over a clean picture; the other panels keep the controls behind them.
         if (p != null) controls = false else {
             if (tv) controls = true
             bump()
         }
+    }
+
+    LaunchedEffect(features, state.company, panel) {
+        if (panel?.let { !features.allows(it, state.company) } == true) openPanel(null)
     }
 
     fun commit() {
@@ -442,7 +460,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             // Keep a receiver for the D-pad after AnimatedVisibility removes the transport.
             Box(Modifier.fillMaxSize().tvFocus(initial = true, ring = false).focusable())
         }
-        if (!inPip && !tv) {
+        if (!inPip && features.gestures) {
             GestureLayer(
                 enabled = state.settings.gestures,
                 locked = locked,
@@ -554,12 +572,11 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     position = seekPreview ?: position,
                     buffered = buffered,
                     duration = duration,
-                    pip = host.pipSupported,
                     info = info,
                     onInfo = { tab -> info = if (info == tab) null else tab; bump() },
                     onBack = host::close,
                     castConnected = castConnected,
-                    onCast = if (host.canHandOver && state.company == null && !state.before) host::handOver else null,
+                    onCast = if (features.castInHeader && host.canHandOver && state.company == null && !state.before) host::handOver else null,
                     onPlayPause = {
                         if (tv && seekPreview != null) commit() else player?.let(::toggle)
                         bump()
@@ -568,7 +585,7 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     onSeekForward = { if (tv) step(true) else { seekPreview = null; player?.seekForward() }; bump() },
                     preview = vm::preview, previewAt = seekPreview, audio = sound,
                     onAction = { action ->
-                        when (action) {
+                        if (features.allows(action)) when (action) {
                             Shortcut.CHAPTERS -> openPanel(Panel.CHAPTERS)
                             Shortcut.EPISODES -> openPanel(Panel.EPISODES)
                             Shortcut.SLEEP -> openPanel(Panel.SLEEP)
@@ -583,30 +600,14 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
                     onSubtitles = { openPanel(Panel.SUBTITLES) },
                     onOptions = { openPanel(Panel.OPTIONS) },
                     onLock = { locked = true; controls = false; info = null },
-                    onPip = host::enterPip,
                     onNext = { vm.playNext() },
-                    next = coming, onTitle = { vm.playNext(item = it) }, onSpeed = { openPanel(Panel.SPEED) }, onQuality = { openPanel(Panel.QUALITY) },
-                    onFit = {
-                        resize = when (resize) {
-                            AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        }
-                        hint = ctx.getString(
-                            when (resize) {
-                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> R.string.player_fill
-                                AspectRatioFrameLayout.RESIZE_MODE_FILL -> R.string.player_stretch
-                                else -> R.string.player_fit
-                            },
-                        )
-                        bump()
-                    },
+                    next = coming, onTitle = { vm.playNext(item = it) },
                 )
             }
         }
         if (locked && !inPip) {
             AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
-                LockPlace { UnlockButton(onHold = ::bump) { locked = false; controls = true; bump() } }
+                UnlockPlace { UnlockButton(onHold = ::bump) { locked = false; controls = true; bump() } }
             }
         }
         }
@@ -653,21 +654,17 @@ fun PlayerScreen(vm: PlayerViewModel, host: PlayerHost, inPip: Boolean, castConn
             modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = if (transportVisible) 76.dp else 20.dp),
         ) { SyncNotice() }
 
-        if (!inPip && !(tv && modal)) PanelHost(
+        if (!inPip && !(tv && modal) && player != null) PanelHost(
+            player = player,
             panel = panel,
             host = host,
             vm = vm,
             state = state,
             resize = resize,
             showStats = showStats,
-            externalUrl = host.externalPlayerUrl,
             onPanel = ::openPanel,
             onResize = { resize = it },
             onStats = { showStats = it },
-            onAddFile = { openPanel(null); host.pickSubtitleFile() },
-            onExternal = { url -> openPanel(null); host.openExternal(url) },
-            onHandOver = if (host.canHandOver && state.company == null && !state.before) ({ openPanel(null); host.handOver() }) else null,
-            onGather = if (host.canGather && !state.before) ({ openPanel(null); host.gather() }) else null,
         )
 
         if (state.stillWatching) {
@@ -733,21 +730,18 @@ internal fun buttonLift(tv: Boolean, width: Dp, height: Dp, state: PlayerUiState
 @Composable
 private fun PanelHost(
     host: PlayerHost,
+    player: Player,
     panel: Panel?,
     vm: PlayerViewModel,
     state: PlayerUiState,
     resize: Int,
     showStats: Boolean,
-    externalUrl: String?,
     onPanel: (Panel?) -> Unit,
     onResize: (Int) -> Unit,
     onStats: (Boolean) -> Unit,
-    onAddFile: () -> Unit,
-    onExternal: (String) -> Unit,
-    onHandOver: (() -> Unit)?,
-    onGather: (() -> Unit)?,
 ) {
-    val player = vm.player ?: return
+    val features = playerFeatures()
+    if (panel != null && !features.allows(panel, state.company)) return
     // Panels are sheets attached to a screen edge; each one keeps its own content clear of the system bars.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
@@ -764,7 +758,7 @@ private fun PanelHost(
         if (panel != null && (panel == Panel.TOOLS || panel.parent == Panel.TOOLS)) {
             Box(side, propagateMinConstraints = true) {
                 androidx.compose.runtime.key(panel) {
-                    ToolPanel(panel, vm, state, host, onPanel) { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+                    ToolPanel(panel, player, vm, state, host, onPanel) { onResize(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
                 }
             }
         }
@@ -777,10 +771,11 @@ private fun PanelHost(
         var speed by remember(panel) { mutableFloatStateOf(player.playbackParameters.speed) }
         val engine = vm.mpv
         val close = { onPanel(null) }
+        val onAddFile: () -> Unit = { if (features.addFile) { close(); host.pickSubtitleFile() } }
         fun pace(v: Float) { player.setPlaybackSpeed(v); speed = v }
         AnimatedVisibility(if (reels) panel == Panel.OPTIONS else menu || panel == Panel.OPTIONS, modifier = side, enter = sideIn, exit = sideOut) {
             // A group watches at one speed.
-            val shown = MENU.map { it.first }.filter { it != Panel.SPEED || state.company == null }
+            val shown = MENU.map { it.first }.filter { features.allows(it, state.company) }
             CompositionLocalProvider(LocalTabs provides if (reels) null else Tabs(page, shown, onPanel)) {
                 androidx.compose.runtime.key(page) {
                     when (page) {
@@ -788,10 +783,16 @@ private fun PanelHost(
                             remember(engine, picked) { engine?.sounds() ?: player.sounds() }, state.settings.audioLanguage, state.boost, onPick = { it.pick(); picked++ },
                             onPrefer = { v -> vm.savePlayer { it.copy(audioLanguage = v) } }, onBoost = vm::boost, onSound = { onPanel(Panel.SOUND) }, onClose = close, modifier = Modifier,
                         )
-                        Panel.QUALITY -> QualityPanel(state.settings.maxBitrateMbps, vm::setQuality, close, Modifier)
+                        Panel.QUALITY -> if (features.quality) QualityPanel(state.settings.maxBitrateMbps, vm::setQuality, close, Modifier)
                         Panel.SPEED -> SpeedPanel(speed, ::pace, close, Modifier)
                         Panel.OPTIONS -> OptionsPanel(
-                            player, vm, state.settings, resize, showStats, externalUrl.takeIf { state.company == null }, onResize, onStats, onExternal, onHandOver, onGather, state.company, { onPanel(Panel.TOOLS) }, onClose = close, modifier = Modifier,
+                            resize, showStats, host.externalPlayerUrl.takeIf { state.company == null }, onResize, onStats,
+                            onExternal = { url -> close(); host.openExternal(url) },
+                            onHandOver = if (features.castInOptions && host.canHandOver && state.company == null && !state.before) ({ close(); host.handOver() }) else null,
+                            onGather = if (features.together && host.canGather && !state.before) ({ close(); host.gather() }) else null,
+                            company = state.company, onTools = { onPanel(Panel.TOOLS) },
+                            onPip = if (features.pip && host.pipSupported) ({ close(); host.enterPip() }) else null,
+                            onClose = close, modifier = Modifier,
                         )
                         else -> SubtitlesPanel(state, onSelect = vm::selectSubtitle, onTool = onPanel, onAddFile = onAddFile, onClose = close, modifier = Modifier, onStyle = vm::savePlayer)
                     }
@@ -805,13 +806,18 @@ private fun PanelHost(
                 Panel.SUBTITLES to subtitleWheel(state, vm::selectSubtitle),
                 (Panel.AUDIO to Wheel(stringResource(R.string.player_audio), sounds.map { s -> Choice(listOfNotNull(s.name, s.channels).joinToString(" ")) { s.pick(); picked++ } }, sounds.indexOfFirst { it.selected }.coerceAtLeast(0))).takeIf { sounds.isNotEmpty() },
                 (Panel.SPEED to Wheel(stringResource(R.string.player_speed), speeds.map { v -> Choice(speedName(v)) { pace(v) } }, speeds.indexOf(speed).takeIf { it >= 0 } ?: speeds.indexOf(1f))).takeIf { state.company == null },
-                Panel.QUALITY to Wheel(stringResource(R.string.player_quality), qualities.map { (mbps, name) -> Choice(name ?: original) { vm.setQuality(mbps) } }, qualities.indexOfFirst { it.first == state.settings.maxBitrateMbps }.coerceAtLeast(0)),
+                if (features.quality) Panel.QUALITY to Wheel(
+                    stringResource(R.string.player_quality),
+                    qualities.map { (mbps, name) -> Choice(name ?: original) { vm.setQuality(mbps) } },
+                    qualities.indexOfFirst { it.first == state.settings.maxBitrateMbps }.coerceAtLeast(0),
+                ) else null,
             )
             Wheels(
                 wheels.map { it.second }, wheels.indexOfFirst { it.first == page }.coerceAtLeast(0),
-                listOf(
+                listOfNotNull(
                     Triple(PlayerIcons.Style, stringResource(R.string.sub_tool_style)) { onPanel(Panel.SUB_STYLE) }, Triple(PlayerIcons.Timing, stringResource(R.string.sub_tool_sync)) { onPanel(Panel.SUB_SYNC) },
-                    Triple(PlayerIcons.Search, stringResource(R.string.sub_tool_search)) { onPanel(Panel.SUB_SEARCH) }, Triple(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onAddFile),
+                    Triple(PlayerIcons.Search, stringResource(R.string.sub_tool_search)) { onPanel(Panel.SUB_SEARCH) },
+                    if (features.addFile) Triple(PlayerIcons.AddFile, stringResource(R.string.sub_tool_file), onAddFile) else null,
                     Triple(PlayerIcons.Options, stringResource(R.string.player_options)) { onPanel(Panel.OPTIONS) },
                 ),
                 close,
@@ -939,7 +945,6 @@ internal fun Controls(
     position: Long,
     buffered: Long,
     duration: Long,
-    pip: Boolean,
     info: InfoTab?,
     onInfo: (InfoTab) -> Unit,
     onBack: () -> Unit,
@@ -951,9 +956,7 @@ internal fun Controls(
     onSubtitles: () -> Unit,
     onOptions: () -> Unit,
     onLock: () -> Unit,
-    onPip: () -> Unit,
     onNext: () -> Unit,
-    onFit: () -> Unit,
     drawingInsets: WindowInsets = WindowInsets.safeDrawing,
     onAction: (Shortcut) -> Unit = {},
     preview: suspend (Long) -> android.graphics.Bitmap? = { null },
@@ -968,8 +971,6 @@ internal fun Controls(
     castConnected: Boolean = false,
     next: List<Item> = emptyList(),
     onTitle: (Item) -> Unit = {},
-    onSpeed: () -> Unit = {},
-    onQuality: () -> Unit = {},
 ) {
     if (shade) ControlsShade(info != null)
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -978,36 +979,29 @@ internal fun Controls(
     val segments = remember(state.stream, duration) { state.stream?.let { SeekMarks.segments(it.segments, duration) }.orEmpty() }
     val shown = dragging?.let { (it * duration).toLong() } ?: position
     val chapter = item?.let { SeekMarks.chapterAt(it.chapters, duration, shown) }
-    val tv = television()
+    val features = playerFeatures()
+    val shortcuts = remember(state.settings.buttons, features) {
+        Shortcut.resolve(state.settings.buttons).filter { features.allows(it) }
+    }
     val top = buildList {
-        if (onCast != null) add(Ctl(if (castConnected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.player_elsewhere), onClick = onCast))
-        add(Ctl(PlayerIcons.Aspect, stringResource(R.string.player_display), onClick = onFit))
-        if (pip && !tv) add(Ctl(PlayerIcons.Pip, stringResource(R.string.player_pip), onClick = onPip))
+        if (features.castInHeader && onCast != null) add(Ctl(if (castConnected) PlayerIcons.CastConnected else PlayerIcons.Cast, stringResource(R.string.player_elsewhere), onClick = onCast))
+        if (Shortcut.LOCK in shortcuts) add(Ctl(PlayerIcons.Lock, stringResource(R.string.player_lock), onClick = onLock))
     }
     val chosen = if (state.subtitles.isEmpty()) null else state.subtitles.find { it.key == state.subtitleKey }?.let { Languages.displayName(it.language) ?: it.label } ?: stringResource(R.string.player_off)
-    val parts = playerParts()
-    val actions = Shortcut.resolve(state.settings.buttons).mapNotNull { action ->
+    val actions = shortcuts.mapNotNull { action ->
         val label = stringResource(if (action == Shortcut.NEXT && state.nextEpisode?.kind != ItemKind.EPISODE) R.string.player_next_title else action.label)
         when (action) {
             Shortcut.AUDIO -> Ctl(PlayerIcons.Audio, label, audio, onClick = onAudio)
             Shortcut.SUBS -> Ctl(PlayerIcons.Captions, label, chosen, onClick = onSubtitles)
-            Shortcut.OPTIONS -> Ctl(PlayerIcons.Options, label, onClick = onOptions)
-            // It has a place of its own, where the finger finds it again to unlock.
-            Shortcut.LOCK -> null
+            Shortcut.OPTIONS, Shortcut.LOCK -> null
             Shortcut.NEXT -> if (state.nextEpisode != null) Ctl(PlayerIcons.Next, label, onClick = onNext) else null
             Shortcut.CHAPTERS -> if (item?.chapters.isNullOrEmpty()) null else Ctl(AurelIcons.Library, label) { onAction(action) }
-            Shortcut.EPISODES -> if (item?.seriesId == null && state.queue.ids.isEmpty()) null else Ctl(PlayerIcons.Details, label) { onAction(action) }
+            Shortcut.EPISODES -> if (item?.seriesId == null && state.queue.ids.isEmpty()) null else Ctl(PlayerIcons.Episodes, label) { onAction(action) }
             Shortcut.SLEEP -> Ctl(PlayerIcons.Timing, label) { onAction(action) }
-            Shortcut.ROTATE -> if (tv) null else Ctl(AurelIcons.Rotate, label) { onAction(action) }
+            Shortcut.ROTATE -> Ctl(AurelIcons.Rotate, label) { onAction(action) }
             Shortcut.MINI -> Ctl(PlayerIcons.Chevron, label) { onAction(action) }
         }
     }
-    // Written out beside the languages; where the tools are icons they are in the panel only.
-    val written = if (parts.form != PlayerParts.Form.LOGOS || !parts.words || upright()) emptyList() else listOfNotNull(
-        Ctl(PlayerIcons.Options, stringResource(R.string.player_speed), speedName(speed), onClick = onSpeed).takeIf { state.company == null },
-        Ctl(PlayerIcons.Options, stringResource(R.string.player_quality), qualities.firstOrNull { it.first == state.settings.maxBitrateMbps }?.second ?: stringResource(R.string.player_quality_original), onClick = onQuality),
-    )
-    val (said, drawn) = actions.partition { it.value != null }
     val target = dragging?.let { shown } ?: previewAt
     val film = state.stream?.trickplay
     val sight = target?.takeIf { film != null || onJump != null }?.let { Aim(it, film, preview, onJump.takeIf { dragging == null }, onSeek) }
@@ -1026,31 +1020,20 @@ internal fun Controls(
             lit = lit,
         )
     }
-    val details = if (item == null) emptyList() else listOfNotNull(
-        Ctl(PlayerIcons.Details, stringResource(R.string.player_details), open = info == InfoTab.DETAILS) { onInfo(InfoTab.DETAILS) },
-        if (item.people.isEmpty()) null else Ctl(PlayerIcons.People, stringResource(R.string.player_cast), open = info == InfoTab.CAST) { onInfo(InfoTab.CAST) },
+    val end = listOfNotNull(
+        if (item != null) Ctl(PlayerIcons.Details, stringResource(R.string.player_info), open = info != null) { onInfo(info ?: InfoTab.DETAILS) } else null,
+        Ctl(PlayerIcons.Options, stringResource(R.string.player_options), onClick = onOptions),
     )
     LookControls(
         Transport(
-            state, playing, shown, duration, fraction, speed, chapter, top, (if (written.isEmpty()) actions else said + written + drawn) + details, info, sight,
+            state, playing, shown, duration, fraction, speed, chapter, top, actions + end, info, onInfo, sight,
             onBack, onPlayPause, onSeekBack, onSeekForward, { style, lit, modifier -> bar(style, lit, modifier) }, next, onTitle,
         ),
         drawingInsets,
     )
-    if (!tv && info == null && sight == null && Shortcut.LOCK in Shortcut.resolve(state.settings.buttons)) LockPlace {
-        IconButton(onClick = onLock, modifier = Modifier.size(UNLOCK)) { Icon(PlayerIcons.Lock, stringResource(R.string.player_lock), tint = Color.White, modifier = Modifier.size(26.dp)) }
-    }
 }
 
-private val UNLOCK = 60.dp
-
-/** Where the lock is: at the edge, away from the timeline and the tools, and in the same place whether it is open or shut. */
-@Composable
-internal fun LockPlace(content: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-    // Upright there is no room beside the buttons in the middle, so it goes below them.
-    val tall = maxHeight > maxWidth
-    Box(Modifier.align(BiasAlignment(-1f, if (tall) 0.4f else 0f)).padding(horizontal = 14.dp)) { content() }
-}
+private val UNLOCK = 48.dp
 
 /** Unlocks after the finger has rested on it for as long as the ring takes to close. Letting go before leaves the screen locked. */
 @Composable
@@ -1062,6 +1045,7 @@ internal fun UnlockButton(onHold: () -> Unit, onUnlock: () -> Unit) {
     var told by remember { mutableStateOf(false) }
     val label = stringResource(R.string.player_unlock)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (told) Text(stringResource(R.string.player_unlock_hold), modifier = Modifier.weight(1f, fill = false), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
         Box(
             Modifier.size(UNLOCK).semantics {
                 contentDescription = label
@@ -1096,44 +1080,36 @@ internal fun UnlockButton(onHold: () -> Unit, onUnlock: () -> Unit) {
             },
             contentAlignment = Alignment.Center,
         ) { Icon(PlayerIcons.Unlock, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
-        if (told) Text(stringResource(R.string.player_unlock_hold), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = TextShadow))
     }
 }
 
 @Composable
 internal fun DetailsPane(item: Item) {
-    Row(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-        AsyncImage(
-            item.posterUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(Color(0x1FFFFFFF)),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        Text(
+            if (item.kind == ItemKind.EPISODE) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.name,
+            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(
-                if (item.kind == ItemKind.EPISODE) listOfNotNull(item.episodeLabel, item.name).joinToString(" · ") else item.name,
-                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                item.year?.let { Meta(it.toString()) }
-                item.rating?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(PlayerIcons.Star, null, tint = SegmentColor, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Meta(String.format(java.util.Locale.ROOT, "%.1f", it))
-                    }
-                }
-                item.runtimeMs?.takeIf { it > 0 }?.let { Meta(runtime(it)) }
-                item.officialRating?.let {
-                    Meta(it)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            item.year?.let { Meta(it.toString()) }
+            item.rating?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(PlayerIcons.Star, null, tint = SegmentColor, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Meta(String.format(java.util.Locale.ROOT, "%.1f", it))
                 }
             }
-            if (item.genres.isNotEmpty()) {
-                Text(item.genres.take(4).joinToString(" · "), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            item.runtimeMs?.takeIf { it > 0 }?.let { Meta(runtime(it)) }
+            item.officialRating?.let {
+                Meta(it)
             }
-            Spacer(Modifier.height(6.dp))
-            Text(item.overview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.player_no_overview), color = SoftWhite, fontSize = 13.sp, lineHeight = 19.sp)
         }
+        if (item.genres.isNotEmpty()) {
+            Text(item.genres.take(4).joinToString(" · "), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(item.overview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.player_no_overview), color = SoftWhite, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
@@ -1224,7 +1200,7 @@ private fun SeekBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (tv) 48.dp else 32.dp).trackBoundary(barHeight)
+                .height(48.dp).trackBoundary(barHeight)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .semantics {
                     contentDescription = label

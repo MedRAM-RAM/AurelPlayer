@@ -51,8 +51,9 @@ internal class FreeBand {
     var speech by mutableStateOf(emptyList<Rect>())
     /** NaN before the controls were laid out for the first time. */
     var bottom by mutableFloatStateOf(Float.NaN)
+    var foot by mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
-    val range: ClosedFloatingPointRange<Float>? get() = if (bottom.isNaN()) null else top..bottom
+    val range: ClosedFloatingPointRange<Float>? get() = if (bottom.isNaN()) null else top..minOf(bottom, foot)
 }
 
 internal val LocalFreeBand = staticCompositionLocalOf { FreeBand() }
@@ -63,6 +64,14 @@ internal fun Modifier.aboveSubtitles(): Modifier {
     val band = LocalFreeBand.current
     DisposableEffect(band) { onDispose { band.top = 0f } }
     return onGloballyPositioned { band.top = it.boundsInRoot().bottom }
+}
+
+/** Clear the chapter above the track, or the entire foot when subtitles sit below a portrait video. */
+@Composable
+internal fun Modifier.speechBoundary(): Modifier {
+    val band = LocalFreeBand.current
+    DisposableEffect(band) { onDispose { band.foot = Float.POSITIVE_INFINITY } }
+    return onGloballyPositioned { band.foot = it.boundsInRoot().top }
 }
 
 /** Use the painted track, centered inside its larger touch target. */
